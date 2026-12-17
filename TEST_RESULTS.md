@@ -1,26 +1,12 @@
-# Offline test results
+# Offline results · 0.3.0-beta
 
-Candidate HEZIFIED 0.2.0-beta, Store manifest 0.2.0, December 17, 2026.
+Clean Git archive ac9327a, Python 3.14.11 and Node 26.15.0 on Windows. The validation command was python3 tools/validate.py --full-gallery. The software preview ran without a vehicle or SDK.
 
-| Check | Evidence |
-|---|---|
-| Pinned upstream contracts | SOURCE VERIFIED — 110/110 original settings, 305/305 option IDs, 111 numeric steps, 16/16 signal groups, 20 original logger channels, dependency and protected diagnostic hashes |
-| JavaScript syntax and preview build | OFFLINE TEST PASSED |
-| Sleep guard | 23 original checks passed |
-| Mock diagnostic transport | Expected reads and specific permitted feature command accepted; unauthorized services blocked |
-| Data integrity and shifts | OFFLINE TEST PASSED — exact missing-channel reproduction, stale/invalid/legacy samples, interrupted pulls, partial-data warnings, manual classifications and delayed gear |
-| Runtime telemetry | OFFLINE TEST PASSED — steady-number timing, page change, expiry/recovery and mock fuel/ethanol selection |
-| Cluster delivery and ownership | OFFLINE TEST PASSED — pending report, cancellation, disabled/startup/warning preferences, competing ownership, restart and failed upload retry |
-| Display compositions | SIMULATION VERIFIED — all five dashboards and both right-panel states, five ID7 designs, 15 ID8 sizes/designs, five HUDs, bounds and 80+ labels/layout checks |
-| Secondary screens | SIMULATION VERIFIED — actual page navigation and mock controls, warning/unavailable cases, wide layouts, Port states, Sensors paging, mix increment and history gaps |
-| Logger | OFFLINE TEST PASSED — original CSV precision, opt-in ethanol, 12 rows, marker and mock USB export |
-| Desktop tools | OFFLINE TEST PASSED — analysis, custom intervals, aligned log comparison, missing-data replay and native frame rendering in all five layouts |
-| Python suite | 20 tests passed, including nine negative contract checks and eleven analysis/replay cases |
-| Visual scenarios | SIMULATION VERIFIED — shared comparison, cold, idle, normal, high/low, redline, shift, braking, warning, signed values, invalid, stale and missing scenarios; four formerly variable screenshots matched on repeated fixture-clock runs |
-| Baseline CI | GitHub offline workflow run #1 succeeded for the prior beta commit |
-| 0.2.0 clean source and CI | Full clean-source suite and all 72 visual hash comparisons passed at implementation commit 75796c2; private GitHub offline workflow #2 succeeded. See docs/VALIDATION.md and final report for final documentation checkpoint verification. |
-| SDK and vehicle qualification | HARDWARE VERIFICATION PENDING |
+- Source contracts, packaging metadata, syntax, original guards, negative mutations, emulator launch and navigation passed.
+- 20 Python tests passed. Seven JavaScript test files passed, plus 23 diagnostic sleep guard checks and the separate kit emulator scenario. Preview adapter errors such as TASU unavailable are expected without a car.
+- 16 scheduler traces of 32 simulated seconds, source transitions, disconnected data, history bounds, repeated captures, timing-only pulls and mock exports passed. A 12-frame log replay exercised eight layouts.
+- 32 fixture states × 8 designs yielded 256 dashboards and 2,304 additional views across ID7 layers, ID7 composite, four ID8 sizes and HUD. There are 32 further schematic fit views. Automated bounds checks and representative visual review do not constitute inspection of every pixel or hardware output.
+- The v0.2 preview comparison found no removed paths, 247 changed images, 12 byte-identical images, one resized sheet and 2,759 additions. The contact sheet caption was subsequently updated to use validated data and selected units.
+- Renderer tests cover ownership, denied targets, interruption, missing panel inputs, Stop all and reconnect. Interactive tests cover layout persistence, preview/cancel/apply, controller focus, secondary pages and logo access.
 
-The initial 0.2.0 integrated regression identified an incorrect dictionary removal in a new negative-test fixture. The test was corrected to remove a real original signal key; the full 20-case Python suite and remaining offline regression groups passed. Visual inspection also exposed low-contrast incomplete pull-report styling, a logo overlapping the new Sensors tab and a wide-screen test fixture with incorrect recorder width. The design and test fixture were corrected and rechecked.
-
-All diagnostic and display testing used software fixtures or isolated mock transports. Real MGU rendering, warning priority, physical ECU response/cadence, USB and supported controls remain hardware verification pending. See FEATURE_PARITY.md and PERFORMANCE.md.
+The SDK package command stopped at the expected missing oap-sdk check. No deployable package, installation or hardware qualification. See the separate release report for the final source SHA, repeat run and remote CI status.

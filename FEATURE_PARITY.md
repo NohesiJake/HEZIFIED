@@ -2,9 +2,9 @@
 
 The two pinned upstream contracts retain 110 settings, 305 choice IDs, 111 numeric steps, 16 signal groups and 20 original logger channels. A new opt-in ethanol field is additive. See [machine-readable inventory](FEATURE_MATRIX.json) and [upstream audit](UPSTREAM_AUDIT.md).
 
-| # | Original functional area | Evidence for v0.2.0 |
+| # | Original functional area | Evidence for v0.3.0 |
 |---:|---|---|
-| 1 | Dashboard, gauges and shift lights | SIMULATION VERIFIED — five layouts, live bar geometry and steady numbers |
+| 1 | Dashboard, gauges and shift lights | SIMULATION VERIFIED — eight layouts, live bar geometry and steady numbers |
 | 2 | G-force and xDrive | OFFLINE TEST PASSED — both tap states in all layouts |
 | 3 | Turbo and engine live | SIMULATION VERIFIED — active page, adaptive information hierarchy |
 | 4 | Port injection | SOURCE VERIFIED — actual unsupported source state, no false injector-health result |
@@ -21,10 +21,10 @@ The two pinned upstream contracts retain 110 settings, 305 choice IDs, 111 numer
 | 15 | Performance ghost | OFFLINE TEST PASSED — independent timing profiles |
 | 16 | Tune Analyser | OFFLINE TEST PASSED — partial, insufficient and warning verdicts |
 | 17 | Fault codes and clear workflow | SOURCE VERIFIED — protected scanner/clear logic and visual controls |
-| 18 | ID7 full cluster, legacy and factory | SIMULATION VERIFIED — five new faces, original choices |
-| 19 | ID8 widgets | SIMULATION VERIFIED — five × three sizes and legacy options |
+| 18 | ID7 full cluster, legacy and factory | SIMULATION VERIFIED — eight new faces, original choices |
+| 19 | ID8 widgets | SIMULATION VERIFIED — eight × four sizes and legacy options |
 | 20 | ID8 backgrounds | SOURCE VERIFIED — separate target IDs |
-| 21 | HUD | SIMULATION VERIFIED — five compositions and original options |
+| 21 | HUD | SIMULATION VERIFIED — eight compositions and original options |
 | 22 | Warning and pull popups | OFFLINE TEST PASSED — mock connection, warning priority, competing ownership and pending report lifecycle |
 | 23 | Ambient boost lighting | SOURCE VERIFIED — original controls |
 | 24 | Cabin zones and effects | SOURCE VERIFIED |

@@ -1,28 +1,19 @@
-# Compatibility and qualification
+# HEZIFIED compatibility · v0.3.0-beta
 
-All claims for this beta are based on offline tests. Vehicle-qualified combinations for HEZIFIED are currently zero.
+Vehicle-qualified configurations **0**. Verify the actual head unit, software level, market, rendering targets, cluster layout, HUD and installed dependencies individually. Year and chassis alone are insufficient.
 
-| System | Main app | Cluster / HUD | Evidence |
-| --- | --- | --- | --- |
-| MGU iDrive 7 (ID7) | Declared, both standard and shared MGU app UI resources | Optional full panel, map and HUD targets through `cluster-render` | Main layout emulation; ID7 panel drawings replayed offline. Hardware install and warnings pending. |
-| MGU iDrive 8 (ID8) | Declared, including full-screen rendering path | Optional normal, wide and big widget; HUD and shift strip | Main layout emulation; cluster/HUD drawings rendered offline. Hardware and target positioning pending. |
-| iDrive 8.5/9, MGU variants outside ID7/ID8 | Unqualified | Unqualified | No target declaration for these variants. |
-| NBT Evo / iDrive 5/6 | Outside MGU scope | Outside MGU scope | Different head-unit platform. |
+Environment | Main display | Cluster and HUD | Evidence
+---|---|---|---
+iDrive 7 MGU | Declared | Panel, map and variant-dependent HUD | Synthetic bitmap and mocked lifecycle
+iDrive 8 MGU | Declared | Bounded widgets, popups, guide, map and HUD | Synthetic views and mocked ownership
+iDrive 8.5 | Unconfirmed | Unconfirmed | Separate renderer and software qualification required
+F-series iDrive 6 NBT EVO | Unsupported | Unsupported | Separate platform
 
-Engine, gearbox, ECU software, display geometry, radar/camera warnings and renderer versions can affect available channels and controls. Version 0.2.0 adds explicit per-channel freshness, Sensors availability and the upstream 1.1.8 B58/MG1 fuel definitions. Engine-reported ethanol may remain unavailable when a tune does not populate the supported field. The optional vehicle-control features inherit upstream support and guard logic; their vehicle-specific behavior is unverified.
+Potential stationary candidate | Required evidence | Status
+---|---|---
+2023 G80 M3 | Actual HU and software, M cluster geometry, S58 signal availability, HUD | Pending
+2024 G87 M2 | Actual HU, cluster profile, gearbox and HUD | Pending
+2024 G20 M340i | Actual HU, B58 engine data, display profile and HUD | Pending
+2023 G01 X3 30i | Actual HU, engine-specific telemetry and supported targets | Pending
 
-## Dependency matrix
-
-| Dependency | Required for | Candidate status |
-| --- | --- | --- |
-| BMW MGU with working MGU Store | Installation | Required; no head unit contacted. |
-| `mgu-inputgate` ≥ 1.1.0 | Input integration | Inherited declared dependency. |
-| `mgu-python` and the Store's supported source-build path | Store build | Store contract prepared; actual on-unit build pending. |
-| BMW-provided `oap-sdk` | Installable package | Absent from the local checkout by design. |
-| `mgu-render` / compatible renderer | Full native display and interaction | Desktop software replay available; native HU renderer unqualified. |
-| `cluster-render` | Cluster, HUD and guide | Inherited client; bitmap rendering exercised locally. |
-| `hezified-cluster-bg` | Optional ID8 background variants | Separate component and target identifiers; target registration and appearance must be verified. |
-| `mdev-usb` | USB export | Original export workflow, new destination folder; physical export untested. |
-| Supported MHD/BM3/vehicle configurations | Corresponding tuning and controls | Original source retained; vehicle writes and tune compatibility untested. |
-
-The published Store supports repository trees with `mgu-repo.json`, builds from an available SDK donor and explicitly disallows redistribution of BMW SDK files. See the [MGU Store publishing guide](https://github.com/robertnisipeanu/mgu-store/blob/main/docs/PUBLISHING.md) and [MGU App Kit documentation](https://github.com/cauliflowermossgrape/idrive7-apps).
+Use the matching MGU Store environment, mgu-inputgate 1.1.0 as declared and a legitimate compatible BMW SDK for packaging. Cluster-render is optional for additional displays. The optional hezified-cluster-bg component is experimental and ID8 only. Physical USB, tuning integrations, steering controls, all diagnostic behavior, warning priority, display restoration and sleep require separate verification. No installation or vehicle test was performed.

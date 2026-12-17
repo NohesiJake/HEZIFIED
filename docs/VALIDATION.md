@@ -1,3 +1,5 @@
+> Historical record through 0.2.0. See [current release](../RELEASE_NOTES.md), [validation](../TEST_RESULTS.md) and [capabilities](CLUSTER_CAPABILITIES.md).
+
 # Validation record
 
 Historical baseline: the 0.1.0-beta milestone passed in the development checkout and a fresh extraction of Git commit `8dbf52c35215068b6233fcea1325ef2df82d072b`. The prior uploaded commit `e442ba11cf197da7e29f320793ec1e539845dd9f` was verified on the private overnight branch and its offline CI run succeeded.

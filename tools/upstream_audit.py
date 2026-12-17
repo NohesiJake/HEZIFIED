@@ -128,14 +128,14 @@ def main():
     candidate = read_archive(args.candidate) if args.candidate else beta
     baseline = json.loads((ROOT / 'tests/upstream-contract.json').read_text(encoding='utf-8'))
     frozen = make_contract(new, baseline)
-    (ROOT / 'tests/upstream-1.1.8-contract.json').write_text(json.dumps(frozen, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+    (ROOT / 'tests/upstream-1.1.8-contract.json').write_text(json.dumps(frozen, indent=2, ensure_ascii=False) + '\n', encoding='utf-8', newline='\n')
     names = sorted(set(old) | set(new) | set(beta) | set(candidate))
     report = {'commits': {'qm_1_1_5': ORIGINAL, 'qm_1_1_8': UPDATED, 'hezified_beta': BETA},
               'counts': {key: stats(value) for key, value in [('qm_1_1_5', old), ('qm_1_1_8', new),
                                                               ('hezified_beta', beta), ('candidate', candidate)]},
               'files': {name: classify(old.get(name), new.get(name), beta.get(name), candidate.get(name), name)
                         for name in names}}
-    (ROOT / 'docs/upstream-file-audit.json').write_text(json.dumps(report, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+    (ROOT / 'docs/upstream-file-audit.json').write_text(json.dumps(report, indent=2, ensure_ascii=False) + '\n', encoding='utf-8', newline='\n')
     print(json.dumps(report['counts'], indent=2))
     print('Three-way audit:', len(names), 'normalized paths')
 

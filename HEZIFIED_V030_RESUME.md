@@ -1,5 +1,7 @@
-# HEZIFIED v0.3.0-beta
-Branch development/v0.3.0 from e1f4363. Baseline tests passed. Queensland 1.1.8 b294426 and renderer 0.9.11 f726a23 checked.
-Telemetry phase covers bounded scheduler, ethanol provenance, timing popup and logger safeguards. Checkpoint 4cbb55a passed scheduler, freshness, parity, data and bounds tests. Eight designs, TRACE, gauge slots, alerts and contrast controls integrated. Emulator, geometry probes and representative screenshots passed. Next step is full visual matrix validation, documentation and privacy review. SDK and hardware pending. Run git log -1 for the current checkpoint.
+# Resume · HEZIFIED v0.3.0-beta
 
-Display milestone 05e86bb passed full offline validation. Subsequent targeted emulator, renderer ownership, scheduler, recording and bounded history tests passed. Updated main, settings, sensor, logger, report and cluster modules, with references and comparison tools. Next run clean full validation, review native previews and verify privacy and recovery before private sync.
+Branch development/v0.3.0 from e1f4363c7c8ee7218d41c31f2ab59d84b8f867ae. Checkpoints 4cbb55a for data integrity, 05e86bb for the eight displays, ac9327a for the clean verified implementation. Use git rev-parse HEAD for the documentation and preview checkpoint. The release report records the final SHA, bundle and remote results.
+
+Offline application, test, tooling and presentation work completed in apps/hezified, tests, tools and docs. See TEST_RESULTS.md for clean regression and PERFORMANCE.md for host measurements. Prior release archives and upstream contracts preserved. Use tools/review.py after full validation for a fresh gallery.
+
+Next action is offline review of the reference and warning scenarios, first on Compact for ID8. Record layout selections and any frame defects. Blockers include the legitimate BMW SDK, hardware confirmation of renderer visibility, factory priority, telemetry calibration, recovery and power behavior. Follow BETA_TEST_PLAN.md only after separate authorization for hardware. Do not promote to main or publish.

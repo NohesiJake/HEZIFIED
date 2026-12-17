@@ -1,0 +1,24 @@
+# HEZIFIED 0.3.0-beta · qualification plan
+
+## Offline review now
+
+- [ ] Verify the checksum manifest and source ZIP. Run python3 tools/validate.py --full-gallery and python3 tools/privacy_check.py in a clean extraction. No hardware or accounts are required.
+- [ ] Open the offline gallery. Compare all eight reference frames, then switch to cold, redline, shift, warning-shift, missing, stale, invalid and recovered. Check metric and imperial labels, negative pressure, extreme widths, gear states and graph gaps.
+- [ ] Compare the first five layouts against the prior release. Check the ID7 composite and all three layers, ID8 fit views and HUD separately. Record the preferred layout, widget width and troublesome frame keys.
+- [ ] Check startup and every secondary page. Confirm demo marking, preview cancel/apply, restart persistence, reset, rail navigation, locked controls and controller focus. Verify missing readings do not resemble valid zeroes.
+- [ ] Review synthetic log headers, incomplete runs, ghost protection, simulated USB copy and replay. Run the renderer interruption, competing target, Stop all, sleep and diagnostic allowlist checks before considering hardware.
+
+## Future controlled stationary qualification
+
+Pending separate owner authorization, legitimate SDK build, package inspection, verified recovery, actual hardware identification and a qualified operator. This checklist authorizes no connection, vehicle command, coding, installation or driving.
+
+- [ ] Record only redacted model family, actual head unit, cluster, software revision, HUD variant, renderer and dependency versions. Confirm source identity, numeric manifest, package contents and rollback availability. Establish an untouched factory display and battery/sleep baseline.
+- [ ] Start with factory cluster and HUD, demo mode and all controls disarmed. Confirm title, icon, startup, shutdown, repeated launch, responsiveness, saved units, layout and settings migration. Check input focus, back, paging and touch.
+- [ ] Compare approved read-only values with a trusted reference at standstill. Check source age, scaling, supported zeroes, unavailable sensors, interrupted feeds and recovery. No engineered faults, clearing, output tests, tuning, light shows or performance pulls.
+- [ ] Qualify one display at a time. Start with compact for ID8. Check mandatory instruments, telltales, normal factory warnings, overlays and priority during permitted stationary observations. Confirm relinquishment after disable, competing ownership, Stop all, app exit and renderer restart. Check HUD restoration independently.
+- [ ] Confirm recording stops cleanly and connections, timers, file handles and display claims are released. Compare sleep and battery impact to the baseline under the approved observation procedure.
+- [ ] Stop on any warning obstruction, incorrect reading, unresponsive input, failed restoration, sleep anomaly or unexpected diagnostic traffic. Return to factory displays. Use the approved rollback procedure and record only redacted results. Requalify after any change.
+
+## Recovery
+
+Keep prior release files and settings backups separate. For source recovery, verify the bundle in an existing repository using git bundle verify followed by its path. Clone it into an empty directory with git clone -b development/v0.3.0 BUNDLE NEW_DIRECTORY and compare git rev-parse HEAD with the release report. Run offline validation again. Never ship the bundle or source ZIP to the vehicle. For an installed version, follow the approved Store removal procedure in UNINSTALL.md. Preserve the last qualified version and avoid blind settings downgrades.

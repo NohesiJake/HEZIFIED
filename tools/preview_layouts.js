@@ -109,11 +109,15 @@ layouts.forEach((layout, i) => {
     }
 });
 if (!upstream) {
-    const x = 1670, y = 2230;
-    sheet.text('HEZIFIED | SIMULATED TELEMETRY', x, y, 35, '#e8eef5', { font: 'bold' });
-    sheet.text('SCENARIO: ' + scenario.toUpperCase(), x, y + 47, 26, '#64b5ff', { font: 'bold' });
-    sheet.text(`${f.rpm ?? '--'} RPM  ·  ${f.speedMph ?? '--'} mph  ·  gear ${f.gear ?? '--'}`, x, y + 92, 25, '#9eb4c7');
-    sheet.text(`${f.boostPsi ?? '--'} psi  ·  oil ${f.oilF ?? '--'}°F  ·  coolant ${f.coolantF ?? '--'}°F  ·  intake ${f.intakeF ?? '--'}°F`, x, y + 135, 25, '#9eb4c7');
+    const y = 2240;
+    const fmt = (n, digits=0) => Number.isFinite(n) ? n.toFixed(digits) : '--';
+    const gear = o.gearText(d);
+    sheet.text('HEZIFIED   /   0.3.0 BETA', 48, y, 48, '#e8eef5', {font:'bold'});
+    sheet.text('SIMULATION   /   '+scenario.toUpperCase(), 48, y+72, 32, '#64b5ff', {font:'bold'});
+    sheet.text([fmt(d.rpm)+' RPM',fmt(o.V(d.speed))+' '+o.vU,'GEAR '+(gear?(gear.num||gear.letter):'--'),
+        fmt(o.P(d.boost),o.pDec)+' '+o.pU].join('    /    '), 1670, y, 36, '#e8eef5', {font:'bold'});
+    sheet.text(['OIL '+fmt(o.T(d.oil))+o.tU,'COOLANT '+fmt(o.T(d.coolant))+o.tU,
+        'INTAKE '+fmt(o.T(d.iat))+o.tU].join('    /    '), 1670, y+72, 32, '#9eb4c7');
     fs.writeFileSync(path.join(output, 'compare.png'), sheet.png());
 }
 if (benchmarkRuns) fs.writeFileSync(path.join(output, 'performance.json'), JSON.stringify({ framesPerLayout: benchmarkRuns, node: process.version, memoryBefore, memory: process.memoryUsage(), measurements }, null, 2));

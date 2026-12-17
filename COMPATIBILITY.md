@@ -1,14 +1,19 @@
-# Compatibility
+# HEZIFIED compatibility · v0.3.0-beta
 
-The [platform and dependency matrix](docs/COMPATIBILITY.md) declares ID7 and ID8 MGU and distinguishes emulator from actual vehicle evidence.
+Vehicle-qualified configurations **0**. Verify the actual head unit, software level, market, rendering targets, cluster layout, HUD and installed dependencies individually. Year and chassis alone are insufficient.
 
-| Priority | Vehicle target | Engine | Intended head unit | HEZIFIED evidence |
-| --- | --- | --- | --- | --- |
-| Primary | 2023 BMW M3 (G80) | S58 | ID8 MGU | Vehicle validation pending |
-| Secondary | 2024 BMW M2 (G87) | S58 | ID8 MGU | Vehicle validation pending |
-| Secondary | 2024 BMW M340i (G20) | B58 | ID8 MGU | Vehicle validation pending |
-| Secondary | 2023 BMW X3 30i (G01) | B48 | ID7 MGU as configured | Vehicle validation pending |
+Environment | Main display | Cluster and HUD | Evidence
+---|---|---|---
+iDrive 7 MGU | Declared | Panel, map and variant-dependent HUD | Synthetic bitmap and mocked lifecycle
+iDrive 8 MGU | Declared | Bounded widgets, popups, guide, map and HUD | Synthetic views and mocked ownership
+iDrive 8.5 | Unconfirmed | Unconfirmed | Separate renderer and software qualification required
+F-series iDrive 6 NBT EVO | Unsupported | Unsupported | Separate platform
 
-Model year alone does not establish HMI generation, ECU variant, vehicle hardware or SDK support. Verify the actual equipment and firmware before any future authorized test.
+Potential stationary candidate | Required evidence | Status
+---|---|---
+2023 G80 M3 | Actual HU and software, M cluster geometry, S58 signal availability, HUD | Pending
+2024 G87 M2 | Actual HU, cluster profile, gearbox and HUD | Pending
+2024 G20 M340i | Actual HU, B58 engine data, display profile and HUD | Pending
+2023 G01 X3 30i | Actual HU, engine-specific telemetry and supported targets | Pending
 
-The newly included upstream B58/MG1 LPFP and engine-reported ethanol definitions are validated with synthetic responses. B48, S58 and other DME/gearbox variants remain vehicle-specific, and aftermarket tunes may withhold ethanol values. The Sensors page makes unavailable or stale readings visible without additional scanning.
+Use the matching MGU Store environment, mgu-inputgate 1.1.0 as declared and a legitimate compatible BMW SDK for packaging. Cluster-render is optional for additional displays. The optional hezified-cluster-bg component is experimental and ID8 only. Physical USB, tuning integrations, steering controls, all diagnostic behavior, warning priority, display restoration and sleep require separate verification. No installation or vehicle test was performed.

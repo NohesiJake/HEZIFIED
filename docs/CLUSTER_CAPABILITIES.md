@@ -1,0 +1,26 @@
+# Cluster capability report · HEZIFIED 0.3.0-beta
+
+Reviewed on 17 December 2026 against [cluster-render 0.9.11, f726a23](https://github.com/robertnisipeanu/idrive-apps/tree/f726a238ff0fd5933f6be4c9b9d73b533b4a7c73/native/cluster-render). The renderer is a community dependency. Its exposed targets are evidence of the client contract, without BMW endorsement or proof of compatibility with any particular car. The recent changes address connection diagnostics and backpressure during delayed map uploads. [Upstream change log](https://github.com/robertnisipeanu/idrive-apps/blob/f726a238ff0fd5933f6be4c9b9d73b533b4a7c73/native/cluster-render/CHANGELOG.md)
+
+## iDrive 7
+
+The panel target covers 1920 × 720 at 0x203. The inherited client divides it into three native 480 × 540 bitmaps, each scaled to 640 × 720. This covers the full panel while keeping the existing upload cost. The gallery includes actual bitmap layers and the scaled composite. The panel is an overlay. Original race, ring, dials and factory options remain accessible. Other targets include map 1088 × 480 and HUD 800 × 480 or 480 × 240. Exact capabilities depend on the installed variant, library compatibility and target discovery. Legacy GPU effects are outside the bitmap preview.
+
+## iDrive 8
+
+[The renderer target list](https://github.com/robertnisipeanu/idrive-apps/blob/f726a238ff0fd5933f6be4c9b9d73b533b4a7c73/native/cluster-render/src/settings.cpp#L211-L245) exposes map, HUD, guide, widget and popup. There is no ID8 panel target. A RAMSES widget or popup can be composed on 2240 × 896, but factory geometry masks much of that surface. A popup is temporary. The map and guide are separate surfaces, not extensions of a widget. HEZIFIED does not combine them to take over the display.
+
+According to [upstream geometry notes](https://github.com/robertnisipeanu/idrive-apps/blob/f726a238ff0fd5933f6be4c9b9d73b533b4a7c73/native/cluster-render/README.md#idrive-8), the approximate visible envelope is x400–1720, y143–765 in normal mode and x690–1530, y185–700 in the narrower M arrangement. The notch extends to about y167. Visible and unobstructed areas differ. Reported safe regions include 630 × 570 at (805,125) for layout 4 and 612 × 527 at (814,170) for layout 5. The client cannot query the exact safe rectangle. Driving mode alone cannot identify it.
+
+Option | Size | Upper left | Purpose
+---|---|---|---
+Compact | 600 × 470 | 820,215 | Default, first choice for qualification
+Wide | 780 × 480 | 745,220 | Experimental, check side occlusion
+Big | 840 × 480 | 740,210 or 690,210 | Normal or M offset per layout preference
+Panorama | 1140 × 480 | 550,220 | Experimental for suitable normal layout 4 only. Normal, Comfort or Eco drive hints permit expansion. Other or unknown hints select the 840 × 480 M position.
+
+The gallery fit views illustrate the footprint on the renderer canvas. They do not predict factory compositing, active gauges, dimming or the trim on a specific car. HUD drawings use 352 × 203 within the reported 353 × 203 ID8 target for aligned width. ID8 map is 874 × 749 and guide is 702 × 213. HUD previews are logical content before vehicle-specific placement or projection. iDrive 8.5 remains unqualified.
+
+## Ownership and release
+
+Keep the factory arrangement until separately qualified. A competing target, unavailable panel or missing core speed, RPM or gear must return the full panel. Stop all disconnects the renderer and prevents retries while active. Mocks exercise availability, delivery, interruption, restart and HUD release. No offline test establishes real telltale, check-control, legal instrument, warning or HUD priority. Confirm restoration on disable, failure, shutdown and restart under supervision. Any blocked warning, instrument, stale value or failed restoration ends testing. Do not use the overlay on the road pending qualification.
