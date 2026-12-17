@@ -4,6 +4,10 @@ const { headUnit } = require('../kit/tools/hu-stub');
 const stage = path.resolve(process.argv[2] || 'dist/hezified');
 const output = process.argv[3] ? path.resolve(process.argv[3]) : fs.mkdtempSync(path.join(os.tmpdir(), 'hezified-secondary-'));
 const clock=require('../tools/fixture_clock').createFixtureClock();
+// The 200 ms digit hold must advance with the sample, independent of host
+// draw duration. The production module already exposes clock injection.
+const hold = require(path.join(stage,'source/javascript/qm_hold'));
+Object.assign(hold,hold.create(Date.now));
 fs.mkdirSync(output, { recursive: true });
 const dataDir = fs.mkdtempSync(path.join(output, 'synthetic-'));
 (async () => {

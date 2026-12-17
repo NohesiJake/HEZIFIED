@@ -14,3 +14,5 @@ The SDK package command stopped at the expected missing oap-sdk check. No deploy
 ## Repeatability
 
 Second clean archive eab3c8f passed the full suite. The two runs produced 2,985 identical PNGs of 3,019. Changes comprised 32 corrected contact sheets and two animation timing differences. Pinning the demo acquisition clock and priming the turbo animation in the test harness made the 29 emulator and secondary screenshots byte-identical on two consecutive runs. The added frame count assertion passed for both 104-view reference and 72-view recovery cases, with identical PNGs. These final changes affect test tools and evidence only.
+
+A subsequent bundle restore at ecf27a4 passed standard offline validation but revealed one further engine screenshot difference. The emulator now drives the existing 200 ms digit hold with its synthetic clock. All 13 secondary images then matched across three runs. The production hold logic is unchanged.
