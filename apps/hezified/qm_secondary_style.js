@@ -3,9 +3,9 @@
 /** Shared secondary page geometry and typography. Draw-only; no data reads,
  * touch callbacks or controller actions live here. */
 const C = {
-    panel: '#101d2b', border: '#263b50', card: '#15283b', inset: '#0a1623',
-    blue: '#0088ff', blueDeep: '#075693', text: '#eef5fb', dim: '#a6b8ca',
-    quiet: '#738ba2', red: '#ff465b', amber: '#ffc16b', green: '#3ddc84',
+    panel: '#081321', border: '#27415e', card: '#101d30', inset: '#050a12',
+    blue: '#0088ff', blueDeep: '#075693', text: '#f4f8ff', dim: '#b2c7db',
+    quiet: '#91a8c0', red: '#ff354d', amber: '#ffb340', green: '#30d695',
 };
 const FONT = { heading: { font: 'bold', spacing: 0.2 }, label: { font: 'bold', spacing: 0.15 } };
 

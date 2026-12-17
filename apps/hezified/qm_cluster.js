@@ -59,6 +59,11 @@ const WIDE = { x: 745, y: 220, w: 780, h: 480 };
 // y 185-700 under the camera notch). 840 wide, as much as either shows, placed for the layout the cluster is in
 // (setting clusterLayout: from the driving mode, or fixed)
 const BIG_N = { x: 740, y: 210, w: 840, h: 480 }, BIG_M = { x: 690, y: 210, w: 840, h: 480 };
+// Explicit layout 4 test size. Never select it from an unknown mode or on ID7.
+const PANORAMA = { x:550, y:220, w:1140, h:480 };
+function panoramaFor(s) {
+    return s && /^normal|^comfort|^eco/i.test(s.driveName||'') ? PANORAMA : BIG_M;
+}
 const HUD_DEFAULT = { w: 352, h: 203 };
 /*
  * The HUD's picture is drawn a multiple of 16 pixels wide (352 of the iDrive 8 HUD's 353): an odd width (1412-byte
@@ -641,7 +646,7 @@ function start(ctx, src) {
     const SPORT = /^(sport|boost)/i;
     const sportLayout = (s) => { const L = settings.get('clusterLayout') || 'auto'; if (L !== 'auto') return L === 'sport'; const m = s && s.driveName; return !!(m && SPORT.test(m)); };
     let lastS = null;
-    const geo = () => { const z = settings.get('clusterSize'); return z === 'big' ? (id7 ? WIDE7 : sportLayout(lastS) ? BIG_M : BIG_N) : z === 'wide' ? (id7 ? WIDE7 : WIDE) : (id7 ? W7 : WIDGET); };
+    const geo = () => { const z = settings.get('clusterSize'); return z === 'panorama' ? (id7 ? WIDE7 : panoramaFor(lastS)) : z === 'big' ? (id7 ? WIDE7 : sportLayout(lastS) ? BIG_M : BIG_N) : z === 'wide' ? (id7 ? WIDE7 : WIDE) : (id7 ? W7 : WIDGET); };
     // (the QM cluster theme on iDrive 7, qm_theme7.js: on the panel, over the middle column)
     let themeOn = false, known8 = false;
     const popT = () => (themeOn ? 'panel' : id7 ? 'map' : 'popup');
@@ -958,18 +963,19 @@ function start(ctx, src) {
         if (!th.face.layer) themeDrop();
     }
     const shiftKey = (s) => s.shiftCall ? [s.shiftCall.word, s.shiftCall.tone, s.shiftCall.rpm, s.shiftCall.from, s.shiftCall.to].join('/') : '';
-    const styleKey = (s) => [s.appearanceAccent, s.shiftIndicator, s.displayProfile, s.coldLimit, s.red].join('|');
+    const styleKey = (s) => [s.appearanceAccent,s.contrast,s.coolantWarn,s.gearboxWarn,s.oilWarn,s.iatWarn,s.shiftIndicator, s.displayProfile, s.coldLimit, s.red].join('|');
     const telemetryKey = (s) => [
         s.rpm, s.speed, s.gear, s.boost, s.boostTarget, s.boostMax, s.peak,
         s.oil, s.coolant, s.gearbox, s.iat, s.brake, s.throttle, s.lambda,
-        s.vUnit, s.pUnit, s.tUnit, s.demo, s.ghost && s.ghost.delta, shiftKey(s), styleKey(s)
+        s.vUnit, s.pUnit, s.tUnit, s.demo, (s.playLayout==='trace'||s.design==='hez_trace') && s.graph && s.graph.revision, s.ghost && s.ghost.delta, shiftKey(s), styleKey(s)
     ].join('|');
 
     function themeHezified(s, now) {
+        if(s.accentFor) s.appearanceAccent=s.accentFor(s.playLayout);
         const width = 480, height = 540, layerW = TH.LAYOUT.W / 3;
         const keys = {
             left: [s.playLayout, s.demo, s.speed, s.vUnit, s.throttle, s.brake, styleKey(s)],
-            centre: [s.playLayout, s.gear, s.rpm, s.red, s.lambda, s.boost, s.boostMax, s.oil, s.coolant, s.gearbox, s.iat, s.ghost && s.ghost.delta, shiftKey(s), styleKey(s), isNum(s.rpm) && s.rpm >= s.red ? Math.floor(now / 120) % 2 : ''],
+            centre: [s.playLayout, s.playLayout==='trace' && s.graph && s.graph.revision, s.gear, s.rpm, s.red, s.lambda, s.boost, s.boostMax, s.oil, s.coolant, s.gearbox, s.iat, s.ghost && s.ghost.delta, shiftKey(s), styleKey(s), isNum(s.rpm) && s.rpm >= s.red ? Math.floor(now / 120) % 2 : ''],
             right: [s.playLayout, s.boost, s.boostTarget, s.peak, s.boostMax, s.pUnit, s.oil, s.coolant, s.gearbox, s.iat, s.tUnit, styleKey(s)],
         };
         const parts = Object.keys(keys);
@@ -1155,6 +1161,7 @@ function start(ctx, src) {
             while (trace.length && now - trace[0][0] > 13000) trace.shift();
             s.trace = trace;
             s.design = settings.get('clusterDesign') || 'hezified';
+            if (s.accentFor && /^hez_/.test(s.design)) s.appearanceAccent=s.accentFor(s.design.slice(4));
             o.holdPrefix = s.design === 'hezified' || /^hez_/.test(s.design) ? 'cluster.widget.' : 'cluster.legacy.';
             const key = [telemetryKey(s), s.design, s.playLayout, s.design === 'race' || s.design === 'hezified' || /^hez_/.test(s.design) ? s.gear : '', s.ghost ? [isNum(s.ghost.delta) ? Math.round(s.ghost.delta * 50) : 'g', fmt(s.ghost.boost, 1)].join(',') : '', fmt(s.boost, 1), isNum(s.rpm) ? Math.round(s.rpm / 50) : '', fmt(s.peak, 1), isNum(s.throttle) ? Math.round(s.throttle / 4) : '', fmt(s.lambda, 2), !!s.brake, isNum(s.rpm) && s.rpm >= (s.red || 7000) ? Math.floor(now / 120) % 2 : '', fmt(s.oil, 0), fmt(s.coolant, 0), fmt(s.gearbox, 0), fmt(s.iat, 0), fmt(s.speed, 0), s.vUnit, rush > 0 ? Math.floor(now / FRAME_MS) : 0, Math.round(rush * 10), psst, s.demo, s.pUnit, s.tUnit].join('|');
             const wide = geoNow.w >= WIDE.w, big = false;
@@ -1244,7 +1251,7 @@ function start(ctx, src) {
     };
 }
 
-module.exports = { start, drawPullReport, drawWidget, drawGlow, drawFlash, drawPopup, drawHud, drawHudTest, drawGuide, WIDGET, WIDE };
+module.exports = { start, drawPullReport, drawWidget, drawGlow, drawFlash, drawPopup, drawHud, drawHudTest, drawGuide, WIDGET, WIDE, BIG_M, BIG_N, PANORAMA, panoramaFor };
 
 
 

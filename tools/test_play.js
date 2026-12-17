@@ -6,7 +6,7 @@ const { headUnit } = require('../kit/tools/hu-stub');
 const stage = path.resolve(process.argv[2] || 'dist/hezified');
 const output = path.resolve(process.argv[3] || 'preview/validation');
 const load = (name) => require(path.join(stage, 'source', 'javascript', name));
-const layouts = ['phantom', 'apex', 'velocity', 'stealth', 'circuit'];
+const layouts = ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace'];
 // Freeze the demo drive's wall clock in this process only; the production
 // runtime and monotonic holding/ownership clocks are untouched.
 const clock = require('./fixture_clock').createFixtureClock();
@@ -81,11 +81,30 @@ async function test() {
     ui.presentationEdit=()=>false;blocked.run();
     assert(!ui.state.pick,'Presentation edit must be unavailable while moving');
     ui.presentationEdit=()=>true;
+    for (const [n,layout] of layouts.entries()) {
+        hu.settings.set('playLayout',layout,'user');
+        const suffix=layout.charAt(0).toUpperCase()+layout.slice(1);
+        for (const prefix of ['dashAux','dashGauge','dashAccent']){
+            const key=prefix+suffix;
+            appearanceControl('set.'+key).run();target(renderSettings(),'set.v.1').run();
+            const reopened=headUnit(stage,{dataDir,fresh:false,image(){}});
+            assert.strictEqual(reopened.settings.get(key),prefix==='dashAccent'?'phantom':'oil');
+        }
+    }
+    appearanceControl('set.currentReset').run();
+    assert.strictEqual(hu.settings.get('dashAuxTrace'),'off');
+    assert.strictEqual(hu.settings.get('dashAuxPhantom'),'oil');
+    hu.settings.set('playLayout','phantom','user');
+    appearanceControl('set.dashAuxPhantom').run(); target(renderSettings(),'set.v.1').run();
+    assert.strictEqual(hu.settings.get('dashAuxPhantom'),'oil');
     appearanceControl('set.presentationReset').run();
+    assert.strictEqual(hu.settings.get('dashGaugePhantom'),'oil','reset needs confirmation');
+    appearanceControl('set.presentationReset').run();
+    assert.strictEqual(hu.settings.get('dashAuxPhantom'),'off');
     assert.strictEqual(hu.settings.get('displayProfile'),'custom');
     assert.strictEqual(hu.settings.get('dashGaugePhantom'),'gearbox');
     assert.strictEqual(hu.settings.get('arm'),'off');
-    console.log('five layout choices and persisted selection: passed');
+    console.log('eight layout choices and persisted selection: passed');
     const legacyDir = fs.mkdtempSync(path.join(output, 'legacy-settings-'));
     fs.writeFileSync(path.join(legacyDir, 'settings.json'), JSON.stringify({playLayout:'circuit', appearanceAccent:'blue',
         arm:'off', statsShare:'off', futurePreference:'preserve-me'}));
@@ -214,7 +233,7 @@ async function test() {
     timings.sort((a,b)=>a-b);
     fs.writeFileSync(path.join(output,'app-performance.json'), JSON.stringify({startupMs,layoutFrameMedianMs:timings[2],
         layoutFrameMaxMs:timings[4],rapidPageSwitches:18,navigationMs,rssBytes:process.memoryUsage().rss},null,2));
-    console.log('all five dashboards, eight secondary pages, optional fuel mix, controller focus, rapid navigation and missing-data screen: passed through emulator');
+    console.log('all eight dashboards, eight secondary pages, optional fuel mix, controller focus, rapid navigation and missing-data screen: passed through emulator');
 }
 
 test().then(() => process.exit(0), (e) => { console.error(e); process.exit(1); });

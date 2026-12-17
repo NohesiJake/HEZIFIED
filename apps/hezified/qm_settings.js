@@ -12,7 +12,7 @@
  *   drawSettings(cv, t, G, ui, lay)
  *     ui = { settings, state: { group, page }, logger, ambient, openKit() }, lay = { W, bottom, offX }
  */
-const GOLD = '#f5b814', CREAM = '#f4f0e6', DIM = '#9ea2a9', CARD = '#162434';
+const GOLD = '#7dccff', CREAM = '#f4f8ff', DIM = '#aec3da', CARD = '#101d30';
 
 /** Which group each setting is in (app.json's own "group", else this), in the order shown. */
 const ORDER = ['Display', 'Units', 'Engine & gauges', 'Exhaust & Tune', 'Steering wheel', 'Running on the car', 'Datalogger', 'Pull Report', 'Cluster & HUD', 'Ambient light', 'Cabin light', 'Tiles', 'Fuel mix', 'System'];
@@ -85,6 +85,11 @@ const EXPERT = ['renderer', 'speedRate', 'layout', 'logoSweep', 'programSteady',
 let OFFX = 0;
 const oldGroupOf = (s) => GROUP_OF[s.key] || GROUP_OF[s.group] || s.group || 'System';
 const PRESENTATION = new Set(['displayProfile', 'dashGaugePhantom', 'dashGaugeApex', 'dashGaugeVelocity', 'dashGaugeStealth', 'dashGaugeCircuit', 'shiftIndicator']);
+const layoutKeys = ['Phantom','Apex','Velocity','Stealth','Circuit','Drag','Twin','Trace'];
+for (const suffix of layoutKeys) for (const prefix of ['dashAux','dashAccent','dashGauge']) PRESENTATION.add(prefix+suffix);
+for (const k of ['appearanceAccent','dashTheme','dashIntro','traceChannel','traceWindow','coolantAlert','gearboxAlert','iatAlert']) PRESENTATION.add(k);
+for (const k of PRESENTATION) NEW_OF_KEY[k]='Appearance';
+NEW_OF_KEY.logQuality='Recording';
 const canEditPresentation = (ui) => typeof ui.presentationEdit === 'function' && ui.presentationEdit() === true;
 const groupOf = (s) => (s.key === 'clusterWidget' || /^cluster|^popup|^boostFx$/.test(s.key) ? (NEW_OF_KEY[s.key] || 'Cluster') : NEW_OF_KEY[s.key] || NEW_OF[oldGroupOf(s)] || 'System');
 const STATS_ON = !!require('./qm_checkin').STATS_URL;
@@ -127,11 +132,12 @@ function cards(ui, groupShown) {
     let hidden = 0;
     const schema = quick ? QUICK.map((k) => (st.schema || []).filter((x) => x.key === k)[0]).filter(Boolean) : (st.schema || []);
     schema.forEach((s) => {
-        if (s.hidden || (!quick && groupOf(s) !== groupShown)) return;
+        if (/^dash(Gauge|Accent|Aux)/.test(s.key) && !s.key.toLowerCase().endsWith(st.get('playLayout'))) return;
+        if ((s.hidden && !s.cockpitOnly) || (!quick && groupOf(s) !== groupShown)) return;
         if (s.key === 'statsShare' && !STATS_ON) return;        // (no counter set up yet: the switch would do nothing)
         // a setting that waits on another (app.json "when"): shown locked, saying which one to set first, so every
         // function can be found; a tap opens that one
-        if (typeof st.shown === 'function' && !st.shown(s)) {
+        if (typeof st.shown === 'function' && !st.shown(s.cockpitOnly ? Object.assign({},s,{hidden:false}) : s)) {
             if (!s.when) return;
             const k = Object.keys(s.when)[0], pre = (st.schema || []).find((x) => x.key === k);
             if (pre && !expertHidden(ui, s)) out.push({ kind: 'locked', s, pre });
@@ -173,7 +179,7 @@ function cards(ui, groupShown) {
     }
     if (group === 'System' && ui.openKit) out.push({ kind: 'kit' });
     if (group === 'Appearance') {
-        out.splice(2, 0, { kind: 'layoutReset' }, { kind: 'presentationReset' });
+        out.splice(2, 0, { kind: 'layoutReset' }, { kind: 'currentReset' }, { kind: 'presentationReset' });
         if (ui.previewDashboard) out.push({ kind: 'layoutPreview' });
     }
     if (group === 'About HEZIFIED') out.push({ kind: 'about' });
@@ -322,18 +328,32 @@ function drawSettings(cv, t, G, ui, lay) {
             cv.text('Park or enter demo to edit', x + 18, y + 48, 14, DIM);
             return;
         }
+        if (c.kind === 'currentReset') {
+            cv.text('Reset current layout',x+18,y+27,18,CREAM,{font:'bold'});
+            cv.text(canEditPresentation(ui)?'Both gauge slots and accent':'Park or enter demo to edit',x+18,y+49,14,DIM);
+            if (canEditPresentation(ui)) target(cv,x,y,w,h,()=>{
+                if (!canEditPresentation(ui)) return;
+                const suffix=st.get('playLayout');
+                st.schema.filter(q=>/^dash(Gauge|Accent|Aux)/.test(q.key)&&q.key.toLowerCase().endsWith(suffix)).forEach(q=>st.set(q.key,q.default,'user'));
+            },'set.currentReset');
+            return;
+        }
         if (c.kind === 'presentationReset') {
-            cv.text('Restore presentation defaults', x + 18, y + 27, 18, CREAM, { font: 'bold' });
-            cv.text(canEditPresentation(ui) ? 'Gauge selection, profile and shift lights' : 'Park or enter demo to edit', x + 18, y + 49, 14, DIM);
+            const confirm = ui.state.confirmResetUntil > Date.now();
+            cv.text(confirm?'Confirm reset of all layouts':'Restore presentation defaults', x + 18, y + 27, 18, CREAM, { font: 'bold' });
+            cv.text(canEditPresentation(ui) ? confirm?'Press again within 5 seconds':'Both slots, colors, alerts and profiles' : 'Park or enter demo to edit', x + 18, y + 49, 14, DIM);
             if (canEditPresentation(ui)) target(cv, x, y, w, h, () => {
                 if (!canEditPresentation(ui)) return;
+                if (!confirm || !(ui.state.confirmResetUntil>Date.now())) { ui.state.confirmResetUntil=Date.now()+5000; return; }
+                ui.state.confirmResetUntil=0;
+                st.set('playLayout','phantom','user');
                 (st.schema || []).filter((setting) => PRESENTATION.has(setting.key)).forEach((setting) => st.set(setting.key, setting.default, 'user'));
             }, 'set.presentationReset');
             return;
         }
         if (c.kind === 'layoutReset' || c.kind === 'layoutPreview' || c.kind === 'about') {
             const about = c.kind === 'about', reset = c.kind === 'layoutReset';
-            cv.text(about ? 'HEZIFIED 0.2.0-beta' : reset ? 'Restore PHANTOM layout' : 'Preview dashboard', x + 18, y + 27, 18, CREAM, { font: 'bold' });
+            cv.text(about ? 'HEZIFIED 0.3.0-beta' : reset ? 'Restore PHANTOM layout' : 'Preview dashboard', x + 18, y + 27, 18, CREAM, { font: 'bold' });
             cv.text(about ? 'Based on Queensland Motorsport and MGU App Kit' : reset ? 'Your vehicle and logging settings are preserved' : 'Open the selected cockpit', x + 18, y + 49, 14, DIM);
             if (!about) target(cv, x, y, w, h, () => reset ? st.set('playLayout', 'phantom', 'user') : ui.previewDashboard(), 'set.' + c.kind);
             return;
@@ -441,6 +461,12 @@ function layoutThumbnail(cv, name, x, y) {
         cv.fillRect(x + 5, y + 7, 20, 23, track);
         [31, 42, 53].forEach((i, n) => cv.fillRect(x + i, y + 30 - 6 * (n + 1), 8, 6 * (n + 1), blue));
         cv.fillRect(x + 68, y + 7, 17, 23, track);
+    } else if (name === 'drag') {
+        for(let i=0;i<3;i++) cv.fillRect(x+8+i*28,y+4,19,28,i===1?blue:track);
+    } else if (name === 'twin') {
+        [23,67].forEach(n=>cv.arc(x+n,y+18,11,15,-130,130,blue));
+    } else if (name === 'trace') {
+        cv.polyline([[x+4,y+28],[x+23,y+21],[x+41,y+25],[x+56,y+8],[x+86,y+10]],3,blue);
     } else {
         cv.fillRect(x + 5, y + 5, 80, 4, blue);
         cv.fillRect(x + 5, y + 13, 19, 18, track); cv.fillRect(x + 28, y + 13, 34, 18, '#37516a'); cv.fillRect(x + 66, y + 13, 19, 18, track);

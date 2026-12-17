@@ -27,6 +27,7 @@ const mgu = require('./kit/mgu');
 const QMSave = require('./qm_save');      // files kept whole through a power cut
 const QM = require('./qm_dash');
 const Hold = require('./qm_hold');
+const Instruments = require('./hz_instruments');
 const Schedule = require('./hz_schedule');
 const { Freshness, readReportedEthanol, coherent } = require('./qm_freshness');
 const Sensors = require('./qm_sensors');
@@ -810,12 +811,12 @@ mgu.run({
             if (qmKeys && !sharing && !pulling && !onFuelPage && !liveKeys) {
                 const get = k => settings.get(k), layout = String(get('playLayout'));
                 const suffix = layout.charAt(0).toUpperCase() + layout.slice(1);
-                const chosen = [get('dashGauge'+suffix), get('dashAux'+suffix), get('traceChannel')];
+                const chosen = [get('dashGauge'+suffix), get('dashAux'+suffix), layout==='trace' && get('traceChannel')];
                 fast = Schedule.select(fast || [], {
                     round: pollFuel.dashRound || 0, dashboard:true, recording:!!logKeys,
                     shared:sharing, pulling, stopped:stopAllOn, available:link.available,
                     ethanol:get('portInjection') === 'fitted' && (chosen.includes('ethanol') || ['drag','velocity'].includes(layout)),
-                    pressure:chosen.some(k=>k==='lpfp'||k==='hpfp') || get('displayProfile')==='performance' || ['drag','velocity'].includes(layout),
+                    pressure:chosen.some(k=>k==='lpfp'||k==='hpfp') || get('displayProfile')==='performance' || ['drag','velocity','apex'].includes(layout),
                     allowed:k=>k==='ethanol' ? (dme.ethanol || []).length > 0 : want(k) && (k!=='boostCtl'||(dme.boostActual||[]).length>0)
                 });
                 pollFuel.dashRound = ((pollFuel.dashRound || 0)+1)%10;
@@ -922,6 +923,9 @@ mgu.run({
             if (value !== valid) settings.set('playLayout', valid);
         };
         const presentationKeys = ['appearanceAccent', 'displayProfile', 'shiftIndicator', 'dashGaugePhantom', 'dashGaugeApex', 'dashGaugeVelocity', 'dashGaugeStealth', 'dashGaugeCircuit'];
+        for (const field of ctx.spec.settings) {
+            if (field.type==='choice' && field.group==='Appearance' && !presentationKeys.includes(field.key)) presentationKeys.push(field.key);
+        }
         const presentationSpecs = new Map((ctx.spec.settings || []).filter((spec) => presentationKeys.includes(spec.key)).map((spec) => [spec.key, spec]));
         function normalizePresentation(key) {
             const spec = presentationSpecs.get(key); if (!spec) return;
@@ -1047,6 +1051,14 @@ mgu.run({
             return z < red ? z : null;
         }
 
+        const sampleTrace = Instruments.history(), started = telemetry.clock();
+        function visualState(d) {
+            const layout = settings.get('playLayout');
+            return Object.assign(Instruments.presentation(settings,layout), {
+                graph:sampleTrace(d,telemetry.clock(),settings.get('traceChannel'),settings.get('traceWindow'),usingDemo()),
+                intro:settings.get('dashIntro')==='on' && (usingDemo() || d.speed===0) ? (telemetry.clock()-started)/1100 : 1
+            });
+        }
         function drawQmPage(cv, t, d) {
             qmSeen = Date.now();
             // keep the transfer-case (front-axle torque) read alive while the Dash's xDrive card is showing
@@ -1059,6 +1071,7 @@ mgu.run({
             const pu = settings.get('pressUnit'), bm = BOOST_MAX[settings.get('boostMax')] || BOOST_MAX['2.55'];
             const dashData = coherent(d, ['boost', 'boostTarget']) || d.boost == null ? d : Object.assign({}, d, { boostTarget: null });
             QM.drawQm(cv, t, dashData, {
+                ...visualState(d),
                 G, P, pU: pU(), pDec: pressU()[2], T, tU: tU(), V, vU: settings.get('speedUnit') === 'mph' ? 'mph' : 'km/h',
                 red: engine.redline(), max: engine.scaleMax(), boostMax: pu === 'psi' ? bm[1] : pu === 'kpa' ? bm[2] : bm[0],
                 gearText, peakBoost: settings.get('peaks') && G.isNum(d.boost) ? pk.boost : null, xd: xdriveSplit(d), demo: usingDemo(),
@@ -1768,7 +1781,9 @@ mgu.run({
                 const d = data(), pu = settings.get('pressUnit'), bm = BOOST_MAX[settings.get('boostMax')] || BOOST_MAX['2.55'];
                 const gr = gearText(d);
                 return {
-                    rpm: d.rpm, boostTarget: coherent(d, ['boost', 'boostTarget']) ? P(d.boostTarget) : null, coldLimit: coldZone(d.oil, engine.redline()), stopped: stopAllOn, appearanceAccent: settings.get('appearanceAccent'), displayProfile: settings.get('displayProfile'), shiftIndicator: settings.get('shiftIndicator'), ethanol: d.ethanol, freshness: d.freshness, speed: V(d.speed), vUnit: settings.get('speedUnit') === 'mph' ? 'mph' : 'km/h', boost: P(d.boost), peak: settings.get('peaks') && G.isNum(d.boost) ? P((usingDemo() ? demoPeak : peak).boost) : null,
+                    ...visualState(d),
+                    accentFor:name=>Instruments.presentation(settings,name).appearanceAccent,
+                    rpm: d.rpm, boostTarget: coherent(d, ['boost', 'boostTarget']) ? P(d.boostTarget) : null, coldLimit: coldZone(d.oil, engine.redline()), stopped: stopAllOn, displayProfile: settings.get('displayProfile'), shiftIndicator: settings.get('shiftIndicator'), ethanol: d.ethanol, freshness: d.freshness, speed: V(d.speed), vUnit: settings.get('speedUnit') === 'mph' ? 'mph' : 'km/h', boost: P(d.boost), peak: settings.get('peaks') && G.isNum(d.boost) ? P((usingDemo() ? demoPeak : peak).boost) : null,
                     ghost: pulls && settings.get('pullGhost') !== false ? (function () { const g = pulls.ghost(); return g ? { delta: g.delta, boost: P(g.boost) } : null; })() : null,
                     // the report pops up once you're off the throttle (not mid-run when the gearbox shifts into the next gear)
                     report: pulls && pulls.report() && !pulls.active() && !(G.isNum(d.throttle) && d.throttle > 40) ? Object.assign({}, pulls.report(), { peakP: P(pulls.report().peak), pUnit: pU(), tUnit: tU(), iatDelta: G.isNum(pulls.report().iatRise) ? (tU() === '°F' ? pulls.report().iatRise * 1.8 : pulls.report().iatRise) : null }) : null, boostMax: pu === 'psi' ? bm[1] : pu === 'kpa' ? bm[2] : bm[0], pUnit: pU(),

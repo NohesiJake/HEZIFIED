@@ -1,5 +1,5 @@
 'use strict';
-// Identical, deterministic simulated vehicle values for all five layouts.
+// Identical, deterministic simulated vehicle values for all eight layouts.
 const fs = require('fs');
 const path = require('path');
 const stage = path.resolve(process.argv[2] || 'dist/hezified');
@@ -29,6 +29,7 @@ const d = {
     boost: bar(bounded(f.boostPsi, -20, 145)), boostTarget: bar(bounded(f.targetPsi, -20, 145)),
     oil: celsius(bounded(f.oilF, -112, 428)), coolant: celsius(bounded(f.coolantF, -112, 428)),
     iat: celsius(bounded(f.intakeF, -112, 356)), gearbox: celsius(bounded(f.gearboxF, -112, 428)),
+    ethanol:bounded(f.ethanol,0,100), hpfp:bounded(f.hpfp,0,400), lpfp:bounded(f.lpfp,.5,15),
     lambda: bounded(f.lambda, .1, 3), throttle: bounded(f.throttle, 0, 100), gLat: bounded(f.gLat, -10, 10),
     gLong: bounded(f.gLong, -10, 10), brakeOn: f.brakeOn, awd: '_4WD_ALTERNATIV',
 };
@@ -39,19 +40,33 @@ const o = {
     peakBoost: bar(f.peakPsi), xd: { rear: 70, nm: 204 }, demo: true,
     torque: f.torqueLbFt, torqueU: 'lb-ft', torqueMax: 665, peakTorque: f.peakTorqueLbFt,
     power: f.powerHp, powerU: 'hp', powerMax: 600, peakPower: f.peakPowerHp,
-    peakG: f.peakG, full: false,
+    peakG: f.peakG, full: false, coldLimit:scenario==='cold'?4500:null, intro:f.intro, contrast:f.contrast,
     shiftCall: f.shiftCall || null, shiftIndicator: 'segments', displayProfile: 'custom', gaugeChoice: 'gearbox',
 };
 const spec = JSON.parse(fs.readFileSync(path.join(stage, 'source', 'javascript', 'kit', 'app-spec.json'), 'utf8'));
 const upstream = spec.id === 'qm_motorsport';
 try { load('qm_hold').setOn(false); } catch (error) { if (!upstream) throw error; }
 const fixtureKeys = Object.keys(d);
-d.freshness = Object.fromEntries(fixtureKeys.map(key => [key, {status: d[key] == null ? (scenario==='invalid'?'INVALID':scenario==='stale'?'STALE':'UNAVAILABLE') : 'SIMULATED', ageMs: d[key] == null ? null : 0, source:'Synthetic fixture'}]));
-const layouts = upstream ? ['upstream'] : ['phantom', 'apex', 'velocity', 'stealth', 'circuit'];
+d.freshness = Object.fromEntries(fixtureKeys.map(key => [key, {status: d[key] == null ? (scenario==='invalid'?'INVALID':scenario==='stale'?'STALE':scenario==='unsupported'?'UNSUPPORTED':'UNAVAILABLE') : 'SIMULATED', ageMs: d[key] == null ? null : 0, source:'Synthetic fixture'}]));
+if (!upstream) {
+    const sample=load('hz_instruments').history();
+    for(let i=0;i<=64;i++){
+        const boost=d.boost==null?null:d.boost*(.16+.84*i/64)+.23*Math.sin(i*.39)*Math.sin(i*Math.PI/64);
+        o.graph=sample({boost},i*125,'boost',8,true);
+    }
+    if(d.speed==null){o.xd=null;d.awd=null;}
+    if(f.metric)Object.assign(o,{pU:'bar',pDec:2,P:n=>n,T:n=>n,V:n=>n,tU:'°C',vU:'km/h',boostMax:2.55,
+        power:map(o.power,n=>n*.7457),powerU:'kW',powerMax:447,peakPower:map(o.peakPower,n=>n*.7457),
+        torque:map(o.torque,n=>n*1.35582),torqueU:'Nm',torqueMax:902,peakTorque:map(o.peakTorque,n=>n*1.35582)});
+    Date.now=()=>scenario==='flashOff'?180:0;
+}
+const layouts = upstream ? ['upstream'] : ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace'];
+module.exports={d,o,layouts,f,load,Canvas,scenario};
+if(require.main===module){
 const tabs = ['Dash', 'Exhaust & Tune', 'Live view', 'Thermals', 'Fuel & ignition', 'Datalogger', 'Tune Analyser', 'Fault codes'];
-if (!upstream && spec.version==='0.2.0') tabs.push('Sensors');
+if (!upstream && ['0.2.0','0.3.0'].includes(spec.version)) tabs.push('Sensors');
 fs.mkdirSync(output, { recursive: true });
-const sheet = new Canvas(3240, 1660);
+const sheet = new Canvas(3240, 2420);
 sheet.clear('#080d16');
 const benchmarkRuns = Math.max(0, Number(process.env.HEZIFIED_BENCHMARK) || 0), measurements = {};
 const memoryBefore = process.memoryUsage();
@@ -94,7 +109,7 @@ layouts.forEach((layout, i) => {
     }
 });
 if (!upstream) {
-    const x = 1670, y = 1170;
+    const x = 1670, y = 2230;
     sheet.text('HEZIFIED | SIMULATED TELEMETRY', x, y, 35, '#e8eef5', { font: 'bold' });
     sheet.text('SCENARIO: ' + scenario.toUpperCase(), x, y + 47, 26, '#64b5ff', { font: 'bold' });
     sheet.text(`${f.rpm ?? '--'} RPM  ·  ${f.speedMph ?? '--'} mph  ·  gear ${f.gear ?? '--'}`, x, y + 92, 25, '#9eb4c7');
@@ -102,3 +117,4 @@ if (!upstream) {
     fs.writeFileSync(path.join(output, 'compare.png'), sheet.png());
 }
 if (benchmarkRuns) fs.writeFileSync(path.join(output, 'performance.json'), JSON.stringify({ framesPerLayout: benchmarkRuns, node: process.version, memoryBefore, memory: process.memoryUsage(), measurements }, null, 2));
+}

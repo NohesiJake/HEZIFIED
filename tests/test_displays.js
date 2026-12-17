@@ -69,7 +69,7 @@ global.setInterval = (fn) => {
     const id = { fn, active: true, unref() {} }; activeCallbacks.push(id); return id;
 };
 global.clearInterval = (id) => { if (id) id.active = false; };
-const layouts = ['phantom', 'apex', 'velocity', 'stealth', 'circuit'];
+const layouts = ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace'];
 const sample = {
     design: 'hezified', playLayout: 'phantom', rpm: 5800, red: 7200, speed: 123, gear: '4', vUnit: 'mph',
     boost: 22.3, peak: 27, boostTarget: 23.1, boostMax: 37, pUnit: 'psi',
@@ -247,7 +247,7 @@ function testVisuals() {
     const fx = { rush: 0, psst: false, t: 0 };
     for (const playLayout of layouts) {
         const s = Object.assign({}, sample, { playLayout });
-        for (const [w, h] of [[600, 470], [780, 480], [840, 480]]) {
+        for (const [w, h] of [[600, 470], [780, 480], [840, 480], [1140, 480]]) {
             picture('id8-' + playLayout + '-' + w, w, h, (cv) => cluster.drawWidget(cv, s, fx), ['123', '4', 'BOOST', 'LAMBDA', 'SPOT ON']);
             picture('id8-no-data-' + playLayout + '-' + w, w, h, (cv) => cluster.drawWidget(cv, { playLayout, design: 'hezified', pUnit: 'psi' }, fx), ['--', 'NO DATA']);
         }
@@ -264,7 +264,7 @@ function testVisuals() {
 }
 try {
     testDefault(); testDisabled(); testOwnershipAndRecovery(); testPopupsAndSurfaces(); testDashboards(); testVisuals();
-    console.log('Cluster delivery, ownership, restart, popup priorities and 80+ display bounds checks passed');
+    console.log('Cluster delivery, ownership, restart, popup priorities and extended display bounds checks passed');
 } finally {
     Date.now = original.now;
     global.setInterval = original.setInterval; global.clearInterval = original.clearInterval;

@@ -57,13 +57,13 @@ input[type=range]{flex:1;min-width:160px;accent-color:#0088ff}img{width:100%;bor
 small{color:#acbcd0}
 </style><main><h1>HEZIFIED · REPLAY</h1>
 <div class="controls"><button id="play">Play</button><button id="start">Restart</button>
-<label>Layout <select id="layout"><option>phantom</option><option>apex</option><option>velocity</option><option>stealth</option><option>circuit</option></select></label>
+<label>Layout <select id="layout"><option>phantom</option><option>apex</option><option>velocity</option><option>stealth</option><option>circuit</option><option>drag</option><option>twin</option><option>trace</option></select></label>
 <label>Speed <select id="rate"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
 <input type="range" id="seek" min="0" step="0.01" aria-label="Elapsed replay time"><output id="clock"></output></div>
-<img id="frame" alt="Native HEZIFIED replay rendering"><p><small>Offline recorded telemetry. Playback uses sampled frames and marks long acquisition gaps as missing data.</small></p></main>
+<p id="sample"></p><img id="frame" alt="Native HEZIFIED replay rendering"><p><small>Offline recorded telemetry. Playback uses sampled frames and marks long acquisition gaps as missing data.</small></p></main>
 <script>
 'use strict';
-const times=__TIMES__, $=id=>document.getElementById(id);
+const samples=__SAMPLES__, times=__TIMES__, $=id=>document.getElementById(id);
 const image=$('frame'), slider=$('seek'), button=$('play'), layout=$('layout'), rate=$('rate');
 let elapsed=times[0], active=false, origin=null, request=null, lastFrame=-1, lastLayout='';
 slider.min=times[0];slider.max=times[times.length-1];slider.value=elapsed;
@@ -73,6 +73,7 @@ function update(){
   const index=Math.max(0,low-1);
   if(index!==lastFrame||layout.value!==lastLayout){
     image.src='frames/'+layout.value+'-'+String(index).padStart(4,'0')+'.png';
+    $('sample').textContent='Sample '+(index+1)+' / '+times.length+' · '+samples[index].join(' · ');
     lastFrame=index;lastLayout=layout.value;
   }
   slider.value=elapsed;$('clock').value=elapsed.toFixed(2)+' s / '+times[times.length-1].toFixed(2)+' s';
@@ -103,7 +104,9 @@ def build_replay(file, stage, output, max_gap=.5, max_frames=120, **options):
         subprocess.run(['node', str(ROOT / 'tools/replay_frames.js'), str(Path(stage).resolve()),
                         str(data), str((output / 'frames').resolve())], check=True)
     times = json.dumps([frame['time_s'] for frame in frames], allow_nan=False)
-    (output / 'index.html').write_text(REPLAY_HTML.replace('__TIMES__', times), encoding='utf-8')
+    samples = [[f'{f[k]:.1f} {unit}' if isinstance(f.get(k), (int,float)) else f'-- {unit}'
+                for k,unit in [('rpm','RPM'),('speed_kmh','km/h'),('boost_bar','bar'),('ethanol_pct','% E')]] for f in frames]
+    (output / 'index.html').write_text(REPLAY_HTML.replace('__TIMES__', times).replace('__SAMPLES__',json.dumps(samples)), encoding='utf-8')
     return len(frames)
 
 

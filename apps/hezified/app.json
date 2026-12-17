@@ -1,8 +1,8 @@
 {
   "id": "hezified",
   "title": "HEZIFIED",
-  "description": "HEZIFIED 0.2.0-beta performance cockpit for BMW MGU iDrive 7 and 8 with five selectable layouts and the original Queensland Motorsport functions.",
-  "version": "0.2.0",
+  "description": "HEZIFIED v0.3.0-beta for BMW MGU iDrive 7 and 8 with eight selectable dashboards and Queensland Motorsport functionality.",
+  "version": "0.3.0",
   "requires": {
     "mgu-inputgate": "1.1.0"
   },
@@ -190,6 +190,18 @@
         [
           "circuit",
           "CIRCUIT"
+        ],
+        [
+          "drag",
+          "DRAG"
+        ],
+        [
+          "twin",
+          "TWIN"
+        ],
+        [
+          "trace",
+          "TRACE"
         ]
       ],
       "group": "Appearance"
@@ -285,6 +297,14 @@
         [
           "off",
           "Off"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
         ]
       ],
       "group": "Appearance"
@@ -330,6 +350,14 @@
         [
           "off",
           "Off"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
         ]
       ],
       "group": "Appearance"
@@ -375,6 +403,14 @@
         [
           "off",
           "Off"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
         ]
       ],
       "group": "Appearance"
@@ -420,6 +456,14 @@
         [
           "off",
           "Off"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
         ]
       ],
       "group": "Appearance"
@@ -465,6 +509,14 @@
         [
           "off",
           "Off"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
         ]
       ],
       "group": "Appearance"
@@ -1840,6 +1892,10 @@
         [
           "big",
           "Big · all the space between the gauges"
+        ],
+        [
+          "panorama",
+          "Panorama · layout 4 only (experimental)"
         ]
       ],
       "group": "Cluster & HUD",
@@ -1958,6 +2014,18 @@
         [
           "car",
           "The car's own cluster"
+        ],
+        [
+          "hez_drag",
+          "DRAG"
+        ],
+        [
+          "hez_twin",
+          "TWIN"
+        ],
+        [
+          "hez_trace",
+          "TRACE"
         ]
       ],
       "group": "Cluster & HUD"
@@ -2007,6 +2075,18 @@
         [
           "race",
           "Race · big gear, shift lights"
+        ],
+        [
+          "hez_drag",
+          "DRAG"
+        ],
+        [
+          "hez_twin",
+          "TWIN"
+        ],
+        [
+          "hez_trace",
+          "TRACE"
         ]
       ],
       "group": "Cluster & HUD",
@@ -2946,6 +3026,1035 @@
         ]
       ],
       "group": "Running on the car"
+    },
+    {
+      "key": "dashTheme",
+      "label": "Display contrast",
+      "type": "choice",
+      "default": "night",
+      "options": [
+        [
+          "night",
+          "Night"
+        ],
+        [
+          "day",
+          "Day · high contrast"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "dashIntro",
+      "label": "Startup light sweep",
+      "type": "choice",
+      "default": "on",
+      "options": [
+        [
+          "on",
+          "On · stationary or demo"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "traceChannel",
+      "label": "TRACE graph",
+      "type": "choice",
+      "default": "boost",
+      "options": [
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "rpm",
+          "RPM"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "ethanol",
+          "Engine ethanol"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "traceWindow",
+      "label": "TRACE history",
+      "type": "choice",
+      "default": "8",
+      "options": [
+        [
+          "4",
+          "4 seconds"
+        ],
+        [
+          "8",
+          "8 seconds"
+        ],
+        [
+          "12",
+          "12 seconds"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "logQuality",
+      "label": "CSV quality columns",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "Original columns"
+        ],
+        [
+          "on",
+          "Include quality and ethanol source"
+        ]
+      ],
+      "group": "Datalogger",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "coolantAlert",
+      "label": "Coolant early alert",
+      "type": "choice",
+      "default": "110",
+      "options": [
+        [
+          "90",
+          "90 °C"
+        ],
+        [
+          "95",
+          "95 °C"
+        ],
+        [
+          "100",
+          "100 °C"
+        ],
+        [
+          "105",
+          "105 °C"
+        ],
+        [
+          "110",
+          "110 °C"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "gearboxAlert",
+      "label": "Gearbox early alert",
+      "type": "choice",
+      "default": "115",
+      "options": [
+        [
+          "95",
+          "95 °C"
+        ],
+        [
+          "100",
+          "100 °C"
+        ],
+        [
+          "105",
+          "105 °C"
+        ],
+        [
+          "110",
+          "110 °C"
+        ],
+        [
+          "115",
+          "115 °C"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "iatAlert",
+      "label": "Intake early alert",
+      "type": "choice",
+      "default": "60",
+      "options": [
+        [
+          "40",
+          "40 °C"
+        ],
+        [
+          "45",
+          "45 °C"
+        ],
+        [
+          "50",
+          "50 °C"
+        ],
+        [
+          "55",
+          "55 °C"
+        ],
+        [
+          "60",
+          "60 °C"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "dashAuxPhantom",
+      "label": "PHANTOM left gauge",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "gearbox",
+          "Gearbox temperature"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "dashAccentPhantom",
+      "label": "PHANTOM accent",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Use global accent"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "dashAuxApex",
+      "label": "APEX left gauge",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "gearbox",
+          "Gearbox temperature"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "dashAccentApex",
+      "label": "APEX accent",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Use global accent"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "dashAuxVelocity",
+      "label": "VELOCITY left gauge",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "gearbox",
+          "Gearbox temperature"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "dashAccentVelocity",
+      "label": "VELOCITY accent",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Use global accent"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "dashAuxStealth",
+      "label": "STEALTH left gauge",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "gearbox",
+          "Gearbox temperature"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "dashAccentStealth",
+      "label": "STEALTH accent",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Use global accent"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "dashAuxCircuit",
+      "label": "CIRCUIT left gauge",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "gearbox",
+          "Gearbox temperature"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "dashAccentCircuit",
+      "label": "CIRCUIT accent",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Use global accent"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "dashGaugeDrag",
+      "label": "DRAG secondary gauge",
+      "type": "choice",
+      "default": "gearbox",
+      "options": [
+        [
+          "gearbox",
+          "Gearbox temperature"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "dashAuxDrag",
+      "label": "DRAG left gauge",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "gearbox",
+          "Gearbox temperature"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "dashAccentDrag",
+      "label": "DRAG accent",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Use global accent"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "dashGaugeTwin",
+      "label": "TWIN secondary gauge",
+      "type": "choice",
+      "default": "gearbox",
+      "options": [
+        [
+          "gearbox",
+          "Gearbox temperature"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "dashAuxTwin",
+      "label": "TWIN left gauge",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "gearbox",
+          "Gearbox temperature"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "dashAccentTwin",
+      "label": "TWIN accent",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Use global accent"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "dashGaugeTrace",
+      "label": "TRACE secondary gauge",
+      "type": "choice",
+      "default": "gearbox",
+      "options": [
+        [
+          "gearbox",
+          "Gearbox temperature"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "dashAuxTrace",
+      "label": "TRACE left gauge",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "gearbox",
+          "Gearbox temperature"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "dashAccentTrace",
+      "label": "TRACE accent",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Use global accent"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
     }
   ],
   "config": {
@@ -3508,5 +4617,5 @@
   },
   "author": "HEZIFIED",
   "internet": true,
-  "releaseVersion": "0.2.0-beta"
+  "releaseVersion": "0.3.0-beta"
 }

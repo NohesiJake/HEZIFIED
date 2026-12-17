@@ -20,12 +20,13 @@ fonts.install(); fonts.enable(true);
 dash.registerTheme(themes);
 hold.setOn(false);
 const theme = themes.theme('qm_msport');
-const layouts = ['phantom', 'apex', 'velocity', 'stealth', 'circuit'];
+const layouts = ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace'];
 const frames = JSON.parse(fs.readFileSync(inputArg, 'utf8'));
 if (!Array.isArray(frames) || !frames.length || frames.length > 600) throw new Error('Unsupported replay frame count');
 fs.mkdirSync(output, { recursive: true });
 const convert = (n, f) => typeof n === 'number' && Number.isFinite(n) ? f(n) : null;
 const peak = (prior, val) => val == null ? prior : prior == null ? val : Math.max(prior, val);
+const trace=load('hz_instruments').history();
 let peakBoost = null, peakTorque = null, peakPower = null, peakG = null;
 for (let index = 0; index < frames.length; index++) {
     const f = frames[index];
@@ -47,9 +48,9 @@ for (let index = 0; index < frames.length; index++) {
         T: n => convert(n, v => v * 9 / 5 + 32), tU: '°F', V: n => convert(n, v => v / 1.609344), vU: 'mph',
         red: 7200, max: 8000, boostMax: 37,
         gearText: data => data.gear == null ? null : { letter: '', num: String(data.gear), est: false },
-        peakBoost, torque, torqueU: 'lb-ft', torqueMax: 665, peakTorque,
-        power, powerU: 'hp', powerMax: 600, peakPower,
-        peakG, demo: false, full: false, replay: true, xd: null,
+        graph:trace(d,f.time_s*1000,'boost',8,false), peakBoost:d.boost==null?null:peakBoost, torque, torqueU: 'lb-ft', torqueMax: 665, peakTorque:torque==null?null:peakTorque,
+        power, powerU: 'hp', powerMax: 600, peakPower:power==null?null:peakPower,
+        peakG:d.gLat==null||d.gLong==null?null:peakG, demo: false, full: false, replay: true, xd: null,
     };
     for (const layout of layouts) {
         const rec = new Recorder(1600, 520);

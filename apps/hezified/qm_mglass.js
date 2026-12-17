@@ -13,6 +13,9 @@ const PLAY_PANELS = {
     apex: { radius: 22, bg: '#0d1b2a', edge: '#30516c' },
     velocity: { radius: 3, bg: '#102131', edge: '#28475e' },
     stealth: { radius: 3, bg: '#0a121d', edge: '#192b3c' },
+    drag: {radius: 4,bg:'#071829',edge:'#337fc5'},
+    twin: {radius: 18,bg:'#0a1422',edge:'#244562'},
+    trace: {radius: 3,bg:'#071622',edge:'#1c5477'},
     circuit: { radius: 2, bg: '#102131', edge: '#37516a' },
 };
 function setLayout(name) { playLayout = PLAY_PANELS[name] ? name : 'phantom'; }

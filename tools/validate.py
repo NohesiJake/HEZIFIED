@@ -11,8 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 APP_ID = 'hezified'
 APP = ROOT / 'apps' / APP_ID
 STAGE = ROOT / 'dist' / APP_ID
-VERSION = '0.2.0'
-RELEASE_VERSION = '0.2.0-beta'
+VERSION = '0.3.0'
+RELEASE_VERSION = '0.3.0-beta'
 
 def read(path):
     return path.read_text(encoding='utf-8-sig')
@@ -67,7 +67,17 @@ def validate_source():
                 require(new.get(k) == default_overrides[key], f'unexpected beta default for {key}')
             else:
                 require(new.get(k) == v, f'changed upstream setting {key}.{k}')
-    require(settings['playLayout']['options'] == ['phantom', 'apex', 'velocity', 'stealth', 'circuit'], 'five selectable layouts')
+    for prior in load(ROOT / 'tests' / 'v020-settings.json'):
+        item = settings[prior['key']]
+        for key, old in prior.items():
+            require((item[key][:len(old)] == old if key=='options' else item[key]==old), f"0.2 migration contract: {prior['key']}.{key}")
+    for name in settings['playLayout']['options']:
+        for prefix in ('dashGauge','dashAux','dashAccent'):
+            item = settings[prefix+name.title()]
+            require(item['default'] in item['options'], 'slot default')
+        for key in ('clusterTheme7','clusterDesign'):
+            require('hez_'+name in settings[key]['options'], 'missing independent display')
+    require(settings['playLayout']['options'] == ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace'], 'eight selectable layouts')
     require(settings['arm']['default'] == 'off' and settings['tuner']['default'] == 'off' and settings['wheelHold']['default'] == 'off', 'control features must start disarmed')
     # Pull and tune analysis are intentionally upgraded in 0.2.0. Dedicated
     # regression tests cover them; transport, write allowlists and safety
@@ -114,9 +124,10 @@ def validate_build(package, full_gallery=False):
     if full_gallery:
         fixtures = load(ROOT / 'tests/telemetry-fixtures.json')
         for scenario in fixtures:
+            run('node', 'tools/display_matrix.js', STAGE, 'preview/matrix', scenario)
             if scenario != 'comparison':
                 run('node', 'tools/preview_layouts.js', STAGE, 'preview/scenarios/' + scenario, scenario)
-    for name in ('phantom', 'apex', 'velocity', 'stealth', 'circuit', 'compare'):
+    for name in ('phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace', 'compare'):
         require((ROOT / 'preview' / 'layouts' / (name + '.png')).stat().st_size > 1000, f'missing dashboard render {name}')
     if package:
         require(all((ROOT / 'oap-sdk' / name).is_file() for name in ('index.js', 'package.json')), 'SDK unavailable; obtain it from the vehicle you own')

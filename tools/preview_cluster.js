@@ -36,9 +36,10 @@ render('cluster', cluster.WIDGET.w, cluster.WIDGET.h, (cv) => cluster.drawWidget
 render('cluster-wide', cluster.WIDE.w, cluster.WIDE.h, (cv) => cluster.drawWidget(cv, s, fx));
 render('cluster-no-data', cluster.WIDGET.w, cluster.WIDGET.h, (cv) => cluster.drawWidget(cv, { design: 'hezified', red: 7200, pUnit: 'psi', tUnit: '°C', T: (n) => n }, fx));
 render('hud', 352, 203, (cv) => cluster.drawHud(cv, s, hud, false));
+Date.now=()=>0;
 const { drawPanel7 } = load('hezified_layout');
-for (const layout of ['phantom', 'apex', 'velocity', 'stealth', 'circuit']) {
-    const data = Object.assign({}, s, { playLayout: layout });
+for (const layout of ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace']) {
+    const data = Object.assign({}, s, { playLayout: layout, graph:require('./preview_layouts').o.graph });
     render('id7-' + layout, 1440, 540, (cv) => {
         ['left', 'centre', 'right'].forEach((part, i) => {
             const layer = new Canvas(480, 540);
@@ -49,11 +50,12 @@ for (const layout of ['phantom', 'apex', 'velocity', 'stealth', 'circuit']) {
     render('id8-' + layout, cluster.WIDGET.w, cluster.WIDGET.h, (cv) => cluster.drawWidget(cv, data, fx));
     render('id8-wide-' + layout, cluster.WIDE.w, cluster.WIDE.h, (cv) => cluster.drawWidget(cv, data, fx));
     render('id8-big-' + layout, 840, 480, (cv) => cluster.drawWidget(cv, data, fx));
+    render('id8-panorama-'+layout,1140,480,cv=>cluster.drawWidget(cv,data,fx));
     render('hud-' + layout, 352, 203, (cv) => cluster.drawHud(cv, data, hud, false));
     const shiftData=Object.assign({},data,{rpm:4860,gear:'4',shiftCall:{word:'SPOT ON',tone:'green',rpm:6900,from:3,to:4}});
     render('hud-shift-' + layout, 352, 203, (cv)=>cluster.drawHud(cv,shiftData,hud,false));
     render('id8-shift-' + layout, cluster.WIDE.w, cluster.WIDE.h,(cv)=>cluster.drawWidget(cv,shiftData,fx));
-    const missing=Object.assign({},data,{rpm:null,gear:null,speed:null,boost:null,boostTarget:null,peak:null,oil:null,coolant:null,gearbox:null,iat:null,lambda:null,throttle:null});
+    const missing=Object.assign({},data,{graph:null},{rpm:null,gear:null,speed:null,boost:null,boostTarget:null,peak:null,oil:null,coolant:null,gearbox:null,iat:null,lambda:null,throttle:null});
     render('id8-missing-' + layout, cluster.WIDGET.w, cluster.WIDGET.h, (cv)=>cluster.drawWidget(cv,missing,fx));
 }
 for (const design of ['classic', 'gauge', 'digital', 'race']) {
