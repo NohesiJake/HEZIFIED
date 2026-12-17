@@ -285,8 +285,8 @@ function drawSettings(cv, t, G, ui, lay) {
         if (c.kind === 'runhead') {     // Stop all, the OBD tool, the cluster: one line each side
             const r = ui.running(), sa = ui.stopAll ? ui.stopAll() : '', ob = ui.obd ? ui.obd() : '';
             cv.fillRect(x, y, 3, h, sa ? '#e5172f' : '#3ddc84');
-            cv.text('STOP ALL', x + 18, y + 22, 13, DIM, { font: 'bold', spacing: 0.25 });
-            cv.text(fit(cv, sa ? sa.replace(/: press again to resume$/, '') : 'Off · the apps work normally', 16, w / 2 - 40, {}), x + 18, y + 47, 16, sa ? '#ff6b6b' : CREAM);
+            cv.text(ui.isolated?'STOP ISOLATED DEMO':'STOP ALL', x + 18, y + 22, 13, DIM, { font: 'bold', spacing: 0.25 });
+            cv.text(fit(cv, sa ? sa.replace(/: press again to resume$/, '') : (ui.isolated?'Off · local session only':'Off · the apps work normally'), 16, w / 2 - 40, {}), x + 18, y + 47, 16, sa ? '#ff6b6b' : CREAM);
             const right = [ob, r.cluster ? 'Cluster: ' + r.cluster : '', r.procs ? '' : 'Running state not readable here'].filter(Boolean).join(' · ') || 'No OBD tool seen';
             cv.text(fit(cv, right, 15, w / 2 - 30, {}), x + w - 18, y + 40, 15, ob ? '#ffb27a' : DIM, { align: 'right' });
             return;

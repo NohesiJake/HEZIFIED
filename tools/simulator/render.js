@@ -75,7 +75,7 @@ function create(stage, fixtureFile) {
         if(surface==='dashboard'){
             const rec=new Recorder(1600,520),cv=new Canvas(1600,520);
             rec.clear(theme.bg);dash.drawQm(rec,theme,d,options);
-            G.frame(rec,theme,['Dash','Exhaust & Tune','Live view','Thermals','Fuel & ignition','Datalogger','Tune Analyser','Fault codes','Sensors'],0,[{text:'DEMO'}]);
+            G.frame(rec,theme,['Dash','Exhaust & Tune','Live view','Thermals','Fuel & ignition','Datalogger','Tune Analyser','Fault codes','Sensors','Support'],0,[{text:'DEMO'}]);
             play(rec.words(),cv);return cv;
         }
         const state=Object.assign({},d,options,{design:'hezified',gear,speed:V(d.speed),vUnit:options.vU,tUnit:options.tU,pUnit:options.pU,

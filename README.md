@@ -20,7 +20,7 @@ Run `tools/simulator/Launch-HEZIFIED-Simulator.cmd` after the offline preview bu
 
 A new or upgraded installation starts in **Isolated demo** unless a vehicle session was explicitly selected in this version and Demo data permits it. No application vehicle signal transport, diagnostics, cluster/HUD, external check-in, USB export or shared Stop all is initialized in this session. Demo recordings are stored separately. The ordinary SDK HMI lifecycle remains active.
 
-The Settings session selection applies at the next app launch. To qualify a vehicle session, use the separately authorized stationary plan and select Vehicle session with Demo data set to Auto or Never, then restart the application. Auto in a vehicle session displays unavailable readings when live sources are missing. Every activation setting is held inactive at the start of a vehicle session until the corresponding user control is explicitly enabled during that session. Prior preferences remain stored. See [session and coexistence evidence](docs/SESSION_AND_COEXISTENCE.md).
+The Settings session selection applies at the next app launch. The Support page is available through normal page navigation, including in software-only demo mode. To qualify a vehicle session, use the separately authorized stationary plan and select Vehicle session with Demo data set to Auto or Never, then restart the application. Auto in a vehicle session displays unavailable readings when live sources are missing. Every activation setting is held inactive at the start of a vehicle session until the corresponding user control is explicitly enabled during that session. Prior preferences remain stored. See [session and coexistence evidence](docs/SESSION_AND_COEXISTENCE.md).
 
 ## Choose your cockpit
 

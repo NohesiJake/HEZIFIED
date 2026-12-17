@@ -37,14 +37,14 @@ const result={};
         if((i+1)%250===0)snapshot('dashboard '+(i+1));
     }
     for(let i=0;i<1000;i++){
-        const t=now();await app.ctx.display.onTab(i%10);pageTimes.push(now()-t);
+        const t=now();await app.ctx.display.onTab(i%11);pageTimes.push(now()-t);
         if((i+1)%250===0)snapshot('page '+(i+1));
     }
     assert(frames-frameStart>=2000,'both navigation and dashboard frames required');
     // Corrupt saved choices normalize without activating a vehicle session.
     app.settings.set('playLayout','unsupported-value','app');
     app.settings.set('displayProfile','unsupported-value','app');
-    await app.ctx.display.onTab(0);assert(Simulator.layouts.includes(app.settings.get('playLayout')));
+    await app.ctx.display.onTab(0);assert(Simulator.layouts.includes(app.settings.get('playLayout')));assert(['custom','daily','performance','track','diagnostics'].includes(app.settings.get('displayProfile')));
     const after={listeners:app.settings.listeners.length,timers:app.ctx.lifecycle.timers(),subscriptions:app.ctx.lifecycle.subscriptions(),
         ticks:app.display.tickHandlers.length,layouts:app.display.layoutHandlers.length};
     assert.deepStrictEqual(after,before,'callback or timer accumulation');

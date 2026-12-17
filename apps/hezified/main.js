@@ -964,9 +964,9 @@ mgu.run({
         const GO = '#2fd27a';
 
         /** G20-style frame: tab bar with the page names along the top. */
-        const TAB_NAMES = () => ['Dash', 'Exhaust & Tune', 'Live view', 'Thermals', 'Fuel & ignition', 'Datalogger', 'Tune Analyser', 'Fault codes', 'Sensors'].concat(mixOn() ? ['Fuel mix'] : []);
+        const TAB_NAMES = () => ['Dash', 'Exhaust & Tune', 'Live view', 'Thermals', 'Fuel & ignition', 'Datalogger', 'Tune Analyser', 'Fault codes', 'Sensors'].concat(mixOn() ? ['Fuel mix'] : []).concat(['Support']);
         const SIDE_ITEMS = () => [['DASH', 'dash'], ['EXHAUST', 'exhaust'], ['LIVE', 'turbo'], ['THERMALS', 'thermal'], ['FUEL', 'fuel'], ['LOGGER', 'logger'], ['TUNE', 'tune'], ['FAULTS', 'faults'], ['SENSORS', 'engine']]
-            .concat(mixOn() ? [['MIX', 'mix']] : []).concat([['SETTINGS', 'settings']]).map((a) => ({ name: a[0], icon: a[1] }));
+            .concat(mixOn() ? [['MIX', 'mix']] : []).concat([['SUPPORT', 'settings'],['SETTINGS', 'settings']]).map((a) => ({ name: a[0], icon: a[1] }));
         /*
          * The design's page rail on the left (qm_side.js), in the room iDrive 8 leaves left of the centred page;
          * null where there is no such room (or setting sideNav off): the tabs along the top then.
@@ -1236,7 +1236,7 @@ mgu.run({
         });
         function drawSettingsPage(cv, t) {
             const ui = { settings, state: setState, support:()=>support.snapshot(supportInput()),
-                feedback:()=>support.exportLocal(supportInput()), feedbackStatus:support.status, trial:value=>{setState.trial=QM.normalizeLayout(value);}, presentationEdit: () => usingDemo() || data().speed === 0, previewDashboard: () => { showSet = false; page = 0; return render(); }, logger, ambient, cabin: cabin ? { status: () => cabin.status(), lookAgain: () => cabin.lookAgain() } : null, cluster: () => (clusterOut && clusterOut.health ? clusterOut.health() : null), wheel: () => (wheelView ? wheelView() : null), running: () => isolated ? { apps: [], tools: [], unavailable: true } : require('./qm_running').scan(), obd: () => (shareState().shared ? 'OBD shared with another tool' : ''), stopAll: () => (ctx.panic && ctx.panic.on ? 'ON (from ' + (ctx.panic.by === ctx.spec.id ? 'HEZIFIED' : ctx.panic.by) + '): press again to resume' : ''), openKit: () => { if (ctx.display && ctx.display.openSettings) ctx.display.openSettings(); } };
+                feedback:()=>support.exportLocal(supportInput()), feedbackStatus:support.status, trial:value=>{setState.trial=QM.normalizeLayout(value);}, presentationEdit: () => usingDemo() || data().speed === 0, previewDashboard: () => { showSet = false; page = 0; return render(); }, logger, ambient, cabin: cabin ? { status: () => cabin.status(), lookAgain: () => cabin.lookAgain() } : null, cluster: () => (clusterOut && clusterOut.health ? clusterOut.health() : null), wheel: () => (wheelView ? wheelView() : null), isolated, running: () => isolated ? { apps: [], tools: [], unavailable: true } : require('./qm_running').scan(), obd: () => (shareState().shared ? 'OBD shared with another tool' : ''), stopAll: () => (ctx.panic && ctx.panic.on ? 'ON (from ' + (ctx.panic.by === ctx.spec.id ? 'HEZIFIED' : ctx.panic.by) + '): press again to resume' : ''), openKit: () => { if (ctx.display && ctx.display.openSettings) ctx.display.openSettings(); } };
             if (!side) {
                 QMSet.drawSettings(cv,t,G,ui,{W:1600,bottom:G.BOTTOM});
                 return;
@@ -1611,7 +1611,8 @@ mgu.run({
          * What is in the tank now and the target are kept in the settings; Filled in remembers the mix it reached.
          */
         const mixOn = () => settings.get('flexBlend') === true;
-        const pageCount = () => PAGES.length + (mixOn() ? 1 : 0);
+        const supportIndex = () => PAGES.length + (mixOn() ? 1 : 0);
+        const pageCount = () => supportIndex() + 1;
         const num = (k, d) => (G.isNum(Number(settings.get(k))) ? Number(settings.get(k)) : d);
         function drawMix(cv, t) {
             const tank = num('tankSize', 60), liveL = G.isNum(tankLive) && Date.now() - tankT < 120000 && tankLive <= tank + 5 ? Math.min(tankLive, tank) : null;
@@ -1764,7 +1765,13 @@ mgu.run({
                     }
                 } else if (showSet) drawSettingsPage(cv, t);
                 else {
-                    [drawQmPage, drawExhaustPage, drawLivePage, drawThermal, drawFuel, drawLoggerPage, drawTunePage, drawFaultsPage, drawSensorPage, drawMix][page](cv, t, d);
+                    if(page===supportIndex()){
+                        const width=side?Math.max(1600,side.W-side.w):1600;
+                        if(side)cv.xf(side.s,side.w*side.s,side.oy);
+                        Support.draw(cv,support.snapshot(supportInput()),{width,top:G.TOP+10,bottom:side?side.bottom:G.BOTTOM,
+                            status:support.status(),targetOffset:side?side.w-side.mL:0,save:()=>support.exportLocal(supportInput())});
+                        if(side)cv.xf();
+                    }else [drawQmPage, drawExhaustPage, drawLivePage, drawThermal, drawFuel, drawLoggerPage, drawTunePage, drawFaultsPage, drawSensorPage, drawMix][page](cv, t, d);
                     if (page > 2 && page < 5) drawRailsPage(cv, t, d);
                 }     // QM side panels in the room beside the M Vitals pages
             } finally { QMMotion.fade(); }

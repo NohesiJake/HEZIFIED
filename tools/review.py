@@ -127,7 +127,7 @@ def build(dest, previous=None):
                 else:path=P/'matrix'/scene/f'{surface}-{layout}.png'
                 add('/'.join((scene,surface,layout)),path.read_bytes(),{**SIZES,**FIT}[surface])
     if not compare:
-        for folder in [P/'validation',P/'tests/test_secondary_render',P/'tests/test_secondary_screens',P/'clusters']:
+        for folder in [P/'validation',P/'tests/test_secondary_render',P/'tests/test_secondary_screens',P/'tests/test_isolation',P/'clusters']:
             for path in sorted(folder.glob('*.png')):
                 if folder.name=='clusters' and not path.stem.startswith(('pull-','legacy-','hud-test')):continue
                 name=path.stem

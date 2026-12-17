@@ -29,7 +29,7 @@ assert(Sessions.choose(settings({demo:'corrupt',vehicleSession:'vehicle'}),false
 assert(Sessions.choose(settings({demo:'on',vehicleSession:'vehicle'}),false).isolated,'explicit demo wins');
 assert(Sessions.choose(settings({demo:'off',vehicleSession:'vehicle'}),true).isolated,'safe boot dominates');
 
-let forbidden = 0, frames = 0;
+let forbidden = 0, frames = 0, latest = null;
 const fail = () => { forbidden++; throw new Error('Unexpected real transport'); };
 const originalConnect = net.Socket.prototype.connect, originalRequest = https.request, originalGet = https.get;
 const originalLoad=Module._load;
@@ -41,7 +41,7 @@ Module._load=function(name){
 const errors=[];
 const app = headUnit(stage,{dataDir:root,fresh:true,live:true,isolated:true,
     sets:Object.assign({},active,{vehicleSession:'isolated',renderer:'auto',flexBlend:true}),
-    image:()=>{frames++;},log:{info(){},warn(){},error(...args){errors.push(args.map(x=>x && x.stack || String(x)).join(' '));},debug(){}}});
+    image:(_name,cv)=>{frames++;latest=cv;},log:{info(){},warn(){},error(...args){errors.push(args.map(x=>x && x.stack || String(x)).join(' '));},debug(){}}});
 (async()=>{
     try {
         app.start();
@@ -51,7 +51,7 @@ const app = headUnit(stage,{dataDir:root,fresh:true,live:true,isolated:true,
         assert(app.display.isolated && !app.display.gpu,'shared renderer opened');
         assert.strictEqual(app.ctx.panic.local,true);
         for(let n=0;n<3;n++){
-            for(let page=0;page<10;page++)await app.ctx.display.onTab(page);
+            for(let page=0;page<11;page++)await app.ctx.display.onTab(page);
             await app.loopFn();
         }
         // Exercise the persisted high-risk settings and explicit mode change.
@@ -62,7 +62,12 @@ const app = headUnit(stage,{dataDir:root,fresh:true,live:true,isolated:true,
         const feedback = JSON.parse(fs.readFileSync(path.join(app.ctx.dataDir,'hezified-beta-feedback.json'),'utf8'));
         assert.equal(feedback.session,'isolated-demo');assert.equal(feedback.product,'HEZIFIED');
         assert.equal(feedback.version,'0.3.1');assert(!feedback.vin && !feedback.telemetry);
-        await app.loopFn();
+        await app.ctx.display.onTab(10);
+        await new Promise(r=>setTimeout(r,300));
+        if(process.argv[3] && latest){
+            const output=path.resolve(process.argv[3]);fs.mkdirSync(output,{recursive:true});
+            fs.writeFileSync(path.join(output,'support-page.png'),Buffer.isBuffer(latest)?latest:latest.png());
+        }
         const counters=app.ctx.session.counters;
         assert.deepStrictEqual(counters,{watch:0,proxy:0,set:0,call:0},'simulated transport should not be needed');
         assert.equal(forbidden,0);
