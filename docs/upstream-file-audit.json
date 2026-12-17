@@ -54,7 +54,7 @@
       "app_js_modules": 52
     },
     "candidate": {
-      "files": 339,
+      "files": 340,
       "settings": 119,
       "option_ids": 379,
       "numeric_steps": 111,
@@ -2018,6 +2018,12 @@
     "tools/feature_inventory.py": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "tools/fixture_clock.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
       "qm_1_1_8_to_candidate": "added",
       "classification": "intentional HEZIFIED customization"
     },

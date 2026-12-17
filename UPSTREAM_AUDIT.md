@@ -19,6 +19,8 @@ The upstream checkout was fetched read-only. On December 17, 2026 its `origin/ma
 
 All three declare `mgu-inputgate` 1.1.0. The previous source inventory covers 25 principal feature groups, 20 logger channels, and the 23 diagnostic sleep-guard checks passed before changes. The independent audit's 48 selected modules and 81 selected markers are selection-dependent counts; the full file inventory here covers the entire source tree.
 
+The 0.2.0 candidate has 119 settings, 379 choice option IDs, 111 numeric steps, 16 signal groups, 3 original RHMI screen buttons, 2 target HMI generations and 21 logger channels (20 pinned original, one opt-in engine-reported ethanol). All 110 original setting keys and 305 option IDs remain within the candidate. The refreshed file comparison covers 343 normalized paths across the snapshots, including the retained source and updated documentation.
+
 The machine-readable [three-way file comparison](docs/upstream-file-audit.json) covers every path after mapping the upstream app directory to the HEZIFIED app directory and normalizing CRLF. The frozen [1.1.5 contract](tests/upstream-contract.json) is retained. The separate [1.1.8 contract](tests/upstream-1.1.8-contract.json) was generated directly from the pinned upstream archive.
 
 ## Applicable upstream differences
