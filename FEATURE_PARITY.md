@@ -25,7 +25,7 @@ The two pinned upstream contracts retain 110 settings, 305 choice IDs, 111 numer
 | 19 | ID8 widgets | SIMULATION VERIFIED — five × three sizes and legacy options |
 | 20 | ID8 backgrounds | SOURCE VERIFIED — separate target IDs |
 | 21 | HUD | SIMULATION VERIFIED — five compositions and original options |
-| 22 | Warning and pull popups | OFFLINE TEST PASSED — mock connection, warning priority and pending report lifecycle |
+| 22 | Warning and pull popups | OFFLINE TEST PASSED — mock connection, warning priority, competing ownership and pending report lifecycle |
 | 23 | Ambient boost lighting | SOURCE VERIFIED — original controls |
 | 24 | Cabin zones and effects | SOURCE VERIFIED |
 | 25 | Parked lighting sequences | SOURCE VERIFIED — original restrictions |

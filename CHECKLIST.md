@@ -7,7 +7,7 @@
 - [x] Data quality, pull report lifecycle, stale values, and logging correctness implemented.
 - [x] Dashboard profiles, gauges, five layouts, ID7/ID8/HUD and secondary page revisions integrated.
 - [x] Desktop analysis, comparison, replay, and Sensors availability implemented.
-- [ ] Final integrated and clean-source exhaustive suite.
+- [x] Integrated and clean-source exhaustive suite at implementation checkpoint; deterministic trace sampler correction verified separately.
 - [ ] Preview gallery, release archives, checksums and recovery bundle.
 - [ ] Complete outgoing history privacy scan and verified private development branch push.
 - [ ] SDK-backed package and stationary MGU/vehicle qualification.

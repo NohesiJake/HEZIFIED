@@ -16,9 +16,9 @@ Candidate HEZIFIED 0.2.0-beta, Store manifest 0.2.0, December 17, 2026.
 | Logger | OFFLINE TEST PASSED — original CSV precision, opt-in ethanol, 12 rows, marker and mock USB export |
 | Desktop tools | OFFLINE TEST PASSED — analysis, custom intervals, aligned log comparison, missing-data replay and native frame rendering in all five layouts |
 | Python suite | 20 tests passed, including nine negative contract checks and eleven analysis/replay cases |
-| Visual scenarios | SIMULATION VERIFIED — shared comparison, cold, idle, normal, high/low, redline, shift, braking, warning, signed values, invalid, stale and missing scenarios |
+| Visual scenarios | SIMULATION VERIFIED — shared comparison, cold, idle, normal, high/low, redline, shift, braking, warning, signed values, invalid, stale and missing scenarios; four formerly variable screenshots matched on repeated fixture-clock runs |
 | Baseline CI | GitHub offline workflow run #1 succeeded for the prior beta commit |
-| 0.2.0 clean source and CI | See docs/VALIDATION.md and final report |
+| 0.2.0 clean source and CI | Clean extraction suite passed at the implementation checkpoint c4ff2dd; see docs/VALIDATION.md and final report for packaged commit verification |
 | SDK and vehicle qualification | HARDWARE VERIFICATION PENDING |
 
 The initial 0.2.0 integrated regression identified an incorrect dictionary removal in a new negative-test fixture. The test was corrected to remove a real original signal key; the full 20-case Python suite and remaining offline regression groups passed. Visual inspection also exposed low-contrast incomplete pull-report styling, a logo overlapping the new Sensors tab and a wide-screen test fixture with incorrect recorder width. The design and test fixture were corrected and rechecked.

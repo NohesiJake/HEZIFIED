@@ -3,18 +3,18 @@ const assert = require('assert'), fs = require('fs'), path = require('path'), os
 const { headUnit } = require('../kit/tools/hu-stub');
 const stage = path.resolve(process.argv[2] || 'dist/hezified');
 const output = process.argv[3] ? path.resolve(process.argv[3]) : fs.mkdtempSync(path.join(os.tmpdir(), 'hezified-secondary-'));
-let fixtureClock=Date.UTC(2026,0,2,12);
-Date.now=()=>fixtureClock;
+const clock=require('../tools/fixture_clock').createFixtureClock();
 fs.mkdirSync(output, { recursive: true });
 const dataDir = fs.mkdtempSync(path.join(output, 'synthetic-'));
 (async () => {
     let bytes, frames = 0;
     const app = headUnit(stage, { dataDir, fresh: true, sets: { demo: 'on', flexBlend: true, tempUnit: 'f', pressUnit: 'kpa' }, image: (_, cv) => { bytes = Buffer.isBuffer(cv) ? cv : cv.png(); frames++; } });
-    app.start();
+    clock.captureHistory();app.start();
     for (let i = 0; i < 80 && !app.handlers.BTN_PAGE; i++) await new Promise(r => setTimeout(r, 100));
     assert(app.handlers.BTN_PAGE);
+    assert.strictEqual(clock.historyCount(),1);
     async function save(name) {
-        fixtureClock+=350;
+        clock.advance(350);
         const f = frames; await app.loopFn();
         assert(frames > f && bytes && bytes.length > 3000, 'Frame missing ' + name);
         fs.writeFileSync(path.join(output, name + '.png'), bytes);

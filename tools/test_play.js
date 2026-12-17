@@ -9,8 +9,7 @@ const load = (name) => require(path.join(stage, 'source', 'javascript', name));
 const layouts = ['phantom', 'apex', 'velocity', 'stealth', 'circuit'];
 // Freeze the demo drive's wall clock in this process only; the production
 // runtime and monotonic holding/ownership clocks are untouched.
-let fixtureClock = Date.UTC(2026, 0, 2, 12);
-Date.now = () => fixtureClock;
+const clock = require('./fixture_clock').createFixtureClock();
 
 async function test() {
     fs.mkdirSync(output, { recursive: true });
@@ -149,11 +148,13 @@ async function test() {
     const app = headUnit(stage, { dataDir: runDir, fresh: true, sets: { demo: 'on', speedUnit: 'mph', tempUnit: 'f' },
         image(name, cv) { frames++; last = Buffer.isBuffer(cv) ? cv : cv.png(); } });
     const begun = process.hrtime.bigint();
+    clock.captureHistory();
     app.start();
     for (let i = 0; i < 80 && !app.handlers.BTN_PAGE; i++) await new Promise((r) => setTimeout(r, 100));
     assert(app.handlers.BTN_PAGE, 'app never registered navigation');
+    assert.strictEqual(clock.historyCount(),1,'Unexpected fixture history sampler count');
     const startupMs = Number(process.hrtime.bigint() - begun) / 1e6;
-    const wait = () => { fixtureClock += 330; return new Promise((r) => setTimeout(r, 240)); };
+    const wait = () => { clock.advance(330); return new Promise((r) => setTimeout(r, 240)); };
     await app.loopFn();
     if (last) fs.writeFileSync(path.join(output, 'startup-frame.png'), last);
     const timings = [];
@@ -193,7 +194,7 @@ async function test() {
     const navStart = process.hrtime.bigint();
     const navFrames = frames;
     for (let n = 0; n < 18; n++) {
-        fixtureClock += 50;
+        clock.advance(50);
         await app.handlers.BTN_PAGE({row:0});
         await app.loopFn();
     }

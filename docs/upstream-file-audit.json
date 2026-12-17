@@ -54,9 +54,9 @@
       "app_js_modules": 52
     },
     "candidate": {
-      "files": 279,
-      "settings": 112,
-      "option_ids": 325,
+      "files": 339,
+      "settings": 119,
+      "option_ids": 379,
       "numeric_steps": 111,
       "signal_groups": 16,
       "screen_buttons": 3,
@@ -67,7 +67,7 @@
       "dependencies": {
         "mgu-inputgate": "1.1.0"
       },
-      "app_js_modules": 52
+      "app_js_modules": 58
     }
   },
   "files": {
@@ -99,7 +99,7 @@
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "changed",
       "qm_1_1_8_to_candidate": "changed",
-      "classification": "HEZIFIED modification; requires preserved-function verification"
+      "classification": "intentional HEZIFIED customization; preserved-function checks and hardware qualification required"
     },
     "AGENTS.md": {
       "qm_1_1_5_to_1_1_8": "identical",
@@ -207,7 +207,7 @@
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "changed",
       "qm_1_1_8_to_candidate": "changed",
-      "classification": "HEZIFIED modification; requires preserved-function verification"
+      "classification": "intentional HEZIFIED customization; preserved-function checks and hardware qualification required"
     },
     "RELEASE_NOTES.md": {
       "qm_1_1_5_to_1_1_8": "identical",
@@ -269,6 +269,12 @@
       "qm_1_1_8_to_candidate": "added",
       "classification": "intentional HEZIFIED customization"
     },
+    "UPSTREAM_AUDIT.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
     "apps/hezified/OVERLAYS-PR.md": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "identical",
@@ -303,7 +309,7 @@
       "qm_1_1_5_to_1_1_8": "changed",
       "qm_1_1_5_to_hezified_beta": "changed",
       "qm_1_1_8_to_candidate": "changed",
-      "classification": "upstream integration changed; requires functional verification"
+      "classification": "improved functionality; adapted upstream integration, hardware verification pending"
     },
     "apps/hezified/auto.js": {
       "qm_1_1_5_to_1_1_8": "identical",
@@ -363,7 +369,7 @@
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "changed",
       "qm_1_1_8_to_candidate": "changed",
-      "classification": "HEZIFIED modification; requires preserved-function verification"
+      "classification": "intentional HEZIFIED customization; preserved-function checks and hardware qualification required"
     },
     "apps/hezified/lamps.js": {
       "qm_1_1_5_to_1_1_8": "identical",
@@ -375,7 +381,7 @@
       "qm_1_1_5_to_1_1_8": "changed",
       "qm_1_1_5_to_hezified_beta": "changed",
       "qm_1_1_8_to_candidate": "changed",
-      "classification": "upstream integration changed; requires functional verification"
+      "classification": "improved functionality; adapted upstream integration, hardware verification pending"
     },
     "apps/hezified/overlays-live-picture.patch": {
       "qm_1_1_5_to_1_1_8": "identical",
@@ -405,43 +411,49 @@
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "changed",
       "qm_1_1_8_to_candidate": "changed",
-      "classification": "HEZIFIED modification; requires preserved-function verification"
+      "classification": "intentional HEZIFIED customization; preserved-function checks and hardware qualification required"
     },
     "apps/hezified/qm_cabin.js": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "changed",
       "qm_1_1_8_to_candidate": "changed",
-      "classification": "HEZIFIED modification; requires preserved-function verification"
+      "classification": "intentional HEZIFIED customization; preserved-function checks and hardware qualification required"
     },
     "apps/hezified/qm_checkin.js": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "changed",
       "qm_1_1_8_to_candidate": "changed",
-      "classification": "HEZIFIED modification; requires preserved-function verification"
+      "classification": "intentional HEZIFIED customization; preserved-function checks and hardware qualification required"
     },
     "apps/hezified/qm_cluster.js": {
       "qm_1_1_5_to_1_1_8": "changed",
       "qm_1_1_5_to_hezified_beta": "changed",
       "qm_1_1_8_to_candidate": "changed",
-      "classification": "upstream integration changed; requires functional verification"
+      "classification": "improved functionality; adapted upstream integration, hardware verification pending"
+    },
+    "apps/hezified/qm_coverage.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
     },
     "apps/hezified/qm_dash.js": {
       "qm_1_1_5_to_1_1_8": "changed",
       "qm_1_1_5_to_hezified_beta": "changed",
       "qm_1_1_8_to_candidate": "changed",
-      "classification": "upstream integration changed; requires functional verification"
+      "classification": "improved functionality; adapted upstream integration, hardware verification pending"
     },
     "apps/hezified/qm_exhaust.js": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "identical",
-      "qm_1_1_8_to_candidate": "identical",
-      "classification": "identical"
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "intentional HEZIFIED customization; preserved-function checks and hardware qualification required"
     },
     "apps/hezified/qm_faults.js": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "identical",
-      "qm_1_1_8_to_candidate": "identical",
-      "classification": "identical"
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "intentional HEZIFIED customization; preserved-function checks and hardware qualification required"
     },
     "apps/hezified/qm_flap_art.js": {
       "qm_1_1_5_to_1_1_8": "identical",
@@ -461,6 +473,12 @@
       "qm_1_1_8_to_candidate": "identical",
       "classification": "identical"
     },
+    "apps/hezified/qm_freshness.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
     "apps/hezified/qm_guard.js": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "identical",
@@ -470,8 +488,8 @@
     "apps/hezified/qm_hold.js": {
       "qm_1_1_5_to_1_1_8": "added",
       "qm_1_1_5_to_hezified_beta": "identical",
-      "qm_1_1_8_to_candidate": "removed",
-      "classification": "requires review (upstream file absent)"
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "improved functionality; adapted upstream integration, hardware verification pending"
     },
     "apps/hezified/qm_lights.js": {
       "qm_1_1_5_to_1_1_8": "identical",
@@ -483,7 +501,7 @@
       "qm_1_1_5_to_1_1_8": "changed",
       "qm_1_1_5_to_hezified_beta": "identical",
       "qm_1_1_8_to_candidate": "changed",
-      "classification": "upstream integration changed; requires functional verification"
+      "classification": "improved functionality; adapted upstream integration, hardware verification pending"
     },
     "apps/hezified/qm_live_art.js": {
       "qm_1_1_5_to_1_1_8": "identical",
@@ -495,7 +513,7 @@
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "changed",
       "qm_1_1_8_to_candidate": "changed",
-      "classification": "HEZIFIED modification; requires preserved-function verification"
+      "classification": "intentional HEZIFIED customization; preserved-function checks and hardware qualification required"
     },
     "apps/hezified/qm_logo.js": {
       "qm_1_1_5_to_1_1_8": "identical",
@@ -507,19 +525,19 @@
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "changed",
       "qm_1_1_8_to_candidate": "changed",
-      "classification": "HEZIFIED modification; requires preserved-function verification"
+      "classification": "intentional HEZIFIED customization; preserved-function checks and hardware qualification required"
     },
     "apps/hezified/qm_motion.js": {
       "qm_1_1_5_to_1_1_8": "changed",
       "qm_1_1_5_to_hezified_beta": "identical",
       "qm_1_1_8_to_candidate": "changed",
-      "classification": "upstream integration changed; requires functional verification"
+      "classification": "improved functionality; adapted upstream integration, hardware verification pending"
     },
     "apps/hezified/qm_mstyle.js": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "identical",
-      "qm_1_1_8_to_candidate": "identical",
-      "classification": "identical"
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "intentional HEZIFIED customization; preserved-function checks and hardware qualification required"
     },
     "apps/hezified/qm_music.js": {
       "qm_1_1_5_to_1_1_8": "identical",
@@ -531,13 +549,13 @@
       "qm_1_1_5_to_1_1_8": "changed",
       "qm_1_1_5_to_hezified_beta": "identical",
       "qm_1_1_8_to_candidate": "changed",
-      "classification": "upstream integration changed; requires functional verification"
+      "classification": "improved functionality; adapted upstream integration, hardware verification pending"
     },
     "apps/hezified/qm_running.js": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "changed",
       "qm_1_1_8_to_candidate": "changed",
-      "classification": "HEZIFIED modification; requires preserved-function verification"
+      "classification": "intentional HEZIFIED customization; preserved-function checks and hardware qualification required"
     },
     "apps/hezified/qm_safe.js": {
       "qm_1_1_5_to_1_1_8": "identical",
@@ -551,11 +569,29 @@
       "qm_1_1_8_to_candidate": "identical",
       "classification": "identical"
     },
+    "apps/hezified/qm_secondary.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "apps/hezified/qm_secondary_style.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "apps/hezified/qm_sensors.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
     "apps/hezified/qm_settings.js": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "changed",
       "qm_1_1_8_to_candidate": "changed",
-      "classification": "HEZIFIED modification; requires preserved-function verification"
+      "classification": "intentional HEZIFIED customization; preserved-function checks and hardware qualification required"
     },
     "apps/hezified/qm_share.js": {
       "qm_1_1_5_to_1_1_8": "identical",
@@ -573,19 +609,19 @@
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "changed",
       "qm_1_1_8_to_candidate": "changed",
-      "classification": "HEZIFIED modification; requires preserved-function verification"
+      "classification": "intentional HEZIFIED customization; preserved-function checks and hardware qualification required"
     },
     "apps/hezified/qm_theme7.js": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "changed",
       "qm_1_1_8_to_candidate": "changed",
-      "classification": "HEZIFIED modification; requires preserved-function verification"
+      "classification": "intentional HEZIFIED customization; preserved-function checks and hardware qualification required"
     },
     "apps/hezified/qm_tune.js": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "identical",
-      "qm_1_1_8_to_candidate": "identical",
-      "classification": "identical"
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "intentional HEZIFIED customization; preserved-function checks and hardware qualification required"
     },
     "apps/hezified/qm_wheel.js": {
       "qm_1_1_5_to_1_1_8": "identical",
@@ -597,7 +633,7 @@
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "changed",
       "qm_1_1_8_to_candidate": "changed",
-      "classification": "HEZIFIED modification; requires preserved-function verification"
+      "classification": "intentional HEZIFIED customization; preserved-function checks and hardware qualification required"
     },
     "apps/hezified/qm_xmas_mesh.js": {
       "qm_1_1_5_to_1_1_8": "identical",
@@ -632,6 +668,12 @@
     "docs/DESIGN.md": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/OFFLINE_LOGS.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
       "qm_1_1_8_to_candidate": "added",
       "classification": "intentional HEZIFIED customization"
     },
@@ -683,6 +725,12 @@
       "qm_1_1_8_to_candidate": "added",
       "classification": "intentional HEZIFIED customization"
     },
+    "docs/screenshots/datalogger-recording.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
     "docs/screenshots/datalogger.png": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "added",
@@ -698,6 +746,12 @@
     "docs/screenshots/exhaust.png": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/faults-codes.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
       "qm_1_1_8_to_candidate": "added",
       "classification": "intentional HEZIFIED customization"
     },
@@ -719,6 +773,12 @@
       "qm_1_1_8_to_candidate": "added",
       "classification": "intentional HEZIFIED customization"
     },
+    "docs/screenshots/fuel-no-data.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
     "docs/screenshots/hud-apex.png": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "added",
@@ -734,6 +794,36 @@
     "docs/screenshots/hud-phantom.png": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/hud-shift-apex.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/hud-shift-circuit.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/hud-shift-phantom.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/hud-shift-stealth.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/hud-shift-velocity.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
       "qm_1_1_8_to_candidate": "added",
       "classification": "intentional HEZIFIED customization"
     },
@@ -827,9 +917,69 @@
       "qm_1_1_8_to_candidate": "added",
       "classification": "intentional HEZIFIED customization"
     },
+    "docs/screenshots/id8-missing-apex.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id8-missing-circuit.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id8-missing-phantom.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id8-missing-stealth.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id8-missing-velocity.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
     "docs/screenshots/id8-phantom.png": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id8-shift-apex.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id8-shift-circuit.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id8-shift-phantom.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id8-shift-stealth.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id8-shift-velocity.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
       "qm_1_1_8_to_candidate": "added",
       "classification": "intentional HEZIFIED customization"
     },
@@ -875,15 +1025,105 @@
       "qm_1_1_8_to_candidate": "added",
       "classification": "intentional HEZIFIED customization"
     },
+    "docs/screenshots/legacy-id7-dials-bitmap.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/legacy-id7-race-bitmap.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/legacy-id7-ring-bitmap.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/legacy-id8-classic.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/legacy-id8-digital.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/legacy-id8-gauge.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/legacy-id8-race.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
     "docs/screenshots/phantom.png": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "added",
       "qm_1_1_8_to_candidate": "added",
       "classification": "intentional HEZIFIED customization"
     },
+    "docs/screenshots/port-simulated.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/port-unsupported.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/pull-report-complete.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/pull-report-partial.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/sensors-page-two.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/sensors.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
     "docs/screenshots/settings-appearance.png": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/settings-display-profile.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/settings-gauge-picker.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
       "qm_1_1_8_to_candidate": "added",
       "classification": "intentional HEZIFIED customization"
     },
@@ -896,6 +1136,12 @@
     "docs/screenshots/settings-quick.png": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/startup-frame.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
       "qm_1_1_8_to_candidate": "added",
       "classification": "intentional HEZIFIED customization"
     },
@@ -917,6 +1163,24 @@
       "qm_1_1_8_to_candidate": "added",
       "classification": "intentional HEZIFIED customization"
     },
+    "docs/screenshots/tune-insufficient-wide.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/tune-partial-warnings.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/upstream-1.1.5.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
     "docs/screenshots/upstream.png": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "added",
@@ -926,6 +1190,12 @@
     "docs/screenshots/velocity.png": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/upstream-file-audit.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
       "qm_1_1_8_to_candidate": "added",
       "classification": "intentional HEZIFIED customization"
     },
@@ -1203,7 +1473,7 @@
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "changed",
       "qm_1_1_8_to_candidate": "changed",
-      "classification": "HEZIFIED modification; requires preserved-function verification"
+      "classification": "intentional HEZIFIED customization; preserved-function checks and hardware qualification required"
     },
     "kit/runtime/hmi-text.js": {
       "qm_1_1_5_to_1_1_8": "identical",
@@ -1653,7 +1923,7 @@
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "changed",
       "qm_1_1_8_to_candidate": "changed",
-      "classification": "HEZIFIED modification; requires preserved-function verification"
+      "classification": "intentional HEZIFIED customization; preserved-function checks and hardware qualification required"
     },
     "tests/telemetry-fixtures.json": {
       "qm_1_1_5_to_1_1_8": "identical",
@@ -1664,6 +1934,54 @@
     "tests/test_analyze_log.py": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "tests/test_contract.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "tests/test_data_integrity.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "tests/test_displays.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "tests/test_replay.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "tests/test_runtime_telemetry.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "tests/test_secondary_render.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "tests/test_secondary_screens.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "tests/upstream-1.1.8-contract.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
       "qm_1_1_8_to_candidate": "added",
       "classification": "intentional HEZIFIED customization"
     },
@@ -1683,7 +2001,19 @@
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "changed",
       "qm_1_1_8_to_candidate": "changed",
-      "classification": "HEZIFIED modification; requires preserved-function verification"
+      "classification": "intentional HEZIFIED customization; preserved-function checks and hardware qualification required"
+    },
+    "tools/benchmark_display.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "tools/compare_logs.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
     },
     "tools/feature_inventory.py": {
       "qm_1_1_5_to_1_1_8": "identical",
@@ -1694,6 +2024,12 @@
     "tools/gallery.py": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "tools/offline_preview.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
       "qm_1_1_8_to_candidate": "added",
       "classification": "intentional HEZIFIED customization"
     },
@@ -1725,41 +2061,59 @@
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "removed",
       "qm_1_1_8_to_candidate": "removed",
-      "classification": "requires review (upstream file absent)"
+      "classification": "intentional HEZIFIED renderer ownership configuration replacement"
     },
     "tools/qm-cluster-bg/component.json": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "changed",
       "qm_1_1_8_to_candidate": "changed",
-      "classification": "HEZIFIED modification; requires preserved-function verification"
+      "classification": "intentional HEZIFIED customization; preserved-function checks and hardware qualification required"
     },
     "tools/qm-stats-worker/README.md": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "changed",
       "qm_1_1_8_to_candidate": "changed",
-      "classification": "HEZIFIED modification; requires preserved-function verification"
+      "classification": "intentional HEZIFIED customization; preserved-function checks and hardware qualification required"
     },
     "tools/qm-stats-worker/worker.js": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "changed",
       "qm_1_1_8_to_candidate": "changed",
-      "classification": "HEZIFIED modification; requires preserved-function verification"
+      "classification": "intentional HEZIFIED customization; preserved-function checks and hardware qualification required"
     },
     "tools/qm-stats-worker/wrangler.toml": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "changed",
       "qm_1_1_8_to_candidate": "changed",
-      "classification": "HEZIFIED modification; requires preserved-function verification"
+      "classification": "intentional HEZIFIED customization; preserved-function checks and hardware qualification required"
+    },
+    "tools/replay.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "tools/replay_frames.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
     },
     "tools/sync_kit.py": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "changed",
       "qm_1_1_8_to_candidate": "changed",
-      "classification": "HEZIFIED modification; requires preserved-function verification"
+      "classification": "intentional HEZIFIED customization; preserved-function checks and hardware qualification required"
     },
     "tools/test_play.js": {
       "qm_1_1_5_to_1_1_8": "identical",
       "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "tools/upstream_audit.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
       "qm_1_1_8_to_candidate": "added",
       "classification": "intentional HEZIFIED customization"
     },
