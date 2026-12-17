@@ -5,5 +5,6 @@
 - [x] Interactive desktop renderer, static and animated fixtures, browser interaction and native PNG capture.
 - [x] Startup sweep, reduced motion, local diagnostics and support export.
 - [x] Offline endurance, shared resource comparison and recovery instructions.
-- [ ] Final source, privacy, archive and independent CI evidence in release report.
+- [x] Clean-source full matrix and Store contract check.
+- [ ] Final archive hashes, private sync and CI in external release report.
 - [ ] Separately authorized stationary Store and hardware checks.

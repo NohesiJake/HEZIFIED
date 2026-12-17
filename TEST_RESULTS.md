@@ -1,18 +1,43 @@
-# Offline results · 0.3.0-beta
+# v0.3.1 offline test evidence
 
-Clean Git archive ac9327a, Python 3.14.11 and Node 26.15.0 on Windows. The validation command was python3 tools/validate.py --full-gallery. The software preview ran without a vehicle or SDK.
+The full suite ran from a fresh Git archive of bc7b09c31d9edd6b1036f8723a212c96fd62f12b. Python 3.14 / Node 26.15.0 on Windows. The final source documentation and screenshot checkpoint is recorded in the external development report.
 
-- Source contracts, packaging metadata, syntax, original guards, negative mutations, emulator launch and navigation passed.
-- 20 Python tests passed. Seven JavaScript test files passed, plus 23 diagnostic sleep guard checks and the separate kit emulator scenario. Preview adapter errors such as TASU unavailable are expected without a car.
-- 16 scheduler traces of 32 simulated seconds, source transitions, disconnected data, history bounds, repeated captures, timing-only pulls and mock exports passed. A 12-frame log replay exercised eight layouts.
-- 32 fixture states × 8 designs yielded 256 dashboards and 2,304 additional views across ID7 layers, ID7 composite, four ID8 sizes and HUD. There are 32 further schematic fit views. Automated bounds checks and representative visual review do not constitute inspection of every pixel or hardware output.
-- The v0.2 preview comparison found no removed paths, 247 changed images, 12 byte-identical images, one resized sheet and 2,759 additions. The contact sheet caption was subsequently updated to use validated data and selected units.
-- Renderer tests cover ownership, denied targets, interruption, missing panel inputs, Stop all and reconnect. Interactive tests cover layout persistence, preview/cancel/apply, controller focus, secondary pages and logo access.
+| Check | Result |
+|---|---|
+| Original and v0.3.0 contracts | Pass. 149 settings, 586 option IDs, 111 numeric steps, 16 signal groups, 21 channels. |
+| Python unit tests | 20 passed |
+| JavaScript integration suites | Eight passed |
+| Diagnostic sleep/guard suite | 23 checks passed |
+| Full render matrix | 32 states, eight dashboards, 2,336 native/composite/fit frames, all checks passed |
+| Isolated launch | 38 emulator frames, zero native/network transport calls, zero simulated transport calls, zero subscriptions, 3 main timers released |
+| Store source build check | 151 selected files, 98 ES2017 modules, 191 local imports, synthetic-only TGZ boundary checks passed |
+| Desktop simulator | 56 distinct native surface renders, every scenario and metric/day/accent/gauge controls passed |
+| Existing Chrome | Layouts, surfaces, theme, units, acceleration, gear changes, manual input, stale/recovery, PNG download, fullscreen and reset passed |
+| Comparison | 2,709 identical PNGs, 310 changed, two added, none removed. All 2,336 cluster/HUD/fit matrix PNGs identical. |
+| Gallery | 2,647 available views, 640 before/after views, both interactive selection scripts passed |
 
-The SDK package command stopped at the expected missing oap-sdk check. No deployable package, installation or hardware qualification. See the separate release report for the final source SHA, repeat run and remote CI status.
+Visual differences are expected from the appended Support tab, startup decoration, session settings and status. The original cluster geometries are byte-identical in the synthetic matrix. The support page includes measured runtime values, which vary by run.
 
-## Repeatability
+## Accelerated endurance
 
-Second clean archive eab3c8f passed the full suite. The two runs produced 2,985 identical PNGs of 3,019. Changes comprised 32 corrected contact sheets and two animation timing differences. Pinning the demo acquisition clock and priming the turbo animation in the test harness made the 29 emulator and secondary screenshots byte-identical on two consecutive runs. The added frame count assertion passed for both 104-view reference and 72-view recovery cases, with identical PNGs. These final changes affect test tools and evidence only.
+The final support-page endurance run used Node 26.15.0 with requested GC at checkpoints. Measurements are desktop software emulator timing, not MGU estimates.
 
-A subsequent bundle restore at ecf27a4 passed standard offline validation but revealed one further engine screenshot difference. The emulator now drives the existing 200 ms digit hold with its synthetic clock. All 13 secondary images then matched across three runs. The production hold logic is unchanged.
+Test | Result
+---|---
+Dashboard selection and drawing | 1,000, median 10.01 ms, p95 20.14 ms, max 54.37 ms
+Page navigation and drawing | 1,000, median 29.59 ms, p95 45.56 ms, max 278.44 ms
+Settings/profile switches and invalid profile/layout | Passed; isolated session remained active
+App frames | 2,003
+Simulated loss and recovery | 100 pairs, median 21.47 ms, p95 56.30 ms
+Recording start/stop | 100 cycles, 30-file retention cap
+Continuous trace updates | 14,400 samples, 30 simulated minutes, at most 97 retained entries
+Renderer loss/recovery/release | 100 mocked cycles, no active callback accumulation
+Separate process startup/shutdown | Eight, median 2.28 s, all passed
+Main settings listeners / timers / subscriptions | 13 / 3 / 0 before and after; timers 0 at shutdown
+App errors | 0
+
+Measured heap was 12.01 MB at the initial checkpoint and 16.15 MB at the final checkpoint. RSS was 69.32 MB initially and 165.95 MB at the final checkpoint. Page art and software buffers are loaded lazily; heap stabilized around 15.7–16.2 MB during navigation. This bounded run does not establish absence of long-duration memory growth or head-unit resource qualification. See Endurance.json in the output folder for all measurements.
+
+The optional browser test initially timed out starting a sandboxed Chrome process. An authorized headless run used an existing Chrome executable and a dedicated temporary profile, and passed. An early endurance harness used the logger arguments incorrectly and skipped actual dashboard frame rendering; the harness was corrected and the reported final counts include actual frame submissions. The measured support-page run preceded a wording-only formatting change. Final clean validation exercised the updated page.
+
+No proprietary SDK, actual vehicle connection, native renderer connection, physical USB export or hardware test. The actual BMW donor/Node 8 runtime and warning/restoration/sleep remain hardware qualification items.

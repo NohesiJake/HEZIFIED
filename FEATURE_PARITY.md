@@ -2,7 +2,7 @@
 
 The two pinned upstream contracts retain 110 settings, 305 choice IDs, 111 numeric steps, 16 signal groups and 20 original logger channels. A new opt-in ethanol field is additive. See [machine-readable inventory](FEATURE_MATRIX.json) and [upstream audit](UPSTREAM_AUDIT.md).
 
-| # | Original functional area | Evidence for v0.3.0 |
+| # | Original functional area | Evidence carried into v0.3.1 |
 |---:|---|---|
 | 1 | Dashboard, gauges and shift lights | SIMULATION VERIFIED — eight layouts, live bar geometry and steady numbers |
 | 2 | G-force and xDrive | OFFLINE TEST PASSED — both tap states in all layouts |
@@ -46,3 +46,7 @@ The two pinned upstream contracts retain 110 settings, 305 choice IDs, 111 numer
 | 40 | Upstream 1.1.6–1.1.8 additions | OFFLINE TEST PASSED — steady readings, shifts, instant navigation and fuel-source fallback |
 
 Every vehicle-dependent item remains **HARDWARE VERIFICATION PENDING**. The [previous detailed checklist](docs/PARITY.md) and [gap list](MISSING_FEATURES.md) describe the original feature areas and unqualified hardware interactions. Passing the source and emulator contracts establishes the implemented offline behavior and preserved source, with full real-vehicle functional parity still to be demonstrated.
+
+## v0.3.1 contract
+
+The preserved v0.3.0 schema is frozen in tests/v030-settings.json. All 146 prior setting definitions and 582 option IDs are compared programmatically. The current totals are 149 settings and 586 option IDs, with all 111 numeric steps, 16 signal groups and 21 logger channels. The explicit session selection replaces automatic live fallback while demo is displayed. Vehicle operations retain the original guards and require fresh session activation. Actual hardware parity remains pending.

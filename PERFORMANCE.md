@@ -1,11 +1,5 @@
-# Host display benchmark · v0.3.0-beta
+# Host rendering performance · v0.3.1-beta
 
-600 timed desktop software redraws per run after 40 warmups, Node 26.15.0. Layout changes every 12 frames and profile every 60. Run node --expose-gc tools/benchmark_display.js dist/hezified preview/stress.json 600 all after staging. Omit all for the original five.
+See TEST_RESULTS.md for the current 2,003-frame software emulator run and measured memory. The full export records checkpoint heap, RSS and external-buffer usage. The dashboard median was 10.01 ms and p95 20.14 ms. Page rendering median was 29.59 ms and p95 45.56 ms. No settings listener, main timer or subscription count grew. Three main timers were released on isolated shutdown.
 
-Set | Median ms | p95 ms | p99 ms | Heap delta bytes
----|---|---|---|---
-0.2 shared five | 14.88 | 25.01 | 30.17 | 314696
-0.3 shared five | 13.05 | 22.16 | 28.27 | 401928
-0.3 all eight | 11.40 | 28.70 | 35.95 | 487176
-
-The all-layout run reached 47.68 ms maximum. The shared five had lower measured median and p95 but higher retained heap in this sample. Different layout mixes and machine load limit comparison. These are single-run development observations, without transport, GPU, SDK or head-unit timing. A finite heap change cannot rule out leaks. TRACE is bounded to 98 entries. Diagnostic cadence is inherited and logger selection takes priority. Sustained responsiveness, resource use, wake/sleep and battery impact still need real qualification.
+The previous 0.3.0 host benchmark is preserved on development/v0.3.0. Measurements use different render mixes and instrumentation and should not be compared as a controlled hardware benchmark.

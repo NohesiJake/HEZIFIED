@@ -14,7 +14,7 @@ The current evidence comes from offline builds and simulated vehicle data. Live 
 
 ## Interactive desktop simulator
 
-Run `tools/simulator/Launch-HEZIFIED-Simulator.cmd` after the offline preview build, or use the standalone simulator package from the development artifacts. It uses the production drawing modules with live synthetic inputs on the dashboard, ID7 full panel, four ID8 widget sizes and HUD. The local Node server binds to loopback. See [simulator instructions](tools/simulator/README.md).
+Run `tools/simulator/Launch-HEZIFIED-Simulator.cmd` after the offline preview build, or use the standalone simulator package from the development artifacts. It uses the production drawing modules with live synthetic inputs on the dashboard, ID7 full panel, four ID8 widget sizes and HUD. [Simulator screenshot](docs/screenshots/simulator-ui.png) · [Support page](docs/screenshots/support-page.png). The local Node server binds to loopback. See [simulator instructions](tools/simulator/README.md).
 
 ## First launch and vehicle sessions
 
