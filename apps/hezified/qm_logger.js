@@ -45,7 +45,7 @@ const stamp = (d) => d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) 
 
 class Logger {
     constructor(o) {
-        this.dir = path.join(o.dir, 'logs'); this.settings = o.settings; this.log = o.log;
+        this.isolated = !!o.isolated; this.dir = path.join(o.dir, 'logs'); this.settings = o.settings; this.log = o.log;
         this.usbRoot = o.usbRoot || USB; // Production uses the original mdev-usb socket directory; fixture tests use a temporary directory.
         this.rec = null; this.hist = []; this.lastRow = 0; this.autoOn = false; this.overAt = 0; this.markNext = false;
         this.usb = { busy: false, note: '' }; this.files = null;
@@ -182,9 +182,10 @@ class Logger {
     }
     prune() { this.list().slice(KEEP).forEach((f) => { try { fs.unlinkSync(path.join(this.dir, f.name)); } catch (e) {} }); this.files = null; }
 
-    usbStatus() { try { return JSON.parse(fs.readFileSync(path.join(this.usbRoot, 'status'), 'utf8')); } catch (e) { return null; } }
+    usbStatus() { if (this.isolated) return null; try { return JSON.parse(fs.readFileSync(path.join(this.usbRoot, 'status'), 'utf8')); } catch (e) { return null; } }
     /** Copy every finished log to <stick>/HEZIFIED_logs/ (same size there: skipped), the stick writable only meanwhile. */
     async exportUsb() {
+        if (this.isolated) { this.usb.note = 'DEMO · Local simulated logs only'; return; }
         if (this.usb.busy) return;
         const st0 = this.usbStatus();
         if (!st0) { this.usb.note = 'Needs the mdev-usb tool from the MGU Store'; return; }

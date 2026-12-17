@@ -11,8 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 APP_ID = 'hezified'
 APP = ROOT / 'apps' / APP_ID
 STAGE = ROOT / 'dist' / APP_ID
-VERSION = '0.3.0'
-RELEASE_VERSION = '0.3.0-beta'
+VERSION = '0.3.1'
+RELEASE_VERSION = '0.3.1-beta'
 
 def read(path):
     return path.read_text(encoding='utf-8-sig')
@@ -71,6 +71,10 @@ def validate_source():
         item = settings[prior['key']]
         for key, old in prior.items():
             require((item[key][:len(old)] == old if key=='options' else item[key]==old), f"0.2 migration contract: {prior['key']}.{key}")
+    for prior in load(ROOT / 'tests' / 'v030-settings.json'):
+        item = settings[prior['key']]
+        for key, old in prior.items():
+            require((item[key][:len(old)] == old if key=='options' else item[key]==old), f"0.3 migration contract: {prior['key']}.{key}")
     for name in settings['playLayout']['options']:
         for prefix in ('dashGauge','dashAux','dashAccent'):
             item = settings[prefix+name.title()]

@@ -7,4 +7,4 @@
 - Keep HEZIFIED CONNECT and HEZIFIED DRIVE separate. Do not change their files, shortcuts, releases or repositories.
 - Keep SDKs, credentials, VINs and real vehicle logs out of the project, archives and history. Preserve upstream MIT, MPL and OFL notices.
 - Run targeted checks during implementation and `python3 tools/validate.py` at milestones. Maintain `RESUME.md` and update evidence documents when behavior or test results change.
-- Private development publication to the specified repository is authorized by the owner only on `development/v0.3.0` in this phase. Preserve `overnight/v0.1.0-beta`; do not create or update `main` or change the default branch. Public publication, vehicle installation and release promotion require explicit owner approval.
+- Private development publication to the specified repository is authorized by the owner only on `development/v0.3.1` in this phase. Preserve `development/v0.3.0` and `overnight/v0.1.0-beta`; do not create or update `main` or change the default branch. Public publication, vehicle installation and release promotion require explicit owner approval.

@@ -277,7 +277,7 @@ class Settings {
     }
     /** Human text for the current value of a setting. */
     display(key) {
-        const s = this.item(key), v = this.values[key];
+        const s = this.item(key), v = this.get(key);
         if (!s) return String(v);
         if (s.type === 'choice') { const o = (s.options || []).find((x) => x[0] === v); return o ? o[1] : String(v); }
         if (s.type === 'number') return this.numberText(s, v) + (s.markDefault && v === s.default ? ' (default)' : '');
@@ -288,10 +288,10 @@ class Settings {
     cycle(key, by) {
         const s = this.item(key);
         if (!s) return;
-        if (s.type === 'bool') return this.set(key, !this.values[key], by);
+        if (s.type === 'bool') return this.set(key, !this.get(key), by);
         const list = s.type === 'choice' ? s.options.map((o) => o[0]) : (s.steps || []);
         if (!list.length) return;
-        const i = list.indexOf(this.values[key]);
+        const i = list.indexOf(this.get(key));
         this.set(key, list[(i + 1) % list.length], by);
     }
 }
@@ -693,8 +693,8 @@ async function run(impl) {
     }
 }
 async function runInner(impl) {
-    carclock.start(require('./signals'), log);
     const app = new OnlineApp();
+    const shutdownFns = [];
     // start-up timing (#240): ms since Node started, on the lines that say where a start spends its time
     const upMs = () => Math.round(process.uptime() * 1000);
     log.info('starting ' + SPEC.id + ' ' + SPEC.version + ' (node up ' + upMs() + ' ms)');
@@ -710,7 +710,7 @@ async function runInner(impl) {
         .then(() => log.info('registered active (' + upMs() + ' ms)')).catch((e) => log.warn('registerActive: ' + e));
     app.on('appStatusProxyReady', active);
     // (a stop MainApp asked for is no failed start for safe boot: CONFIG_STATE starts and quick sleeps end this way)
-    app.on('shutdown', () => { log.info('shutdown requested by MainApp'); if (safeBoot) safeBoot.stopped(); setTimeout(() => process.exit(0), 200); });
+    app.on('shutdown', () => { log.info('shutdown requested by MainApp'); shutdownFns.splice(0).forEach(fn=>{try{fn();}catch(e){log.warn('shutdown cleanup',e);}}); if (safeBoot) safeBoot.stopped(); setTimeout(() => process.exit(0), 200); });
     // home-screen widget: MainApp hands it over (now or whenever one is placed)
     const widget = new Widget(SPEC.startWidget);
     if (SPEC.startWidget) {
@@ -725,8 +725,18 @@ async function runInner(impl) {
     const boot = safeBoot.begin();
     if (boot.safe) log.warn('safe mode: ' + boot.fails + ' failed starts in a row, the last ' + (boot.last && boot.last.step) + ': ' + (boot.last && boot.last.error));
     const settings = new Settings(SPEC.settings, { memoryOnly: boot.safe });
+    const Sessions = require('./hezified_session');
+    const session = Sessions.choose(settings, boot.safe);
+    const signals = session.isolated ? session.signals : require('./signals');
+    if (!session.isolated) carclock.start(signals, log);
+    let appDataDir = DATA_DIR;
+    if (session.isolated) {
+        appDataDir = path.join(DATA_DIR, 'isolated-demo');
+        try { fs.mkdirSync(appDataDir); } catch (e) { if (e.code !== 'EEXIST') throw e; }
+    }
+    log.info('session: ' + session.mode);
     // Stop all (panic.js): every app's work on the car stopped and given back, from any app's settings
-    const panic = new Panic(SPEC.id), panicFns = [];
+    const panic = session.isolated ? Sessions.localPanic(SPEC.id) : new Panic(SPEC.id), panicFns = [];
     const onPanic = (fn) => {
         panicFns.push(fn);
         if (panic.on) { try { fn(true, panic.by); } catch (e) { log.error('stop all', e); } }
@@ -742,10 +752,10 @@ async function runInner(impl) {
     // ctx.background for impl.start.
     let background = null;
     const runBackground = async () => {
-        if (!(impl && impl.background)) return;
+        if (session.isolated || !(impl && impl.background)) return;
         safeBoot.step('background');
         try {
-            background = await impl.background({ app, log, settings, signals: require('./signals'), spec: SPEC, dataDir: DATA_DIR, onPanic });
+            background = await impl.background({ app, log, settings, signals, spec: SPEC, dataDir: appDataDir, onPanic });
         } catch (e) { safeBoot.fail(e); log.error('background start: ' + (e && e.stack || e)); }
     };
     if (!boot.safe) await runBackground();
@@ -767,12 +777,13 @@ async function runInner(impl) {
     let canDraw = null;
     const drawReady = new Promise((res) => { canDraw = res; });
     const ui = new Ui(app);
-    const display = new Display(ui, log, SPEC, settings, () => themes.theme(settings.get('theme')));
+    const display = new Display(ui, log, SPEC, settings, () => themes.theme(settings.get('theme')), {isolated: session.isolated});
     ui.display = display;
-    display.frontCcu(require('./signals'));
+    if (!session.isolated) display.frontCcu(signals);
     const ctx = {
-        app, ui, settings, log, spec: SPEC, dataDir: DATA_DIR, display, widget, background,
-        signals: require('./signals'),
+        app, ui, settings, log, spec: SPEC, dataDir: appDataDir, display, widget, background, session,
+        signals,
+        onShutdown(fn) { shutdownFns.push(fn); },
         /**
          * onPanic(fn): fn(true, by) when Stop all is pressed in any app (at once if it is on already), fn(false) when
          * it ends. An app that sends anything to the car stops it there and gives the car back as its own stop does,

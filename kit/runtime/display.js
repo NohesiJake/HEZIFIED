@@ -112,7 +112,8 @@ function slantPts(x, y, w, h, sl, d, closed) {
 }
 
 class Display {
-    constructor(ui, log, spec, settings, themeFn) {
+    constructor(ui, log, spec, settings, themeFn, options) {
+        this.isolated = !!(options && options.isolated);
         this.ui = ui; this.log = log; this.spec = spec; this.settings = settings; this.theme = themeFn;
         this.gpu = null;
         this.state = null;                 // canvas screen shown by the renderer (first canvas screen)
@@ -179,7 +180,7 @@ class Display {
 
     /** Start / stop the GPU path for the 'renderer' setting; wait for the socket if it isn't there yet. */
     _mode() {
-        const want = (process.env.MGU_RENDERER || this.settings.get('renderer') || 'auto') !== 'software';
+        const want = !this.isolated && (process.env.MGU_RENDERER || this.settings.get('renderer') || 'auto') !== 'software';
         if (this.poll) { clearInterval(this.poll); this.poll = null; }
         if (!want) {
             if (this.gpu) { this.gpu.show(false); this.gpu.close(); this.gpu = null; this.place = null; this._lost(); }

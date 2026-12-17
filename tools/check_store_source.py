@@ -103,7 +103,7 @@ def check():
             assert member("javascript/NOTICE") == (app / "NOTICE").read_bytes()
             assert member("node_modules/oap-sdk/index.js") == marker
             staged = json.loads(member("javascript/kit/app-spec.json"))
-            assert len(staged["settings"]) == len(spec["settings"]) == 146
+            assert len(staged["settings"]) == len(spec["settings"]) == 149
             assert len(spec["signals"]) == 16
             manifest = json.loads(member("manifest.json"))
             assert set(spec["signals"]).issubset(manifest["proxies"])

@@ -53,6 +53,10 @@ function headUnit(stage, o) {
         Object.assign(settings.values, o.sets);
     }
 
+    const Sessions = o.isolated ? require(path.join(kitDir,'hezified_session')) : null;
+    const session = Sessions ? Sessions.choose(settings, false) : null;
+    const appDataDir = session && session.isolated ? path.join(out,'isolated-demo') : out;
+    if (appDataDir !== out) fs.mkdirSync(appDataDir,{recursive:true});
     let display = null;
     const softImage = (n, cv) => ui._image(n, cv);
     const ui = hu.ui = live ? liveUi(hu, () => display, softImage) : {
@@ -70,7 +74,7 @@ function headUnit(stage, o) {
     const themeFn = () => require(path.join(kitDir, 'themes')).theme(settings.get('theme'));
     const { Display } = require(path.join(kitDir, 'display'));
     settings.onChange = settings.onChange || (() => {});
-    display = hu.display = new Display(ui, log, spec, settings, themeFn);
+    display = hu.display = new Display(ui, log, spec, settings, themeFn, {isolated:!!(session && session.isolated)});
     if (live) ui.display = display;
     else {
         // every frame goes to the stream, also unchanged ones (frames=<n> must stay in step with time)
@@ -80,8 +84,11 @@ function headUnit(stage, o) {
     const WIDGETS = hu.WIDGETS = [{ spawnId: 1, big: false, size: 1, visible: true }, { spawnId: 2, big: true, size: 2, visible: true }];
     hu.widgetFn = null;
     hu.settingsRows = [];
+    const shutdownFns = [];
+    hu.shutdown = () => { shutdownFns.splice(0).forEach(fn=>fn()); if(hu.panic)hu.panic.close(); };
     const ctx = hu.ctx = {
-        ui, settings, spec, dataDir: out, log, display,
+        ui, settings, spec, dataDir: appDataDir, log, display, session,
+        onShutdown(fn) { shutdownFns.push(fn); },
         canvas: (w, h) => display.canvas(w, h),
         onTab(fn) { display.onTab = fn; },
         // as kit/mgu.js: the kit's own screen (tabs, page buttons, sheets, scrolling) where the renderer has the app
@@ -94,7 +101,7 @@ function headUnit(stage, o) {
         onScroll(fn) { display.onScroll = fn; },
         onLayout(fn) { display.onLayout(fn); },
         controller: { grab(on) { display.grab(on); }, onInput(fn) { display.onCcu = fn; } },
-        signals: live ? liveSignals(hu) : { watch: async (iface) => ({ iface, error: 'preview' }), proxy: async () => { throw new Error('preview'); } },
+        signals: session && session.isolated ? session.signals : live ? liveSignals(hu) : { watch: async (iface) => ({ iface, error: 'preview' }), proxy: async () => { throw new Error('preview'); } },
         theme: themeFn,
         loop: live ? liveLoop(hu) : (n, fps, fn) => { loops[n] = fn; return { stop() {}, kick() {} }; },
         // home-screen widget (app.json "startWidget"): preview places one small and one big ("render" draws them);
@@ -108,14 +115,15 @@ function headUnit(stage, o) {
 
     // as mgu.js: Stop all and Settings history at the settings' top and bottom, the red strip while Stop all is on
     // (kitpages.js kitRows; a kit without them, an older app, gets neither)
-    if (live) {
+    if (live || session && session.isolated) {
         try {
             const kitpages = require(path.join(kitDir, 'kitpages'));
             const { Panic } = require(path.join(kitDir, 'panic'));
             if (kitpages.kitRows) {
                 // (the PC's temp folder: /tmp is the car's, and on Windows it may not exist)
                 if (!process.env.MGU_PANIC_DIR) process.env.MGU_PANIC_DIR = require('os').tmpdir();
-                const panic = hu.panic = new Panic(spec.id), fns = [];
+                const panic = hu.panic = session && session.isolated ? Sessions.localPanic(spec.id) : new Panic(spec.id), fns = [];
+                ctx.panic = panic;
                 const kr = kitpages.kitRows({ panic, saved: () => settings });
                 ctx.kitFirstRows = kr.first;
                 ctx.kitRows = kr.rows;

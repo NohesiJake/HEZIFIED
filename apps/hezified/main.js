@@ -28,6 +28,8 @@ const QMSave = require('./qm_save');      // files kept whole through a power cu
 const QM = require('./qm_dash');
 const Hold = require('./qm_hold');
 const Instruments = require('./hz_instruments');
+const Support = require('./hz_support');
+const Timers = require('./hz_timers');
 const Schedule = require('./hz_schedule');
 const { Freshness, readReportedEthanol, coherent } = require('./qm_freshness');
 const Sensors = require('./qm_sensors');
@@ -178,7 +180,25 @@ function modeOf(o) {
 mgu.run({
     async start(ctx) {
         const { ui, settings, log } = ctx;
+        const isolated = !!(ctx.session && ctx.session.isolated);
+        const shareState = () => isolated ? {shared:false} : QMShare.state();
+        // These transports are absent during an isolated session. The SDK
+        // remains responsible for the application's own RHMI lifecycle.
+        if (isolated && ctx.signals !== ctx.session.signals) throw new Error('Isolated session missing its simulated transport');
+        const timers = Timers.create();
+        const support = Support.create(ctx.spec, ctx.dataDir);
+        ctx.lifecycle = {timers:timers.size, subscriptions:()=>subs.length};
+        if (ctx.onShutdown) ctx.onShutdown(()=>{
+            timers.close();
+            if(logger && logger.rec)logger.stop();
+            if(clusterOut)clusterOut.stop();
+            if(wheel)wheel.stop();
+            if(ambient)ambient.stop();
+            // The native app process owns the remaining SDK handles.
+        });
         QMSafe.setLog(log);
+        const originalError = log.error;
+        log.error = function () { support.error('other'); return originalError.apply(log, arguments); };
         const S = (ctx.spec.config && ctx.spec.config.scaling) || {};
         const sc = (k, raw) => {
             const c = S[k];
@@ -500,7 +520,7 @@ mgu.run({
         log.info('subscribing signals');
         // tyre values: also read every 10 s - BMW's own x_call only ever reads them, so a car may not notify them
         const subs = [], startT = Date.now();
-        Promise.all(watches.map(([iface, h]) => ctx.signals.watch(iface, '1', h, log, POLL_MS[iface.split('.').pop()] ? { pollMs: POLL_MS[iface.split('.').pop()] } : undefined)
+        if (!isolated) Promise.all(watches.map(([iface, h]) => ctx.signals.watch(iface, '1', h, log, POLL_MS[iface.split('.').pop()] ? { pollMs: POLL_MS[iface.split('.').pop()] } : undefined)
             .then((s) => { subs.push(s); return s; })))
             .then((all) => log.info('signals: ' + all.map((s) => s.iface.split('.').pop() + (s.error ? '(err)' : '')).join(' ')))
             .catch((e) => log.warn('signals: ' + (e && e.message || e)));      // (one failing must not stop the app)
@@ -510,7 +530,7 @@ mgu.run({
         engine.onChange(() => demo.setRedline(engine.redline()));
         // Auto: demo only until the car answers - a parked car sends nothing new for minutes, which is not "no car"
         const carPresent = () => lastCar > 0 || subs.some((s) => s.available);
-        const usingDemo = () => settings.get('demo') === 'on' || (settings.get('demo') === 'auto' && !carPresent() && Date.now() - startT > 5000);
+        const usingDemo = () => ctx.session ? isolated : settings.get('demo') === 'on' || (settings.get('demo') === 'auto' && !carPresent() && Date.now() - startT > 5000);
         /**
          * What the screen shows: the car's values, with doubtful ones (MOVE) left out until they
          * have proven real; demo data as it is.
@@ -558,18 +578,17 @@ mgu.run({
          * keeps filling. A value the DME refuses is only re-tried every 30 s. */
         const dme = Object.assign({ ecu: 18 }, (ctx.spec.config && ctx.spec.config.dme) || {});
         // connect in the background: the screen must not wait for the diagnostic link
-        QMShare.install(Diag, settings, log);
+        if (!isolated) QMShare.install(Diag, settings, log);
         const link = new Diag(ctx.signals, log);
         require('./qm_guard').guard(link, log);         // read-only: refuses any write / routine / reset (qm_guard.js)
         link.quiet = true;
-        link.init();
+        if (!isolated) link.init();
         const rd = new DidReader(link, { ecu: dme.ecu });
         // a V8 with a second engine unit (0x13, bank 2): its misfire monitors after the master's (kit/twin_dme.js)
         const twin = new TwinDme(link, { dataDir: ctx.dataDir, log, vin: true });
         // a V8's own Auto redline for the tach (6500 an N63, 7200 an M car's S63 / S68), once its engine units are known
         engine.setAuto(twin.redline);
-        const twinRed = setInterval(() => { twin.on(); engine.setAuto(twin.redline); }, 5000);
-        if (twinRed.unref) twinRed.unref();
+        if (!isolated) { const twinRed = timers.every(() => { twin.on(); engine.setAuto(twin.redline); }, 5000); if (twinRed.unref) twinRed.unref(); }
         // xDrive front axle torque from the transfer case unit (config.xdrive), read while the Chassis page is on screen
         const xcfg = Object.assign({ front: [], gearRatios: [] }, (ctx.spec.config && ctx.spec.config.xdrive) || {});
         let chassisSeen = 0, lmvAt = 0;
@@ -776,7 +795,7 @@ mgu.run({
         async function pollFuel() {
             // the Fault codes page scanning or clearing: hold off (the transport takes one request at a time)
             // (also while the light control is being found or runs, and while a tune command goes to the engine unit)
-            if (stopAllOn || (faults && faults.busy) || (lights && (lights.running || lights.finding)) || tuneBusy() || (xmasAt && Date.now() - xmasAt < QMXmas.MS)) { fuelTimer = setTimeout(pollFuel, 500); return; }      // (the easter egg: its cabin light has the link)
+            if (stopAllOn || (faults && faults.busy) || (lights && (lights.running || lights.finding)) || tuneBusy() || (xmasAt && Date.now() - xmasAt < QMXmas.MS)) { fuelTimer = timers.later(pollFuel, 500); return; }      // (the easter egg: its cabin light has the link)
             fuelBusy = true; fuelLast = Date.now();
             const now = Date.now(), needBoost = boostFromDme(), needB2 = boost2Wanted();
             // oil temperature from the engine unit while the car's own signal has none (a 330e sends none)
@@ -803,10 +822,10 @@ mgu.run({
             let fast = logKeys && logKeys.length ? logKeys : onFuelPage ? FUEL.filter(want) : liveKeys && liveKeys.length ? liveKeys : qmKeys && qmKeys.length ? qmKeys : now - engineSeen < 1500 && engineKeys.length ? engineKeys : onChassis ? ['lmv'] : null;
             // another tool on the OBD port (an MHD adapter logging): only what the car's own signals can't give
             // (boost when the sport display has none, a recording's channels), and a slower round (qm_share.js)
-            const sharing = QMShare.state().shared;
+            const sharing = shareState().shared;
             if (sharing) {
                 fast = logKeys && logKeys.length ? logKeys : onFuelPage ? FUEL.filter(want) : liveKeys && liveKeys.length ? liveKeys : engineKeys.length && (now - engineSeen < 1500 || now - qmSeen < 1500) ? engineKeys : null;
-                if (!fast && (pollFuel.n || 0) % 6 !== 0) { pollFuel.n = (pollFuel.n || 0) + 1; fuelBusy = false; fuelTimer = setTimeout(pollFuel, 5000); return; }
+                if (!fast && (pollFuel.n || 0) % 6 !== 0) { pollFuel.n = (pollFuel.n || 0) + 1; fuelBusy = false; fuelTimer = timers.later(pollFuel, 5000); return; }
             }
             if (qmKeys && !sharing && !pulling && !onFuelPage && !liveKeys) {
                 const get = k => settings.get(k), layout = String(get('playLayout'));
@@ -831,7 +850,7 @@ mgu.run({
                 if (link.available) {
                     const keys = (fast || FUEL.filter(want).concat(engineKeys, needOil ? ['oil'] : [], want('egs') ? ['egs'] : [])).concat(misNow ? ['misfire'] : [], egsNow ? ['egs'] : []);
                     for (const k of keys) {
-                        if (stopAllOn || !link.available || (!sharing && QMShare.state().shared)) break;
+                        if (stopAllOn || !link.available || (!sharing && shareState().shared)) break;
                         if ((fuelFail[k] || 0) >= 3 && Date.now() - (fuelTry[k] || 0) < 30000) continue;
                         fuelTry[k] = Date.now();
                         if (k === 'lmv') { await readLmv(); continue; }
@@ -858,11 +877,11 @@ mgu.run({
                 }
             } catch (e) { log.warn('engine unit poll: ' + e); }
             fuelBusy = false;
-            fuelTimer = setTimeout(pollFuel, sharing ? (fast ? 900 : 5000) : pulls && pulls.active() ? 20 : fast ? 400 : 5000);     // during a pull: as fast as the link goes (sharing: gently)
+            fuelTimer = timers.later(pollFuel, sharing ? (fast ? 900 : 5000) : pulls && pulls.active() ? 20 : fast ? 400 : 5000);     // during a pull: as fast as the link goes (sharing: gently)
         }
-        fuelTimer = setTimeout(pollFuel, 1000);
+        if (!isolated) fuelTimer = timers.later(pollFuel, 1000);
         /** Page opened: don't wait for the slow timer. */
-        const kickFuel = () => { if (!fuelBusy && Date.now() - fuelLast > 600) { clearTimeout(fuelTimer); fuelTimer = setTimeout(pollFuel, 0); } };
+        const kickFuel = () => { if (!isolated && !fuelBusy && Date.now() - fuelLast > 600) { timers.clear(fuelTimer); fuelTimer = timers.later(pollFuel, 0); } };
         /** Why a fuel value is missing, for its tile. */
         function readFailure(k) {
             const candidates = dme[PAIR[k] ? PAIR[k][0] : k];
@@ -887,7 +906,7 @@ mgu.run({
         }
 
         // 1 Hz history sampler for the thermal traces
-        setInterval(() => {
+        timers.every(() => {
             const d = data();
             const fuelOk = (k) => usingDemo() || telemetry.fresh(k);
             Object.keys(hist).forEach((k) => {
@@ -968,7 +987,7 @@ mgu.run({
             if (!side) return;
             cv.xf(side.s, 0, side.oy);
             QMSide.drawSide(cv, G, { w: side.w, top: G.TOP, bottom: side.bottom, items: SIDE_ITEMS(), sel: showSet ? pageCount() : page, logoTap: xmasTap, focus: (function () { const m = /^tgt:side\.(\d+)$/.exec(ctx.display && ctx.display.focusKey || ''); return m ? +m[1] : -1; })(),   // the icon the controller is on (the kit's display keeps it)
-                offX: -side.mL, glow: settings.get('logoSweep') !== false, chip: QMShare.state().shared ? 'OBD SHARED' : '',
+                offX: -side.mL, glow: settings.get('logoSweep') !== false, chip: isolated ? 'DEMO ISOLATED' : shareState().shared ? 'OBD SHARED' : '',
                 pick: (i) => {
                     QMMotion.pulse('rail.' + i);     // the press answers on the icon (qm_side.js)
                     if (i >= pageCount()) { showSet = true; return render(); }   // SETTINGS: the QM settings page
@@ -978,8 +997,8 @@ mgu.run({
         }
         function header(cv, t) {
             // with the rail the kit shows no header (app.json "header": false); its tabs come back over the settings
-            G.frame(cv, t, TAB_NAMES(), page, [usingDemo() && { text: 'DEMO' }, QMShare.state().shared && { text: 'OBD SHARED' }]);
-            const tabCount = TAB_NAMES().length, compact = !side && tabCount > 6, sh = QMShare.state().shared;
+            G.frame(cv, t, TAB_NAMES(), page, [usingDemo() && { text: 'DEMO' }, shareState().shared && { text: 'OBD SHARED' }]);
+            const tabCount = TAB_NAMES().length, compact = !side && tabCount > 6, sh = shareState().shared;
             // Nine standard pages (ten with Fuel mix) fill the compact header.
             // Keep every tab and badge legible; the dashboard itself has its
             // HEZIFIED mark and the side rail keeps its logo interaction.
@@ -1056,7 +1075,7 @@ mgu.run({
             const layout = settings.get('playLayout');
             return Object.assign(Instruments.presentation(settings,layout), {
                 graph:sampleTrace(d,telemetry.clock(),settings.get('traceChannel'),settings.get('traceWindow'),usingDemo()),
-                intro:settings.get('dashIntro')==='on' && (usingDemo() || d.speed===0) ? (telemetry.clock()-started)/1100 : 1
+                intro:settings.get('dashIntro')==='on' && settings.get('dashMotion')!=='reduced' && (usingDemo() || d.speed===0) ? (telemetry.clock()-started)/1500 : 1
             });
         }
         function drawQmPage(cv, t, d, trial) {
@@ -1132,7 +1151,7 @@ mgu.run({
                 operationUpdateTargetModusDrivingExperience: 3,
             }, 4000);
             log.info('wheel: drive mode ' + driveNow + ' -> ' + target);
-            await new Promise((r) => setTimeout(r, 2500));
+            await new Promise((r) => timers.later(r, 2500));
             if (isSport(driveNow) !== on) { if (on) sportBack = null; return on ? 'Sport off' : 'Sport on'; }
             return driveNow !== before ? 'the car went to another mode' : 'the car did not change mode';
         }
@@ -1183,26 +1202,41 @@ mgu.run({
                 return 'exhaust ' + (next === 'OEM' ? 'to the car' : next.toLowerCase());
             },
         });
-        wheel.start();
+        if (!isolated) wheel.start();
         wheelView = () => wheel.view();
         // the anonymous install count (qm_checkin.js; Settings, System; nothing is sent until the counter is set up)
-        require('./qm_checkin').start({ dataDir: ctx.dataDir, settings, log, version: ctx.spec.version, hmi: () => (ctx.ui && ctx.ui.id8 ? 'ID8' : 'ID7') });
+        if (!isolated) require('./qm_checkin').start({ dataDir: ctx.dataDir, settings, log, version: ctx.spec.version, hmi: () => (ctx.ui && ctx.ui.id8 ? 'ID8' : 'ID7') });
 
         /* ---- Datalogger (qm_logger.js): records in the background, the screen open or not ---- */
-        logger = new QMLog.Logger({ dir: ctx.dataDir, settings, log });
+        logger = new QMLog.Logger({ dir: ctx.dataDir, settings, log, isolated });
         // Pull Report + Ghost (qm_pull.js): full-throttle pulls graded, the best per gear run as a ghost
         pulls = new QMPull.PullCoach({ dir: ctx.dataDir, log });
         if (settings.get('pullReset') === true) { pulls.reset(); settings.set('pullReset', false); }
         settings.onChange((k) => { if (k === 'pullReset' && settings.get('pullReset') === true) { pulls.reset(); settings.set('pullReset', false); log.info('pull: best pulls cleared'); } });
-        setInterval(() => {
+        timers.every(() => {
             try {
                 const d = data(), now = Date.now(), gr = gearText(d);
                 logger.feed(d, gr, now);
                 if (settings.get('pullCoach') !== false && !usingDemo()) { const red = engine.redline(); pulls.feed(d, gr && gr.num != null && gr.num !== '' ? Number(gr.num) : null, now, { red, cold: coldZone(d.oil, red), mode: d.gearMode || d.program || null }); }
             } catch (e) { log.warn('logger: ' + e.message); }
         }, 50);
+        const supportInput = () => ({
+                layout: settings.get('playLayout'), profile: settings.get('displayProfile'),
+                isolated: usingDemo(), pending: !!(ctx.session && ctx.session.pending()),
+                renderer: !!(ctx.display && ctx.display.gpu && ctx.display.gpu.ready),
+                cluster: !!(clusterOut && clusterOut.health && (clusterOut.health() || {}).ok),
+                freshness: data().freshness
+            });
+        if (settings.get('betaFeedback')) settings.set('betaFeedback',false);
+        settings.onChange(k=>{
+            if(k==='betaFeedback' && settings.get(k)===true){
+                support.exportLocal(supportInput());
+                settings.set(k,false);
+            }
+        });
         function drawSettingsPage(cv, t) {
-            const ui = { settings, state: setState, trial:value=>{setState.trial=QM.normalizeLayout(value);}, presentationEdit: () => usingDemo() || data().speed === 0, previewDashboard: () => { showSet = false; page = 0; return render(); }, logger, ambient, cabin: cabin ? { status: () => cabin.status(), lookAgain: () => cabin.lookAgain() } : null, cluster: () => (clusterOut && clusterOut.health ? clusterOut.health() : null), wheel: () => (wheelView ? wheelView() : null), running: () => require('./qm_running').scan(), obd: () => (QMShare.state().shared ? 'OBD shared with another tool' : ''), stopAll: () => (ctx.panic && ctx.panic.on ? 'ON (from ' + (ctx.panic.by === ctx.spec.id ? 'HEZIFIED' : ctx.panic.by) + '): press again to resume' : ''), openKit: () => { if (ctx.display && ctx.display.openSettings) ctx.display.openSettings(); } };
+            const ui = { settings, state: setState, support:()=>support.snapshot(supportInput()),
+                feedback:()=>support.exportLocal(supportInput()), feedbackStatus:support.status, trial:value=>{setState.trial=QM.normalizeLayout(value);}, presentationEdit: () => usingDemo() || data().speed === 0, previewDashboard: () => { showSet = false; page = 0; return render(); }, logger, ambient, cabin: cabin ? { status: () => cabin.status(), lookAgain: () => cabin.lookAgain() } : null, cluster: () => (clusterOut && clusterOut.health ? clusterOut.health() : null), wheel: () => (wheelView ? wheelView() : null), running: () => isolated ? { apps: [], tools: [], unavailable: true } : require('./qm_running').scan(), obd: () => (shareState().shared ? 'OBD shared with another tool' : ''), stopAll: () => (ctx.panic && ctx.panic.on ? 'ON (from ' + (ctx.panic.by === ctx.spec.id ? 'HEZIFIED' : ctx.panic.by) + '): press again to resume' : ''), openKit: () => { if (ctx.display && ctx.display.openSettings) ctx.display.openSettings(); } };
             if (!side) {
                 QMSet.drawSettings(cv,t,G,ui,{W:1600,bottom:G.BOTTOM});
                 return;
@@ -1213,6 +1247,9 @@ mgu.run({
         }
         /* ---- Fault codes (qm_faults.js): its own guarded link, opened on first use ---- */
         faults = new QMFaults.FaultScanner({ signals: ctx.signals, log, dataDir: ctx.dataDir });
+        if (isolated) {
+            faults.scan = faults.clearAll = async () => { faults.msg = "DEMO · Vehicle diagnostics disabled"; return null; };
+        }
         const faultState = { page: 0 };
         function drawFaultsPage(cv, t) {
             if (side) {
@@ -1254,6 +1291,7 @@ mgu.run({
         lights = new QMLights.Lights({ signals: ctx.signals, log, settings,
             stopped: () => stopAllOn,
             parked: () => { const d = data(); if (usingDemo()) return null; return G.isNum(d.speed) ? d.speed < 1 : null; } });
+        if (isolated) lights.enabled = () => false;
         const exTab = { tab: 'exhaust' };
         const music = new QMMusic.Music({ lights, log, dataDir: ctx.dataDir });
         /** EXHAUST & TUNE | LIGHTS, top right of the page (slanted tabs as the rest of the app) */
@@ -1291,16 +1329,17 @@ mgu.run({
         }
         // start: detect the engine unit (read-only), then lock its link to the exact flap / MHD writes (qm_guard.js)
         (async () => {
+            if (isolated) { flap.pickReason = 'Isolated demo'; await tune.start(null); return; }
             await flap.start();
             if (flap.link && flap.link.diag) QMGuard.guard(flap.link.diag, log, QMGuard.WRITES);
             await tune.start(flap.link);
             if (flap.link && flap.link.onAvailable) flap.link.onAvailable((on) => flap.refresh().then(() => tune.refresh()).then(() => (on ? autoFlap.linkUp() : null)).catch((e) => log.warn('flap link: ' + e)));
             log.info('exhaust: ' + flap.source + ', ' + flap.adapter.name);
         })().catch((e) => log.warn('exhaust start: ' + (e && e.stack || e)));
-        ctx.signals.watch('de.bmw.infotainment.drivingexcitement.FES', '1', {
+        if (!isolated) ctx.signals.watch('de.bmw.infotainment.drivingexcitement.FES', '1', {
             statusFESVehicleDynamicSwitchHMI: (s) => { driveNow = s ? s.actualValueModeDrivingExperience : null; const p = autoFlap.driveMode(s && s.actualValueModeDrivingExperience); if (p && p.catch) p.catch(() => {}); },
         }, log).then((sub) => { fesSub = sub; }).catch(() => {});
-        setInterval(() => { autoFlap.tick().catch((e) => log.warn('flap rpm: ' + e)); }, 250);
+        if (!isolated) timers.every(() => { autoFlap.tick().catch((e) => log.warn('flap rpm: ' + e)); }, 250);
         settings.onChange((key) => Promise.resolve(FLAP_KEYS.indexOf(key) >= 0 && flap.refresh())
             .then(() => key === 'tuner' && tune.refresh()).then(() => autoFlap.settingsChanged(key))
             .catch((e) => log.warn('exhaust settings: ' + e)));
@@ -1691,6 +1730,7 @@ mgu.run({
         }
 
         async function render() {
+            const frameStarted = telemetry.clock();
             QMGlass.setLayout(settings.get('playLayout'));
             const t = ctx.theme(), d = data();
             const cv = ctx.canvas(W, H).clear(t.bg);
@@ -1771,7 +1811,7 @@ mgu.run({
                     } : null;
                     cv.xf(s0, ox0, oy0); QMXmas.drawMain(cv, XW, XH, e, { logo, bg, image }); cv.xf(); } else xmasAt = 0; }
             if (!render.n) { render.n = 1; log.info('first frame drawn'); }
-            await ui.image('MAIN_GFX', cv);
+            try { await ui.image('MAIN_GFX', cv); } catch (e) { support.error('render'); throw e; } finally { support.frame(Math.max(0,telemetry.clock()-frameStarted)); }
         }
 
         ui.onClick('BTN_PAGE', () => { showSet=false; page = (page + 1) % pageCount(); return render(); });
@@ -1820,16 +1860,17 @@ mgu.run({
                 });
             },
         };
+        if (!isolated) {
         clusterOut = QMCluster.start(ctx, clusterSrc);
-        setTimeout(() => { xmasWarmOn = true; }, 45000).unref();      // (the wallpaper's strips made and sent ahead from then: xmasWarm)
+        timers.later(() => { xmasWarmOn = true; }, 45000).unref();      // (the wallpaper's strips made and sent ahead from then: xmasWarm)
         // the cabin light (qm_cabin.js): any colour on the ambient light modules; nothing sent while it is off
         cabin = new QMCabin.Cabin({ signals: ctx.signals, log, settings, data: () => clusterSrc.data(false) });
         // held while the light show or the fault scan use the body controller's link (one request at a time)
         // (and during a pull, unless it is the boost colour: the pull's data comes first)
-        setInterval(() => { if (cabin) cabin.hold('qm', !!((lights && (lights.running || lights.finding)) || (faults && faults.busy) || (pulls && pulls.active() && cabin.mode() !== 'boost'))); }, 500).unref();
+        timers.every(() => { if (cabin) cabin.hold('qm', !!((lights && (lights.running || lights.finding)) || (faults && faults.busy) || (pulls && pulls.active() && cabin.mode() !== 'boost'))); }, 500).unref();
         // the climate bar feature is gone: QM taken out of any Overlays slot once, quietly (qm_strip.js)
-        setTimeout(() => { QMStrip.cleanup(log, ctx.spec.id); }, 20000).unref();
-        setTimeout(() => { QMStrip.cleanup(log, ctx.spec.id); }, 90000).unref();       // (again: Overlays may start after QM)
+        timers.later(() => { QMStrip.cleanup(log, ctx.spec.id); }, 20000).unref();
+        timers.later(() => { QMStrip.cleanup(log, ctx.spec.id); }, 90000).unref();       // (again: Overlays may start after QM)
         // the ambient light follows boost and revs: settings ambientBoost, ambientShift, colours (qm_ambient.js)
         ambient = QMAmbient.start(ctx, {
             data: () => {
@@ -1845,6 +1886,7 @@ mgu.run({
          * setting obdStopOthers on, QM holds Stop all for the other apps so they leave the engine unit alone, and lets
          * go once the tool has gone; QM itself goes on, gently, meanwhile.
          */
+        } // Vehicle-owned helpers are never initialized in an isolated demo.
         const panic = ctx.panic || null;
         let obdHold = false;
         const mineForObd = (by) => obdHold && by === ctx.spec.id;
@@ -1867,9 +1909,9 @@ mgu.run({
         };
         stopAllBtn();
         settings.onChange((k) => { if (k === 'stopAll') stopAllBtn(); });
-        setInterval(() => {
+        timers.every(() => {
             if (!panic) return;
-            const want = QMShare.state().shared && settings.get('obdStopOthers') !== 'off';
+            const want = shareState().shared && settings.get('obdStopOthers') !== 'off';
             if (want && !panic.on) { obdHold = true; panic.set(true); log.warn('obd share: the other apps stopped while the OBD tool uses the engine unit'); }
             else if (!want && obdHold) { obdHold = false; if (panic.on && panic.by === ctx.spec.id) panic.set(false); log.info('obd share: the other apps go on again'); }
         }, 2000).unref();

@@ -108,9 +108,15 @@ function headerInfo(cv, W, y, d, o) {
         if(line)fit(cv,line,W*.295,y+26,16,W*.22,aux&&aux.warn?P.red:P.ice,{font:'bold',align:'center'});
     }
     if(isNum(o.intro)&&o.intro>=0&&o.intro<1){
-        const f=1-Math.pow(1-o.intro,3);
-        cv.fillRect(25,y+34,(W-50)*f,3,P.blue);
-        cv.fillRect(25+(W-50)*f,y+34,12,3,P.ice);
+        // Decorative initialization bar only. It never replaces a live
+        // gauge value or the warning/shift text in the row above.
+        const f=1-Math.pow(1-o.intro,3), segments=32, step=(W-50)/segments;
+        const sweep=Math.max(0,Math.min(1,Math.sin(Math.PI*o.intro)));
+        for(let i=0;i<segments;i++){
+            const lit=(i+1)/segments<=f;
+            const pulse=Math.abs(i/(segments-1)-sweep)<.065;
+            cv.fillRect(25+i*step,y+34,step-2,3,lit?(pulse?P.ice:P.blue):P.track);
+        }
     }
 }
 const clamp = (v) => Math.max(0, Math.min(1, v));

@@ -1,8 +1,8 @@
 {
   "id": "hezified",
   "title": "HEZIFIED",
-  "description": "HEZIFIED v0.3.0-beta for BMW MGU iDrive 7 and 8 with eight selectable dashboards and Queensland Motorsport functionality.",
-  "version": "0.3.0",
+  "description": "HEZIFIED v0.3.1-beta for BMW MGU iDrive 7 and 8 with eight selectable dashboards and Queensland Motorsport functionality.",
+  "version": "0.3.1",
   "requires": {
     "mgu-inputgate": "1.1.0"
   },
@@ -2520,7 +2520,7 @@
     },
     {
       "key": "demo",
-      "label": "Demo data",
+      "label": "Demo data (next launch)",
       "type": "choice",
       "default": "auto",
       "options": [
@@ -2537,6 +2537,36 @@
           "Never"
         ]
       ]
+    },
+    {
+      "key": "dashMotion",
+      "label": "Dashboard motion",
+      "type": "choice",
+      "default": "full",
+      "options": [
+        ["full", "Full"],
+        ["reduced", "Reduced"]
+      ],
+      "group": "Appearance"
+    },
+    {
+      "key": "betaFeedback",
+      "label": "Save local beta feedback",
+      "type": "bool",
+      "default": false,
+      "action": true,
+      "group": "System"
+    },
+    {
+      "key": "vehicleSession",
+      "label": "Session mode (restart app)",
+      "type": "choice",
+      "default": "isolated",
+      "options": [
+        ["isolated", "Isolated demo"],
+        ["vehicle", "Vehicle session"]
+      ],
+      "group": "System"
     },
     {
       "key": "cabinMode",
@@ -4617,5 +4647,6 @@
   },
   "author": "HEZIFIED",
   "internet": true,
-  "releaseVersion": "0.3.0-beta"
+  "releaseVersion": "0.3.1-beta",
+  "buildRevision": "0.3.1-beta.1"
 }

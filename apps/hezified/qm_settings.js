@@ -37,12 +37,13 @@ const SWATCH = ['#ff8a1e', '#ffd21e', '#8ee03c', '#28d7a0', '#2ec9ff', '#2f6bff'
  * each group that has some hidden says how many and flips it). Each setting keeps its app.json group (oldGroupOf):
  * the special cards (colour swatches, the cabin light's zones, the logger's channels, status lines) still go by that.
  */
-const SHOWN = ['Quick settings', 'Appearance', 'Screen & units', 'Exhaust & tune', 'Steering wheel', 'Live view', 'Gauges', 'Page tiles', 'Cluster', 'HUD', 'Boost light', 'Cabin light', 'Light show', 'Recording', 'Fuel mix', 'Car & safety', 'System', 'About HEZIFIED'];
+const SHOWN = ['Quick settings', 'Appearance', 'Screen & units', 'Exhaust & tune', 'Steering wheel', 'Live view', 'Gauges', 'Page tiles', 'Cluster', 'HUD', 'Boost light', 'Cabin light', 'Light show', 'Recording', 'Fuel mix', 'Car & safety', 'System', 'Diagnostics', 'About HEZIFIED'];
 /** one line under each group's title: what is in it, in plain words */
 const DESC = {
     'Quick settings': 'Everyday switches in one place',
     'Appearance': 'Cockpit, gauge selection, profile and shift lights',
     'About HEZIFIED': 'Application identity and source attribution',
+    'Diagnostics': 'Session, display, freshness, performance and feedback',
     'Screen & units': 'Look, start page, units, screen',
     'Exhaust & tune': 'Exhaust flap, MHD maps, Max Cooling',
     'Steering wheel': 'Hold cruise Cancel for a shortcut',
@@ -76,7 +77,7 @@ const NEW_OF_KEY = {
     lightsEnable: 'Light show', lightsRest: 'Light show', lightsBudget: 'Light show',
 };
 /** the everyday switches, in this order */
-const QUICK = ['playLayout', 'clusterWidget', 'hud', 'arm', 'tuner', 'wheelHold', 'wheelAction', 'portInjection', 'ambientBoost', 'cabinMode', 'logAuto', 'pullCoach', 'speedUnit', 'demo'];
+const QUICK = ['vehicleSession','playLayout', 'clusterWidget', 'hud', 'arm', 'tuner', 'wheelHold', 'wheelAction', 'portInjection', 'ambientBoost', 'cabinMode', 'logAuto', 'pullCoach', 'speedUnit', 'demo'];
 /** shown only with "Show all settings" on */
 const EXPERT = ['renderer', 'speedRate', 'layout', 'logoSweep', 'programSteady', 'flipLong', 'peakHold', 'boostSource', 'powerSource', 'maxTorqueKgm', 'rpmScale',
     'platform', 'closeLimit', 'flapHandback', 'lightsRest', 'lightsBudget', 'clusterMode', 'clusterLayout', 'clusterBg', 'hudGrow', 'cabinOrder', 'cabinSpeed',
@@ -87,9 +88,10 @@ const oldGroupOf = (s) => GROUP_OF[s.key] || GROUP_OF[s.group] || s.group || 'Sy
 const PRESENTATION = new Set(['displayProfile', 'dashGaugePhantom', 'dashGaugeApex', 'dashGaugeVelocity', 'dashGaugeStealth', 'dashGaugeCircuit', 'shiftIndicator']);
 const layoutKeys = ['Phantom','Apex','Velocity','Stealth','Circuit','Drag','Twin','Trace'];
 for (const suffix of layoutKeys) for (const prefix of ['dashAux','dashAccent','dashGauge']) PRESENTATION.add(prefix+suffix);
-for (const k of ['appearanceAccent','dashTheme','dashIntro','traceChannel','traceWindow','coolantAlert','gearboxAlert','iatAlert']) PRESENTATION.add(k);
+for (const k of ['appearanceAccent','dashTheme','dashIntro','dashMotion','traceChannel','traceWindow','coolantAlert','gearboxAlert','iatAlert']) PRESENTATION.add(k);
 for (const k of PRESENTATION) NEW_OF_KEY[k]='Appearance';
 NEW_OF_KEY.logQuality='Recording';
+NEW_OF_KEY.vehicleSession='System';
 const canEditPresentation = (ui) => typeof ui.presentationEdit === 'function' && ui.presentationEdit() === true;
 const groupOf = (s) => (s.key === 'clusterWidget' || /^cluster|^popup|^boostFx$/.test(s.key) ? (NEW_OF_KEY[s.key] || 'Cluster') : NEW_OF_KEY[s.key] || NEW_OF[oldGroupOf(s)] || 'System');
 const STATS_ON = !!require('./qm_checkin').STATS_URL;
@@ -183,6 +185,20 @@ function cards(ui, groupShown) {
         if (ui.previewDashboard) out.push({ kind: 'layoutPreview' });
     }
     if (group === 'About HEZIFIED') out.push({ kind: 'about' });
+    if (group === 'Diagnostics' && ui.support) {
+        const d = ui.support();
+        out.push(
+            {kind:'diag', label:'BUILD', value:d.version + ' / ' + d.build},
+            {kind:'diag', label:'SESSION', value:d.session + (d.nextLaunchPending ? ' · restart pending' : '')},
+            {kind:'diag', label:'LAYOUT / PROFILE', value:d.layout + ' / ' + d.profile},
+            {kind:'diag', label:'RENDERER / CLUSTER', value:d.renderer + ' / ' + d.cluster},
+            {kind:'diag', label:'FRESHNESS', value:'Valid '+d.freshness.VALID+' · Sim '+d.freshness.SIMULATED+' · Stale '+d.freshness.STALE},
+            {kind:'diag', label:'UNAVAILABLE / INVALID', value:String(d.freshness.UNAVAILABLE)+' / '+d.freshness.INVALID},
+            {kind:'diag', label:'PERFORMANCE', value:d.performance.frames+' frames · '+d.performance.averageMs+' ms avg'},
+            {kind:'diag', label:'RECENT ERROR CATEGORIES', value:d.recent.slice(-3).join(' / ') || 'None'},
+            {kind:'diag', label:'INPUT GATE / SDK', value:'Required · actual dependencies unverified'},
+            {kind:'feedback', label:'SAVE LOCAL BETA FEEDBACK',value:ui.feedbackStatus()});
+    }
     // the rarely touched ones: how many are hidden here, and the switch to show them
     if (hidden) out.push({ kind: 'more', n: hidden });
     else if (!quick && ui.settings.get('advanced') === true && schema.some((x) => groupOf(x) === group && EXPERT.indexOf(x.key) >= 0)) out.push({ kind: 'more', n: 0 });
@@ -353,9 +369,15 @@ function drawSettings(cv, t, G, ui, lay) {
         }
         if (c.kind === 'layoutReset' || c.kind === 'layoutPreview' || c.kind === 'about') {
             const about = c.kind === 'about', reset = c.kind === 'layoutReset';
-            cv.text(about ? 'HEZIFIED 0.3.0-beta' : reset ? 'Restore PHANTOM layout' : 'Preview dashboard', x + 18, y + 27, 18, CREAM, { font: 'bold' });
+            cv.text(about ? 'HEZIFIED 0.3.1-beta' : reset ? 'Restore PHANTOM layout' : 'Preview dashboard', x + 18, y + 27, 18, CREAM, { font: 'bold' });
             cv.text(about ? 'Based on Queensland Motorsport and MGU App Kit' : reset ? 'Your vehicle and logging settings are preserved' : 'Open the selected cockpit', x + 18, y + 49, 14, DIM);
             if (!about) target(cv, x, y, w, h, () => reset ? st.set('playLayout', 'phantom', 'user') : ui.previewDashboard(), 'set.' + c.kind);
+            return;
+        }
+        if (c.kind === 'diag' || c.kind === 'feedback') {
+            cv.text(fit(cv,c.label,14,w-36,{font:'bold'}),x+18,y+24,14,DIM,{font:'bold'});
+            cv.text(fit(cv,c.value,17,w-36,{}),x+18,y+48,17,CREAM);
+            if(c.kind==='feedback')target(cv,x,y,w,h,()=>ui.feedback(),'set.feedback');
             return;
         }
         if (c.kind === 'chan') {
