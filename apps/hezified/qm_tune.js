@@ -132,186 +132,204 @@ function analyse(samples, report) {
 }
 
 /* ---------------- the page ---------------- */
-/** An empty panel's grid of tiles (what this page will show), title over it, a line under it. */
-function infoTiles(cv, x, y, w, h, title, items, foot, footColor) {
-    cv.text(title, x + 26, y + 40, 14, '#9ea2a9', { font: 'bold', spacing: 0.3 });
-    const cols = w > 1050 && items.length % 4 === 0 ? 4 : w > 900 && items.length % 3 === 0 ? 3 : 2, gap = 12, tw = (w - 52 - (cols - 1) * gap) / cols, rows = Math.ceil(items.length / cols);
-    const th = Math.max(56, Math.min(84, (h - 64 - 44 - (rows - 1) * gap) / rows));
-    items.forEach((it, i) => {
-        const tx = x + 26 + (i % cols) * (tw + gap), ty = y + 60 + Math.floor(i / cols) * (th + gap);
-        cv.fill([[tx, ty], [tx + tw - 10, ty], [tx + tw, ty + 10], [tx + tw, ty + th], [tx, ty + th]], '#1b1e23');
-        cv.fillRect(tx, ty, 36, 3, it[2] || '#f5b814');
-        cv.text(it[0], tx + 16, ty + th / 2 - 2, 17, '#f4f0e6', { font: 'bold', spacing: 0.15 });
-        let s = it[1];
-        while (s.length > 6 && cv.textWidth(s, 14) > tw - 30) s = s.slice(0, -2);
-        if (s !== it[1]) s = s.replace(/\s*\S?$/, '') + '…';
-        cv.text(s, tx + 16, ty + th / 2 + 20, 14, '#9ea2a9');
+const UI = require('./qm_secondary_style'), U = UI.C;
+const VERDICT = {
+    'NO FLAGS IN SAMPLED DATA': U.green, 'MONITOR': U.amber, 'CHECK': U.red,
+    'STOP AND CHECK': U.red, 'PARTIAL DATA': U.amber, 'INSUFFICIENT DATA': U.dim,
+};
+function wrap(cv, text, size, width) {
+    const lines = [];
+    let current = '';
+    String(text).split(' ').forEach((word) => {
+        const next = current ? current + ' ' + word : word;
+        if (current && cv.textWidth(next, size) > width) { lines.push(current); current = word; }
+        else current = next;
     });
-    if (foot) cv.text(foot, x + w / 2, y + h - 22, 18, footColor || '#5a5e66', { align: 'center', font: 'bold', spacing: 0.3 });
-}
-function panel(cv, x, y, w, h) {
-    const k = 22;
-    if (require('./qm_mglass').glass(cv, x, y, w, h, k)) return;     // M Sport: deep-blue glass
-    cv.fill([[x, y], [x + w - k, y], [x + w, y + k], [x + w, y + h], [x + k, y + h], [x, y + h - k]], '#15171b');
-    cv.fillRect(x, y, 96, 3, GOLD);
-}
-function wrap(cv, s, size, w, opt) {
-    const words = String(s).split(' '), lines = [];
-    let cur = '';
-    words.forEach((wd) => { const t = cur ? cur + ' ' + wd : wd; if (cv.textWidth(t, size, opt) > w && cur) { lines.push(cur); cur = wd; } else cur = t; });
-    if (cur) lines.push(cur);
+    if (current) lines.push(current);
     return lines;
 }
-const fitTxt = (cv, s2, size, w, opt) => { if (cv.textWidth(s2, size, opt) <= w) return s2; while (s2.length > 3 && cv.textWidth(s2 + '...', size, opt) > w) s2 = s2.slice(0, -1); return s2 + '...'; };
-const VERDICT = {
-    'NO FLAGS IN SAMPLED DATA': GREEN, 'MONITOR': ORANGE, 'CHECK': RED,
-    'STOP AND CHECK': RED, 'PARTIAL DATA': ORANGE, 'INSUFFICIENT DATA': DIM,
-};
-
-let cache = { id: null, res: null };
+function pageButton(cv, text, x, y, w, h, selected, run, key, offX) {
+    UI.buttonFace(cv, x, y, w, h, text, selected ? U.blueDeep : U.card, U.text, 14);
+    if (run && typeof cv.target === 'function') cv.target(x + offX, y, w, h, run, key, 6, 0, null, selected);
+}
+function waiting(cv, ui, x, y, w, h) {
+    if (ui.active) {
+        cv.text('PULL RUNNING…', x + w / 2, y + h * 0.45, 34, U.blue, { align: 'center', font: 'bold' });
+        cv.text('Results available when the pull ends', x + w / 2, y + h * 0.45 + 32, 16, U.dim, { align: 'center' });
+        return;
+    }
+    const oil = ui.oil, warm = isNum(oil) && oil >= 80;
+    const oilTxt = isNum(oil) ? ' · now ' + Math.round(ui.tU === '°F' ? oil * 1.8 + 32 : oil) + ' ' + (ui.tU || '°C') : ' · unavailable';
+    const steps = ['Warm oil above ' + (ui.tU === '°F' ? '176 °F' : '80 °C') + oilTxt,
+        'Track or closed road only', '3rd gear · 2,500 rpm · full throttle', 'Continue to the redline, then lift', 'Review results here and on the cluster'];
+    const rowH = Math.min(57, (h - 34) / steps.length);
+    steps.forEach((step, i) => {
+        const yy = y + 10 + i * rowH;
+        const color = i === 0 && warm ? U.green : i === 0 ? U.amber : U.quiet;
+        cv.roundRect(x + 18, yy, w - 36, rowH - 8, 7, U.inset);
+        cv.circle(x + 42, yy + (rowH - 8) / 2, 5, color);
+        cv.text(UI.trim(cv, step, 18, w - 74), x + 58, yy + (rowH - 8) / 2 + 6, 18, i === 0 ? U.text : U.dim);
+    });
+    cv.text(warm ? 'Oil warmed · ready for a pull' : 'Warm oil required', x + 24, y + h - 12, 16, warm ? U.green : U.amber, UI.FONT.label);
+}
+function checks(cv, x, y, w, h) {
+    const items = [
+        ['FUELLING', 'Lean or rich under boost'], ['BOOST', 'Target, spikes, fade'],
+        ['LOAD', 'Torque asked vs made'], ['TIMING', 'Timing drops'],
+        ['INTAKE AIR', 'Charge air heat rise'], ['HIGH-PRESSURE FUEL', 'Pressure holds through pull'],
+        ['LOW-PRESSURE FUEL', 'Supply pressure holds'], ['OIL', 'Temperature at pull start'],
+    ];
+    const gap = 10, tw = (w - 48 - gap) / 2, th = (h - 44 - gap * 3) / 4;
+    items.forEach((it, i) => {
+        const tx = x + 24 + (i % 2) * (tw + gap), ty = y + Math.floor(i / 2) * (th + gap);
+        cv.roundRect(tx, ty, tw, th, 7, U.inset);
+        cv.text(it[0], tx + 16, ty + th * 0.42, 17, U.text, UI.FONT.label);
+        cv.text(it[1], tx + 16, ty + th * 0.71, 14, U.dim);
+    });
+    cv.text('WAITING FOR A PULL', x + w / 2, y + h - 12, 15, U.dim, { font: 'bold', align: 'center' });
+}
+function coverageCard(cv, q, x, y, w) {
+    cv.roundRect(x, y, w, 112, 8, U.inset);
+    const covColor = q.status === 'complete' ? U.green : U.amber;
+    const fraction = q.completeChannels + '/' + q.requiredChannels;
+    cv.text(fraction, x + 14, y + 40, 35, covColor, { font: 'bold' });
+    cv.text('REQUIRED CHANNELS', x + 14, y + 57, 11, U.dim, UI.FONT.label);
+    const bx = x + 157, bw = w - 172;
+    cv.text(q.label, bx, y + 23, 16, covColor, UI.FONT.label);
+    cv.roundRect(bx, y + 31, bw, 6, 3, U.border);
+    if (q.requiredChannels && q.completeChannels) cv.roundRect(bx, y + 31, bw * q.completeChannels / q.requiredChannels, 6, 3, covColor);
+    cv.text(q.sampleCount + ' samples · ' + (q.observedDurationMs / 1000).toFixed(1) + ' s observed', bx, y + 56, 15, U.text);
+    const incomplete = q.incomplete.length ? 'Incomplete: ' + q.incomplete.join(', ') : 'All required channels meet sampled coverage.';
+    const lines = wrap(cv, incomplete, 13, w - 28);
+    lines.slice(0, 2).forEach((s, i) => cv.text(UI.trim(cv, s, 13, w - 28), x + 14, y + 76 + i * 15, 13, U.dim));
+    if (q.missing.length || q.stale.length || q.invalid.length || q.unverified.length || q.interruptions) {
+        cv.text('Missing ' + q.missing.length + ' · stale ' + q.stale.length + ' · invalid ' + q.invalid.length +
+            ' · age unknown ' + q.unverified.length + ' · gaps ' + q.interruptions, x + 14, y + 106, 12, U.dim);
+    }
+}
+function findings(cv, res, state, x, y, w, h, offX, convert) {
+    const visible = Math.max(1, Math.floor((h - 38) / 62)), pages = Math.max(1, Math.ceil(res.findings.length / visible));
+    state.findPage = Math.max(0, Math.min(pages - 1, state.findPage || 0));
+    cv.text('OBSERVATIONS', x + 13, y + 20, 14, U.dim, UI.FONT.label);
+    if (pages > 1) {
+        cv.text((state.findPage + 1) + '/' + pages, x + w - 128, y + 18, 14, U.dim, { align: 'right' });
+        if (state.findPage > 0) pageButton(cv, 'BACK', x + w - 120, y, 50, 28, false, () => { state.findPage--; }, 'tune.find.prev', offX);
+        if (state.findPage < pages - 1) pageButton(cv, 'NEXT', x + w - 60, y, 50, 28, false, () => { state.findPage++; }, 'tune.find.next', offX);
+    }
+    res.findings.slice(state.findPage * visible, state.findPage * visible + visible).forEach((f, i) => {
+        const yy = y + 30 + 62 * i, palette = { ok: U.green, watch: U.amber, check: U.red, info: U.dim }, color = palette[f.sev];
+        cv.roundRect(x, yy, w, 56, 7, U.inset);
+        cv.fillRect(x + 5, yy + 8, 3, 40, color);
+        cv.text(SEV[f.sev][1], x + 15, yy + 21, 12, color, UI.FONT.label);
+        const textX = x + 80, textW = w - 94;
+        cv.text(UI.trim(cv, convert(f.title, f), 16, textW, UI.FONT.label), textX, yy + 20, 16, U.text, UI.FONT.label);
+        const detail = wrap(cv, convert(f.detail, f), 13, textW);
+        detail.slice(0, 2).forEach((s, n) => {
+            const line = n === 1 && detail.length > 2 ? s + '…' : s;
+            cv.text(UI.trim(cv, line, 13, textW), textX, yy + 36 + 14 * n, 13, U.dim);
+        });
+    });
+    if (!res.findings.length) cv.text('No observations available', x + 14, y + 49, 16, U.dim);
+}
+let cache = { pull: null, res: null };
 function drawTune(cv, t, G, ui, lay) {
     lay = lay || {};
     const W = lay.W || 1600, top = G.TOP + 18, bot = (lay.bottom || G.BOTTOM) - 8, offX = lay.offX || 0;
-    const list = ui.pulls || (ui.pull ? [ui.pull] : []), st0 = ui.state || {};
-    st0.sel = Math.max(0, Math.min(list.length - 1, st0.sel || 0));
-    const pull = list[st0.sel] || null;
-    const lx = 24, lw = 700, rx = lx + lw + 24, rw = W - 24 - rx;
-    panel(cv, lx, top, lw, bot - top);
-    panel(cv, rx, top, rw, bot - top);
-    if (ui.active) {
-        cv.text('PULL RUNNING...', lx + lw / 2, top + (bot - top) / 2, 40, GOLD, { align: 'center', font: 'bold', spacing: 0.2 });
-        cv.text('Pinned to the redline, then lift', lx + lw / 2, top + (bot - top) / 2 + 40, 18, DIM, { align: 'center' });
-    }
+    const list = ui.pulls || (ui.pull ? [ui.pull] : []), state = ui.state || {};
+    state.sel = Math.max(0, Math.min(list.length - 1, state.sel || 0));
+    const pull = list[state.sel] || null;
+    const lx = 24, lw = Math.min(720, Math.round(W * 0.415)), rx = lx + lw + 20, rw = W - rx - 24;
+    UI.panel(cv, lx, top, lw, bot - top);
+    UI.panel(cv, rx, top, rw, bot - top);
+    UI.heading(cv, 'TUNE ANALYSER', lx + 20, top + 31);
+    UI.heading(cv, pull ? (ui.active ? 'PREVIOUS PULL · OVER RPM' : 'PULL TRACE · OVER RPM') : 'ANALYSIS CHANNELS', rx + 20, top + 31);
     if (!pull) {
-        if (!ui.active) {
-            cv.text('TUNE ANALYSER', lx + 26, top + 44, 28, CREAM, { font: 'bold', spacing: 0.1 });
-            // the steps, live: done ones ticked green, the one you're on gold, the rest grey
-            const oil = ui.oil, warm = isNum(oil) && oil >= 80;
-            const oilTxt = isNum(oil) ? ' · now ' + Math.round(ui.tU === '°F' ? oil * 1.8 + 32 : oil) + ' ' + (ui.tU || '°C') : '';
-            const steps = ['Warm up: oil over ' + (ui.tU === '°F' ? '176 °F' : '80 °C') + (oilTxt || '.'), 'Track or closed road only', '3rd gear · 2,500 rpm · full throttle', 'Hold to the redline, then lift', 'Results here and on the cluster'];
-            const at = warm ? 2 : 0;       // step 2 can't be seen from the car: it counts as done once warm
-            steps.forEach((s2, i) => {
-                const y = top + 100 + i * 62, done = i < at, now = i === at;
-                cv.circle(lx + 46, y - 6, 18, done ? GREEN : now ? GOLD : '#2a2d33');
-                if (done) cv.polyline([[lx + 38, y - 6], [lx + 44, y], [lx + 55, y - 13]], 3, '#111111');
-                else cv.text(String(i + 1), lx + 46, y + 1, 18, now ? '#111111' : CREAM, { align: 'center', font: 'bold' });
-                cv.text(s2, lx + 80, y + 1, 19, done ? DIM : now ? CREAM : '#cfcbc2', now ? { font: 'bold' } : undefined);
-            });
-            cv.text(warm ? 'Ready · full-throttle pull' : 'Warming up...', lx + 26, bot - 24, 16, warm ? GREEN : ORANGE, { font: 'bold', spacing: 0.2 });
-        }
-        infoTiles(cv, rx, top, rw, bot - top, 'WHAT A PULL IS CHECKED FOR', [
-            ['FUELLING', 'Lean or rich under boost', GREEN], ['BOOST', 'Target, spikes, fade', GOLD],
-            ['LOAD', 'Torque asked vs made', GOLD], ['TIMING', 'Timing pulled · knock', ORANGE],
-            ['INTAKE AIR', 'Charge air heat-up', BLUE], ['HIGH-PRESSURE FUEL', 'Holds to the redline', BLUE],
-            ['LOW-PRESSURE FUEL', 'In-tank pump keeps up', BLUE], ['OIL', 'Warm enough to count', ORANGE]],
-            'WAITING FOR A PULL');
+        waiting(cv, ui, lx, top + 50, lw, bot - top - 58);
+        checks(cv, rx, top + 52, rw, bot - top - 64);
         return;
     }
     if (cache.pull !== pull) cache = { pull, res: analyse(pull.samples, pull.report) };
+    if (state.findPull !== pull.report.id) { state.findPull = pull.report.id; state.findPage = 0; }
     const res = cache.res, st = res.stats, P = ui.P || ((b) => b), pU = ui.pU || 'bar';
-    const fill = (s2, f) => s2.replace('{u}', isNum(f.u) ? P(f.u).toFixed(1) + ' ' + pU : '').replace('{t}', isNum(f.t) ? Math.round(ui.tU === '°F' ? f.t * 1.8 : f.t) + ' ' + (ui.tU || '°C') : '')
+    const fill = (s, f) => s.replace('{u}', isNum(f.u) ? P(f.u).toFixed(1) + ' ' + pU : '').replace('{t}', isNum(f.t) ? Math.round(ui.tU === '°F' ? f.t * 1.8 : f.t) + ' ' + (ui.tU || '°C') : '')
         .replace('{t0}', isNum(f.t0) ? Math.round(ui.tU === '°F' ? f.t0 * 1.8 + 32 : f.t0) + ' ' + (ui.tU || '°C') : '');
-
-    if (!ui.active) {
-        // verdict and findings
-        const v = VERDICT[res.verdict];
-        const histW = 96 + (list.length - 1) * 48;
-        const titleStyle = { font: 'bold', spacing: 0.15 };
-        const titleW = lw - histW - 64, titleSize = Math.max(14, Math.min(26, Math.floor(26 * titleW / cv.textWidth(res.verdict, 26, titleStyle))));
-        cv.text(fitTxt(cv, res.verdict, titleSize, titleW, titleStyle), lx + 26, top + 46, titleSize, v, titleStyle);
-        const r = pull.report, d = new Date(r.at);
-        // the last pulls: LATEST, 2 .. 5 (tap one to see it)
-        list.forEach((pp, i) => {
-            const bw = i ? 40 : 84, bx = lx + lw - 26 - (list.length - 1) * 48 - 92 + (i ? 92 + (i - 1) * 48 : 0), on = i === st0.sel, by = top + 20;
-            cv.quad([[bx + 6, by], [bx + bw + 6, by], [bx + bw, by + 30], [bx, by + 30]], on ? GOLD : '#1e2126');
-            cv.text(i ? String(i + 1) : 'LATEST', bx + bw / 2 + 3, by + 21, 14, on ? '#111111' : CREAM, { align: 'center', font: 'bold', spacing: 0.15 });
-            if (typeof cv.target === 'function') cv.target(bx + offX, by, bw + 6, 30, () => { st0.sel = i; }, 'tune.h' + i, 6, 6, null, on);
-        });
-        const rpmText = isNum(st.rpm0) ? Math.round(st.rpm0 / 10) * 10 + '–' + Math.round(st.rpm1 / 10) * 10 + ' RPM' : 'RPM UNAVAILABLE';
-        cv.text('GEAR ' + r.gear + ' · ' + rpmText + ' · ' + st.secs.toFixed(1) + ' S · ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2), lx + 26, top + 72, 14, DIM, { font: 'bold', spacing: 0.2 });
-        const q = res.coverage, covLine = q.label + ' · ' + q.completeChannels + '/' + q.requiredChannels + ' CHANNELS · ' +
-            q.sampleCount + ' SAMPLES · ' + (q.observedDurationMs / 1000).toFixed(1) + ' S OBSERVED';
-        cv.text(covLine, lx + 26, top + 95, 14, q.status === 'complete' ? DIM : ORANGE, { font: 'bold' });
-        const unavailable = q.incomplete.length ? 'Incomplete: ' + q.incomplete.join(', ') : 'All required channels sampled at the required coverage.';
-        const coverageLines = wrap(cv, unavailable, 14, lw - 58, {}).slice(0, 2);
-        coverageLines.forEach((s, i) => cv.text(s, lx + 26, top + 114 + i * 17, 14, DIM));
-        let y = top + 114 + 17 * coverageLines.length;
-        if (q.status !== 'complete' || q.stale.length || q.invalid.length || q.missing.length) {
-            cv.text('Missing ' + q.missing.length + ' · stale ' + q.stale.length + ' · invalid ' + q.invalid.length +
-                ' · unverified age ' + q.unverified.length + ' · interruptions ' + q.interruptions, lx + 26, y, 14, DIM);
-            y += 18;
-        }
-        y += 8;
-        let hidden = 0;
-        res.findings.forEach((f, k) => {
-            const c = SEV[f.sev], left = res.findings.length - k;
-            // two lines of detail while there's room for the rest, else one
-            let lines = wrap(cv, fill(f.detail, f), 15, lw - 160, {});
-            if (lines.length > 1 && (bot - 10 - y) < left * 50 + 20) lines = [fitTxt(cv, lines.join(' '), 15, lw - 160, {})];
-            lines = lines.slice(0, 2);
-            if (f.sev === 'ok' || f.sev === 'info') lines = [];      // the good news: the title says it
-            const h = lines.length ? 34 + lines.length * 19 : 40;
-            if (y + h > bot - 10) { hidden++; return; }
-            cv.fillRect(lx + 20, y, lw - 40, h - 6, '#1a1d21');
-            cv.fillRect(lx + 20, y, 4, h - 6, c[0]);
-            cv.roundRect(lx + 36, y + 9, 70, 22, 5, c[0]);
-            cv.text(c[1], lx + 71, y + 25, 13, '#111111', { align: 'center', font: 'bold', spacing: 0.2 });
-            cv.text(fill(f.title, f), lx + 120, y + 26, 18, CREAM, { font: 'bold' });
-            lines.forEach((ln, i) => cv.text(ln, lx + 120, y + 47 + i * 19, 15, '#cfcbc2'));
-            y += h;
-        });
-        if (hidden) cv.text('+' + hidden + ' MORE', lx + lw - 26, top + 72, 14, GOLD, { align: 'right', font: 'bold', spacing: 0.2 });
+    if (ui.active) waiting(cv, ui, lx, top + 50, lw, bot - top - 58);
+    else {
+        const vopt = { font: 'bold' }, size = UI.fit(cv, res.verdict, 31, lw - 42, vopt, 18);
+        cv.text(res.verdict, lx + 20, top + 73, size, VERDICT[res.verdict], vopt);
+        const r = pull.report, date = new Date(r.at), rpm = isNum(st.rpm0) ? Math.round(st.rpm0 / 10) * 10 + '–' + Math.round(st.rpm1 / 10) * 10 + ' rpm' : 'RPM unavailable';
+        cv.text('Gear ' + r.gear + ' · ' + rpm + ' · ' + st.secs.toFixed(1) + ' s · ' + ('0' + date.getHours()).slice(-2) + ':' + ('0' + date.getMinutes()).slice(-2), lx + 22, top + 96, 15, U.dim);
+        coverageCard(cv, res.coverage, lx + 18, top + 107, lw - 36);
+        findings(cv, res, state, lx + 18, top + 226, lw - 36, bot - top - 238, offX, fill);
     }
-
-    // the chart over rpm: boost (gold) vs target (white), lambda (blue), timing (green)
-    cv.text('OVER RPM', rx + 26, top + 40, 16, DIM, { font: 'bold', spacing: 0.3 });
-    [['BOOST', GOLD], ['TARGET', CREAM], ['LAMBDA', BLUE], ['TIMING', GREEN]].forEach((l, i) => {
-        const x = rx + rw - 410 + i * 100;
-        cv.fillRect(x, top + 33, 16, 4, l[1]);
-        cv.text(l[0], x + 22, top + 40, 13, '#cfcbc2', { font: 'bold', spacing: 0.15 });
+    // Saved pull targets occupy the right header, retaining the original IDs.
+    list.forEach((entry, i) => {
+        const w = i ? 40 : 82, x = rx + rw - 20 - (list.length - 1) * 46 - 82 + (i ? 88 + (i - 1) * 46 : 0);
+        pageButton(cv, i ? String(i + 1) : 'LATEST', x, top + 12, w, 30, i === state.sel,
+            () => { state.sel = i; state.findPage = 0; }, 'tune.h' + i, offX);
     });
-    const px = rx + 50, py = top + 62, pw = rw - 80, ph = bot - py - 120;
-    const S = res.rows, r0 = isNum(st.rpm0) ? Math.floor(st.rpm0 / 500) * 500 : 0, r1 = isNum(st.rpm1) ? Math.ceil(st.rpm1 / 500) * 500 : 1000;
-    const X = (r) => px + (r - r0) / Math.max(1, r1 - r0) * pw;
-    for (let r = r0; r <= r1; r += 500) {
-        cv.fillRect(Math.round(X(r)), py, 1, ph, '#22252a');
-        if (r % 1000 === 0) cv.text(String(r / 1000), X(r), py + ph + 18, 13, DIM, { align: 'center', font: 'bold' });
+    const S = res.rows;
+    function limits(indices, lo, hi) {
+        const values = [];
+        S.forEach((s) => indices.forEach((i) => { if (isNum(s[i])) values.push(s[i]); }));
+        return [Math.min.apply(null, [lo].concat(values)), Math.max.apply(null, [hi].concat(values))];
     }
-    cv.text('×1000 rpm', px + pw, py + ph + 36, 12, '#5a5e66', { align: 'right' });
     const bmax = Math.max(0.5, st.peak || 0, st.target || 0) * 1.1;
-    const line = (i, lo, hi, c, w) => {
+    const pressure = limits([I.boost, I.bt], -0.2, bmax), lambda = limits([I.lam], 0.65, 1.1);
+    const timing = limits([I.tim], -5, 25);
+    const traces = [
+        [I.boost, pressure[0], pressure[1], U.blue, 'BOOST · ' + pU], [I.bt, pressure[0], pressure[1], U.text, 'TARGET · ' + pU],
+        [I.lam, lambda[0], lambda[1], '#4dd9ff', 'LAMBDA · ratio'], [I.tim, timing[0], timing[1], U.green, 'TIMING · ' + Math.floor(timing[0]) + ' to ' + Math.ceil(timing[1]) + '°'],
+    ];
+    const legendW = (rw - 40) / traces.length;
+    traces.forEach((trace, i) => {
+        const x = rx + 20 + i * legendW;
+        cv.fillRect(x, top + 55, 12, 3, trace[3]);
+        cv.text(UI.trim(cv, trace[4], 13, legendW - 18), x + 17, top + 61, 13, U.dim, UI.FONT.label);
+    });
+    const px = rx + 56, py = top + 75, pw = rw - 108, ph = Math.max(60, bot - py - 99);
+    cv.roundRect(px, py, pw, ph, 6, U.inset);
+    const rpmValues = S.map((s) => s[I.rpm]).filter(isNum);
+    const r0 = rpmValues.length ? Math.floor(Math.min.apply(null, rpmValues) / 500) * 500 : 0;
+    const r1 = isNum(st.rpm1) ? Math.ceil(st.rpm1 / 500) * 500 : 1000;
+    const X = (r) => px + (r - r0) / Math.max(500, r1 - r0) * pw;
+    for (let r = r0; r <= r1; r += 500) {
+        cv.fillRect(Math.round(X(r)), py, 1, ph, U.border);
+        if (r % 1000 === 0) cv.text(String(r / 1000), X(r), py + ph + 15, 12, U.dim, { align: 'center' });
+    }
+    [0.25, 0.5, 0.75].forEach((f) => cv.fillRect(px, py + ph * f, pw, 1, U.border));
+    let any = false;
+    traces.forEach((trace) => {
         let pts = [], last = null;
         S.forEach((s) => {
-            if (!isNum(s[i]) || !isNum(s[I.rpm]) || (last != null && s[I.t] - last > Quality.GAP_MS)) {
-                if (pts.length > 1) cv.polyline(pts, w, c);
+            if (!isNum(s[trace[0]]) || !isNum(s[I.rpm]) || (last != null && s[I.t] - last > Quality.GAP_MS)) {
+                if (pts.length > 1) cv.polyline(pts, 2.5, trace[3]);
                 pts = [];
             }
-            if (isNum(s[i]) && isNum(s[I.rpm])) pts.push([X(s[1]), py + ph * (1 - Math.max(0, Math.min(1, (s[i] - lo) / (hi - lo))))]);
+            if (isNum(s[trace[0]]) && isNum(s[I.rpm])) {
+                pts.push([X(s[I.rpm]), py + ph * (1 - G.clamp((s[trace[0]] - trace[1]) / (trace[2] - trace[1]), 0, 1))]);
+                any = true;
+            }
             last = s[I.t];
         });
-        if (pts.length > 1) cv.polyline(pts, w, c);
-    };
-    line(I.bt, -0.2, bmax, CREAM, 2);
-    line(I.boost, -0.2, bmax, GOLD, 3.5);
-    line(I.lam, 0.65, 1.1, BLUE, 2.5);
-    line(I.tim, -5, 25, GREEN, 2);
-    cv.text(P(bmax).toFixed(0) + ' ' + pU, px - 8, py + 12, 12, GOLD, { align: 'right', font: 'bold' });
-    cv.text('1.1', px + pw + 6, py + 12, 12, BLUE, { font: 'bold' });
-    cv.text('0.65', px + pw + 6, py + ph, 12, BLUE, { font: 'bold' });
-    // the numbers under the chart
-    const nums = [
-        ['PEAK BOOST', isNum(st.peak) ? P(st.peak).toFixed(1) + ' ' + pU : '--'],
-        ['TARGET', isNum(st.target) ? P(st.target).toFixed(1) + ' ' + pU : '--'],
-        ['LAMBDA', isNum(st.lamMin) ? st.lamMin.toFixed(2) + '–' + st.lamMax.toFixed(2) : '--'],
-        ['IAT RISE', isNum(st.iatRise) ? '+' + Math.round(ui.tU === '°F' ? st.iatRise * 1.8 : st.iatRise) + (ui.tU || '°C') : '--'],
-        ['SPOOL', isNum(st.spool) ? Math.round(st.spool / 100) * 100 + '' : '--'],
-    ];
-    const nw = (rw - 52) / nums.length;
-    nums.forEach((n, i) => {
-        const x = rx + 26 + i * nw, y = bot - 56;
-        cv.text(n[0], x, y, 13, DIM, { font: 'bold', spacing: 0.25 });
-        cv.text(n[1], x, y + 32, 24, CREAM, { font: 'bold' });
+        if (pts.length > 1) cv.polyline(pts, 2.5, trace[3]);
+        else if (pts.length === 1) cv.circle(pts[0][0], pts[0][1], 2.5, trace[3]);
     });
+    if (!any) cv.text('No sampled trace data', px + pw / 2, py + ph / 2, 20, U.dim, { align: 'center' });
+    cv.text(P(pressure[1]).toFixed(1), px - 8, py + 11, 12, U.blue, { align: 'right' });
+    cv.text(P(pressure[0]).toFixed(1), px - 8, py + ph, 12, U.blue, { align: 'right' });
+    cv.text(lambda[1].toFixed(2), px + pw + 8, py + 11, 12, '#4dd9ff');
+    cv.text(lambda[0].toFixed(2), px + pw + 8, py + ph, 12, '#4dd9ff');
+    cv.text('×1000 rpm', px + pw + 24, py + ph + 31, 11, U.dim, { align: 'right' });
+    const nums = [
+        ['PEAK BOOST', isNum(st.peak) ? P(st.peak).toFixed(1) : '--', pU],
+        ['TARGET', isNum(st.target) ? P(st.target).toFixed(1) : '--', pU],
+        ['LAMBDA', isNum(st.lamMin) ? st.lamMin.toFixed(2) + '–' + st.lamMax.toFixed(2) : '--', ''],
+        ['IAT RISE', isNum(st.iatRise) ? (st.iatRise > 0 ? '+' : '') + Math.round(ui.tU === '°F' ? st.iatRise * 1.8 : st.iatRise) : '--', ui.tU || '°C'],
+        ['SPOOL', isNum(st.spool) ? String(Math.round(st.spool / 100) * 100) : '--', 'rpm'],
+    ];
+    const nw = (rw - 48 - 32) / nums.length;
+    nums.forEach((n, i) => UI.metric(cv, rx + 24 + i * (nw + 8), bot - 64, nw, 54, n[0], n[1], n[2]));
 }
 
 module.exports = { analyse, drawTune };

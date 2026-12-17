@@ -10,27 +10,19 @@
  *     acts = { oem, open, close, drive, map(n), cooling(on) } (functions the taps run)
  */
 const GOLD = '#f5b814', CREAM = '#f4f0e6', RED = '#e5172f', DIM = '#9ea2a9', TRACK = '#24272c', GREEN = '#3ddc84', ORANGE = '#ff7a1a';
-const SK = 0.25;
-
-function panel(cv, x, y, w, h) {
-    const k = 22;
-    if (require('./qm_mglass').glass(cv, x, y, w, h, k)) return;     // M Sport: deep-blue glass
-    cv.fill([[x, y], [x + w - k, y], [x + w, y + k], [x + w, y + h], [x + k, y + h], [x, y + h - k]], '#15171b');
-    cv.fillRect(x, y, 96, 3, GOLD);
-}
-function label(cv, s, x, y, c) { return cv.text(s, x, y, 18, c || DIM, { font: 'bold', spacing: 0.3 }); }
-/** A slanted button; on = gold. A tap runs run() (cv.target), unless it is greyed. */
+const UI = require('./qm_secondary_style'), U = UI.C;
+const panel = UI.panel, label = UI.heading;
+/** Disabled controls keep their existing guards and never register a target. */
 let OFFX = 0;     // local x -> page x for the touch targets (the page rail's transform)
 let WX = 0;       // where the state word starts (right of the tips)
 function button(cv, x, y, w, h, text, on, run, key, grey) {
-    const s = h * SK;
-    cv.quad([[x + s, y], [x + w + s, y], [x + w, y + h], [x, y + h]], grey ? '#191b1f' : on ? GOLD : '#1e2126');
-    cv.text(text, x + w / 2 + s / 2, y + h / 2 + 7, 19, grey ? '#4a4e55' : on ? '#111111' : CREAM, { align: 'center', font: 'bold', spacing: 0.15 });
-    if (run && !grey && typeof cv.target === 'function') cv.target(x + OFFX, y, w + s, h, run, key, 6, s, null, on);
+    UI.buttonFace(cv, x, y, w, h, text, grey ? U.inset : on ? U.blueDeep : U.card, grey ? U.quiet : U.text, 18);
+    if (run && !grey && typeof cv.target === 'function') cv.target(x + OFFX, y, w, h, run, key, 6, 0, null, on);
 }
 function tag(cv, text, x, y, c) {
     const w = cv.textWidth(text, 14, { font: 'bold', spacing: 0.2 }) + 28;
-    cv.quad([[x - w + 6, y], [x, y], [x - 6, y + 26], [x - w, y + 26]], [c === GOLD ? 245 : 255, c === GOLD ? 184 : 122, c === GOLD ? 20 : 26, 40]);
+    cv.roundRect(x - w, y, w, 26, 5, U.inset);
+    cv.circle(x - w + 10, y + 13, 3, c);
     cv.text(text, x - w / 2, y + 18, 14, c, { align: 'center', font: 'bold', spacing: 0.2 });
 }
 
@@ -43,24 +35,27 @@ function drawExhaust(cv, t, v, acts, G, L) {
     OFFX = L.offX || 0;
 
     /* ---- left: the exhaust flap ---- */
-    const lx = 24, lw = 700, lh = bot - top;
+    const lx = 24, lw = Math.min(720, Math.round(W * 0.43)), lh = bot - top;
     panel(cv, lx, top, lw, lh);
     label(cv, 'EXHAUST FLAP', lx + 24, top + 34);
-    tag(cv, v.armed ? 'ARMED' : 'SIMULATED · ARM IN SETTINGS', lx + lw - 24, top + 14, v.armed ? GOLD : ORANGE);
+    tag(cv, v.armed ? 'ARMED' : 'SIMULATED · ARM IN SETTINGS', lx + lw - 24, top + 14, v.armed ? U.blue : U.amber);
     // the exhaust tips: two chrome tips in the bumper, the butterfly in each turning (0 = shut, 1 = open)
     const a = Math.max(0, Math.min(1, f.angle == null ? 0.18 : f.angle));
     // the drawing of the tips (qm_flap_art.js) where this canvas draws pictures, else the tips drawn in shapes
     // the mode buttons low in the panel, above the note; the picture fills the room above them
-    const by = Math.max(top + 282, bot - 128);
-    const artR = drawTipsArt(cv, lx + 20, top + 44, 400, Math.min(293, by - 10 - (top + 44)), a);
-    if (!artR) drawTips(cv, lx + 24, top + 54, 392, 204, a, t);
-    const wx = artR ? artR + 22 : lx + 434;
+    const by = Math.max(top + 285, bot - 122), artW = Math.round(lw * 0.53);
+    cv.roundRect(lx + 20, top + 53, artW, by - top - 67, 9, U.inset);
+    const artR = drawTipsArt(cv, lx + 28, top + 61, artW - 16, by - top - 85, a);
+    if (!artR) drawTips(cv, lx + 28, top + 68, artW - 16, Math.min(204, by - top - 90), a, t);
+    const wx = lx + artW + 40;
     WX = wx;
     const state = f.confirmed && f.confirmed !== 'UNKNOWN' ? f.confirmed : f.requested;
     const word = WORD[state] || String(state || '—');
     // the flap's state: an indicator, in the cluster's upright M face
-    const ww = cv.textWidth(word, 100, { font: 'num' }) || 1, ws = Math.max(40, Math.min(84, 100 * (lx + lw - 22 - wx) / ww));
-    cv.text(word, wx, top + 176, ws, state === 'OPEN' ? GOLD : CREAM, { font: 'num' });
+    const confirmed = f.confirmed && f.confirmed !== 'UNKNOWN';
+    cv.text(v.armed ? (confirmed ? 'CONFIRMED STATE' : 'REQUESTED STATE') : 'SIMULATED STATE', wx, top + 82, 13, U.dim, UI.FONT.label);
+    const ws = UI.fit(cv, word, 58, lx + lw - 22 - wx, { font: 'bold' }, 25);
+    cv.text(word, wx, top + 150, ws, f.error ? U.amber : state === 'OPEN' ? U.blue : U.text, { font: 'bold' });
     // a blocked control says so in plain words ('real control blocked: ...' is the controller's log wording)
     const err = f.error ? String(f.error).replace(/^real control blocked:\s*/, '') : '';
     const sub = f.busy ? 'Sending...' : err ? err.charAt(0).toUpperCase() + err.slice(1) : state === 'OEM' ? 'The car controls the flap' : state === 'OPEN' ? 'Held open' : state === 'CLOSED' ? 'Held shut' : '';
@@ -70,48 +65,52 @@ function drawExhaust(cv, t, v, acts, G, L) {
     sub.split(' ').forEach((wd) => { const tt = cur ? cur + ' ' + wd : wd; if (cur && cv.textWidth(tt, ss) > sw) { lines.push(cur); cur = wd; } else cur = tt; });
     if (cur) lines.push(cur);
     if (lines.length > 3) { lines.length = 3; lines[2] = lines[2].replace(/\s*\S*$/, '') + '…'; }
-    lines.forEach((l, i) => cv.text(l, WX + 4, top + 214 + i * (ss + 4), ss, err ? ORANGE : '#cfcbc2'));
+    lines.forEach((l, i) => cv.text(UI.trim(cv, l, ss, sw), WX + 4, top + 184 + i * (ss + 4), ss, err ? U.amber : U.dim));
+    cv.text('FLAP MODE', lx + 24, by - 8, 13, U.dim, UI.FONT.label);
     // modes: AUTO (hand back to the car), OPEN, CLOSED, DRIVE MODE (follows the driving mode)
     const sel = f.selected || 'OEM', bw = (lw - 48 - 3 * 14) / 4;
     [['AUTO', 'OEM', acts.oem], ['OPEN', 'OPEN', acts.open], ['CLOSED', 'CLOSED', acts.close], ['DRIVE MODE', 'DRIVE', acts.drive]].forEach(([txt, m, run], i) => {
         button(cv, lx + 24 + i * (bw + 14), by, bw, 60, txt, sel === m, run, 'flap.' + m);
     });
     const note = f.note && f.note.text ? f.note.text : v.armed ? 'Closed · back to the car above the set rpm' : 'Nothing is sent to the car';
-    cv.text(note, lx + 24, bot - 22, 17, f.note && f.note.warn ? ORANGE : DIM);
+    cv.text(UI.trim(cv, note, 16, lw - 48), lx + 24, bot - 22, 16, f.note && f.note.warn ? U.amber : U.dim);
 
     /* ---- right: MHD map, Max Cooling ---- */
     const rx = lx + lw + 24, rw = W - 24 - rx;
     const mhd = tn.tuner === 'mhd';
-    const mapH = 170;
+    const mapH = 180;
     panel(cv, rx, top, rw, mapH);
     label(cv, 'MHD MAP', rx + 24, top + 34);
     // (the note beside the title, its right end kept clear for the EXHAUST / LIGHTS tabs main.js draws there)
     const mn = mhd ? (tn.map ? 'Map ' + tn.map + ' accepted by the DME' : 'Tap a map, any time') : 'Turn on MHD in Settings';
-    cv.text(mn, rx + 150, top + 34, 15, DIM);
+    cv.text(UI.trim(cv, mn, 16, rw - 48), rx + 24, top + 57, 16, U.dim);
     const tw = (rw - 48 - 3 * 14) / 4;
     for (let n = 1; n <= 4; n++) {
         const x = rx + 24 + (n - 1) * (tw + 14), on = mhd && tn.map === n;
-        button(cv, x, top + 62, tw, 76, 'MAP ' + n, on, acts.map ? acts.map(n) : null, 'map.' + n, !mhd || tn.busy);
+        button(cv, x, top + 73, tw, 66, 'MAP ' + n, on, acts.map ? acts.map(n) : null, 'map.' + n, !mhd || tn.busy);
     }
-    const y2 = top + mapH + 16, h2 = bot - y2, cw = rw, bw2 = Math.min(240, (cw - 62) / 2);
+    const y2 = top + mapH + 16, h2 = bot - y2, cw = rw, bw2 = Math.min(210, (cw - 62) / 2);
     panel(cv, rx, y2, cw, h2);
     label(cv, 'MAX COOLING', rx + 24, y2 + 34);
     const cOn = mhd && tn.cooling === true;
     // a fan (turning while on) beside the state: radiator fan and water pump flat out
-    const fx = rx + 70, fy = y2 + 104, fr = 34, spin = cOn ? Date.now() / 160 : 0.4, fc = cOn ? GOLD : mhd ? CREAM : '#4a4e55';
+    const fx = rx + 70, fy = y2 + 100, fr = 34, spin = cOn ? Date.now() / 160 : 0.4, fc = cOn ? U.blue : mhd ? U.text : U.quiet;
     cv.arc(fx, fy, fr, fr + 3, 0, 360, fc);
     for (let i = 0; i < 5; i++) {
         const q = spin + i * Math.PI * 2 / 5, c = Math.cos(q), s2 = Math.sin(q), c2 = Math.cos(q + 0.75), s3 = Math.sin(q + 0.75);
         cv.fill([[fx + c * 7, fy + s2 * 7], [fx + c * (fr - 5), fy + s2 * (fr - 5)], [fx + c2 * (fr - 7), fy + s3 * (fr - 7)]], fc);
     }
-    cv.circle(fx, fy, 8, '#15171b'); cv.circle(fx, fy, 5, fc);
-    cv.text(mhd ? (cOn ? 'ON' : 'OFF') : 'NEEDS MHD', rx + 130, y2 + (mhd ? 122 : 112), mhd ? 52 : 28, cOn ? GOLD : mhd ? CREAM : '#6b6f76', { font: 'num' });      // (an indicator: the M face)
-    cv.text(mhd ? 'Fan + water pump flat out · engine running' : 'Fan + water pump flat out', rx + 130, y2 + (mhd ? 146 : 138), 15, DIM);
+    cv.circle(fx, fy, 8, U.panel); cv.circle(fx, fy, 5, fc);
+    cv.text(mhd ? (cOn ? 'ON' : tn.cooling === false ? 'OFF' : 'UNKNOWN') : 'NEEDS MHD', rx + 130, y2 + 104, mhd ? 43 : 26, cOn ? U.blue : mhd ? U.text : U.dim, { font: 'bold' });
+    cv.text(mhd ? 'Fan + water pump flat out · engine running' : 'Fan + water pump flat out', rx + 130, y2 + 130, 15, U.dim);
     const engineOn = typeof tn.rpm === 'number' && tn.rpm > (tn.minCoolingRpm || 500);
-    button(cv, rx + 24, y2 + h2 - 76, bw2, 52, 'ON', cOn, acts.cooling ? acts.cooling(true) : null, 'cool.on', !mhd || !engineOn || tn.busy);
-    button(cv, rx + 24 + bw2 + 14, y2 + h2 - 76, bw2, 52, 'OFF', mhd && tn.cooling === false, acts.cooling ? acts.cooling(false) : null, 'cool.off', !mhd || tn.busy);
+    const bx = rx + rw - 24 - bw2 * 2 - 14, by2 = y2 + h2 - 62;
+    button(cv, bx, by2, bw2, 46, 'ON', cOn, acts.cooling ? acts.cooling(true) : null, 'cool.on', !mhd || !engineOn || tn.busy);
+    button(cv, bx + bw2 + 14, by2, bw2, 46, 'OFF', mhd && tn.cooling === false, acts.cooling ? acts.cooling(false) : null, 'cool.off', !mhd || tn.busy);
+    const unavailable = !mhd ? 'Enable MHD in Settings' : tn.busy ? 'Request in progress' : !engineOn ? 'Engine running required to turn ON' : 'Cooling control available';
+    cv.text(UI.trim(cv, unavailable, 14, bx - rx - 41), rx + 24, by2 + 28, 14, !engineOn || !mhd ? U.amber : U.dim);
 
-    if (tn.note) cv.text(String(tn.note).slice(0, 70), rx + 24, top + mapH - 12, 15, tn.noteType === 'warn' ? ORANGE : DIM);
+    if (tn.note) cv.text(UI.trim(cv, tn.note, 15, rw - 48), rx + 24, top + mapH - 12, 15, tn.noteType === 'warn' ? U.amber : U.dim);
 }
 
 /* ---- the exhaust tips (drawn, cel style: flat shades and ink edges, no image) ---- */

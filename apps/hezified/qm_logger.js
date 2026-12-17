@@ -190,22 +190,24 @@ class Logger {
 }
 
 /* ---------------- the page ---------------- */
+const UI = require('./qm_secondary_style'), U = UI.C;
 let OFFX = 0;
-function panel(cv, x, y, w, h) {
-    const k = 22;
-    if (require('./qm_mglass').glass(cv, x, y, w, h, k)) return;     // M Sport: deep-blue glass
-    cv.fill([[x, y], [x + w - k, y], [x + w, y + k], [x + w, y + h], [x + k, y + h], [x, y + h - k]], '#15171b');
-    cv.fillRect(x, y, 96, 3, GOLD);
-}
-function label(cv, s, x, y, c) { return cv.text(s, x, y, 18, c || DIM, { font: 'bold', spacing: 0.3 }); }
+const panel = UI.panel, label = UI.heading;
 function button(cv, x, y, w, h, text, fill, tc, run, key, size, sel) {
     const s = h * 0.25;
-    cv.quad([[x + s, y], [x + w + s, y], [x + w, y + h], [x, y + h]], fill);
-    cv.text(text, x + w / 2 + s / 2, y + h / 2 + 7, size || 18, tc, { align: 'center', font: 'bold', spacing: 0.15 });
-    if (run && typeof cv.target === 'function') cv.target(x + OFFX, y, w + s, h, run, key, 6, s, null, sel);
+    const active = sel || fill === GOLD, disabled = !run;
+    UI.buttonFace(cv, x, y, w + s - 4, h, text, active ? U.blueDeep : fill === RED ? U.red : disabled ? U.inset : U.card,
+        disabled ? U.quiet : U.text, size);
+    if (run && typeof cv.target === 'function') cv.target(x + OFFX, y, w + s - 4, h, run, key, 6, 0, null, sel);
 }
 const fmtT = (ms) => { const s = ms / 1000, m = Math.floor(s / 60); return pad(m) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60).toFixed(1); };
 const fmtSize = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB');
+const CHANNEL_UNITS = {
+    rpm: 'rpm', boost: 'bar', lambda: 'ratio', iat: '°C', oil: '°C', coolant: '°C',
+    throttle: '%', timing: '°', speed: 'km/h', gear: 'gear', g: 'g', hpfp: 'bar',
+    lpfp: 'bar', gearbox: '°C', torque: 'Nm', power: 'kW', brake: 'on/off', ambient: '°C',
+    tyreP: 'bar', tyreT: '°C', ethanol: '% · engine reported',
+};
 
 function drawLogger(cv, t, L, G, lay) {
     lay = lay || {};
@@ -214,9 +216,10 @@ function drawLogger(cv, t, L, G, lay) {
     const on = L.channels(), rec = L.rec;
 
     /* ---- left: channels ---- */
-    const lx = 24, lw = 620;
+    const lx = 24, lw = Math.min(660, Math.round(W * 0.39));
     panel(cv, lx, top, lw, bot - top);
-    label(cv, 'CHANNELS · ' + on.length + ' OF ' + CHANNELS.length + (rec ? ' · LOCKED' : ''), lx + 24, top + 34);
+    label(cv, 'CHANNELS', lx + 20, top + 34);
+    cv.text(on.length + '/' + CHANNELS.length + (rec ? ' · LOCKED' : ' selected'), lx + 185, top + 34, 16, rec ? U.red : U.dim, UI.FONT.label);
     // presets, then the user's own: MY 1-3 (a saved set) and SAVE (the channels now, into the next free one)
     const pb = [['PULL', 'pull'], ['TRACK', 'track'], ['TEMPS', 'temp']], bw0 = (lw - 48 - 6 * 8) / 7;
     pb.forEach((p, i) => {
@@ -237,62 +240,78 @@ function drawLogger(cv, t, L, G, lay) {
         cv.text('MORE ' + (L.chPage + 1) + '/' + pages, px0 - 8, top + 34, 15, GOLD, { align: 'right', font: 'bold', spacing: 0.15 });
         [[-1, px0], [1, px0 + 56]].forEach((a) => {
             const ok = a[0] < 0 ? L.chPage > 0 : L.chPage < pages - 1;
-            cv.quad([[a[1] + 6, top + 14], [a[1] + 52, top + 14], [a[1] + 46, top + 44], [a[1], top + 44]], ok ? '#2a2d33' : '#191b1f');
+            cv.roundRect(a[1], top + 14, 52, 30, 6, ok ? U.card : U.inset);
             const cx = a[1] + 26, cy = top + 29, c = ok ? CREAM : '#4a4e55';
             cv.polyline(a[0] < 0 ? [[cx + 4, cy - 8], [cx - 4, cy], [cx + 4, cy + 8]] : [[cx - 4, cy - 8], [cx + 4, cy], [cx - 4, cy + 8]], 3, c);
-            if (ok && typeof cv.target === 'function') cv.target(a[1] + OFFX, top + 14, 52, 30, () => { L.chPage += a[0]; }, 'log.pg' + a[0], 6, 6);
+            if (ok && typeof cv.target === 'function') cv.target(a[1] + OFFX, top + 14, 52, 30, () => { L.chPage += a[0]; }, 'log.pg' + a[0], 6);
         });
     }
     CHANNELS.slice(L.chPage * per, L.chPage * per + per).forEach((c, i) => {
         const x = gx + (i % 3) * (cw + 8), y = gy + Math.floor(i / 3) * (chh + 8), sel = on.indexOf(c[0]) >= 0;
-        cv.fillRect(x, y, cw, chh, sel ? '#2e2509' : '#1a1d21');
-        if (sel) cv.fillRect(x, y, 3, chh, GOLD);
+        cv.roundRect(x, y, cw, chh, 6, sel ? U.blueDeep : U.border);
+        cv.roundRect(x + 1, y + 1, cw - 2, chh - 2, 5, sel ? '#10355a' : U.inset);
         // the tick box
-        cv.fillRect(x + 14, y + chh / 2 - 10, 20, 20, sel ? GOLD : '#2a2d33');
-        if (sel) cv.polyline([[x + 18, y + chh / 2], [x + 23, y + chh / 2 + 5], [x + 31, y + chh / 2 - 6]], 3, '#111111');
-        cv.text(c[1].length > 11 ? c[1].replace('PRESSURES', 'PRESS').replace('LOW FUEL PRESS', 'LP FUEL').replace('OUTSIDE TEMP', 'OUTSIDE').replace('GEARBOX TEMP', 'GEARBOX') : c[1], x + 46, y + chh / 2 + 6, 16, sel ? CREAM : DIM, { font: 'bold', spacing: 0.1 });
+        cv.roundRect(x + 12, y + chh / 2 - 10, 20, 20, 4, sel ? U.blueDeep : U.border);
+        if (sel) cv.polyline([[x + 16, y + chh / 2], [x + 21, y + chh / 2 + 5], [x + 29, y + chh / 2 - 6]], 3, U.text);
+        const title = c[1].replace('PRESSURES', 'PRESS').replace('LOW FUEL PRESS', 'LP FUEL').replace('OUTSIDE TEMP', 'OUTSIDE').replace('GEARBOX TEMP', 'GEARBOX');
+        cv.text(UI.trim(cv, title, 15, cw - 50, UI.FONT.label), x + 42, y + Math.min(18, chh * 0.42), 15, sel ? U.text : U.dim, UI.FONT.label);
+        cv.text(UI.trim(cv, CHANNEL_UNITS[c[0]], 11, cw - 50), x + 42, y + Math.min(33, chh - 4), 11, U.dim);
         if (!rec && typeof cv.target === 'function') cv.target(x + OFFX, y, cw, chh, () => L.toggle(c[0]), 'log.c.' + c[0], 4);
     });
     const auto = L.settings.get('logAuto') === true;
-    cv.fillRect(lx + 24, bot - 62, lw - 48, 44, '#0f1114');
-    cv.circle(lx + 46, bot - 40, 9, auto ? GOLD : '#4a4e55');
-    cv.text(auto ? 'Auto-record above ' + G.fmt(Number(L.settings.get('logAutoRpm')) || 4000, 0) + ' rpm at full throttle' : 'Auto-record off', lx + 66, bot - 34, 16, '#cfcbc2');
+    cv.roundRect(lx + 24, bot - 62, lw - 48, 44, 6, U.inset);
+    cv.circle(lx + 46, bot - 40, 7, auto ? U.blue : U.quiet);
+    cv.text(auto ? 'Auto-record above ' + G.fmt(Number(L.settings.get('logAutoRpm')) || 4000, 0) + ' rpm at full throttle' : 'Auto-record off', lx + 66, bot - 34, 16, U.dim);
 
     /* ---- right: recording ---- */
     const rx = lx + lw + 24, rw = W - 24 - rx, savH = 132, ry2 = bot - savH, rh = ry2 - 16 - top;
     panel(cv, rx, top, rw, rh);
-    label(cv, 'RECORDING', rx + 24, top + 34);
+    label(cv, 'RECORDING', rx + 20, top + 30);
     if (rec) {
         const blink = Math.floor(now / 500) % 2 === 0;
-        cv.circle(rx + 168, top + 28, 7, blink ? '#ff3b30' : '#7a1d18');
-        cv.text(fmtT(L.elapsed()), rx + 184, top + 37, 28, '#ff5a4e', { font: 'bold' });
-        if (rec.auto) cv.text('AUTO', rx + 300, top + 34, 15, ORANGE, { font: 'bold', spacing: 0.2 });
-    } else cv.text('Ready', rx + 168, top + 34, 18, DIM);
-    // legend
-    [['RPM', '#ff3b4e'], ['BOOST', CREAM], ['LAMBDA', BLUE]].forEach((l, i) => {
-        const x = rx + rw - 330 + i * 110;
-        cv.fillRect(x, top + 25, 18, 4, l[1]);
-        cv.text(l[0], x + 26, top + 32, 14, '#cfcbc2', { font: 'bold', spacing: 0.15 });
+        cv.circle(rx + rw - 148, top + 24, 7, blink ? U.red : '#7a1d18');
+        const elapsed = fmtT(L.elapsed()) + (rec.auto ? ' AUTO' : '');
+        cv.text(elapsed, rx + rw - 22, top + 31, 21, U.red, { font: 'bold', align: 'right' });
+    } else cv.text('READY', rx + rw - 22, top + 31, 16, U.dim, { font: 'bold', align: 'right' });
+    // Current logged values also identify graph traces and units.
+    const H = L.hist, last = H[H.length - 1], recent = last && now - last[0] <= 1000 && now >= last[0];
+    const scales = [['RPM', 'rpm', 0, 8000, U.red, 0], ['BOOST', 'bar', -1, 2.5, '#e6f3ff', 2], ['LAMBDA', 'ratio', 0.6, 1.4, '#46caff', 2]];
+    const mw = (rw - 60) / 3;
+    scales.forEach((s, i) => {
+        const value = recent && Number.isFinite(last[i + 1]) ? last[i + 1].toFixed(s[5]) : '--';
+        UI.metric(cv, rx + 20 + (mw + 10) * i, top + 42, mw, 52, s[0], value, s[1], s[4]);
     });
-    // the graph: the last 30 s (rpm 0..8000, boost -1..2.5 bar, lambda 0.6..1.4)
-    const px = rx + 24, py = top + 52, pw = rw - 48, ph = rh - 52 - 92;
-    [0.25, 0.5, 0.75].forEach((f) => cv.fillRect(px, py + ph * f, pw, 1, '#22252a'));
-    const H = L.hist, xs = (tm) => px + pw * (1 - (now - tm) / (GRAPH_S * 1000));
-    const line = (i, lo, hi, c, wdt) => {
-        const pts = [];
-        H.forEach((h) => { if (typeof h[i] === 'number') pts.push([xs(h[0]), py + ph * (1 - G.clamp((h[i] - lo) / (hi - lo), 0, 1))]); });
-        if (pts.length > 1) cv.polyline(pts, wdt, c);
-        return pts;
-    };
-    const rp = line(1, 0, 8000, '#ff3b4e', 3.5);
-    if (rp.length > 1) cv.fill(rp.concat([[rp[rp.length - 1][0], py + ph], [rp[0][0], py + ph]]), [245, 184, 20, 40]);
-    line(2, -1, 2.5, CREAM, 2.5);
-    line(3, 0.6, 1.4, BLUE, 2.5);
-    if (!H.length) cv.text('Waiting for data', px + pw / 2, py + ph / 2, 18, DIM, { align: 'center' });
+    const px = rx + 26, py = top + 105, pw = rw - 52, ph = Math.max(38, rh - 188);
+    cv.roundRect(px, py, pw, ph, 5, U.inset);
+    for (let i = 1; i < 4; i++) cv.fillRect(px, py + ph * i / 4, pw, 1, U.border);
+    for (let i = 0; i <= 3; i++) {
+        const x = px + pw * i / 3;
+        cv.fillRect(x, py, 1, ph, U.border);
+        cv.text(i === 3 ? 'NOW' : (i * 10 - 30) + ' s', x, py + ph + 13, 11, U.dim, { align: i === 0 ? 'left' : i === 3 ? 'right' : 'center' });
+    }
+    const xs = (tm) => px + pw * G.clamp(1 - (now - tm) / (GRAPH_S * 1000), 0, 1);
+    let any = false;
+    scales.forEach((s, n) => {
+        let pts = [], prior = null;
+        H.forEach((h) => {
+            const inWindow = now - h[0] <= GRAPH_S * 1000 && now >= h[0];
+            if (!Number.isFinite(h[n + 1]) || !inWindow || (prior != null && h[0] - prior > 500)) {
+                if (pts.length > 1) cv.polyline(pts, n === 0 ? 3 : 2, s[4]);
+                pts = [];
+            }
+            if (inWindow && Number.isFinite(h[n + 1])) {
+                any = true;
+                pts.push([xs(h[0]), py + ph * (1 - G.clamp((h[n + 1] - s[2]) / (s[3] - s[2]), 0, 1))]);
+            }
+            prior = h[0];
+        });
+        if (pts.length > 1) cv.polyline(pts, n === 0 ? 3 : 2, s[4]);
+    });
+    if (!any) cv.text('Waiting for data', px + pw / 2, py + ph / 2 + 6, 18, U.dim, { align: 'center' });
     // START / STOP, MARK EVENT
-    const by = top + rh - 78, bw = (rw - 48 - 16 - 14) / 2;
-    button(cv, rx + 24, by, bw, 56, rec ? 'STOP' : 'START', rec ? RED : GOLD, rec ? '#ffffff' : '#111111', () => (L.rec ? L.stop() : L.start(false)), 'log.rec');
-    button(cv, rx + 24 + bw + 16, by, bw, 56, 'MARK EVENT', rec ? '#1e2126' : '#191b1f', rec ? CREAM : '#4a4e55', rec ? () => L.mark() : null, 'log.mark');
+    const by = top + rh - 66, bw = (rw - 48 - 16 - 13) / 2;
+    button(cv, rx + 24, by, bw, 52, rec ? 'STOP' : 'START', rec ? RED : GOLD, U.text, () => (L.rec ? L.stop() : L.start(false)), 'log.rec');
+    button(cv, rx + 24 + bw + 16, by, bw, 52, 'MARK EVENT', U.card, U.text, rec ? () => L.mark() : null, 'log.mark');
 
     /* ---- saved logs + export ---- */
     panel(cv, rx, ry2, rw, savH);
@@ -303,13 +322,14 @@ function drawLogger(cv, t, L, G, lay) {
         const y = ry2 + 46 + i * 40, d = f.at;
         cv.text(f.name.replace('.csv', '').replace(/^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)\d\d$/, '$3/$2/$1 $4:$5'), rx + 24, y + 20, 18, CREAM);
         cv.text(fmtSize(f.size), rx + rw - ew - 60, y + 20, 15, DIM, { align: 'right' });
-        cv.fillRect(rx + 24, y + 32, rw - ew - 84, 1, '#24272c');
+        cv.fillRect(rx + 24, y + 32, rw - ew - 84, 1, U.border);
         void d;
     });
     if (!files.length) cv.text('No logs yet · press START', rx + 24, ry2 + 72, 16, DIM);
     const ex = rx + rw - ew - 34;
     button(cv, ex, ry2 + 22, ew - 20, 66, L.usb.busy ? 'EXPORTING...' : 'EXPORT TO USB', GOLD, '#111111', () => { L.exportUsb().catch(() => {}); }, 'log.usb', 18);
-    cv.text(L.usb.note || 'CSV · opens in Datazap / Excel', ex + (ew - 20) / 2 + 8, ry2 + 110, 13, L.usb.note && /USB:|Needs|Plug/.test(L.usb.note) ? ORANGE : DIM, { align: 'center' });
+    const note = L.usb.note || 'CSV · opens in Datazap / Excel', nc = L.usb.note && /USB:|Needs|Plug/.test(L.usb.note) ? U.amber : U.dim;
+    cv.text(UI.trim(cv, note, 13, ew - 4), ex + ew / 2, ry2 + 110, 13, nc, { align: 'center' });
 }
 
 module.exports = { Logger, drawLogger, CHANNELS, PRESETS };

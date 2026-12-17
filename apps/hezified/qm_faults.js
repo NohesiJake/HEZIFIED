@@ -178,42 +178,34 @@ class FaultScanner {
 }
 
 /* ---------------- the page ---------------- */
+const UI = require('./qm_secondary_style'), U = UI.C;
 let OFFX = 0;
 /** An empty panel's grid of tiles (what this page will show), title over it, a line under it. */
 function infoTiles(cv, x, y, w, h, title, items, foot, footColor) {
-    cv.text(title, x + 26, y + 40, 14, '#9ea2a9', { font: 'bold', spacing: 0.3 });
+    UI.heading(cv, title, x + 24, y + 36);
     const cols = w > 1050 && items.length % 4 === 0 ? 4 : w > 900 && items.length % 3 === 0 ? 3 : 2, gap = 12, tw = (w - 52 - (cols - 1) * gap) / cols, rows = Math.ceil(items.length / cols);
     const th = Math.max(56, Math.min(84, (h - 64 - 44 - (rows - 1) * gap) / rows));
     items.forEach((it, i) => {
         const tx = x + 26 + (i % cols) * (tw + gap), ty = y + 60 + Math.floor(i / cols) * (th + gap);
-        cv.fill([[tx, ty], [tx + tw - 10, ty], [tx + tw, ty + 10], [tx + tw, ty + th], [tx, ty + th]], '#1b1e23');
-        cv.fillRect(tx, ty, 36, 3, it[2] || '#f5b814');
-        cv.text(it[0], tx + 16, ty + th / 2 - 2, 17, '#f4f0e6', { font: 'bold', spacing: 0.15 });
-        let s = it[1];
-        while (s.length > 6 && cv.textWidth(s, 14) > tw - 30) s = s.slice(0, -2);
-        if (s !== it[1]) s = s.replace(/\s*\S?$/, '') + '…';
-        cv.text(s, tx + 16, ty + th / 2 + 20, 14, '#9ea2a9');
+        cv.roundRect(tx, ty, tw, th, 7, U.inset);
+        cv.circle(tx + 12, ty + 14, 3, it[2] || U.blue);
+        cv.text(UI.trim(cv, it[0], 17, tw - 36, UI.FONT.label), tx + 23, ty + th / 2 - 2, 17, U.text, UI.FONT.label);
+        cv.text(UI.trim(cv, it[1], 14, tw - 32), tx + 16, ty + th / 2 + 20, 14, U.dim);
     });
     if (foot) cv.text(foot, x + w / 2, y + h - 22, 18, footColor || '#5a5e66', { align: 'center', font: 'bold', spacing: 0.3 });
 }
-function panel(cv, x, y, w, h) {
-    const k = 22;
-    if (require('./qm_mglass').glass(cv, x, y, w, h, k)) return;     // M Sport: deep-blue glass
-    cv.fill([[x, y], [x + w - k, y], [x + w, y + k], [x + w, y + h], [x + k, y + h], [x, y + h - k]], '#15171b');
-    cv.fillRect(x, y, 96, 3, GOLD);
-}
+const panel = UI.panel;
 function button(cv, x, y, w, h, text, fill, tc, run, key) {
-    const s = h * 0.25;
-    cv.quad([[x + s, y], [x + w + s, y], [x + w, y + h], [x, y + h]], fill);
-    cv.text(text, x + w / 2 + s / 2, y + h / 2 + 7, 19, tc, { align: 'center', font: 'bold', spacing: 0.15 });
-    if (run && typeof cv.target === 'function') cv.target(x + OFFX, y, w + s, h, run, key, 6, s);
+    const width = w + h * 0.25;
+    UI.buttonFace(cv, x, y, width, h, text, fill === RED ? '#9b3044' : fill === GOLD ? U.blueDeep : run ? U.card : U.inset, run ? U.text : U.quiet, 18);
+    if (run && typeof cv.target === 'function') cv.target(x + OFFX, y, width, h, run, key, 6);
 }
 function fit(cv, s, size, w, opt) {
     if (cv.textWidth(s, size, opt) <= w) return s;
     while (s.length > 3 && cv.textWidth(s + '...', size, opt) > w) s = s.slice(0, -1);
     return s + '...';
 }
-const SEVC = { crit: RED, warn: ORANGE, dim: DIM };
+const SEVC = { crit: U.red, warn: U.amber, dim: U.dim };
 const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
 
 function drawFaults(cv, t, G, F, lay, state) {
@@ -222,31 +214,38 @@ function drawFaults(cv, t, G, F, lay, state) {
     const W = lay.W || 1600, top = G.TOP + 18, bot = (lay.bottom || G.BOTTOM) - 8, S = F.last;
     state = state || {};
     /* ---- left: summary and the buttons ---- */
-    const lx = 24, lw = 420;
+    const lx = 24, lw = Math.max(420, Math.min(470, Math.round(W * 0.27)));
     panel(cv, lx, top, lw, bot - top);
-    cv.text('FAULT CODES', lx + 26, top + 42, 26, CREAM, { font: 'bold', spacing: 0.1 });
+    UI.heading(cv, 'FAULT CODES', lx + 22, top + 34);
     const n = F.count();
+    const replied = S ? S.ecus.filter((e) => e.nrc == null).length : 0;
+    const refused = S ? S.ecus.length - replied : 0;
     if (F.busy) {
-        cv.text(F.phase === 'clearing' ? 'CLEARING' : 'SCANNING', lx + 26, top + 140, 46, GOLD, { font: 'bold' });
+        cv.text(F.phase === 'clearing' ? 'CLEARING' : 'SCANNING', lx + 26, top + 125, 39, U.blue, { font: 'bold' });
         // (no bullet glyph in the font: the line says what is happening, a gold sweep along a track shows it is)
         const sec = Math.floor((Date.now() - (F.started || Date.now())) / 1000);
         const line = F.phase === 'clearing' ? 'Clearing the control units' : F.replies > 0 ? F.replies + (F.replies === 1 ? ' control unit' : ' control units') + ' answered so far' : 'Waiting for the control units to answer';
-        cv.text(line, lx + 26, top + 178, 17, CREAM);
+        cv.text(UI.trim(cv, line, 17, lw - 52), lx + 26, top + 157, 17, U.text);
         const tx = lx + 26, tw = lw - 52, ty = top + 198, f = (Date.now() % 1600) / 1600;
-        cv.fillRect(tx, ty, tw, 4, '#26292f');
-        cv.fillRect(tx + Math.max(0, f * tw - 90), ty, Math.min(90, f * tw, tw - Math.max(0, f * tw - 90)), 4, GOLD);
+        cv.roundRect(tx, ty, tw, 5, 2, U.border);
+        cv.fillRect(tx + Math.max(0, f * tw - 90), ty, Math.min(90, f * tw, tw - Math.max(0, f * tw - 90)), 5, U.blue);
         if (F.phase === 'scanning') cv.text(sec + ' s · a full scan takes about 10 s', lx + 26, top + 226, 14, DIM);
     } else if (S) {
-        cv.text(String(n), lx + 26, top + 150, 100, n ? RED : GREEN, { font: 'num' });
-        cv.text(n === 1 ? 'FAULT' : 'FAULTS', lx + 40 + cv.textWidth(String(n), 100, { font: 'num' }), top + 150, 22, n ? RED : GREEN, { font: 'bold', spacing: 0.2 });
-        cv.text(S.ecus.length + ' control units answered · ' + ago(S.at), lx + 26, top + 186, 16, DIM);
+        const color = n ? U.red : replied ? U.green : U.amber;
+        const value = n || replied ? String(n) : '—';
+        const displaySize = UI.fit(cv, value, 78, lw - 142, { font: 'bold' }, 32);
+        cv.text(value, lx + 26, top + 132, displaySize, color, { font: 'bold' });
+        cv.text(n === 1 ? 'FAULT' : 'FAULTS', lx + lw - 24, top + 132, 19, color, { font: 'bold', align: 'right' });
+        cv.text(S.ecus.length + (S.ecus.length === 1 ? ' unit answered' : ' units answered') + ' · ' + replied + ' readable · ' + ago(S.at), lx + 26, top + 159, 14, U.dim);
         // what kind: active now, stored, OBD (engine) codes
         if (n) {
             let act = 0, sto = 0;
             S.ecus.forEach((e) => e.dtcs.forEach((d) => { if (statusInfo(d.status).label === 'ACTIVE') act++; else sto++; }));
-            const obd = (S.pcodes || []).length, parts = [[act, 'ACTIVE', RED], [sto, 'STORED', ORANGE], [obd, 'OBD', ORANGE]].filter((q) => q[0] > 0);
-            let x = lx + 26;
-            parts.forEach((q) => { cv.circle(x + 5, top + 216, 5, q[2]); x += 16; x += cv.text(q[0] + ' ' + q[1], x, top + 222, 15, CREAM, { font: 'bold', spacing: 0.15 }) + 18; });
+            const obd = (S.pcodes || []).length, parts = [[act, 'ACTIVE', U.red], [sto, 'STORED', U.amber], [obd, 'OBD', U.blue]];
+            const mw = (lw - 64) / 3;
+            parts.forEach((part, i) => UI.metric(cv, lx + 22 + i * (mw + 10), top + 174, mw, 55, part[1], part[0], '', part[2]));
+        } else {
+            cv.text(replied ? (refused ? refused + ' control units refused/unsupported' : 'No codes reported by readable units') : 'Scan data unavailable', lx + 26, top + 203, 17, color);
         }
     } else cv.text('Not scanned yet', lx + 26, top + 140, 26, DIM, { font: 'bold' });
     const bw = lw - 52 - 14;
@@ -273,12 +272,14 @@ function drawFaults(cv, t, G, F, lay, state) {
         }));
     }
     if (!rows.length) {
-        if (S) {     // all clear: a big green tick
+        if (S) {
             const cx = rx + rw / 2, cy = top + (bot - top) / 2 - 24;
-            cv.circle(cx, cy, 46, [61, 220, 132, 40]);
-            cv.polyline([[cx - 22, cy + 2], [cx - 6, cy + 18], [cx + 24, cy - 16]], 9, GREEN);
-            cv.text('NO FAULTS STORED', cx, cy + 92, 24, GREEN, { align: 'center', font: 'bold', spacing: 0.2 });
-            cv.text(S.ecus.length + ' control units checked · ' + ago(S.at), cx, cy + 122, 16, DIM, { align: 'center' });
+            const color = replied ? U.green : U.amber;
+            cv.circle(cx, cy, 44, U.inset);
+            if (replied) cv.polyline([[cx - 22, cy + 2], [cx - 6, cy + 18], [cx + 24, cy - 16]], 7, color);
+            else cv.text('—', cx, cy + 14, 42, color, { align: 'center', font: 'bold' });
+            cv.text(replied ? 'NO FAULTS REPORTED' : 'NO READABLE SCAN DATA', cx, cy + 82, 25, color, { align: 'center', font: 'bold', spacing: 0.2 });
+            cv.text(replied + ' readable units · ' + refused + ' refused · ' + ago(S.at), cx, cy + 112, 16, U.dim, { align: 'center' });
             return;
         }
         infoTiles(cv, rx, top, rw, bot - top, 'EVERY CONTROL UNIT', [
@@ -291,27 +292,27 @@ function drawFaults(cv, t, G, F, lay, state) {
     }
     const rh = 58, y0 = top + 64, per = Math.max(1, Math.floor((bot - 14 - y0) / (rh + 6))), pages = Math.ceil(rows.length / per);
     state.page = Math.max(0, Math.min(pages - 1, state.page || 0));
-    cv.text('CONTROL UNIT', rx + 26, top + 40, 14, DIM, { font: 'bold', spacing: 0.3 });
-    cv.text('CODE', rx + 330, top + 40, 14, DIM, { font: 'bold', spacing: 0.3 });
+    UI.heading(cv, 'CONTROL UNIT', rx + 26, top + 40);
+    cv.text('CODE', rx + 330, top + 40, 15, U.dim, UI.FONT.label);
     if (pages > 1) {
         cv.text((state.page + 1) + ' / ' + pages, rx + rw - 140, top + 40, 16, DIM, { align: 'right', font: 'bold' });
         [[-1, rx + rw - 126], [1, rx + rw - 74]].forEach((a) => {
             const ok = a[0] < 0 ? state.page > 0 : state.page < pages - 1, x = a[1], y = top + 16;
-            cv.quad([[x + 8, y], [x + 48, y], [x + 40, y + 40], [x, y + 40]], ok ? '#2a2d33' : '#191b1f');
+            cv.roundRect(x, y, 48, 40, 7, ok ? U.card : U.inset);
             const cx = x + 24, cy = y + 20, c = ok ? CREAM : '#4a4e55';
             cv.polyline(a[0] < 0 ? [[cx + 5, cy - 9], [cx - 5, cy], [cx + 5, cy + 9]] : [[cx - 5, cy - 9], [cx + 5, cy], [cx - 5, cy + 9]], 3, c);
-            if (ok && typeof cv.target === 'function') cv.target(x + OFFX, y, 48, 40, () => { state.page += a[0]; }, 'flt.pg' + a[0], 6, 8);
+            if (ok && typeof cv.target === 'function') cv.target(x + OFFX, y, 48, 40, () => { state.page += a[0]; }, 'flt.pg' + a[0], 6);
         });
     }
     rows.slice(state.page * per, state.page * per + per).forEach((r, i) => {
         const y = y0 + i * (rh + 6), c = SEVC[r.sev] || DIM;
-        cv.fillRect(rx + 20, y, rw - 40, rh, '#1a1d21');
-        cv.fillRect(rx + 20, y, 4, rh, c);
-        cv.text(fit(cv, r.unit, 17, 280, { font: 'bold' }), rx + 36, y + 25, 17, GOLD, { font: 'bold' });
-        cv.text(r.code, rx + 330, y + 25, 20, CREAM, { font: 'bold' });
+        cv.roundRect(rx + 20, y, rw - 40, rh, 7, U.inset);
+        cv.fillRect(rx + 28, y + 8, 3, rh - 16, c);
+        cv.text(fit(cv, r.unit, 17, 280, { font: 'bold' }), rx + 43, y + 25, 17, U.text, { font: 'bold' });
+        cv.text(r.code, rx + 330, y + 25, 21, U.text, { font: 'bold' });
         const cw = cv.textWidth(r.label, 13, { font: 'bold', spacing: 0.2 }) + 22;
-        cv.roundRect(rx + rw - 36 - cw, y + 10, cw, 22, 5, c);
-        cv.text(r.label, rx + rw - 36 - cw / 2, y + 26, 13, r.sev === 'dim' ? '#111111' : '#111111', { align: 'center', font: 'bold', spacing: 0.2 });
+        cv.roundRect(rx + rw - 36 - cw, y + 10, cw, 22, 5, U.card);
+        cv.text(r.label, rx + rw - 36 - cw / 2, y + 26, 13, c, { align: 'center', font: 'bold', spacing: 0.2 });
         cv.text(fit(cv, r.text || ('BMW code: search "' + r.unit.replace(/ \(0x[0-9A-F]+\)$/, '') + ' ' + r.code + '" for what it means'), 15, rw - 80, {}), rx + 36, y + 48, 15, r.text ? '#cfcbc2' : '#6a6e75');
     });
 }
