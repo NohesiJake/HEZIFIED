@@ -1071,8 +1071,7 @@ mgu.run({
             if (G.isNum(d.gLat) && G.isNum(d.gLong)) raise(pk, 'g', Math.hypot(d.gLat, d.gLong));
             const pu = settings.get('pressUnit'), bm = BOOST_MAX[settings.get('boostMax')] || BOOST_MAX['2.55'];
             const dashData = coherent(d, ['boost', 'boostTarget']) || d.boost == null ? d : Object.assign({}, d, { boostTarget: null });
-            QM.drawQm(cv, t, dashData, {
-                ...visualState(d), ...Instruments.presentation(settings,selected),
+            QM.drawQm(cv, t, dashData, Object.assign({}, visualState(d), Instruments.presentation(settings, selected), {
                 G, P, pU: pU(), pDec: pressU()[2], T, tU: tU(), V, vU: settings.get('speedUnit') === 'mph' ? 'mph' : 'km/h',
                 red: engine.redline(), max: engine.scaleMax(), boostMax: pu === 'psi' ? bm[1] : pu === 'kpa' ? bm[2] : bm[0],
                 gearText, peakBoost: settings.get('peaks') && G.isNum(d.boost) ? pk.boost : null, xd: xdriveSplit(d), demo: usingDemo(),
@@ -1084,7 +1083,7 @@ mgu.run({
                 oilWarn: settings.get('oilWarn'), coldLimit: coldZone(d.oil, engine.redline()), powerEstimated: power(d).calc,
                 torque: TQ(d.torque), torqueU: tqU(), power: PW(power(d).kw), powerU: pwU(),
                 full: !trial && settings.get('dashFull') !== false, left: side ? side.w : 0, dy: QMMotion.dy(),
-            });
+            }));
         }
 
         /* ---- Exhaust & Tune (qm_exhaust.js): the flap and the MHD tune ---- */
@@ -1809,8 +1808,7 @@ mgu.run({
                 if (fast) { engineSeen = Date.now(); kickFuel(); }   // also keeps the gearbox (EGS) read going
                 const d = data(), pu = settings.get('pressUnit'), bm = BOOST_MAX[settings.get('boostMax')] || BOOST_MAX['2.55'];
                 const gr = gearText(d);
-                return {
-                    ...visualState(d),
+                return Object.assign({}, visualState(d), {
                     accentFor:name=>Instruments.presentation(settings,name).appearanceAccent,
                     rpm: d.rpm, boostTarget: coherent(d, ['boost', 'boostTarget']) ? P(d.boostTarget) : null, coldLimit: coldZone(d.oil, engine.redline()), stopped: stopAllOn, displayProfile: settings.get('displayProfile'), shiftIndicator: settings.get('shiftIndicator'), ethanol: d.ethanol, freshness: d.freshness, speed: V(d.speed), vUnit: settings.get('speedUnit') === 'mph' ? 'mph' : 'km/h', boost: P(d.boost), peak: settings.get('peaks') && G.isNum(d.boost) ? P((usingDemo() ? demoPeak : peak).boost) : null,
                     ghost: pulls && settings.get('pullGhost') !== false ? (function () { const g = pulls.ghost(); return g ? { delta: g.delta, boost: P(g.boost) } : null; })() : null,
@@ -1819,7 +1817,7 @@ mgu.run({
                     oil: d.oil, coolant: d.coolant, gearbox: G.isNum(d.gearbox) ? d.gearbox : d.egs, T, tUnit: tU(), iat: d.iat, throttle: d.throttle, lambda: d.lambda, brake: d.brakeOn === true,
                     shiftCall: pulls && !usingDemo() && settings.get('pullCoach') !== false ? pulls.call() : null,
                     gear: gr ? (gr.num || gr.letter) : '', red: engine.redline(), demo: usingDemo(), ambient: d.ambient, torque: d.torque, driveName: require('./auto').modeName(driveNow), playLayout: settings.get('playLayout'),
-                };
+                });
             },
         };
         clusterOut = QMCluster.start(ctx, clusterSrc);

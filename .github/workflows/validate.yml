@@ -21,6 +21,8 @@ jobs:
           node-version: '22'
       - name: Validate source, build and simulate
         run: python3 tools/validate.py --full-gallery
+      - name: Audit Store source-build contract using a synthetic marker
+        run: python3 tools/check_store_source.py
       - name: Check tracked files for local artifacts and credentials
         run: python3 tools/privacy_check.py
       - name: Archive non-vehicle layout previews

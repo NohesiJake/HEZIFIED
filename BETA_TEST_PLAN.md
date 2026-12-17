@@ -10,7 +10,7 @@
 
 ## Future controlled stationary qualification
 
-Pending separate owner authorization, legitimate SDK build, package inspection, verified recovery, actual hardware identification and a qualified operator. This checklist authorizes no connection, vehicle command, coding, installation or driving.
+Pending separate owner authorization, actual hardware identification, compatible Store source-build prerequisites, verified recovery and a qualified operator. The Store obtains its SDK from a stock donor on the target; package build and inspection are part of qualification. See docs/STORE.md. This checklist authorizes no connection, vehicle command, coding, installation or driving.
 
 - [ ] Record only redacted model family, actual head unit, cluster, software revision, HUD variant, renderer and dependency versions. Confirm source identity, numeric manifest, package contents and rollback availability. Establish an untouched factory display and battery/sleep baseline.
 - [ ] Start with factory cluster and HUD, demo mode and all controls disarmed. Confirm title, icon, startup, shutdown, repeated launch, responsiveness, saved units, layout and settings migration. Check input focus, back, paging and touch.

@@ -19,9 +19,9 @@
         "kit/tools/pack_data.py",
         "kit/tools/localize.py",
         "kit/tools/locale-revisions.json",
-        "kit/tools/oapgen",
-        "oap-sdk"
-      ]
+        "kit/tools/oapgen"
+      ],
+      "network": false
     }
   },
   "components": [
@@ -31,7 +31,8 @@
       "path": "tools/qm-cluster-bg",
       "mguHmi": [
         "ID8"
-      ]
+      ],
+      "optional": true
     }
   ]
 }

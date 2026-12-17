@@ -50,11 +50,11 @@ The [feature parity checklist](docs/PARITY.md) documents retained upstream capab
 
 ## Installation through MGU Store
 
-After the private candidate has been qualified for your vehicle:
+For a separately authorized stationary Store qualification, follow [the source-build audit and prerequisites](docs/STORE.md):
 
 1. Use an MGU-compatible iDrive 7 or iDrive 8 head unit that already has root access and [MGU Store](https://github.com/robertnisipeanu/mgu-store) working.
-2. In Store, configure private-source access in **Settings → Accounts** using the documented private-repository workflow, then open **Settings → Add source**. Enter `NohesiJake/HEZIFIED` and select the owner-approved version branch. `overnight/v0.1.0-beta` is the historical verified private beta. `development/v0.3.0` is this development candidate.
-3. Open the HEZIFIED listing, review the dependencies and select **Install**. Store builds the application on the head unit from `mgu-repo.json` and the SDK available on that unit.
+2. In Store, configure private-source access in **Settings → Accounts** using the documented private-repository workflow, then open **Sources → Add source**. Enter `NohesiJake/HEZIFIED` and select the owner-approved version branch. `overnight/v0.1.0-beta` is the historical verified private beta. `development/v0.3.0` is this development candidate.
+3. Open the HEZIFIED listing, review the dependencies and select **Install**. Store builds the application on the head unit from `mgu-repo.json` using a compatible stock SDK donor on that unit. A local SDK is unnecessary for Store source builds.
 4. Follow Store's restart prompt, then open HEZIFIED under Apps. Begin with demo mode and the control settings disarmed.
 
 This candidate uses Store's repository-tree source build. Its source validator requires a numeric `x.y.z` version, so the manifest version is `0.3.0` and the development release is `0.3.0-beta`. Actual Store discovery and installation await authorized hardware qualification.
@@ -63,7 +63,7 @@ This candidate uses Store's repository-tree source build. Its source validator r
 
 | Component | Purpose |
 | --- | --- |
-| MGU Store and its Python/runtime build tools | Required to discover and build this source. |
+| MGU Store, mgu-python ≥ 1.0.2 and mgu-deploy ≥ 0.3.2 | Store adds the Python and SDK-assisted build dependencies automatically. The target needs a compatible donor. |
 | `mgu-inputgate` ≥ 1.1.0 | The inherited input dependency declared in `app.json`. |
 | `mgu-render` / compatible Store renderer | Full-width rendering and touch/controller experience. |
 | `cluster-render` | Optional cluster widget, full ID7 panel, shift overlay and HUD. |
@@ -94,7 +94,7 @@ node tools/preview_cluster.js dist/hezified preview/clusters
 node kit/tools/preview.js dist/hezified preview/live wait=6 render --set demo=on --set playLayout=apex
 ```
 
-Use `python` instead of `python3` on Windows if appropriate. A preview build stages code, RHMI resources and an app specification under `dist/hezified`. It is a PC test artifact. Installable package generation requires an authorized BMW SDK in `oap-sdk/`.
+Use `python` instead of `python3` on Windows if appropriate. A preview build stages code, RHMI resources and an app specification under `dist/hezified`. It is a PC test artifact. Optional desktop SDK-linked package generation requires a compatible authorized SDK in `oap-sdk/`. The separate repository-tree Store route supplies its own SDK. The offline contract checker is `python3 tools/check_store_source.py`.
 
 ```sh
 python3 tools/validate.py --package
