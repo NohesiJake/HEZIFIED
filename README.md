@@ -94,7 +94,7 @@ The optional package check writes `dist/hezified@0.1.0.tgz` with a locally suppl
 
 ## Testing, data and licensing
 
-- [Compatibility](docs/COMPATIBILITY.md), [design coverage](docs/DESIGN.md), [parity](docs/PARITY.md) and [release notes](RELEASE_NOTES.md) document current evidence and open checks.
+- [Compatibility](docs/COMPATIBILITY.md), [design coverage](docs/DESIGN.md), [parity](docs/PARITY.md), [test results](TEST_RESULTS.md), [performance](PERFORMANCE.md) and [release notes](RELEASE_NOTES.md) document current evidence and open checks.
 - Anonymous install-count support is inherited, disabled by default and has no configured endpoint. Its optional worker source is included for future configuration. No vehicle or personal data is included in this repository.
 - Independent identifier `hezified`, optional tool ID `hezified-cluster-bg`, separate app data and USB export folder `HEZIFIED_logs`.
 - MIT-licensed derivative of [Queensland Motorsport](https://github.com/schnimo/qm-apps) and the MGU App Kit. See [LICENSE](LICENSE), [upstream kit license](kit/LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md) for attribution and additional licenses.

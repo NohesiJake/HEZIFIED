@@ -5,6 +5,7 @@
 - [x] Five dashboard layouts, selection, preview fixtures and original feature contracts.
 - [x] ID7/ID8/HUD render concepts and original settings/controls retained.
 - [x] Private GitHub repository created.
-- [ ] Final clean-checkout/source archive verification (see final test evidence).
+- [x] Final clean-source extraction and offline regression verification (see test evidence).
+- [x] Tracked file and checkpoint privacy scans.
 - [ ] Authenticated private Git push.
 - [ ] SDK-backed package and stationary MGU/vehicle validation.
