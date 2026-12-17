@@ -79,20 +79,30 @@ class Logger {
 
     start(auto) {
         if (this.rec) return;
-        const ch = this.channels(), at = new Date(), file = path.join(this.dir, stamp(at) + '.csv');
-        const cols = ['t_iso', 't_ms'].concat(ch.map((k) => CHANNELS.find((c) => c[0] === k)[2]), ['mark']);
+        const ch = this.channels(), at = new Date(), quality = this.settings.get('logQuality') === 'on';
+        let file = path.join(this.dir, stamp(at) + '.csv'), fd;
+        const cols = ['t_iso', 't_ms'].concat(ch.map((k) => CHANNELS.find((c) => c[0] === k)[2]), ['mark'], quality ? ['sample_quality','ethanol_source'] : []);
         try {
-            const fd = fs.openSync(file, 'w');
+            for (let suffix = 0; suffix < 100; suffix++) {
+                try { fd = fs.openSync(file, 'wx'); break; }
+                catch (e) {
+                    if (e.code !== 'EEXIST') throw e;
+                    file = path.join(this.dir, stamp(at) + '-' + (suffix+1) + '.csv');
+                }
+            }
+            if (fd == null) throw new Error('Recording name unavailable');
             fs.writeSync(fd, cols.join(',') + '\n');
-            this.rec = { fd, file, ch, t0: Date.now(), rows: 0, buf: [], auto: !!auto, marks: 0 };
+            this.markNext = false;
+            this.rec = { fd, file, ch, quality, t0: Date.now(), rows: 0, buf: [], auto: !!auto, marks: 0 };
             this.log.info('logger: recording ' + path.basename(file) + (auto ? ' (auto)' : ''));
-        } catch (e) { this.log.warn('logger: ' + e.message); this.usb.note = 'Could not start: ' + e.message; }
+        } catch (e) { if (fd != null) { try { fs.closeSync(fd); } catch (_) {} } this.log.warn('logger: ' + e.message); this.usb.note = 'Could not start: ' + e.message; }
     }
     stop() {
         const r = this.rec;
         if (!r) return;
         this.rec = null;
-        try { if (r.buf.length) fs.writeSync(r.fd, r.buf.join('')); fs.closeSync(r.fd); } catch (e) { this.log.warn('logger: ' + e.message); }
+        try { if (r.buf.length) fs.writeSync(r.fd, r.buf.join('')); } catch (e) { this.log.warn('logger: ' + e.message); this.usb.note='Recording write failed'; }
+        finally { try { fs.closeSync(r.fd); } catch (e) { this.log.warn('logger: ' + e.message); } }
         if (r.rows < 10) { try { fs.unlinkSync(r.file); } catch (e) {} }     // a tap by mistake: no file
         this.log.info('logger: stopped, ' + r.rows + ' rows');
         this.files = null; this.prune();
@@ -137,7 +147,21 @@ class Logger {
             }
             return num(value(k), c[3]);
         });
-        r.buf.push(new Date(now).toISOString() + ',' + (now - r.t0) + ',' + vals.join(',') + ',' + (this.markNext ? 'M' + r.marks : '') + '\n');
+        let meta = '';
+        if (r.quality) {
+            const f = d.freshness || {};
+            const states = r.ch.map(k => {
+                const names = {g:['gLat','gLong'],tyreP:['pFL','pFR','pRL','pRR'],tyreT:['tFL','tFR','tRL','tRR'],
+                    power:['powerCalc'],brake:['brakeOn'],gearbox:[value('gearbox')!=null?'gearbox':'egs']};
+                return (names[k]||[k]).map(name=>{
+                    const item=f[name]||{}, state=Quality.readingStatus(name,d[name],f);
+                    return name+'='+(state==='stale'?'STALE':state==='invalid'?'INVALID':item.status||'UNVERIFIED');
+                }).join('|');
+            });
+            const match = r.ch.includes('ethanol') && /^Engine-reported \((DME|OBD)\)$/.exec((f.ethanol||{}).source||'');
+            meta = ',' + states.join('|') + ',' + (match ? match[1] : '');
+        }
+        r.buf.push(new Date(now).toISOString() + ',' + (now - r.t0) + ',' + vals.join(',') + ',' + (this.markNext ? 'M' + r.marks : '') + meta + '\n');
         this.markNext = false; r.rows++;
         if (r.buf.length >= 20) { try { fs.writeSync(r.fd, r.buf.join('')); } catch (e) { this.log.warn('logger: ' + e.message); this.stop(); return; } r.buf = []; }
     }

@@ -449,7 +449,10 @@ function drawPullReport(cv, r) {
     // against the best
     cv.fillRect(30, 362, W - 60, 2, '#26292f');
     if (r.shift && r.shift.word) cv.text('SHIFT · ' + r.shift.word + ' · ' + fmt(r.shift.rpm, 0) + ' RPM', W / 2, H - 14, 15, HEZIFIED.shiftTone(r.shift), { align: 'center', font: 'bold' });
-    if (r.timingBest || r.best) {
+    if (r.timingBest && !r.grade) {
+        cv.text('TIMING ONLY · REFERENCE SAVED', W / 2, 403, 22, GOLD, {align:'center',font:'bold'});
+        cv.text('INSUFFICIENT ENGINE DATA FOR GRADE', W / 2, 432, 15, CREAM, {align:'center',font:'bold'});
+    } else if (r.timingBest || r.best) {
         cv.text(r.first ? 'FIRST PULL IN GEAR ' + r.gear + ' · NOW YOUR GHOST' : 'NEW TIME BEST IN GEAR ' + r.gear, W / 2, 406, 26, GOLD, { align: 'center', font: 'bold', spacing: 0.15 });
         if (isNum(r.delta)) cv.text(Math.abs(r.delta).toFixed(2) + ' S QUICKER THAN YOUR LAST BEST', W / 2, 436, 15, '#bdb9b0', { align: 'center', font: 'bold', spacing: 0.2 });
     } else if (isNum(r.delta)) {

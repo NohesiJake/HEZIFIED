@@ -53,7 +53,7 @@ for (const layout of ['phantom', 'apex', 'velocity', 'stealth', 'circuit']) {
     const shiftData=Object.assign({},data,{rpm:4860,gear:'4',shiftCall:{word:'SPOT ON',tone:'green',rpm:6900,from:3,to:4}});
     render('hud-shift-' + layout, 352, 203, (cv)=>cluster.drawHud(cv,shiftData,hud,false));
     render('id8-shift-' + layout, cluster.WIDE.w, cluster.WIDE.h,(cv)=>cluster.drawWidget(cv,shiftData,fx));
-    const missing=Object.assign({},data,{rpm:null,gear:null,speed:null,boost:null,peak:null,oil:null,coolant:null,gearbox:null,iat:null,lambda:null,throttle:null});
+    const missing=Object.assign({},data,{rpm:null,gear:null,speed:null,boost:null,boostTarget:null,peak:null,oil:null,coolant:null,gearbox:null,iat:null,lambda:null,throttle:null});
     render('id8-missing-' + layout, cluster.WIDGET.w, cluster.WIDGET.h, (cv)=>cluster.drawWidget(cv,missing,fx));
 }
 for (const design of ['classic', 'gauge', 'digital', 'race']) {

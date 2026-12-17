@@ -55,7 +55,7 @@ function extraGauge(d, o) {
         coolant: ['COOLANT', d.coolant, o.T, o.tU, 0, 110],
         iat: ['INTAKE', d.iat, o.T, o.tU, 0, 60],
         lambda: ['LAMBDA', d.lambda, (v) => v, '', 2],
-        ethanol: [o.demo ? 'ETOH · DEMO' : 'ETOH · ENGINE', d.ethanol, (v) => v, '%', 0],
+        ethanol: [o.demo ? 'ETOH · DEMO' : 'ETOH · ENGINE', d.ethanol, (v) => v, '%', 1],
         boostTarget: ['BOOST TARGET', d.boostTarget, o.P, o.pU, o.pDec],
         throttle: ['THROTTLE', d.throttle, (v) => v, '%', 0],
     };

@@ -1,4 +1,5 @@
 'use strict';
+require('../tools/fixture_clock').createFixtureClock();
 // Staged software-renderer regression for secondary pages. Every action here
 // is a fixture callback; there is no vehicle transport or real file export.
 const assert = require('assert');

@@ -5,7 +5,12 @@
 function createFixtureClock(start=Date.UTC(2026,0,2,12)) {
     let now=start;
     const histories=[], originalInterval=global.setInterval;
-    Date.now=()=>now;
+    process.env.TZ='UTC';
+    const NativeDate=Date;
+    global.Date=class FixtureDate extends NativeDate {
+        constructor(...args){super(...(args.length ? args : [now]));}
+        static now(){return now;}
+    };
     function captureHistory(){
         global.setInterval=(fn,ms,...args)=>{
             if(ms!==1000)return originalInterval(fn,ms,...args);

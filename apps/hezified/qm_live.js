@@ -508,7 +508,7 @@ function drawPort(cv, t, d, st, o, box, cols) {
     Secondary.fit(cv, !pd ? portWhy : faults.length ? 'Injector ' + faults[0] + ': fault reported' : faultData ? 'No reported injector faults' : 'Fault status unavailable', c2.x + 20, c2.y + hk - 12, 16, !pd ? DIM : faults.length ? RED : faultData ? GREEN : DIM, c2.w - 40);
     card(cv, c2.x, c2.y + hk + gap, c2.w, rh, { label: 'PORT DUTY', value: isNum(duty) ? String(Math.round(duty)) : '--', unit: '%', bar: isNum(duty) ? duty / 100 : null, barColor: CYAN, color: isNum(duty) && duty > 85 ? ORANGE : CREAM });
     const et = o.demo && pd ? pd.ethanol : d.ethanol;
-    card(cv, c2.x, c2.y + hk + rh + 2 * gap, c2.w, rh, { label: 'ETHANOL', value: fmt(et, 0), unit: '% E', bar: isNum(et) ? et / 100 : null, barColor: GREEN,
+    card(cv, c2.x, c2.y + hk + rh + 2 * gap, c2.w, rh, { label: 'ETHANOL', value: fmt(et, 1), unit: '% E', bar: isNum(et) ? et / 100 : null, barColor: GREEN,
         sub: o.demo ? 'Simulated' : isNum(et) ? 'Engine-reported' : o.etWhy || 'No reported ethanol' });
 }
 

@@ -27,6 +27,7 @@ const mgu = require('./kit/mgu');
 const QMSave = require('./qm_save');      // files kept whole through a power cut
 const QM = require('./qm_dash');
 const Hold = require('./qm_hold');
+const Schedule = require('./hz_schedule');
 const { Freshness, readReportedEthanol, coherent } = require('./qm_freshness');
 const Sensors = require('./qm_sensors');
 const Secondary = require('./qm_secondary');
@@ -523,7 +524,7 @@ mgu.run({
             v.freshness.boost = k ? v.freshness[k] : boostStates.find((x) => x.status === 'STALE') || boostStates.find((x) => x.status === 'INVALID') || boostStates[0];
             const age = Math.max(v.freshness.rpm.ageMs || 0, v.freshness.torque.ageMs || 0);
             v.powerCalc = G.isNum(v.rpm) && G.isNum(v.torque) && age < 1000 ? Math.max(0, v.torque * v.rpm / 9549) : null;
-            v.freshness.powerCalc = { status: G.isNum(v.powerCalc) ? 'VALID' : 'UNAVAILABLE', ageMs: G.isNum(v.powerCalc) ? age : null, source: 'Calculated from RPM and torque' };
+            v.freshness.powerCalc = { status: G.isNum(v.powerCalc) ? 'ESTIMATED' : 'UNAVAILABLE', ageMs: G.isNum(v.powerCalc) ? age : null, source: 'Calculated from RPM and torque' };
             v.freshness.power = v.freshness.powerCalc;
             if (v.gearGuess != null && !coherent(v, ['rpm', 'speed'])) { v.gearGuess = null; v.freshness.gearGuess.status = 'UNAVAILABLE'; }
             if (settings.get('portInjection') !== 'fitted') { v.ethanol = null; v.freshness.ethanol.status = 'UNSUPPORTED'; }
@@ -806,6 +807,19 @@ mgu.run({
                 fast = logKeys && logKeys.length ? logKeys : onFuelPage ? FUEL.filter(want) : liveKeys && liveKeys.length ? liveKeys : engineKeys.length && (now - engineSeen < 1500 || now - qmSeen < 1500) ? engineKeys : null;
                 if (!fast && (pollFuel.n || 0) % 6 !== 0) { pollFuel.n = (pollFuel.n || 0) + 1; fuelBusy = false; fuelTimer = setTimeout(pollFuel, 5000); return; }
             }
+            if (qmKeys && !sharing && !pulling && !onFuelPage && !liveKeys) {
+                const get = k => settings.get(k), layout = String(get('playLayout'));
+                const suffix = layout.charAt(0).toUpperCase() + layout.slice(1);
+                const chosen = [get('dashGauge'+suffix), get('dashAux'+suffix), get('traceChannel')];
+                fast = Schedule.select(fast || [], {
+                    round: pollFuel.dashRound || 0, dashboard:true, recording:!!logKeys,
+                    shared:sharing, pulling, stopped:stopAllOn, available:link.available,
+                    ethanol:get('portInjection') === 'fitted' && (chosen.includes('ethanol') || ['drag','velocity'].includes(layout)),
+                    pressure:chosen.some(k=>k==='lpfp'||k==='hpfp') || get('displayProfile')==='performance' || ['drag','velocity'].includes(layout),
+                    allowed:k=>k==='ethanol' ? (dme.ethanol || []).length > 0 : want(k) && (k!=='boostCtl'||(dme.boostActual||[]).length>0)
+                });
+                pollFuel.dashRound = ((pollFuel.dashRound || 0)+1)%10;
+            }
             // misfire counts change slowly: every 4th fast round on its page (~2 s), every slow round otherwise
             pollFuel.n = (pollFuel.n || 0) + 1;
             const misNow = want('misfire') && (!fast || (onFuelPage && pollFuel.n % 4 === 0));
@@ -816,9 +830,11 @@ mgu.run({
                 if (link.available) {
                     const keys = (fast || FUEL.filter(want).concat(engineKeys, needOil ? ['oil'] : [], want('egs') ? ['egs'] : [])).concat(misNow ? ['misfire'] : [], egsNow ? ['egs'] : []);
                     for (const k of keys) {
+                        if (stopAllOn || !link.available || (!sharing && QMShare.state().shared)) break;
                         if ((fuelFail[k] || 0) >= 3 && Date.now() - (fuelTry[k] || 0) < 30000) continue;
                         fuelTry[k] = Date.now();
                         if (k === 'lmv') { await readLmv(); continue; }
+                        if (k === 'ethanol' && !telemetry.fresh(k)) ethanolConfirmed.clear();
                         const v = k === 'ethanol' ? await readReportedEthanol(rd, dme.ethanol, ethanolConfirmed) : k === 'boost' ? await readBoost() : k === 'boost2' ? await readBoost2() : k === 'misfire' ? await readMisfire() : PAIR[k] ? await readPair(k) : await rd.value(k, dme[k]);
                         if (k === 'egs' || k === 'timing') { const c = dme[k][rd.pick[k] || 0], r = c && rd.raws[rd.key(c)]; if (r) logRaw(k === 'egs' ? 'EGS' : 'timing', r.bytes || r.why); }
                         // the first replies of the target / actual identifiers go to the log, to check their scaling
@@ -900,6 +916,7 @@ mgu.run({
             if (settings.get('theme') !== 'qm_msport') settings.set('theme', 'qm_msport');
         };
         applyStyle();
+        settings.onChange(k => { if (k === 'portInjection') { ethanolConfirmed.clear(); telemetry.fail('ethanol'); } });
         const normalizeDashboardLayout = () => {
             const value = settings.get('playLayout'), valid = QM.normalizeLayout(value);
             if (value !== valid) settings.set('playLayout', valid);
@@ -1044,11 +1061,11 @@ mgu.run({
             QM.drawQm(cv, t, dashData, {
                 G, P, pU: pU(), pDec: pressU()[2], T, tU: tU(), V, vU: settings.get('speedUnit') === 'mph' ? 'mph' : 'km/h',
                 red: engine.redline(), max: engine.scaleMax(), boostMax: pu === 'psi' ? bm[1] : pu === 'kpa' ? bm[2] : bm[0],
-                gearText, peakBoost: settings.get('peaks') ? pk.boost : null, xd: xdriveSplit(d), demo: usingDemo(),
+                gearText, peakBoost: settings.get('peaks') && G.isNum(d.boost) ? pk.boost : null, xd: xdriveSplit(d), demo: usingDemo(),
                 shiftCall: pulls && !usingDemo() && settings.get('pullCoach') !== false ? pulls.call() : null,
                 displayProfile: settings.get('displayProfile'), gaugeChoice: settings.get('dashGauge' + String(settings.get('playLayout')).replace(/^./, (c) => c.toUpperCase())), shiftIndicator: settings.get('shiftIndicator'),
-                peakPower: settings.get('peaks') ? PW(pk.power) : null, peakTorque: settings.get('peaks') ? TQ(pk.torque) : null,
-                peakG: settings.get('peaks') ? pk.g : null, powerMax: PW(settings.get('maxPower')), torqueMax: tqScale().max,
+                peakPower: settings.get('peaks') && G.isNum(power(d).kw) ? PW(pk.power) : null, peakTorque: settings.get('peaks') && G.isNum(d.torque) ? TQ(pk.torque) : null,
+                peakG: settings.get('peaks') && G.isNum(d.gLat) && G.isNum(d.gLong) ? pk.g : null, powerMax: PW(settings.get('maxPower')), torqueMax: tqScale().max,
                 flipLong: settings.get('flipLong'), playLayout: settings.get('playLayout'),
                 oilWarn: settings.get('oilWarn'), coldLimit: coldZone(d.oil, engine.redline()), powerEstimated: power(d).calc,
                 torque: TQ(d.torque), torqueU: tqU(), power: PW(power(d).kw), powerU: pwU(),
@@ -1751,7 +1768,7 @@ mgu.run({
                 const d = data(), pu = settings.get('pressUnit'), bm = BOOST_MAX[settings.get('boostMax')] || BOOST_MAX['2.55'];
                 const gr = gearText(d);
                 return {
-                    rpm: d.rpm, boostTarget: coherent(d, ['boost', 'boostTarget']) ? P(d.boostTarget) : null, coldLimit: coldZone(d.oil, engine.redline()), stopped: stopAllOn, appearanceAccent: settings.get('appearanceAccent'), displayProfile: settings.get('displayProfile'), shiftIndicator: settings.get('shiftIndicator'), ethanol: d.ethanol, freshness: d.freshness, speed: V(d.speed), vUnit: settings.get('speedUnit') === 'mph' ? 'mph' : 'km/h', boost: P(d.boost), peak: P((usingDemo() ? demoPeak : peak).boost),
+                    rpm: d.rpm, boostTarget: coherent(d, ['boost', 'boostTarget']) ? P(d.boostTarget) : null, coldLimit: coldZone(d.oil, engine.redline()), stopped: stopAllOn, appearanceAccent: settings.get('appearanceAccent'), displayProfile: settings.get('displayProfile'), shiftIndicator: settings.get('shiftIndicator'), ethanol: d.ethanol, freshness: d.freshness, speed: V(d.speed), vUnit: settings.get('speedUnit') === 'mph' ? 'mph' : 'km/h', boost: P(d.boost), peak: settings.get('peaks') && G.isNum(d.boost) ? P((usingDemo() ? demoPeak : peak).boost) : null,
                     ghost: pulls && settings.get('pullGhost') !== false ? (function () { const g = pulls.ghost(); return g ? { delta: g.delta, boost: P(g.boost) } : null; })() : null,
                     // the report pops up once you're off the throttle (not mid-run when the gearbox shifts into the next gear)
                     report: pulls && pulls.report() && !pulls.active() && !(G.isNum(d.throttle) && d.throttle > 40) ? Object.assign({}, pulls.report(), { peakP: P(pulls.report().peak), pUnit: pU(), tUnit: tU(), iatDelta: G.isNum(pulls.report().iatRise) ? (tU() === '°F' ? pulls.report().iatRise * 1.8 : pulls.report().iatRise) : null }) : null, boostMax: pu === 'psi' ? bm[1] : pu === 'kpa' ? bm[2] : bm[0], pUnit: pU(),

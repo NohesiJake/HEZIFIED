@@ -60,15 +60,17 @@ function coherent(data, keys, maxSkew = 1000) {
     if (!keys.every((k) => typeof data[k] === 'number' && Number.isFinite(data[k]))) return false;
     if (!data.freshness) return true;
     const states = keys.map((key) => data.freshness[key]);
-    return states.every((s) => s && s.status === 'SIMULATED') || states.every((s) => s && s.status === 'VALID' && s.ageMs != null) &&
+    return states.every((s) => s && s.status === 'SIMULATED') || states.every((s) => s && s.status === 'VALID' && Number.isFinite(s.ageMs) && s.ageMs >= 0) &&
         Math.max(...states.map((s) => s.ageMs)) - Math.min(...states.map((s) => s.ageMs)) <= maxSkew;
 }
 async function readReportedEthanol(reader, candidates, confirmed) {
     const start = reader.pick.ethanol || 0;
     for (let n = 0; n < candidates.length; n++) {
         const i = (start + n) % candidates.length, candidate = candidates[i];
-        const raw = await reader.read(candidate), value = ethanolValue(raw, reader.key(candidate), confirmed);
-        if (value === null) continue;
+        const raw = await reader.read(candidate), key = reader.key(candidate);
+        if (i !== start) confirmed.clear();
+        const value = ethanolValue(raw, key, confirmed);
+        if (value === null) { confirmed.delete(key); continue; }
         reader.pick.ethanol = i;
         return value;
     }
