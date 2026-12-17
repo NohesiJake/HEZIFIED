@@ -1,0 +1,31 @@
+name: Offline build and parity
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate source, build and simulate
+        run: python3 tools/validate.py
+      - name: Archive non-vehicle layout previews
+        uses: actions/upload-artifact@v4
+        with:
+          name: hezified-play-preview
+          path: |
+            preview/layouts/*.png
+            preview/clusters/*.png
+            preview/validation/*.png

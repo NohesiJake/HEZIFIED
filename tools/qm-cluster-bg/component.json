@@ -1,0 +1,22 @@
+{
+  "id": "hezified-play-cluster-bg",
+  "kind": "tool",
+  "version": "0.1.0",
+  "title": "HEZIFIED PLAY cluster backgrounds",
+  "description": "Optional iDrive 8 cluster background targets for HEZIFIED PLAY; requires Cluster Render.",
+  "mguHmi": [
+    "ID8"
+  ],
+  "requires": {
+    "mgu-deploy": "0.4.0"
+  },
+  "uninstallable": true,
+  "files": [
+    {
+      "path": "cluster-render.d/hezified-play.conf",
+      "from": "cluster-render.d/hezified-play.conf",
+      "mode": "0644"
+    }
+  ],
+  "restart": []
+}

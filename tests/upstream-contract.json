@@ -1,0 +1,1563 @@
+{
+  "upstream": "https://github.com/schnimo/qm-apps/commit/2e781ad2e585e949cdf741b1df25ab8998536452",
+  "upstream_version": "1.1.5",
+  "settings": [
+    {
+      "key": "page",
+      "type": "choice",
+      "default": "qm",
+      "aliases": {
+        "engine": "live"
+      },
+      "options": [
+        "qm",
+        "exhaust",
+        "live",
+        "thermal",
+        "fuel",
+        "logger",
+        "tune",
+        "faults"
+      ]
+    },
+    {
+      "key": "flexBlend",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "tankSize",
+      "type": "number",
+      "unit": "l",
+      "default": 60,
+      "steps": [
+        40,
+        42,
+        45,
+        50,
+        52,
+        55,
+        57,
+        59,
+        60,
+        63,
+        65,
+        68,
+        70,
+        74,
+        78,
+        80,
+        85,
+        90,
+        100
+      ],
+      "when": {
+        "flexBlend": [
+          true
+        ]
+      }
+    },
+    {
+      "key": "e85Share",
+      "type": "number",
+      "unit": "%",
+      "default": 85,
+      "steps": [
+        50,
+        55,
+        60,
+        65,
+        70,
+        75,
+        80,
+        85,
+        90,
+        95,
+        100
+      ],
+      "when": {
+        "flexBlend": [
+          true
+        ]
+      }
+    },
+    {
+      "key": "pumpShare",
+      "type": "choice",
+      "default": "10",
+      "when": {
+        "flexBlend": [
+          true
+        ]
+      },
+      "options": [
+        "0",
+        "5",
+        "10",
+        "15"
+      ]
+    },
+    {
+      "key": "mixNow",
+      "type": "number",
+      "unit": "%",
+      "default": 10,
+      "hidden": true
+    },
+    {
+      "key": "mixTarget",
+      "type": "number",
+      "unit": "%",
+      "default": 30,
+      "hidden": true
+    },
+    {
+      "key": "tempUnit",
+      "type": "choice",
+      "default": "c",
+      "aliases": {
+        "C": "c",
+        "F": "f"
+      },
+      "options": [
+        "c",
+        "f"
+      ]
+    },
+    {
+      "key": "pressUnit",
+      "type": "choice",
+      "default": "psi",
+      "options": [
+        "bar",
+        "psi",
+        "kpa"
+      ]
+    },
+    {
+      "key": "boostMax",
+      "type": "choice",
+      "default": "2.55",
+      "options": [
+        "2.55",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5"
+      ]
+    },
+    {
+      "key": "coldZone",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "speedUnit",
+      "type": "choice",
+      "default": "kmh",
+      "options": [
+        "kmh",
+        "mph"
+      ]
+    },
+    {
+      "key": "engine",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        "auto",
+        "diesel",
+        "petrol"
+      ]
+    },
+    {
+      "key": "redline",
+      "type": "number",
+      "unit": "rpm",
+      "default": 0,
+      "labels": {
+        "0": "Auto"
+      },
+      "reset": 1,
+      "steps": [
+        0,
+        4000,
+        4500,
+        5000,
+        5500,
+        5800,
+        6000,
+        6200,
+        6500,
+        6800,
+        7000,
+        7200,
+        7500,
+        7800,
+        8000,
+        8500,
+        9000
+      ]
+    },
+    {
+      "key": "rpmScale",
+      "type": "number",
+      "unit": "rpm",
+      "default": 0,
+      "labels": {
+        "0": "Auto"
+      },
+      "steps": [
+        0,
+        5000,
+        6000,
+        7000,
+        8000,
+        9000,
+        10000
+      ]
+    },
+    {
+      "key": "maxPower",
+      "type": "number",
+      "unit": "kW",
+      "unitBy": "powerUnit",
+      "units": {
+        "hp": {
+          "unit": "hp",
+          "mul": 1.34102
+        },
+        "ps": {
+          "unit": "PS",
+          "mul": 1.35962
+        }
+      },
+      "default": 215,
+      "steps": [
+        100,
+        120,
+        135,
+        140,
+        150,
+        160,
+        170,
+        185,
+        190,
+        200,
+        215,
+        230,
+        240,
+        250,
+        260,
+        275,
+        285,
+        300,
+        320,
+        340,
+        360,
+        375,
+        390,
+        405,
+        420,
+        450,
+        460,
+        480,
+        500,
+        530,
+        550,
+        600
+      ]
+    },
+    {
+      "key": "maxTorqueKgm",
+      "type": "number",
+      "unit": "kgm",
+      "default": 100,
+      "steps": [
+        20,
+        25,
+        30,
+        40,
+        50,
+        60,
+        80,
+        100
+      ],
+      "when": {
+        "torqueUnit": "kgm"
+      }
+    },
+    {
+      "key": "powerUnit",
+      "type": "choice",
+      "default": "kw",
+      "options": [
+        "kw",
+        "hp",
+        "ps"
+      ]
+    },
+    {
+      "key": "torqueUnit",
+      "type": "choice",
+      "default": "nm",
+      "options": [
+        "nm",
+        "lbft",
+        "kgm"
+      ]
+    },
+    {
+      "key": "powerSource",
+      "type": "choice",
+      "default": "sport",
+      "options": [
+        "sport",
+        "calc"
+      ]
+    },
+    {
+      "key": "oilWarn",
+      "type": "number",
+      "unit": "°C",
+      "unitBy": "tempUnit",
+      "units": {
+        "f": {
+          "unit": "°F",
+          "mul": 1.8,
+          "add": 32
+        }
+      },
+      "default": 125,
+      "steps": [
+        110,
+        115,
+        120,
+        125,
+        130,
+        135
+      ]
+    },
+    {
+      "key": "flipLong",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "programSteady",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "peaks",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "peakHold",
+      "type": "number",
+      "unit": "s",
+      "default": 15,
+      "steps": [
+        5,
+        10,
+        15,
+        30,
+        60
+      ]
+    },
+    {
+      "key": "xdrive",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "showBoost",
+      "type": "choice",
+      "default": "auto",
+      "group": "Tiles",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "boostSource",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        "auto",
+        "fes",
+        "dme"
+      ]
+    },
+    {
+      "key": "showGearbox",
+      "type": "choice",
+      "default": "auto",
+      "group": "Tiles",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "showEgs",
+      "type": "choice",
+      "default": "auto",
+      "group": "Tiles",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "showIat",
+      "type": "choice",
+      "default": "auto",
+      "group": "Tiles",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "showHpfp",
+      "type": "choice",
+      "default": "auto",
+      "group": "Tiles",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "showLpfp",
+      "type": "choice",
+      "default": "auto",
+      "group": "Tiles",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "showTiming",
+      "type": "choice",
+      "default": "auto",
+      "group": "Tiles",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "showBoostCtl",
+      "type": "choice",
+      "default": "auto",
+      "group": "Tiles",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "showLoad",
+      "type": "choice",
+      "default": "auto",
+      "group": "Tiles",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "showMisfire",
+      "type": "choice",
+      "default": "auto",
+      "group": "Tiles",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "showTyres",
+      "type": "choice",
+      "default": "auto",
+      "group": "Tiles",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "showTyreTemp",
+      "type": "choice",
+      "default": "auto",
+      "group": "Tiles",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "advanced",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "dashFull",
+      "type": "bool",
+      "default": true,
+      "group": "Screen"
+    },
+    {
+      "key": "sideNav",
+      "type": "bool",
+      "default": true,
+      "group": "Screen"
+    },
+    {
+      "key": "logoSweep",
+      "type": "bool",
+      "default": true,
+      "group": "Screen"
+    },
+    {
+      "key": "arm",
+      "type": "choice",
+      "default": "off",
+      "group": "Exhaust & Tune",
+      "options": [
+        "off",
+        "on"
+      ]
+    },
+    {
+      "key": "platform",
+      "type": "choice",
+      "default": "auto",
+      "group": "Exhaust & Tune",
+      "options": [
+        "auto",
+        "mhd"
+      ]
+    },
+    {
+      "key": "obdShare",
+      "type": "choice",
+      "default": "auto",
+      "group": "Exhaust & Tune",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "obdStopOthers",
+      "type": "choice",
+      "default": "on",
+      "group": "Exhaust & Tune",
+      "when": {
+        "obdShare": [
+          "auto",
+          "on"
+        ]
+      },
+      "options": [
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "stopAll",
+      "type": "bool",
+      "default": false,
+      "group": "Running on the car",
+      "action": true,
+      "button": "STOP ALL"
+    },
+    {
+      "key": "hold",
+      "type": "choice",
+      "default": "on",
+      "group": "Exhaust & Tune",
+      "when": {
+        "arm": [
+          "on"
+        ]
+      },
+      "options": [
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "flapHandback",
+      "type": "choice",
+      "default": "on",
+      "group": "Exhaust & Tune",
+      "when": {
+        "arm": [
+          "on"
+        ]
+      },
+      "options": [
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "closeLimit",
+      "type": "choice",
+      "default": "4000",
+      "group": "Exhaust & Tune",
+      "when": {
+        "arm": [
+          "on"
+        ]
+      },
+      "options": [
+        "2500",
+        "3000",
+        "3500",
+        "4000",
+        "4500",
+        "5000",
+        "5500",
+        "off"
+      ]
+    },
+    {
+      "key": "tuner",
+      "type": "choice",
+      "default": "off",
+      "group": "Exhaust & Tune",
+      "options": [
+        "off",
+        "mhd"
+      ]
+    },
+    {
+      "key": "wheelHold",
+      "type": "choice",
+      "default": "off",
+      "group": "Steering wheel",
+      "options": [
+        "off",
+        "on",
+        "learn"
+      ]
+    },
+    {
+      "key": "wheelAction",
+      "type": "choice",
+      "default": "flap",
+      "group": "Steering wheel",
+      "when": {
+        "wheelHold": [
+          "on",
+          "learn"
+        ]
+      },
+      "options": [
+        "flap",
+        "flapClose",
+        "flapCycle",
+        "map",
+        "sport",
+        "log",
+        "logMark",
+        "cooling",
+        "cabin",
+        "boostLight",
+        "clusterWidget",
+        "hud"
+      ]
+    },
+    {
+      "key": "wheelHoldMs",
+      "type": "choice",
+      "default": "2000",
+      "group": "Steering wheel",
+      "when": {
+        "wheelHold": [
+          "on",
+          "learn"
+        ]
+      },
+      "options": [
+        "2000",
+        "3000",
+        "4000"
+      ]
+    },
+    {
+      "key": "wheelMapA",
+      "type": "choice",
+      "default": "1",
+      "group": "Steering wheel",
+      "when": {
+        "wheelAction": [
+          "map"
+        ]
+      },
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    {
+      "key": "wheelMapB",
+      "type": "choice",
+      "default": "2",
+      "group": "Steering wheel",
+      "when": {
+        "wheelAction": [
+          "map"
+        ]
+      },
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    {
+      "key": "lightsEnable",
+      "type": "bool",
+      "default": false,
+      "group": "Exhaust & Tune"
+    },
+    {
+      "key": "lightsRest",
+      "type": "choice",
+      "default": "normal",
+      "group": "Exhaust & Tune",
+      "when": {
+        "lightsEnable": [
+          true
+        ]
+      },
+      "options": [
+        "normal",
+        "medium",
+        "short"
+      ]
+    },
+    {
+      "key": "lightsBudget",
+      "type": "choice",
+      "default": "2",
+      "group": "Exhaust & Tune",
+      "when": {
+        "lightsEnable": [
+          true
+        ]
+      },
+      "options": [
+        "2",
+        "3",
+        "4",
+        "5"
+      ]
+    },
+    {
+      "key": "logAuto",
+      "type": "bool",
+      "default": false,
+      "group": "Datalogger"
+    },
+    {
+      "key": "logAutoRpm",
+      "type": "choice",
+      "default": "4000",
+      "group": "Datalogger",
+      "when": {
+        "logAuto": [
+          true
+        ]
+      },
+      "options": [
+        "3000",
+        "3500",
+        "4000",
+        "4500",
+        "5000"
+      ]
+    },
+    {
+      "key": "pullCoach",
+      "type": "bool",
+      "default": true,
+      "group": "Pull Report"
+    },
+    {
+      "key": "pullPopup",
+      "type": "bool",
+      "default": true,
+      "group": "Pull Report",
+      "when": {
+        "pullCoach": [
+          true
+        ]
+      }
+    },
+    {
+      "key": "pullGhost",
+      "type": "bool",
+      "default": true,
+      "group": "Pull Report",
+      "when": {
+        "pullCoach": [
+          true
+        ]
+      }
+    },
+    {
+      "key": "pullReset",
+      "type": "bool",
+      "default": false,
+      "group": "Pull Report"
+    },
+    {
+      "key": "portInjection",
+      "type": "choice",
+      "default": "none",
+      "group": "Live view",
+      "options": [
+        "none",
+        "fitted"
+      ]
+    },
+    {
+      "key": "clusterWidget",
+      "type": "choice",
+      "default": "off",
+      "group": "Cluster & HUD",
+      "options": [
+        "off",
+        "on"
+      ]
+    },
+    {
+      "key": "clusterMode",
+      "type": "choice",
+      "default": "always",
+      "group": "Cluster & HUD",
+      "when": {
+        "clusterWidget": [
+          "on"
+        ]
+      },
+      "options": [
+        "always",
+        "menu"
+      ]
+    },
+    {
+      "key": "clusterSize",
+      "type": "choice",
+      "default": "compact",
+      "group": "Cluster & HUD",
+      "when": {
+        "clusterWidget": [
+          "on"
+        ]
+      },
+      "options": [
+        "compact",
+        "wide",
+        "big"
+      ]
+    },
+    {
+      "key": "clusterLayout",
+      "type": "choice",
+      "default": "auto",
+      "group": "Cluster & HUD",
+      "when": {
+        "clusterSize": [
+          "big"
+        ]
+      },
+      "options": [
+        "auto",
+        "normal",
+        "sport"
+      ]
+    },
+    {
+      "key": "clusterBg",
+      "type": "choice",
+      "default": "default",
+      "group": "Cluster & HUD",
+      "when": {
+        "clusterWidget": [
+          "on"
+        ]
+      },
+      "options": [
+        "default",
+        "art",
+        "black1",
+        "black4",
+        "black5",
+        "black6"
+      ]
+    },
+    {
+      "key": "clusterTheme7",
+      "type": "choice",
+      "default": "qm",
+      "group": "Cluster & HUD",
+      "options": [
+        "qm",
+        "ring",
+        "dials",
+        "car"
+      ]
+    },
+    {
+      "key": "clusterDesign",
+      "type": "choice",
+      "default": "classic",
+      "group": "Cluster & HUD",
+      "when": {
+        "clusterWidget": [
+          "on"
+        ]
+      },
+      "options": [
+        "classic",
+        "gauge",
+        "digital",
+        "race"
+      ]
+    },
+    {
+      "key": "clusterGuide",
+      "type": "choice",
+      "default": "off",
+      "group": "Cluster & HUD",
+      "options": [
+        "off",
+        "shift",
+        "full"
+      ]
+    },
+    {
+      "key": "hud",
+      "type": "choice",
+      "default": "off",
+      "group": "Cluster & HUD",
+      "options": [
+        "off",
+        "on",
+        "test"
+      ]
+    },
+    {
+      "key": "hudShift",
+      "type": "bool",
+      "default": true,
+      "group": "Cluster & HUD",
+      "when": {
+        "hud": [
+          "on"
+        ]
+      }
+    },
+    {
+      "key": "hudBoost",
+      "type": "bool",
+      "default": true,
+      "group": "Cluster & HUD",
+      "when": {
+        "hud": [
+          "on"
+        ]
+      }
+    },
+    {
+      "key": "hudTemps",
+      "type": "bool",
+      "default": true,
+      "group": "Cluster & HUD",
+      "when": {
+        "hud": [
+          "on"
+        ]
+      }
+    },
+    {
+      "key": "hudLogo",
+      "type": "bool",
+      "default": true,
+      "group": "Cluster & HUD",
+      "when": {
+        "hud": [
+          "on"
+        ]
+      }
+    },
+    {
+      "key": "hudGrow",
+      "type": "bool",
+      "default": true,
+      "group": "Cluster & HUD",
+      "when": {
+        "hud": [
+          "on"
+        ]
+      }
+    },
+    {
+      "key": "boostFx",
+      "type": "bool",
+      "default": true,
+      "group": "Cluster & HUD",
+      "when": {
+        "clusterWidget": [
+          "on"
+        ]
+      }
+    },
+    {
+      "key": "popupStart",
+      "type": "bool",
+      "default": true,
+      "group": "Cluster & HUD"
+    },
+    {
+      "key": "popups",
+      "type": "bool",
+      "default": true,
+      "group": "Cluster & HUD"
+    },
+    {
+      "key": "popupBoost",
+      "type": "bool",
+      "default": true,
+      "group": "Cluster & HUD",
+      "when": {
+        "popups": [
+          true
+        ]
+      }
+    },
+    {
+      "key": "popupHot",
+      "type": "bool",
+      "default": true,
+      "group": "Cluster & HUD",
+      "when": {
+        "popups": [
+          true
+        ]
+      }
+    },
+    {
+      "key": "popupWarmup",
+      "type": "bool",
+      "default": true,
+      "group": "Cluster & HUD",
+      "when": {
+        "popups": [
+          true
+        ]
+      }
+    },
+    {
+      "key": "ambientBoost",
+      "type": "bool",
+      "default": false,
+      "group": "Ambient light"
+    },
+    {
+      "key": "ambientShift",
+      "type": "bool",
+      "default": true,
+      "group": "Ambient light",
+      "when": {
+        "ambientBoost": [
+          true
+        ]
+      }
+    },
+    {
+      "key": "ambientFrom",
+      "type": "choice",
+      "default": "50",
+      "group": "Ambient light",
+      "when": {
+        "ambientBoost": [
+          true
+        ]
+      },
+      "options": [
+        "15",
+        "25",
+        "35",
+        "50",
+        "65"
+      ]
+    },
+    {
+      "key": "ambientBoostColour",
+      "type": "choice",
+      "default": "2",
+      "group": "Ambient light",
+      "when": {
+        "ambientBoost": [
+          true
+        ]
+      },
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "key": "ambientPeakColour",
+      "type": "choice",
+      "default": "3",
+      "group": "Ambient light",
+      "when": {
+        "ambientBoost": [
+          true
+        ]
+      },
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "key": "theme",
+      "type": "choice",
+      "default": "qm_gold",
+      "hidden": true,
+      "options": [
+        "qm_gold",
+        "m_red",
+        "m_tricolour",
+        "ice",
+        "amber"
+      ]
+    },
+    {
+      "key": "speedRate",
+      "type": "number",
+      "unit": "fps",
+      "default": 10,
+      "reset": 1,
+      "markDefault": true,
+      "steps": [
+        3,
+        5,
+        10,
+        15,
+        30,
+        60
+      ],
+      "when": {
+        "advanced": true
+      }
+    },
+    {
+      "key": "layout",
+      "type": "choice",
+      "default": "full",
+      "options": [
+        "full",
+        "standard"
+      ]
+    },
+    {
+      "key": "renderer",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        "auto",
+        "software"
+      ]
+    },
+    {
+      "key": "demo",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "cabinMode",
+      "type": "choice",
+      "default": "off",
+      "group": "Cabin light",
+      "options": [
+        "off",
+        "solid",
+        "zones",
+        "breathing",
+        "rainbow",
+        "cycle",
+        "fade",
+        "wave",
+        "flash",
+        "police",
+        "boost"
+      ]
+    },
+    {
+      "key": "cabinBright",
+      "type": "choice",
+      "default": "100",
+      "group": "Cabin light",
+      "options": [
+        "25",
+        "50",
+        "75",
+        "100"
+      ]
+    },
+    {
+      "key": "cabinSpeed",
+      "type": "choice",
+      "default": "normal",
+      "group": "Cabin light",
+      "options": [
+        "slow",
+        "normal",
+        "fast"
+      ]
+    },
+    {
+      "key": "cabinShift",
+      "type": "bool",
+      "default": true,
+      "group": "Cabin light"
+    },
+    {
+      "key": "cabinXmas",
+      "type": "bool",
+      "default": true,
+      "group": "Cabin light"
+    },
+    {
+      "key": "cabinOrder",
+      "type": "choice",
+      "default": "rgb",
+      "group": "Cabin light",
+      "options": [
+        "rgb",
+        "bgr"
+      ]
+    },
+    {
+      "key": "cabinColour",
+      "type": "choice",
+      "default": "1",
+      "group": "Cabin light",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "key": "cabinColour2",
+      "type": "choice",
+      "default": "9",
+      "group": "Cabin light",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "key": "cabinDash",
+      "type": "choice",
+      "default": "1",
+      "group": "Cabin light",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "key": "cabinDoors",
+      "type": "choice",
+      "default": "9",
+      "group": "Cabin light",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "key": "cabinFloor",
+      "type": "choice",
+      "default": "2",
+      "group": "Cabin light",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "key": "cabinConsole",
+      "type": "choice",
+      "default": "7",
+      "group": "Cabin light",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "key": "statsShare",
+      "type": "choice",
+      "default": "on",
+      "group": "Running on the car",
+      "options": [
+        "on",
+        "off"
+      ]
+    }
+  ],
+  "signals": {
+    "de.bmw.infrastructure.VehicleCondition": {
+      "_optional": "the car locked and left: the diagnostic link sends nothing, so it can sleep (kit/runtime/condition.js)",
+      "VehicleCondition": "s",
+      "vehicleConditionNoCrc": "s"
+    },
+    "de.bmw.infotainment.KombiIF": {
+      "_optional": "fuel tank range (fuel mix page)",
+      "statusRangeTankStatus": "rs"
+    },
+    "de.bmw.infotainment.vehicle.CDS": {
+      "statusEngineSpeed2": "rs",
+      "statusEngineTemperature": "rs"
+    },
+    "de.bmw.infotainment.vehicle.CDS2": {
+      "_optional": "g-forces (g-meter, braking bar)",
+      "statusLongitudinalAccelerationMassCenter": "rs",
+      "statusLateralAccelerationMassCenter": "rs"
+    },
+    "de.bmw.infotainment.vehicle.Vehicle": {
+      "_optional": "the car's display units; tyre pressures / temperatures are then guessed from their values",
+      "statusNewCurrentUnitsStatusExt": "rs"
+    },
+    "de.bmw.infotainment.vehicle.Vehicle2": {
+      "statusCarSpeed2": "rs",
+      "statusVehiclePartType": "rs"
+    },
+    "de.bmw.infotainment.drivingexcitement.FES": {
+      "_optional": "boost, power and torque from the sport display (boost then comes from the engine unit)",
+      "statusSwitchDriveDynamicSport2": "rs",
+      "statusVehicleDynamicEngine": "rs",
+      "statusActualValueTorque2": "rs",
+      "statusFESVehicleDynamicSwitchHMI": "rs",
+      "fesVehicleDynamicSwitchHMI": "w"
+    },
+    "de.bmw.infrastructure.analytics.BasicDataSet": {
+      "_optional": "gearbox oil temperature; the xDrive split then comes from the transfer case or the drive mode",
+      "basicDataSet": "s"
+    },
+    "de.bmw.infrastructure.EnvironmentalInformation": {
+      "_optional": "outside temperature",
+      "ExteriorTemperature": "s",
+      "UnitBN2020": "rs"
+    },
+    "de.bmw.infotainment.vehicle.TPMS": {
+      "_optional": "tyre pressures and temperatures (Chassis page)",
+      "statusTyreTemperature": "rs",
+      "statusTyrePressure": "rs",
+      "statusTargetTyrePressure": "rs"
+    },
+    "de.bmw.infotainment.misc.MDrive": {
+      "_optional": "S / M next to the gear",
+      "statusMSystem": "rs",
+      "dataDisplayGearbox": "s"
+    },
+    "de.bmw.infrastructure.VehicleInformation": {
+      "_optional": "the gear from the gearbox (else estimated from rpm and speed)",
+      "statusGearboxDrive": "s",
+      "DataPowerTrain2": "s"
+    },
+    "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
+      "_instances": "SystemFunctionsInternalTasuInst1",
+      "_methods": [
+        "sendTasuRequest"
+      ],
+      "_broadcasts": [
+        "sendTasuResponse"
+      ]
+    },
+    "de.bmw.powertrain.AcceleratorPedal": {
+      "_optional": "the throttle bar from the pedal (else read from the engine unit)",
+      "AngleAcceleratorPedal": "rs"
+    },
+    "de.bmw.chassis.VehicleStabilizationManagement": {
+      "_optional": "brake on / off on the braking bar",
+      "StabilizationManagement": "rs"
+    },
+    "de.bmw.infotainment.misc.ComfortFunctionIuK": {
+      "_optional": "the boost light (the ambient light following boost)",
+      "statusAmbientLightInteriorColour": "rs",
+      "ambientLightInteriorColour": "w"
+    }
+  },
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "canvas",
+      "buttons": [
+        [
+          "BTN_PAGE",
+          "Next page"
+        ],
+        [
+          "BTN_PREV",
+          "Previous page"
+        ],
+        [
+          "BTN_SETTINGS",
+          "Settings"
+        ]
+      ]
+    }
+  ],
+  "config_sha256": "16c3367532f07810651f048db6f3f2b2ac0356edd39a9af0f13bebde99350998",
+  "diagnostic_and_feature_source_hashes": {
+    "apps/hezified_play/qm_guard.js": "89cac6cc96a2bd6a697d5ec718afc7742fa978fc1d0165b2fccc03948341c8b5",
+    "apps/hezified_play/qm_faults.js": "73d78301d40b3de579433587414245329b05fa28f0f212dec0c8076ba92b4aea",
+    "apps/hezified_play/qm_lights.js": "93482c07ac70c35c1f09477547743ebc05bcc9b79bec5f4f4f3bd5adaa8e4ac6",
+    "apps/hezified_play/qm_share.js": "2fdc35a12bc9080229fff133d96eebfc359c115d43370881675c7c688c0e1c56",
+    "apps/hezified_play/qm_safe.js": "39c44ed2c7ef5fe1273b61ecf4337987aa74bb28eb9c0cd065ba2dad8d51e3ff",
+    "apps/hezified_play/controller.js": "3dba9dfea888c926a9c3dae2a100beae8b72110c85d79d690c426d8bc6562d47",
+    "apps/hezified_play/tune.js": "cf4f556a9ca7f3e1ef9fe759552a27fb7c3f46663b21c9f3af400d601212cd7e",
+    "apps/hezified_play/real_adapters.js": "6e6f202bf0083fa84b03718c2b9bcc7d22a2217f82a07641fe079a2a1f8ec11f",
+    "apps/hezified_play/cluster_render_client.js": "64ca64267b6abaa68597e9a03e034ea09a3291046aa097f15b9f620420dac19a",
+    "apps/hezified_play/qm_wheel.js": "fe6ffab4638816e84f0836fbb41eb759e6d7875310930219e01620f85e310ab4",
+    "apps/hezified_play/qm_ambient.js": "0e51f2118dac249a56b0a76170385e6c8bdebfeb86769940c653c9013a93da72",
+    "apps/hezified_play/qm_pull.js": "7849e22aa31d5572d79b3446ed8cbb80ab4d873bd7cb778b76bb38062535bacf",
+    "apps/hezified_play/qm_tune.js": "28f251050b1d38c614e3502778fe5b54e672278b505c38549c4a454a3e86c2b6",
+    "apps/hezified_play/qm_music.js": "c98b98910451e34d7cadf8be21a50214681803191589c6b6ab755a251fb963e8",
+    "apps/hezified_play/adapters.js": "75966db987b31f1d7da8b9d5d3eecd7e6900f043914d018c16692f9eb1fdd438",
+    "apps/hezified_play/diaglink.js": "86ff10bd940e73e821fa5d9976edaf356622267d2ec2bd7ccdc68a7d345b8194"
+  },
+  "kit_hashes": {
+    "kit/runtime/diag.js": "150a7e6c8cc7d89635a075702492f3980cf09d5cf525ff67211d40cb220068d0",
+    "kit/runtime/condition.js": "31ffcedf75c37cfcad84fe8f6c3e3383fa999f62b109f4f986574cbe852b3a5d",
+    "kit/runtime/panic.js": "2e499c182f620530913fc86c71b2dadb3796cfcc3950aa0264e00c79df0f9b48",
+    "kit/runtime/hud_claim.js": "b1e6fca2b597ec65d207fa13e9f10a4f4a4885f9e7bce3de6531fc27bf66119d"
+  },
+  "logger_channels_sha256": "2598538478cf55d729728e986254d7ab51a40c5b97056b8c1d9ff8a0cf8ddef3",
+  "id": "qm_motorsport"
+}

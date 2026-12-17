@@ -1,0 +1,109 @@
+"""Offline release validation. Use --package with a locally supplied BMW SDK."""
+from pathlib import Path
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+APP_ID = 'hezified_play'
+APP = ROOT / 'apps' / APP_ID
+STAGE = ROOT / 'dist' / APP_ID
+VERSION = '0.1.0-beta'
+
+def read(path):
+    return path.read_text(encoding='utf-8-sig')
+
+def load(path):
+    return json.loads(read(path))
+
+def sha(text):
+    return hashlib.sha256(text.encode()).hexdigest()
+
+def require(condition, description):
+    if not condition:
+        raise AssertionError(description)
+
+def run(*args):
+    subprocess.run([str(a) for a in args], cwd=ROOT, check=True)
+
+def contract(s):
+    result = {k: v for k, v in s.items() if k not in ('label', 'description', 'options')}
+    if 'options' in s:
+        result['options'] = [o[0] if isinstance(o, list) else o for o in s['options']]
+    return result
+
+def validate_source():
+    spec = load(APP / 'app.json')
+    upstream = load(ROOT / 'tests' / 'upstream-contract.json')
+    require(spec['id'] == APP_ID and spec['id'] != upstream['id'], 'independent app ID')
+    require(spec['title'] == 'HEZIFIED PLAY' and spec['version'] == VERSION, 'release identity and version')
+    require(spec['mguHmi'] == ['ID7', 'ID8'], 'ID7 and ID8 declared')
+    require(spec['signals'] == upstream['signals'], 'original SOME/IP signal contract changed')
+    require(sha(json.dumps(spec.get('config'), sort_keys=True, separators=(',', ':'))) == upstream['config_sha256'], 'original diagnostic and scaling config changed')
+    screens = [{k: v for k, v in s.items() if k != 'title'} for s in spec['screens']]
+    require(screens == upstream['screens'], 'original screen and button contract changed')
+    settings = {s['key']: contract(s) for s in spec['settings']}
+    require(len(settings) == len(spec['settings']), 'duplicate setting keys')
+    default_overrides = {'clusterDesign': 'hezified', 'clusterTheme7': 'car', 'clusterMode': 'menu', 'popupStart': False, 'popups': False, 'statsShare': 'off'}
+    for old in upstream['settings']:
+        key = old['key']
+        require(key in settings, f'missing upstream setting {key}')
+        new = settings[key]
+        for k, v in old.items():
+            if k == 'options':
+                require(all(value in new[k] for value in v), f'missing original option in {key}')
+            elif k == 'default' and key in default_overrides:
+                require(new.get(k) == default_overrides[key], f'unexpected beta default for {key}')
+            else:
+                require(new.get(k) == v, f'changed upstream setting {key}.{k}')
+    require(settings['playLayout']['options'] == ['phantom', 'apex', 'velocity', 'stealth', 'circuit'], 'five selectable layouts')
+    require(settings['arm']['default'] == 'off' and settings['tuner']['default'] == 'off' and settings['wheelHold']['default'] == 'off', 'control features must start disarmed')
+    for filename, expected in {**upstream['diagnostic_and_feature_source_hashes'], **upstream['kit_hashes']}.items():
+        require(sha(read(ROOT / filename)) == expected, f'original guarded code changed: {filename}')
+    block = read(APP / 'qm_logger.js').split('const CHANNELS = [', 1)[1].split('const PRESETS', 1)[0]
+    require(sha(block) == upstream['logger_channels_sha256'], 'original logger channels or precision changed')
+    require("'HEZIFIED_PLAY_logs'" in read(APP / 'qm_logger.js'), 'USB export directory must be independent')
+    require('QM_logs' not in read(APP / 'qm_logger.js'), 'legacy USB export conflict')
+    require('ctx.spec.id' in read(APP / 'qm_cluster.js'), 'cluster owner must use installed app ID')
+    require('qm_motorsport' not in read(APP / 'qm_strip.js'), 'old overlay app ID must not be used')
+    catalog = load(ROOT / 'mgu-repo.json')
+    require(catalog['schema'] == 1 and catalog['apps']['path'] == 'apps/*', 'Store repository tree structure')
+    require(catalog['apps']['manifest'] == 'app.json' and catalog['apps']['build']['args'] == ['{id}'], 'Store build entry point')
+    require(catalog['apps']['build']['output'] == 'dist/{id}@{version}.tgz', 'Store build output pattern')
+    require((APP / 'icon.png').stat().st_size <= 128 * 1024, 'Store icon <= 128 KiB')
+    comp = catalog['components'][0]
+    require(comp['id'] == 'hezified-play-cluster-bg' and comp['mguHmi'] == ['ID8'], 'separate optional background component')
+    conf = read(ROOT / comp['path'] / 'cluster-render.d' / 'hezified-play.conf')
+    require('id8_hzplay' in conf and 'id8_qm' not in conf and '4320471' not in conf and '0x4d475500471' not in conf, 'QM target/scene/content ID conflict')
+    for key in ('playLayout', 'clusterWidget', 'hud', 'statsShare'):
+        require(key in settings, f'missing setting {key}')
+    print(f'Parity contract passed: {len(upstream["settings"])} original settings, {len(spec["signals"])} interfaces, original config and guarded code.', flush=True)
+
+def validate_build(package):
+    for path in sorted(APP.glob('*.js')):
+        run('node', '--check', path)
+    run(sys.executable, 'kit/tools/build.py', '--preview-only', APP_ID)
+    staged = load(STAGE / 'source' / 'javascript' / 'kit' / 'app-spec.json')
+    require(staged['id'] == APP_ID and staged['version'] == VERSION, 'staged identity does not match release')
+    run('node', 'kit/tools/test_diag_sleep_guard.js')
+    run('node', 'tools/preview_layouts.js', STAGE, 'preview/layouts')
+    run('node', 'tools/preview_cluster.js', STAGE, 'preview/clusters')
+    run('node', 'tools/test_play.js', STAGE, 'preview/validation')
+    for name in ('phantom', 'apex', 'velocity', 'stealth', 'circuit', 'compare'):
+        require((ROOT / 'preview' / 'layouts' / (name + '.png')).stat().st_size > 1000, f'missing dashboard render {name}')
+    if package:
+        require(all((ROOT / 'oap-sdk' / name).is_file() for name in ('index.js', 'package.json')), 'SDK unavailable; obtain it from the vehicle you own')
+        run(sys.executable, 'kit/tools/build.py', APP_ID)
+        require((ROOT / 'dist' / f'{APP_ID}@{VERSION}.tgz').is_file(), 'installable package missing')
+    else:
+        print('Offline build passed. Installable SDK-linked package remains a separate validation.', flush=True)
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--package', action='store_true', help='also build an installable package with a locally provided SDK')
+    args = parser.parse_args()
+    validate_source()
+    validate_build(args.package)
