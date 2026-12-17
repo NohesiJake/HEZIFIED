@@ -1,10 +1,138 @@
 {
+  "logger_schema": [
+    [
+      "rpm",
+      "RPM",
+      "rpm",
+      0
+    ],
+    [
+      "boost",
+      "BOOST",
+      "boost_bar",
+      3
+    ],
+    [
+      "lambda",
+      "LAMBDA",
+      "lambda",
+      3
+    ],
+    [
+      "iat",
+      "IAT",
+      "iat_c",
+      1
+    ],
+    [
+      "oil",
+      "OIL TEMP",
+      "oil_c",
+      1
+    ],
+    [
+      "coolant",
+      "COOLANT",
+      "coolant_c",
+      1
+    ],
+    [
+      "throttle",
+      "THROTTLE",
+      "throttle_pct",
+      1
+    ],
+    [
+      "timing",
+      "TIMING",
+      "timing_deg",
+      1
+    ],
+    [
+      "speed",
+      "SPEED",
+      "speed_kmh",
+      1
+    ],
+    [
+      "gear",
+      "GEAR",
+      "gear",
+      0
+    ],
+    [
+      "g",
+      "G-FORCE",
+      "g_lat,g_long",
+      2
+    ],
+    [
+      "hpfp",
+      "FUEL PRESS",
+      "hpfp_bar",
+      1
+    ],
+    [
+      "lpfp",
+      "LOW FUEL PRESS",
+      "lpfp_bar",
+      2
+    ],
+    [
+      "gearbox",
+      "GEARBOX TEMP",
+      "gearbox_c",
+      1
+    ],
+    [
+      "torque",
+      "TORQUE",
+      "torque_nm",
+      0
+    ],
+    [
+      "power",
+      "POWER",
+      "power_kw",
+      0
+    ],
+    [
+      "brake",
+      "BRAKE",
+      "brake_on",
+      0
+    ],
+    [
+      "ambient",
+      "OUTSIDE TEMP",
+      "ambient_c",
+      1
+    ],
+    [
+      "tyreP",
+      "TYRE PRESSURES",
+      "tyre_fl,tyre_fr,tyre_rl,tyre_rr",
+      2
+    ],
+    [
+      "tyreT",
+      "TYRE TEMPS",
+      "tyre_t_fl,tyre_t_fr,tyre_t_rl,tyre_t_rr",
+      0
+    ],
+    [
+      "ethanol",
+      "ENGINE ETHANOL",
+      "ethanol_pct",
+      1
+    ]
+  ],
   "upstream": "https://github.com/schnimo/qm-apps/commit/b294426c20adce0ac29802c72cec14c031d1bcef",
   "original_settings": 110,
   "preserved_settings": 110,
-  "total_settings": 119,
+  "total_settings": 146,
   "original_option_ids": 305,
-  "total_option_ids": 379,
+  "total_option_ids": 582,
   "numeric_steps": 111,
   "signal_groups_original": 16,
   "signal_groups_current": 16,
@@ -52,6 +180,18 @@
             [
               "circuit",
               "CIRCUIT"
+            ],
+            [
+              "drag",
+              "DRAG"
+            ],
+            [
+              "twin",
+              "TWIN"
+            ],
+            [
+              "trace",
+              "TRACE"
             ]
           ],
           "group": "Appearance"
@@ -303,7 +443,7 @@
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
       "simulation_evidence": "OFFLINE VERIFIED",
-      "limitation": "Five layouts, units and tap targets; actual signal accuracy pending.",
+      "limitation": "Eight layouts, units and tap targets; actual signal accuracy pending.",
       "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
@@ -1114,7 +1254,7 @@
         "qm_logger.js:Logger",
         "main.js:drawLoggerPage"
       ],
-      "input_signals_or_dependencies": "20 existing telemetry channels",
+      "input_signals_or_dependencies": "20 original channels plus engine ethanol",
       "settings": [
         {
           "key": "logAuto",
@@ -1313,6 +1453,18 @@
             [
               "car",
               "The car's own cluster"
+            ],
+            [
+              "hez_drag",
+              "DRAG"
+            ],
+            [
+              "hez_twin",
+              "TWIN"
+            ],
+            [
+              "hez_trace",
+              "TRACE"
             ]
           ],
           "group": "Cluster & HUD"
@@ -1342,7 +1494,7 @@
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
       "simulation_evidence": "OFFLINE VERIFIED",
-      "limitation": "Five new concept faces plus original three; factory warnings pending.",
+      "limitation": "Eight new concept faces plus original three; factory warnings pending.",
       "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
@@ -1413,6 +1565,10 @@
             [
               "big",
               "Big · all the space between the gauges"
+            ],
+            [
+              "panorama",
+              "Panorama · layout 4 only (experimental)"
             ]
           ],
           "group": "Cluster & HUD",
@@ -1493,6 +1649,18 @@
             [
               "race",
               "Race · big gear, shift lights"
+            ],
+            [
+              "hez_drag",
+              "DRAG"
+            ],
+            [
+              "hez_twin",
+              "TWIN"
+            ],
+            [
+              "hez_trace",
+              "TRACE"
             ]
           ],
           "group": "Cluster & HUD",
@@ -1556,7 +1724,7 @@
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
       "simulation_evidence": "OFFLINE VERIFIED",
-      "limitation": "Five styles; normal/wide/big source paths retained. Native placement pending.",
+      "limitation": "Eight styles; normal/wide/big source paths retained. Native placement pending.",
       "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
@@ -1670,7 +1838,7 @@
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
       "simulation_evidence": "OFFLINE VERIFIED",
-      "limitation": "Five HUD styles; warning safety pending.",
+      "limitation": "Eight HUD styles; warning safety pending.",
       "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
@@ -2263,6 +2431,18 @@
             [
               "circuit",
               "CIRCUIT"
+            ],
+            [
+              "drag",
+              "DRAG"
+            ],
+            [
+              "twin",
+              "TWIN"
+            ],
+            [
+              "trace",
+              "TRACE"
             ]
           ],
           "group": "Appearance"
@@ -2389,6 +2569,14 @@
     },
     {
       "filename": "hezified_layout.js",
+      "status": "new"
+    },
+    {
+      "filename": "hz_instruments.js",
+      "status": "new"
+    },
+    {
+      "filename": "hz_schedule.js",
       "status": "new"
     },
     {

@@ -135,6 +135,16 @@ function testDisabled() {
     assert.strictEqual(instances.length, 0, 'stale report must not wake renderer'); h.stop();
 }
 function testOwnershipAndRecovery() {
+    const paused = harness({clusterWidget:'on',hud:'on'});
+    paused.step();
+    const prior = paused.cr;
+    paused.ctx.panic.on = true;
+    for(let i=0;i<10;i++) paused.step();
+    assert(prior.closed && instances.length===1,'Stop all must disconnect and suppress retries');
+    paused.ctx.panic.on = false;
+    paused.step();
+    assert(paused.cr !== prior,'resuming should reconnect');
+    paused.stop();
     let h = harness();
     holder = 'factory'; h.data.report = report(); h.step();
     assert.strictEqual(h.cr.alerts().length, 0, 'competing target must be left alone');
@@ -168,6 +178,38 @@ function testOwnershipAndRecovery() {
     h = harness(); uploads = false; h.data.report = report(); h.step();
     uploads = true; h.step(1200);
     assert.strictEqual(h.cr.alerts().length, 2, 'rejected upload did not retry');
+    h.stop();
+}
+function testLifecycle() {
+    assert.equal(cluster.panoramaFor({driveName:'Sport'}).w,840);
+    assert.equal(cluster.panoramaFor({driveName:'Comfort'}).w,1140);
+    assert.equal(cluster.panoramaFor({}).w,840);
+    for (const layout of layouts) {
+        const h=harness({clusterTheme7:'hez_'+layout,hud:'on'},'map:1088x480 panel:1920x720 hud:800x480');
+        for(let j=0;j<6;j++)h.step();
+        const layers=name=>[...h.cr.layers.values()].filter(q=>q.target===name).length;
+        assert.equal(layers('panel'),3,layout+' panel');
+        h.cr.emit('target','panel','suspended','factory','priority');h.step();
+        assert.equal(layers('panel'),0);
+        h.cr.emit('target','panel','shown','hezified','ready');
+        for(let j=0;j<5;j++)h.step();
+        assert.equal(layers('panel'),3);
+        h.data.speed=null; h.step();assert.equal(layers('panel'),0);
+        h.cr.emit('target','hud','suspended','factory','priority'); h.step();
+        assert.equal(layers('hud'),0);assert.equal(claims[claims.length-1],false);
+        h.data.speed=100;
+        h.cr.disconnectNative();h.cr.readyNative();for(let j=0;j<5;j++)h.step();
+        assert.equal(layers('panel'),3);
+        h.stop();assert(!activeCallbacks.some(t=>t.active));
+    }
+    const h=harness({clusterWidget:'on',clusterMode:'menu',clusterSize:'panorama'},'widget:2240x896');
+    for(let i=0;i<20;i++){
+        h.data.driveName=i%2?'Comfort':'Sport';h.step();
+        assert.equal(h.cr.layers.size,1);
+        h.prefs.clusterWidget='off';h.step();
+        assert(h.cr.closed);
+        h.prefs.clusterWidget='on';
+    }
     h.stop();
 }
 function testPopupsAndSurfaces() {
@@ -263,7 +305,7 @@ function testVisuals() {
     picture('partial-report', 600, 470, (cv) => cluster.drawPopup(cv, { kind: 'pull', r: report() }), ['INSUFFICIENT DATA', 'CHECK DATA COVERAGE', 'SPOT ON'], ['CLEAN PULL']);
 }
 try {
-    testDefault(); testDisabled(); testOwnershipAndRecovery(); testPopupsAndSurfaces(); testDashboards(); testVisuals();
+    testLifecycle(); testDefault(); testDisabled(); testOwnershipAndRecovery(); testPopupsAndSurfaces(); testDashboards(); testVisuals();
     console.log('Cluster delivery, ownership, restart, popup priorities and extended display bounds checks passed');
 } finally {
     Date.now = original.now;

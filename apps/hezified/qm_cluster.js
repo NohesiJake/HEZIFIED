@@ -62,7 +62,7 @@ const BIG_N = { x: 740, y: 210, w: 840, h: 480 }, BIG_M = { x: 690, y: 210, w: 8
 // Explicit layout 4 test size. Never select it from an unknown mode or on ID7.
 const PANORAMA = { x:550, y:220, w:1140, h:480 };
 function panoramaFor(s) {
-    return s && /^normal|^comfort|^eco/i.test(s.driveName||'') ? PANORAMA : BIG_M;
+    return s && /^(normal|comfort|eco)(?:\b|\+)/i.test(s.driveName||'') ? PANORAMA : BIG_M;
 }
 const HUD_DEFAULT = { w: 352, h: 203 };
 /*
@@ -449,7 +449,8 @@ function drawPullReport(cv, r) {
         cv.text(v, W - 34, y + 4, 30, c, { align: 'right', font: 'num' });
         cv.fillRect(254, y + 16, W - 288, 1, '#22252a');
     });
-    const nTxt = r.notes && r.notes.length ? r.notes.join(' · ') : r.coverage && r.coverage.status === 'complete' ? 'NO FLAGS IN SAMPLED DATA' : 'CHECK DATA COVERAGE';
+    const gaps = r.coverage && r.coverage.incomplete || [];
+    const nTxt = r.notes && r.notes.length ? r.notes.join(' · ') : r.coverage && r.coverage.status === 'complete' ? 'NO FLAGS IN SAMPLED DATA' : gaps.length ? 'NEED '+gaps.join(' / ').toUpperCase() : 'CHECK DATA COVERAGE';
     cv.text(nTxt, 254, 344, Math.min(15, fitSize(cv, nTxt, 15, W - 34 - 254, 'bold')), r.notes && r.notes.length ? ORANGE : DIM, { font: 'bold', spacing: 0.2 });
     // against the best
     cv.fillRect(30, 362, W - 60, 2, '#26292f');
@@ -720,12 +721,13 @@ function start(ctx, src) {
         const end = isNum(r.endedAt) ? r.endedAt : isNum(r.at) && isNum(r.secs) ? r.at + r.secs * 1000 : NaN;
         return isNum(end) && now >= end - 250 && now - end <= REPORT_MAX_AGE ? r : null;
     }
-    function popupAvailable() {
-        const name = popT(), tg = targetState[name];
+    function availableTarget(name) {
+        const tg = targetState[name];
         if (!sizes[name]) return false;
         return !tg || (!tg.disabled && (!tg.holder || tg.holder === appId) && !/suspend|error|refused|disabled/i.test(tg.state));
     }
 
+    const popupAvailable = () => availableTarget(popT());
     const safe = (what, fn) => (...a) => { try { return fn(...a); } catch (e) { log.warn('cluster: ' + what + ': ' + (e && e.stack || e)); } };
     const want = () => ({
         widget: settings.get('clusterWidget') === 'on',
@@ -1107,7 +1109,14 @@ function start(ctx, src) {
         if (e > XMAS.MS) { xmasAt = 0; XMAS.release(); if (eggTimer) { clearInterval(eggTimer); eggTimer = null; } }
     }
     let eggTimer = null;
+    function suspend() {
+        if (eggTimer) { clearInterval(eggTimer); eggTimer = null; XMAS.release(); }
+        xmasAt = 0;
+        themeOn = false;
+        disconnect();
+    }
     const tick = safe('frame', () => {
+        if ((ctx.panic && ctx.panic.on) || (src.stopped && src.stopped())) { suspend(); return; }
         const w = want();
         const now = Date.now();
         // Checking the pending report is a passive snapshot and does not request fast
@@ -1119,8 +1128,11 @@ function start(ctx, src) {
         if (!ordinary && !cr && now < nextReportConnect) return;
         connect();
         if (!connected) return;
-        themeOn = id7 && w.theme && !!sizes.panel;
+        themeOn = id7 && w.theme && availableTarget('panel') && sizes.panel.w===1920 && sizes.panel.h===720;
         const s = passive || src.data(themeOn || w.widget || w.hud !== 'off' || w.guide !== 'off');
+        if (!s || s.stopped) { suspend(); return; }
+        // Return the full panel to the factory when core instruments expire.
+        if (themeOn && (!isNum(s.speed)||!isNum(s.rpm)||!s.gear)) themeOn=false;
         if (s.appearanceAccent) HEZIFIED.setAccent(s.appearanceAccent);
         popups(w, s, now);
         if (!ordinary && !out.popup.layer && (!pendingReport(s, w, now) || !sizes[popT()])) {
@@ -1144,7 +1156,10 @@ function start(ctx, src) {
         // cluster widget: the picture, its glow (opacity by boost) and the blow-off flash, the shake as an offset
         if (themeOn) themeFrame(s, now);
         else if (th.on) themeDrop();
-        if (w.widget && !themeOn) {
+        const zone=availableTarget(wTarget()) && sizes[wTarget()];
+        lastS=s;
+        const region=geo();
+        if (w.widget && !themeOn && zone && region.x+region.w<=zone.w && region.y+region.h<=zone.h && region.w>=600 && region.h>=470) {
             const o = out.widget;
             // the size changed (setting clusterSize): the widget's layers made again at the new size
             lastS = s;
@@ -1179,7 +1194,7 @@ function start(ctx, src) {
         } else { Hold.reset('cluster.widget.'); Hold.reset('cluster.legacy.'); drop(out.widget); drop(out.glow); drop(out.flash); out.shake = ''; }
 
         // HUD
-        if (w.hud !== 'off') {
+        if (w.hud !== 'off' && availableTarget('hud') && sizes.hud.w>=352 && sizes.hud.h>=203) {
             const o = out.hud, hg = hudGeo(), sz = { w: hg.cw, h: hg.ch };
             // made fresh: when shown after being made while parked (above), and 20 s and 60 s after the car's start
             // (the cluster and the HUD settle after QM is up; a fresh layer and whole picture are cheap, 0.3 MB)
@@ -1198,13 +1213,13 @@ function start(ctx, src) {
                 const key = [telemetryKey(s), s.playLayout, s.ghost && isNum(s.ghost.delta) ? Math.round(s.ghost.delta * 50) : '', opts.logoSize, opts.splash, s.gear, isNum(s.speed) ? Math.round(s.speed) : '', isNum(s.rpm) ? Math.round(s.rpm / 10) : '', fmt(s.boost, 1), fmt(s.oil, 0), fmt(s.coolant, 0), fmt(s.gearbox, 0), isNum(s.rpm) && s.rpm >= s.red ? flash : '', JSON.stringify(opts)].join('|');
                 push(o, 'hud', (cv) => drawHud(cv, s, opts, flash), key, [[0, 30], [30, sz.h - 30], [sz.h - 30, sz.h]], hg.place);
             }
-            claim.hold(true);
+            claim.hold(!!o.layer);
             watch(o, 'hud', now);
         } else { Hold.reset('cluster.hud.'); drop(out.hud); claim.hold(false); }
 
         // the QM guide strip (setting clusterGuide: off / shift / full): the cluster's guiding panel, top centre
         // (iDrive 7 has no guide target: the strip goes at the top of the map area, and only while the widget is off)
-        if (w.guide !== 'off' && !(id7 && w.widget) && !themeOn) {
+        if (w.guide !== 'off' && availableTarget(id7?'map':'guide') && !(id7 && w.widget) && !themeOn) {
             const o = out.guide, sz = id7 ? GUIDE_DEFAULT : (sizes.guide || GUIDE_DEFAULT), gT = id7 ? 'map' : 'guide';
             if (!o.cur || o.cur.w !== sz.w || o.cur.h !== sz.h || o.mode !== w.guide) { drop(o); o.cur = new Canvas(sz.w, sz.h); o.prev = new Canvas(sz.w, sz.h); o.mode = w.guide; }
             const red = s.red || 7000, flash = Math.floor(now / 100) % 2 === 0;
@@ -1223,7 +1238,7 @@ function start(ctx, src) {
     if (timer.unref) timer.unref();
     settings.onChange(safe('settings', (k) => { if (/^hud|^clusterWidget|^boostFx|^clusterGuide/.test(k)) { out.hud.key = out.widget.key = out.guide.key = ''; } }));
     return {
-        stop: () => { clearInterval(timer); disconnect(); },
+        stop: () => { clearInterval(timer); suspend(); },
         xmas: () => { xmasAt = Date.now(); if (!eggTimer) { eggTimer = setInterval(safe('egg', () => eggFrame(Date.now())), 50); if (eggTimer.unref) eggTimer.unref(); } },
         status: () => (cr ? (connected ? 'cluster-render connected' : 'connecting to cluster-render') : 'off'),
         // for the settings page: where the widget and the HUD stand (null: both off)

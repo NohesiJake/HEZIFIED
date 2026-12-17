@@ -458,12 +458,12 @@ function drawRaceCentre(cv, s, flash) {
     // the gear: black in a white box leaning as the bezel's notches
     const bx = ox + 52, by = oy + 4, bw = 150, bh = 70;
     cv.quad([[bx + 18, by], [bx + bw, by], [bx + bw, by + bh], [bx, by + bh]], shift && flash ? [229, 23, 47, 255] : [240, 240, 244, 255]);
-    cv.text(s.gear || 'N', bx + bw / 2 + 8, by + 60, 62, shift && flash ? '#ffffff' : [12, 12, 14, 255], { align: 'center', font: 'gear' });
+    cv.text(s.gear || '--', bx + bw / 2 + 8, by + 60, 62, shift && flash ? '#ffffff' : [12, 12, 14, 255], { align: 'center', font: 'gear' });
     cv.text('GEAR', bx + bw - 4, by + bh + 20, 13, DIM, { align: 'right', font: 'bold', spacing: 0.25 });
     // speed under the hub, left of the gear box
     const v = isNum(s.speed) ? String(Math.round(s.speed)) : '--';
-    cv.text(v, ox - 34, oy + 100, 64, '#f4f4f8', { align: 'right', font: 'num' });
-    cv.text((s.vUnit || 'km/h').toUpperCase(), ox - 36, oy + 124, 16, GOLD, { align: 'right', font: 'bold', spacing: 0.2 });
+    cv.text(v, ox - 20, oy + 89, 54, '#f4f4f8', { align: 'right', font: 'num' });
+    cv.text((s.vUnit || 'km/h').toUpperCase(), ox - 20, oy + 112, 16, GOLD, { align: 'right', font: 'bold', spacing: 0.2 });
     // the QM mark in the open lower right
     cv.text('HEZIFIED', ox + 200, oy + 132, 18, GOLD, { align: 'right', font: 'bold', spacing: 0.15 });
     if (s.demo) cv.text('DEMO', ox + 200, oy + 154, 14, ORANGE, { align: 'right', font: 'bold', spacing: 0.25 });
@@ -509,7 +509,9 @@ function drawRaceSide(cv, s, side) {
             const xo = edge(RD.brackets[1], y), xi = edge(RD.brackets[0], y);
             cv.text(lbl, L ? xo - 22 : xo + 22, y + 13, 34, lc, { align: L ? 'right' : 'left', font: 'bold', spacing: 0.04 });
             const vx = L ? xi - 14 : xi + 14;
-            const vw = cv.text(val, vx, y + 16, 46, vc, { align: L ? 'right' : 'left', font: 'num' });
+            const clearance = Math.abs(xi-xo)-38;
+            const size=Math.min(42,Math.floor(42*clearance/Math.max(1,cv.textWidth(val,42,{font:'num'}))));
+            const vw = cv.text(val, vx, y + 16, size, vc, { align: L ? 'right' : 'left', font: 'num' });
             if (unit) cv.text(unit, L ? vx - vw : vx + vw, y + 40, 12, DIM, { align: L ? 'left' : 'right', font: 'bold' });
         } else {
             const xe = edge(RC.R + 30, y);

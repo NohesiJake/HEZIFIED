@@ -243,17 +243,19 @@ class PullCoach {
         // against the best in this gear, over the rpm both covered
         const p = profile(S), best = this.data.best[c.gear];
         let delta = null, isBest = false;
-        if (best && !interrupted) {
+        const timingEligible = !interrupted && coverage.analyses.context.complete &&
+            S.every(row=>isNum(row[1]) && isNum(row[9]));
+        if (best && timingEligible) {
             const r = range(p), rb = range(best.p), a = Math.max(r[0], rb[0]), b = Math.min(r[1], rb[1]);
             if ((b - a) * BIN >= MIN_SPAN) { const x = span(p, a, b), y = span(best.p, a, b); if (x != null && y != null) delta = x - y; }
             const wider = r[0] <= rb[0] && r[1] >= rb[1];
             isBest = delta != null ? delta < 0 : wider;
-        } else if (!best && !interrupted) isBest = true;
+        } else if (!best && timingEligible) isBest = true;
         if (isBest) this.data.best[c.gear] = { p, at: S[0][0], rpm0, rpm1 };
         this.last = {
             id: S[0][0], at: S[0][0], endedAt: now, grade, score: graded ? score : null, gear: c.gear, rpm0: Math.round(rpm0 / 10) * 10, rpm1: Math.round(rpm1 / 10) * 10, secs,
             peak, lamMin, lamMax, iatRise, fade, knock, delta, best: graded && isBest, first: !best, notes,
-            timingBest: isBest, coverage, verdict: Quality.verdict(coverage, findings),
+            timingBest: isBest, timingEligible, coverage, verdict: Quality.verdict(coverage, findings),
             shift: this._kept(this.runCall),
         };
         this.data.reports.unshift(this.last);

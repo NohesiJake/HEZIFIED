@@ -121,10 +121,12 @@ class Logger {
             if (over) { this.overAt = now; if (!this.rec) this.start(true); }
             else if (this.rec && this.rec.auto && now - this.overAt > AUTO_STOP_MS) this.stop();
         }
+        if(now<this.lastRow){this.hist=[];this.lastRow=0;if(this.rec){this.stop();this.usb.note='Clock changed · recording stopped';return;}}
         if (now - this.lastRow < ROW_MS) return;
         this.lastRow = now;
         const g = gear ? (gear.num != null ? gear.num : gear.letter) : null;
         this.hist.push([now, value('rpm'), value('boost'), value('lambda')]);
+        while (this.hist.length>310) this.hist.shift();
         while (this.hist.length && this.hist[0][0] < now - GRAPH_S * 1000) this.hist.shift();
         const r = this.rec;
         if (!r) return;
@@ -248,11 +250,11 @@ function drawLogger(cv, t, L, G, lay) {
     const pb = [['PULL', 'pull'], ['TRACK', 'track'], ['TEMPS', 'temp']], bw0 = (lw - 48 - 6 * 8) / 7;
     pb.forEach((p, i) => {
         const sel = L.preset_on(p[1]);
-        button(cv, lx + 24 + i * (bw0 + 8), top + 54, bw0 - 8, 40, p[0], sel ? GOLD : '#1e2126', sel ? '#111111' : CREAM, () => L.preset(p[1]), 'log.p.' + p[1], 14, sel);
+        button(cv, lx + 24 + i * (bw0 + 8), top + 54, bw0 - 8, 40, p[0], sel ? GOLD : '#1e2126', sel ? '#111111' : CREAM, rec ? null : () => L.preset(p[1]), 'log.p.' + p[1], 14, sel);
     });
     [1, 2, 3].forEach((n, i) => {
         const has = !!L.mine(n), sel = L.mine_on(n), x = lx + 24 + (i + 3) * (bw0 + 8);
-        button(cv, x, top + 54, bw0 - 8, 40, 'MY ' + n, sel ? GOLD : has ? '#2a2d33' : '#17191c', sel ? '#111111' : has ? CREAM : '#4a4e55', has ? () => L.loadMine(n) : null, 'log.m.' + n, 14, sel);
+        button(cv, x, top + 54, bw0 - 8, 40, 'MY ' + n, sel ? GOLD : has ? '#2a2d33' : '#17191c', sel ? '#111111' : has ? CREAM : '#4a4e55', has && !rec ? () => L.loadMine(n) : null, 'log.m.' + n, 14, sel);
     });
     button(cv, lx + 24 + 6 * (bw0 + 8), top + 54, bw0 - 8, 40, '+ SAVE', '#1e2126', GOLD, rec ? null : () => { L.usb.note = 'Saved as MY ' + L.saveMine(); }, 'log.save', 14);
     // the channels, 12 at a time
@@ -293,7 +295,8 @@ function drawLogger(cv, t, L, G, lay) {
     label(cv, 'RECORDING', rx + 20, top + 30);
     if (rec) {
         const blink = Math.floor(now / 500) % 2 === 0;
-        cv.circle(rx + rw - 148, top + 24, 7, blink ? U.red : '#7a1d18');
+        cv.circle(rx + rw - 218, top + 24, 7, blink ? U.red : '#7a1d18');
+        cv.text((rec.rows||0)+' samples · '+(rec.marks||0)+' marks',rx+rw*.47,top+30,15,U.dim,{align:'center',font:'bold'});
         const elapsed = fmtT(L.elapsed()) + (rec.auto ? ' AUTO' : '');
         cv.text(elapsed, rx + rw - 22, top + 31, 21, U.red, { font: 'bold', align: 'right' });
     } else cv.text('READY', rx + rw - 22, top + 31, 16, U.dim, { font: 'bold', align: 'right' });

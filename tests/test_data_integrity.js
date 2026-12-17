@@ -75,6 +75,11 @@ try {
     const next = feed(c.p, (d) => only(d, ['rpm', 'speed', 'throttle']), base + 10000, 80);
     assert(next.delta < 0, 'timing comparison survives unavailable engine channels');
     assert.strictEqual(next.best, false);
+    const preserved=JSON.stringify(c.p.data.best);
+    const gap=feed(c.p,(d,i)=>{if(i===23)d.freshness.throttle={status:'STALE',ageMs:5000};},base+20000,65);
+    assert.equal(gap.id,base+20000);
+    assert(!gap.timingEligible && !gap.timingBest);
+    assert.equal(JSON.stringify(c.p.data.best),preserved);
 
     ['boost', 'lambda', 'hpfp', 'lpfp', 'timing'].forEach((key) => {
         const change = (d) => remove(d, key);
@@ -247,6 +252,24 @@ try {
     assert.strictEqual(csv[1][7], '5.46');
     assert.strictEqual(csv[1][8], '44.3');
     assert.strictEqual(csv[2][8], '');
+    cfg.logQuality='on';
+    const first=fs.readFileSync(filename);
+    for(let n=0;n<12;n++){
+        logger.start(false);assert(logger.rec);
+        const dest=logger.rec.file;
+        for(let i=0;i<12;i++){
+            const d=fixture({ethanol:.1});
+            d.freshness.ethanol={status:'VALID',source:'Engine-reported (OBD)',ageMs:0};
+            if(i===1)d.freshness.lambda={status:'STALE'};
+            logger.feed(d,{num:3},start+2000+n*1500+i*100);
+        }
+        logger.stop();
+        const lines=fs.readFileSync(dest,'utf8').trim().split('\n');
+        assert(lines[0].endsWith('mark,sample_quality,ethanol_source'));
+        assert(lines[1].includes(',0.1,') && lines[1].endsWith(',OBD'));
+        assert(lines[2].includes('lambda=STALE'));
+    }
+    assert.deepStrictEqual(fs.readFileSync(filename),first);
     console.log('Data completeness, pull grades, shift assessment, legacy reports and logger regressions passed.');
 } finally {
     fs.rmSync(tmp, { recursive: true, force: true });

@@ -488,6 +488,11 @@ function drawPicker(cv, ui, rx, top, rw, bot) {
     cv.quad([[bx + 8, by], [bx + 128, by], [bx + 120, by + 36], [bx, by + 36]], '#2a2d33');
     cv.text('BACK', bx + 64, by + 25, 16, CREAM, { align: 'center', font: 'bold', spacing: 0.2 });
     target(cv, bx, by, 128, 36, () => { S.pick = null; }, 'set.back', 6, 8);
+    if(s.key==='playLayout' && ui.trial && canEditPresentation(ui)){
+        cv.roundRect(bx-255,by,220,36,6,S.tryMode?'#005eac':'#24394f');
+        cv.text(S.tryMode?'PREVIEW ON':'TRY BEFORE APPLY',bx-145,by+25,16,CREAM,{align:'center',font:'bold'});
+        target(cv,bx-255,by,220,36,()=>{ S.tryMode=!S.tryMode; },'set.tryMode');
+    }
     const vals = valuesOf(st, s), cur = st.get(s.key);
     const cols = vals.length > 8 ? 3 : 2, bw = (rw - 48 - (cols - 1) * 12) / cols, bh = 54, y0 = top + 70;
     const rows = Math.max(1, Math.floor((bot - 16 - y0 + 10) / (bh + 10))), per = rows * cols, pages = Math.ceil(vals.length / per);
@@ -499,7 +504,11 @@ function drawPicker(cv, ui, rx, top, rw, bot) {
         cv.text(fit(cv, String(v[1]), 18, bw - 60, { font: 'bold' }), x + 20, y + bh / 2 + 7, 18, on ? GOLD : CREAM, { font: 'bold' });
         if (s.key === 'playLayout') layoutThumbnail(cv, v[0], x + bw - 140, y + 9);
         if (on) cv.polyline([[x + bw - 34, y + bh / 2], [x + bw - 26, y + bh / 2 + 8], [x + bw - 14, y + bh / 2 - 8]], 3, GOLD);
-        target(cv, x, y, bw, bh, () => { if (!PRESENTATION.has(s.key) || canEditPresentation(ui)) st.set(s.key, v[0], 'user'); S.pick = null; }, 'set.v.' + i, null, 0, null, on);
+        target(cv, x, y, bw, bh, () => {
+            if (s.key==='playLayout' && ui.trial && S.tryMode && canEditPresentation(ui)) {ui.trial(v[0]); return;}
+            if (!PRESENTATION.has(s.key) || canEditPresentation(ui)) st.set(s.key, v[0], 'user');
+            S.pick = null;
+        }, 'set.v.' + i, null, 0, null, on);
     });
     if (pages > 1) {
         cv.text((S.pickPage + 1) + ' / ' + pages, bx - 120, top + 40, 16, DIM, { align: 'right', font: 'bold' });

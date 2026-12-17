@@ -69,7 +69,7 @@ target(targets, 'log.pg1').run();
 targets = render('datalogger-channels-2', loggerFrame, true);
 target(targets, 'log.c.ethanol').run(); assert.strictEqual(toggled, 'ethanol');
 target(targets, 'log.m.1').run();
-logger.rec = { file: 'fixture.csv', auto: true };
+logger.rec = { file: 'fixture.csv', auto: true,rows:123,marks:2 };
 targets = render('datalogger-recording', loggerFrame);
 assert(!targets.some((x) => x.key.startsWith('log.c.')));
 target(targets, 'log.mark').run(); assert.strictEqual(marks, 1);

@@ -1059,30 +1059,31 @@ mgu.run({
                 intro:settings.get('dashIntro')==='on' && (usingDemo() || d.speed===0) ? (telemetry.clock()-started)/1100 : 1
             });
         }
-        function drawQmPage(cv, t, d) {
-            qmSeen = Date.now();
+        function drawQmPage(cv, t, d, trial) {
+            const selected=trial||settings.get('playLayout');
+            if(!trial) qmSeen = Date.now();
             // keep the transfer-case (front-axle torque) read alive while the Dash's xDrive card is showing
-            if (QM.rightIsXdrive()) chassisSeen = Date.now();
-                    kickFuel();
-            const pk = usingDemo() ? demoPeak : peak;
+            if (!trial && QM.rightIsXdrive()) chassisSeen = Date.now();
+            if (!trial) kickFuel();
+            const pk = trial ? {} : usingDemo() ? demoPeak : peak;
             ["boost", "torque"].forEach((k) => raise(pk, k, d[k]));
             raise(pk, 'power', power(d).kw);
             if (G.isNum(d.gLat) && G.isNum(d.gLong)) raise(pk, 'g', Math.hypot(d.gLat, d.gLong));
             const pu = settings.get('pressUnit'), bm = BOOST_MAX[settings.get('boostMax')] || BOOST_MAX['2.55'];
             const dashData = coherent(d, ['boost', 'boostTarget']) || d.boost == null ? d : Object.assign({}, d, { boostTarget: null });
             QM.drawQm(cv, t, dashData, {
-                ...visualState(d),
+                ...visualState(d), ...Instruments.presentation(settings,selected),
                 G, P, pU: pU(), pDec: pressU()[2], T, tU: tU(), V, vU: settings.get('speedUnit') === 'mph' ? 'mph' : 'km/h',
                 red: engine.redline(), max: engine.scaleMax(), boostMax: pu === 'psi' ? bm[1] : pu === 'kpa' ? bm[2] : bm[0],
                 gearText, peakBoost: settings.get('peaks') && G.isNum(d.boost) ? pk.boost : null, xd: xdriveSplit(d), demo: usingDemo(),
                 shiftCall: pulls && !usingDemo() && settings.get('pullCoach') !== false ? pulls.call() : null,
-                displayProfile: settings.get('displayProfile'), gaugeChoice: settings.get('dashGauge' + String(settings.get('playLayout')).replace(/^./, (c) => c.toUpperCase())), shiftIndicator: settings.get('shiftIndicator'),
+                displayProfile: settings.get('displayProfile'), gaugeChoice: settings.get('dashGauge' + String(selected).replace(/^./, (c) => c.toUpperCase())), shiftIndicator: settings.get('shiftIndicator'),
                 peakPower: settings.get('peaks') && G.isNum(power(d).kw) ? PW(pk.power) : null, peakTorque: settings.get('peaks') && G.isNum(d.torque) ? TQ(pk.torque) : null,
                 peakG: settings.get('peaks') && G.isNum(d.gLat) && G.isNum(d.gLong) ? pk.g : null, powerMax: PW(settings.get('maxPower')), torqueMax: tqScale().max,
-                flipLong: settings.get('flipLong'), playLayout: settings.get('playLayout'),
+                flipLong: settings.get('flipLong'), playLayout: selected,
                 oilWarn: settings.get('oilWarn'), coldLimit: coldZone(d.oil, engine.redline()), powerEstimated: power(d).calc,
                 torque: TQ(d.torque), torqueU: tqU(), power: PW(power(d).kw), powerU: pwU(),
-                full: settings.get('dashFull') !== false, left: side ? side.w : 0, dy: QMMotion.dy(),
+                full: !trial && settings.get('dashFull') !== false, left: side ? side.w : 0, dy: QMMotion.dy(),
             });
         }
 
@@ -1202,7 +1203,11 @@ mgu.run({
             } catch (e) { log.warn('logger: ' + e.message); }
         }, 50);
         function drawSettingsPage(cv, t) {
-            const ui = { settings, state: setState, presentationEdit: () => usingDemo() || data().speed === 0, previewDashboard: () => { showSet = false; page = 0; return render(); }, logger, ambient, cabin: cabin ? { status: () => cabin.status(), lookAgain: () => cabin.lookAgain() } : null, cluster: () => (clusterOut && clusterOut.health ? clusterOut.health() : null), wheel: () => (wheelView ? wheelView() : null), running: () => require('./qm_running').scan(), obd: () => (QMShare.state().shared ? 'OBD shared with another tool' : ''), stopAll: () => (ctx.panic && ctx.panic.on ? 'ON (from ' + (ctx.panic.by === ctx.spec.id ? 'HEZIFIED' : ctx.panic.by) + '): press again to resume' : ''), openKit: () => { if (ctx.display && ctx.display.openSettings) ctx.display.openSettings(); } };
+            const ui = { settings, state: setState, trial:value=>{setState.trial=QM.normalizeLayout(value);}, presentationEdit: () => usingDemo() || data().speed === 0, previewDashboard: () => { showSet = false; page = 0; return render(); }, logger, ambient, cabin: cabin ? { status: () => cabin.status(), lookAgain: () => cabin.lookAgain() } : null, cluster: () => (clusterOut && clusterOut.health ? clusterOut.health() : null), wheel: () => (wheelView ? wheelView() : null), running: () => require('./qm_running').scan(), obd: () => (QMShare.state().shared ? 'OBD shared with another tool' : ''), stopAll: () => (ctx.panic && ctx.panic.on ? 'ON (from ' + (ctx.panic.by === ctx.spec.id ? 'HEZIFIED' : ctx.panic.by) + '): press again to resume' : ''), openKit: () => { if (ctx.display && ctx.display.openSettings) ctx.display.openSettings(); } };
+            if (!side) {
+                QMSet.drawSettings(cv,t,G,ui,{W:1600,bottom:G.BOTTOM});
+                return;
+            }
             { cv.xf(side.s, side.w * side.s, side.oy + QMMotion.dy() * side.s); QMGlass.frame(cv, Math.max(1600, side.W - side.w), G.TOP, side.bottom); }
             QMSet.drawSettings(cv, t, G, ui, { W: Math.max(1600, side.W - side.w), bottom: side.bottom, offX: side.w - side.mL });
             cv.xf();
@@ -1694,20 +1699,43 @@ mgu.run({
             side = sideRoom(cv);
             // the rail replaces the kit's header row (tabs, Settings), so the page moves up and grows into it
             if (ctx.display && ctx.display.setHeader) ctx.display.setHeader(!side);
-            if (showSet && !side) showSet = false;     // (no page menu: the kit's Settings tab)
+            // With top tabs, the dashboard header opens the same cockpit editor.
             // a new page eases in (qm_motion.js): a short slide from the menu's side and a fade, on its colours
             const viewKey = showSet ? 'set:' + setState.group + ':' + setState.page : page + (page === 1 ? ':' + exTab.tab : page === 2 ? ':' + liveSt.tab : '');
             if (viewKey !== lastHoldView) { Hold.reset('main.'); Hold.reset('dash.'); Hold.reset('live.'); lastHoldView = viewKey; }
             const tr = QMMotion.pageIn(viewKey, showSet ? pageCount() : page);
             QMMotion.fade(tr.a, cv);
             try {
-                if (showSet) drawSettingsPage(cv, t);
+                if (!showSet || (!usingDemo() && d.speed!==0)) setState.trial=null;
+                if (showSet && setState.trial) {
+                    const value=setState.trial;
+                    drawQmPage(cv,t,d,value);
+                    cv.fillRect(0,G.BOTTOM-56,1600,56,'#081321');
+                    cv.text('PREVIEW   /   '+value.toUpperCase(),30,G.BOTTOM-19,24,'#7dccff',{font:'bold'});
+                    for(const [i,label] of ['BACK','APPLY'].entries()){
+                        const x=1110+i*235;
+                        cv.roundRect(x,G.BOTTOM-52,210,46,6,i?'#006ac7':'#24394f');
+                        cv.text(label,x+105,G.BOTTOM-21,21,'#ffffff',{font:'bold',align:'center'});
+                        cv.target(x,G.BOTTOM-52,210,46,()=>{
+                            if(i && setState.trial===value && (usingDemo()||data().speed===0)){
+                                settings.set('playLayout',value,'user');setState.pick=null;setState.tryMode=false;showSet=false;page=0;
+                            }
+                            setState.trial=null;return render();
+                        },'trial.'+label,6);
+                    }
+                } else if (showSet) drawSettingsPage(cv, t);
                 else {
                     [drawQmPage, drawExhaustPage, drawLivePage, drawThermal, drawFuel, drawLoggerPage, drawTunePage, drawFaultsPage, drawSensorPage, drawMix][page](cv, t, d);
                     if (page > 2 && page < 5) drawRailsPage(cv, t, d);
                 }     // QM side panels in the room beside the M Vitals pages
             } finally { QMMotion.fade(); }
-            drawSidePage(cv);
+            if (!side && !showSet && page===0 && typeof cv.target==='function') {
+                const pl=cv.place, full=settings.get('dashFull')!==false && pl && pl.full && pl.scale>0;
+                const x=full?((pl.x||0)-(pl.ox||0))/pl.scale:0;
+                const y=G.TOP+(full?(pl.y||0)/pl.scale:0);
+                cv.target(x+18,y,205,37,()=>{showSet=true;setState.group='Appearance';setState.page=0;setState.pick=null;return render();},'dash.settings',5);
+            }
+            if (!setState.trial) drawSidePage(cv);
             header(cv, t);
             // the egg's wallpaper made ahead: one strip a frame recorded and sent (blitted where nothing shows)
             if (xmasWarmOn && side && !xmasAt && typeof cv.blit === 'function' && G.layer) {
@@ -1747,8 +1775,8 @@ mgu.run({
             await ui.image('MAIN_GFX', cv);
         }
 
-        ui.onClick('BTN_PAGE', () => { page = (page + 1) % pageCount(); return render(); });
-        ui.onClick('BTN_PREV', () => { page = (page + pageCount() - 1) % pageCount(); return render(); });
+        ui.onClick('BTN_PAGE', () => { showSet=false; page = (page + 1) % pageCount(); return render(); });
+        ui.onClick('BTN_PREV', () => { showSet=false; page = (page + pageCount() - 1) % pageCount(); return render(); });
         ctx.onTab((i) => { showSet = false; page = i; return render(); });
         // Dash: tap the right panel to slide between G-force and xDrive
         ctx.onTap((x, y) => { if (page === 0 && !showSet && QM.hitRight(x, y)) { QM.toggleRight(); return render(); } });
@@ -1775,6 +1803,7 @@ mgu.run({
             }
         }
         const clusterSrc = {
+            stopped: () => stopAllOn,
             data: (fast) => {
                 // boost from the engine unit is read fast only while the widget or the HUD shows (popups alone don't)
                 if (fast) { engineSeen = Date.now(); kickFuel(); }   // also keeps the gearbox (EGS) read going

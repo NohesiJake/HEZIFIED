@@ -176,6 +176,19 @@ async function test() {
     const wait = () => { clock.advance(330); return new Promise((r) => setTimeout(r, 240)); };
     await app.loopFn();
     if (last) fs.writeFileSync(path.join(output, 'startup-frame.png'), last);
+    const cockpit=(app.display.pageTargets||[]).find(t=>t.key==='dash.settings');
+    assert(cockpit,'top-tab settings shortcut missing');
+    await cockpit.run();
+    assert(app.display.pageTargets.some(t=>t.key==='set.playLayout'));
+    async function tap(key) {
+        const target=app.display.pageTargets.find(t=>t.key===key);
+        assert(target,key);await target.run();await app.loopFn();
+    }
+    await tap('set.playLayout');await tap('set.tryMode');await tap('set.v.7');
+    assert.equal(app.settings.get('playLayout'),'phantom');
+    await tap('trial.BACK');await tap('set.v.7');await tap('trial.APPLY');
+    assert.equal(app.settings.get('playLayout'),'trace');
+    await app.ctx.display.onTab(0);
     const timings = [];
     for (const layout of layouts) {
         app.settings.set('playLayout', layout, 'user');
@@ -231,8 +244,8 @@ async function test() {
     assert(last && last.length > 2000);
     fs.writeFileSync(path.join(output, 'dashboard-no-data.png'), last);
     timings.sort((a,b)=>a-b);
-    fs.writeFileSync(path.join(output,'app-performance.json'), JSON.stringify({startupMs,layoutFrameMedianMs:timings[2],
-        layoutFrameMaxMs:timings[4],rapidPageSwitches:18,navigationMs,rssBytes:process.memoryUsage().rss},null,2));
+    fs.writeFileSync(path.join(output,'app-performance.json'), JSON.stringify({startupMs,layoutFrameMedianMs:timings[Math.floor(timings.length/2)],
+        layoutFrameMaxMs:timings[timings.length-1],rapidPageSwitches:18,navigationMs,rssBytes:process.memoryUsage().rss},null,2));
     console.log('all eight dashboards, eight secondary pages, optional fuel mix, controller focus, rapid navigation and missing-data screen: passed through emulator');
 }
 
