@@ -15,6 +15,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const Quality = require('./qm_coverage');
 
 const GOLD = '#f5b814', CREAM = '#f4f0e6', RED = '#e5172f', DIM = '#9ea2a9', BLUE = '#5aa9ff', ORANGE = '#ff7a1a';
 const ROW_MS = 100, KEEP = 30, AUTO_STOP_MS = 5000, GRAPH_S = 30;
@@ -36,6 +37,9 @@ const PRESETS = {
     track: ['rpm', 'boost', 'lambda', 'oil', 'coolant', 'throttle', 'speed', 'gear', 'g'],
     temp: ['rpm', 'oil', 'coolant', 'iat', 'speed'],
 };
+// Optional, appended after the original logger channel contract. None of the
+// original presets enable it automatically.
+CHANNELS.push(['ethanol', 'ENGINE ETHANOL', 'ethanol_pct', 1]);
 const pad = (n) => (n < 10 ? '0' : '') + n;
 const stamp = (d) => d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
 
@@ -98,17 +102,19 @@ class Logger {
 
     /** d = the app's values now (data()), gear = gearText(d); called every frame or so. */
     feed(d, gear, now) {
+        const value = (k) => Quality.loggerValue(k, d[k], d.freshness);
         // auto record: above the rpm at (nearly) full throttle; stops a while after either drops
         if (this.settings.get('logAuto') === true) {
             const lim = Number(this.settings.get('logAutoRpm')) || 4000;
-            const over = typeof d.rpm === 'number' && d.rpm >= lim && typeof d.throttle === 'number' && d.throttle >= 90;
+            const rpm = value('rpm'), throttle = value('throttle');
+            const over = typeof rpm === 'number' && rpm >= lim && typeof throttle === 'number' && throttle >= 90;
             if (over) { this.overAt = now; if (!this.rec) this.start(true); }
             else if (this.rec && this.rec.auto && now - this.overAt > AUTO_STOP_MS) this.stop();
         }
         if (now - this.lastRow < ROW_MS) return;
         this.lastRow = now;
         const g = gear ? (gear.num != null ? gear.num : gear.letter) : null;
-        this.hist.push([now, d.rpm, d.boost, d.lambda]);
+        this.hist.push([now, value('rpm'), value('boost'), value('lambda')]);
         while (this.hist.length && this.hist[0][0] < now - GRAPH_S * 1000) this.hist.shift();
         const r = this.rec;
         if (!r) return;
@@ -116,13 +122,20 @@ class Logger {
         const vals = r.ch.map((k) => {
             const c = CHANNELS.find((x) => x[0] === k);
             if (k === 'gear') return g == null ? '' : String(g);
-            if (k === 'g') return num(d.gLat, 2) + ',' + num(d.gLong, 2);
-            if (k === 'gearbox') return num(typeof d.gearbox === 'number' ? d.gearbox : d.egs, 1);
-            if (k === 'power') return num(d.powerCalc, 0);
+            if (k === 'g') return num(value('gLat'), 2) + ',' + num(value('gLong'), 2);
+            if (k === 'gearbox') return num(value('gearbox') != null ? value('gearbox') : value('egs'), 1);
+            if (k === 'power') return num(value('powerCalc'), 0);
             if (k === 'brake') return d.brakeOn == null ? '' : d.brakeOn ? '1' : '0';
-            if (k === 'tyreP') return ['pFL', 'pFR', 'pRL', 'pRR'].map((q) => num(d[q], 2)).join(',');
-            if (k === 'tyreT') return ['tFL', 'tFR', 'tRL', 'tRR'].map((q) => num(d[q], 0)).join(',');
-            return num(d[k], c[3]);
+            if (k === 'tyreP') return ['pFL', 'pFR', 'pRL', 'pRR'].map((q) => num(value(q), 2)).join(',');
+            if (k === 'tyreT') return ['tFL', 'tFR', 'tRL', 'tRR'].map((q) => num(value(q), 0)).join(',');
+            if (k === 'ethanol') {
+                // Only an actual engine-reported reading. Calculated blends,
+                // entered values and simulated readings do not fill this column.
+                const entry = d.freshness && d.freshness.ethanol;
+                const actual = entry && entry.status === 'VALID' && /^Engine-reported \((DME|OBD)\)$/i.test(entry.source || '');
+                return actual && Quality.readingStatus(k, d[k], d.freshness) === 'fresh' ? num(value(k), c[3]) : '';
+            }
+            return num(value(k), c[3]);
         });
         r.buf.push(new Date(now).toISOString() + ',' + (now - r.t0) + ',' + vals.join(',') + ',' + (this.markNext ? 'M' + r.marks : '') + '\n');
         this.markNext = false; r.rows++;

@@ -16,24 +16,49 @@
  *   pc.feed({ rpm, boost (bar), throttle, lambda, iat, timing, speed }, gear (number or null), now)
  *   pc.ghost()  -> null | { delta (s, - = ahead), boost (bar, the best's here), gear }
  *   pc.report() -> the last report { id, grade, score, gear, rpm0, rpm1, secs, peak (bar), lamMin, iatRise,
- *                  fade, knock, delta, best, notes[] } or null
+ *                  fade, knock, delta, best, notes[], shift (the run's last upshift call, or null) } or null
+ *   pc.call()   -> the upshift call for 3 s after a full-throttle upshift, or null:
+ *                  { word, tone, rpm, from, to }
+ *
+ * Upshift timing (feed's 4th argument { red, cold, mode }): when a full-throttle pull ends because the driver went
+ * up a gear, the top rpm of that gear is called against the red line, or against the cold zone while the oil is
+ * cold: SPOT ON (red - 600 to red - 80), EARLY (under that), LATE (touched the limiter), LIMITER (on it 150 ms or
+ * more), COLD REV (past the cold zone). Only shifts the driver makes: the gearbox in M (paddles), or a car that
+ * sends no gearbox mode.
  */
 const fs = require('fs');
 const path = require('path');
 const QMSave = require('./qm_save');      // files kept whole through a power cut
+const Quality = require('./qm_coverage');
 
 const PULL_RPM = 2200, END_THR = 75, START_THR = 90, MIN_SECS = 1.2, MIN_SPAN = 1200, BIN = 100, KEEP = 20;
 const isNum = (x) => typeof x === 'number' && isFinite(x);
+const SHIFT_SHOW_MS = 3000, SHIFT_WAIT_MS = 800, RUN_GAP_MS = 3000;
+const mono = () => { const t = process.hrtime(); return t[0] * 1e3 + t[1] / 1e6; };
+
+/** The word for an upshift at `top` rpm after `dwell` ms on the limiter, or null. */
+function shiftWord(top, dwell, red, cold) {
+    if (!isNum(top) || !isNum(red) || top < 3000) return null;
+    if (isNum(cold) && cold < red) {                       // the oil cold: against the cold zone's start
+        if (top > cold + 100) return { word: 'COLD REV', tone: 'red' };
+        return top >= cold - 700 ? { word: 'SPOT ON', tone: 'green' } : { word: 'EARLY', tone: 'blue' };
+    }
+    if (dwell >= 150) return { word: 'LIMITER', tone: 'red' };
+    if (top >= red - 80) return { word: 'LATE', tone: 'amber' };
+    if (top >= red - 600) return { word: 'SPOT ON', tone: 'green' };
+    return { word: 'EARLY', tone: 'blue' };
+}
 
 /** Time (s from the first sample) the pull first reached each BIN of rpm: { bin: [t, boost] } */
 function profile(samples) {
     const out = {};
+    if (!samples.length) return out;
     const t0 = samples[0][0];
     let top = -1;
     samples.forEach((s) => {
         const b = Math.floor(s[1] / BIN);
         if (b > top) {
-            for (let k = top < 0 ? b : top + 1; k <= b; k++) out[k] = [(s[0] - t0) / 1000, s[2]];
+            for (let k = top < 0 ? b : top + 1; k <= b; k++) out[k] = [(s[0] - t0) / 1000, Quality.loggerValue('boost', s[2], s[15])];
             top = b;
         }
     });
@@ -46,36 +71,90 @@ function range(p) { const k = Object.keys(p || {}).map(Number); return k.length 
 class PullCoach {
     constructor(o) {
         this.file = path.join(o.dir, 'pulls.json'); this.log = o.log;
+        this.mono = o.mono || mono;
         this.cur = null; this.lowAt = 0; this.last = null;
+        this.pend = null; this.shown = null; this.runCall = null; this.endAt = 0;
         this.data = { best: {}, reports: [] };
-        try { const d = JSON.parse(fs.readFileSync(this.file, 'utf8')); if (d && d.best) this.data = d; } catch (e) { /* none yet */ }
+        try {
+            const d = JSON.parse(fs.readFileSync(this.file, 'utf8'));
+            if (d && d.best && Array.isArray(d.reports)) this.data = d;
+        } catch (e) { /* none yet */ }
+        // Prior grades were issued even with no engine measurements. Keep their
+        // original values for historical reference and clearly mark them unverified.
+        this.history().forEach((r) => {
+            const p = this.pulls().find((entry) => entry && entry.report && r && entry.report.id === r.id);
+            this._legacy(r, p && p.samples);
+        });
+        this.pulls().forEach((p) => this._legacy(p.report, p.samples));
     }
     _save() { try { QMSave.write(this.file, JSON.stringify(this.data)); } catch (e) { this.log.warn('pull: ' + e.message); } }
-    reset() { this.data = { best: {}, reports: [] }; this.last = null; this._save(); }
+    _legacy(r, samples) {
+        if (!r || r.coverage) return;
+        const q = Quality.assess(samples, 'pull').coverage;
+        r.legacyGrade = r.grade; r.legacyScore = r.score; r.legacyBest = r.best;
+        r.grade = null; r.score = null; r.best = false;
+        r.coverage = q; r.verdict = q.status === 'partial' ? 'PARTIAL DATA' : 'INSUFFICIENT DATA';
+        r.shift = r.shift || null;
+    }
+    reset() {
+        this.data = { best: {}, reports: [] }; this.last = null;
+        this.cur = this.pend = this.shown = this.runCall = null; this.endAt = this.lowAt = 0;
+        this._save();
+    }
     active() { return !!this.cur; }
 
-    feed(d, gear, now) {
-        const rpm = d.rpm, thr = d.throttle;
-        if (!isNum(rpm) || !isNum(thr)) { if (this.cur) this._end(now, 'no data'); return; }
+    feed(d, gear, now, opt) {
+        const rpm = Quality.loggerValue('rpm', d.rpm, d.freshness), thr = Quality.loggerValue('throttle', d.throttle, d.freshness);
+        this.opt = opt || this.opt || {};
+        // an upshift waiting for its new gear (the gear can come a little after the rpm drop)
+        const pd = this.pend;
+        if (pd && !pd.done) {
+            if (now < pd.at || now - pd.at > SHIFT_WAIT_MS || !isNum(rpm) || !isNum(thr)) pd.done = true;
+            else if (gear != null && gear === pd.gear + 1) this._call(pd, gear);
+            else if (gear != null && gear !== pd.gear) pd.done = true;
+        }
+        if (!isNum(rpm) || !isNum(thr)) { if (this.cur) this._end(now, 'no data', gear); return; }
         const c = this.cur;
+        if (c && c.samples.length && (now <= c.samples[c.samples.length - 1][0] || now - c.samples[c.samples.length - 1][0] > Quality.GAP_MS)) {
+            this.pend = null;
+            this._end(now, 'interrupted', gear);
+            return;
+        }
         if (!c) {
+            if (pd && !pd.done && gear === pd.gear) return;  // delayed gearbox signal still names the old gear
             if (thr >= START_THR && rpm >= PULL_RPM && gear != null && !(isNum(d.speed) && d.speed < 5)) {
-                this.cur = { gear, t0: now, max: rpm, samples: [], iat0: d.iat };
+                if (!(now - this.endAt <= RUN_GAP_MS && now >= this.endAt)) this.runCall = null;     // a new run
+                this.cur = { gear, t0: now, max: rpm, samples: [], iat0: d.iat, mode: d.gearMode || d.program || this.opt.mode || null };
                 this.lowAt = 0;
             } else return;
         }
         const p = this.cur;
         // the end: a lift (for 0.25 s), a shift (rpm falls well back from the top) or another gear
-        if (thr < END_THR) { if (!this.lowAt) this.lowAt = now; if (now - this.lowAt > 250) return this._end(now, 'lift'); } else this.lowAt = 0;
-        if (rpm < p.max - 400 || (gear != null && gear !== p.gear)) return this._end(now, 'shift');
+        if (thr < END_THR) { if (!this.lowAt) this.lowAt = now; if (now - this.lowAt > 250) return this._end(now, 'lift', gear); } else this.lowAt = 0;
+        if (rpm < p.max - 400 || (gear != null && gear !== p.gear)) return this._end(now, 'shift', gear);
         if (rpm > p.max) p.max = rpm;
-        const n = (v) => (isNum(v) ? v : null);
         // [t, rpm, boost, lambda, iat, timing, boost target, HPFP, LPFP, throttle, speed, oil, coolant, load target,
         //  load actual] (the Tune Analyser reads them all)
-        p.samples.push([now, rpm, n(d.boost), n(d.lambda), n(d.iat), n(d.timing), n(d.boostTarget), n(d.hpfp), n(d.lpfp), n(thr), n(d.speed),
-            n(d.oil), n(d.coolant), n(d.loadTarget), n(d.loadActual)]);
-        if (p.samples.length > 1200) this._end(now, 'long');     // a minute at 20 a second: not a pull any more
+        p.samples.push(Quality.sample(d, now));
+        if (p.samples.length > 1200) this._end(now, 'long', gear);     // a minute at 20 a second: not a pull any more
     }
+
+    /** The upshift call while it shows (3 s), or null. */
+    call() { const c = this.shown, age = c && this.mono() - c.m; return c && age >= 0 && age < SHIFT_SHOW_MS ? c : null; }
+    /** An upshift from pd.gear to `to`: its word, shown and kept for the run's report. */
+    _call(pd, to) {
+        pd.done = true;
+        const mode = pd.mode, o = pd.opt;
+        if (mode != null && mode !== 'M') return;                 // the gearbox shifted by itself (D, S)
+        const w = shiftWord(pd.top, pd.dwell, o.red, o.cold);
+        if (!w) return;
+        this.shown = { word: w.word, tone: w.tone, rpm: Math.round(pd.top / 50) * 50, from: pd.gear, to, m: this.mono() };
+        this.runCall = this.shown;
+        // (the gear came after the pull's report was made: the report takes this shift in place of the run's earlier one)
+        if (this.last && this.last.id === pd.pullId) { this.last.shift = this._kept(this.shown); this._save(); }
+        if (this.log) this.log.info('shift: ' + pd.gear + '>' + to + ' ' + w.word + ' at ' + this.shown.rpm + ' rpm');
+    }
+    _kept(c) { return c ? { word: c.word, tone: c.tone, rpm: c.rpm, from: c.from, to: c.to } : null; }
 
     /** The live pull against the best in its gear. */
     ghost() {
@@ -95,13 +174,28 @@ class PullCoach {
     pulls() { return this.data.pulls || (this.data.lastPull ? [this.data.lastPull] : []); }
     history() { return this.data.reports; }
 
-    _end(now, why) {
+    _end(now, why, gear) {
         const c = this.cur;
-        this.cur = null; this.lowAt = 0;
-        const S = c.samples;
+        this.cur = null; this.lowAt = 0; this.endAt = now;
+        const raw = c.samples, q = Quality.assess(raw, 'pull'), S = q.rows, coverage = q.coverage;
+        // a shift at full throttle: wait for the next gear to call it (but not the short pull right after a shift that
+        // the car still named the old gear: its gear is the one just shifted out of)
+        if (why === 'shift' && S.length >= 3 && S[S.length - 1][9] >= END_THR &&
+            !(this.pend && c.gear === this.pend.gear && now - this.pend.at < SHIFT_WAIT_MS && now >= this.pend.at)) {
+            const red = this.opt && this.opt.red;
+            let dwell = 0;
+            for (let i = 1; i < S.length; i++) if (isNum(red) && S[i][1] >= red - 80 && S[i - 1][1] >= red - 80) dwell += S[i][0] - S[i - 1][0];
+            this.pend = { gear: c.gear, top: c.max, dwell, at: now, mode: c.mode, opt: this.opt, pullId: S[0][0], done: false };
+            if (gear != null && gear === c.gear + 1) this._call(this.pend, gear);
+        }
         if (S.length < 5) return;
         const secs = (S[S.length - 1][0] - S[0][0]) / 1000, rpm0 = S[0][1], rpm1 = c.max;
         if (secs < MIN_SECS || rpm1 - rpm0 < MIN_SPAN) return;
+        const interrupted = why === 'interrupted' || why === 'no data' || coverage.interruptions > 0;
+        if (interrupted) {
+            coverage.endReason = why;
+            if (coverage.status === 'complete') { coverage.status = 'partial'; coverage.label = 'PARTIAL DATA'; }
+        }
         const col = (i) => S.map((s) => s[i]).filter(isNum);
         const boosts = col(2), peak = boosts.length ? Math.max.apply(null, boosts) : null;
         // lambda under boost (or all of it with no boost data)
@@ -112,42 +206,64 @@ class PullCoach {
         const lamMin = lamB.length ? Math.min.apply(null, lamB) : null, lamMax = lamB.length ? Math.max.apply(null, lamB) : null;
         const iats = col(4), iatRise = iats.length > 1 ? iats[iats.length - 1] - iats[0] : null;
         // boost at the top against the peak (the last fifth of the pull)
-        const tail = boosts.slice(Math.floor(boosts.length * 0.8)), tailAvg = tail.length ? tail.reduce((a, b) => a + b, 0) / tail.length : null;
+        const tail = S.slice(Math.floor(S.length * 0.8)).map((s) => s[2]).filter(isNum), tailAvg = tail.length ? tail.reduce((a, b) => a + b, 0) / tail.length : null;
         const fade = peak && peak > 0.3 && tailAvg != null ? Math.max(0, 1 - tailAvg / peak) : null;
         // a sudden timing drop between two readings (the engine pulling timing: knock)
-        let knock = 0;
+        let knock = null;
         const tim = S.filter((s) => isNum(s[5]));
-        for (let i = 1; i < tim.length; i++) knock = Math.max(knock, tim[i - 1][5] - tim[i][5]);
+        for (let i = 1; i < tim.length; i++) {
+            if (tim[i][0] - tim[i - 1][0] <= Quality.GAP_MS) knock = Math.max(knock || 0, tim[i - 1][5] - tim[i][5]);
+        }
         let score = 100;
         const notes = [];
+        const findings = [];
         if (lamMax != null && lamMax > 0.9) { const pen = Math.min(40, (lamMax - 0.9) * 500); score -= pen; if (pen >= 8) notes.push('LEAN ' + lamMax.toFixed(2)); }
         if (iatRise != null && iatRise > 8) { const pen = Math.min(20, (iatRise - 8) * 2); score -= pen; if (pen >= 6) notes.push('IAT +' + Math.round(iatRise) + '°'); }
         if (fade != null && fade > 0.15) { const pen = Math.min(20, (fade - 0.15) * 100); score -= pen; if (pen >= 5) notes.push('BOOST FADE ' + Math.round(fade * 100) + '%'); }
         if (knock > 3) { const pen = Math.min(20, (knock - 3) * 5); score -= pen; notes.push('TIMING -' + knock.toFixed(1) + '°'); }
+        const hp = col(7), lp = col(8);
+        if (hp.length >= 3) {
+            const start = (hp[0] + hp[1]) / 2, low = Math.min.apply(null, hp);
+            if (low < 50 || (start > 50 && low < start * 0.8)) {
+                score -= 25; notes.push('HIGH FUEL PRESS ' + Math.round(low) + ' BAR'); findings.push({ sev: 'check', urgent: true });
+            }
+        } else if (hp.some((v) => v < 50)) {
+            notes.push('HIGH FUEL PRESS ' + Math.round(Math.min.apply(null, hp)) + ' BAR'); findings.push({ sev: 'check', urgent: true });
+        }
+        if (lp.length && Math.min.apply(null, lp) < 3.5) {
+            score -= 25; notes.push('LOW FUEL PRESS ' + Math.min.apply(null, lp).toFixed(1) + ' BAR'); findings.push({ sev: 'check', urgent: true });
+        } else if (lp.length && Math.min.apply(null, lp) < 4.5) {
+            score -= 10; notes.push('LOW FUEL PRESS ' + Math.min.apply(null, lp).toFixed(1) + ' BAR'); findings.push({ sev: 'watch' });
+        }
+        if (lamMax > 0.92 || knock > 4) findings.push({ sev: 'check', urgent: true });
+        else if (notes.length) findings.push({ sev: 'watch' });
         score = Math.max(0, Math.round(score));
-        const grade = score >= 90 ? 'A' : score >= 80 ? 'B' : score >= 70 ? 'C' : score >= 60 ? 'D' : 'F';
+        const graded = coverage.status === 'complete';
+        const grade = !graded ? null : score >= 90 ? 'A' : score >= 80 ? 'B' : score >= 70 ? 'C' : score >= 60 ? 'D' : 'F';
         // against the best in this gear, over the rpm both covered
         const p = profile(S), best = this.data.best[c.gear];
         let delta = null, isBest = false;
-        if (best) {
+        if (best && !interrupted) {
             const r = range(p), rb = range(best.p), a = Math.max(r[0], rb[0]), b = Math.min(r[1], rb[1]);
             if ((b - a) * BIN >= MIN_SPAN) { const x = span(p, a, b), y = span(best.p, a, b); if (x != null && y != null) delta = x - y; }
             const wider = r[0] <= rb[0] && r[1] >= rb[1];
             isBest = delta != null ? delta < 0 : wider;
-        } else isBest = true;
+        } else if (!best && !interrupted) isBest = true;
         if (isBest) this.data.best[c.gear] = { p, at: S[0][0], rpm0, rpm1 };
         this.last = {
-            id: S[0][0], at: S[0][0], grade, score, gear: c.gear, rpm0: Math.round(rpm0 / 10) * 10, rpm1: Math.round(rpm1 / 10) * 10, secs,
-            peak, lamMin, lamMax, iatRise, fade, knock, delta, best: isBest, first: !best, notes,
+            id: S[0][0], at: S[0][0], endedAt: now, grade, score: graded ? score : null, gear: c.gear, rpm0: Math.round(rpm0 / 10) * 10, rpm1: Math.round(rpm1 / 10) * 10, secs,
+            peak, lamMin, lamMax, iatRise, fade, knock, delta, best: graded && isBest, first: !best, notes,
+            timingBest: isBest, coverage, verdict: Quality.verdict(coverage, findings),
+            shift: this._kept(this.runCall),
         };
         this.data.reports.unshift(this.last);
         // the whole pull, for the Tune Analyser: the last five
-        this.data.pulls = [{ report: this.last, samples: S }].concat(this.data.pulls || []).slice(0, 5);
+        this.data.pulls = [{ report: this.last, samples: raw }].concat(this.pulls()).slice(0, 5);
         delete this.data.lastPull;
         this.data.reports = this.data.reports.slice(0, KEEP);
         this._save();
-        this.log.info('pull: ' + grade + ' ' + score + ' gear ' + c.gear + ' ' + this.last.rpm0 + '-' + this.last.rpm1 + ' rpm ' + secs.toFixed(2) + ' s' + (delta != null ? ' ' + (delta >= 0 ? '+' : '') + delta.toFixed(2) + ' s' : '') + (isBest ? ' BEST' : '') + ' (' + why + ')');
+        this.log.info('pull: ' + (graded ? grade + ' ' + score : coverage.label) + ' gear ' + c.gear + ' ' + this.last.rpm0 + '-' + this.last.rpm1 + ' rpm ' + secs.toFixed(2) + ' s' + (delta != null ? ' ' + (delta >= 0 ? '+' : '') + delta.toFixed(2) + ' s' : '') + (graded && isBest ? ' BEST' : '') + ' (' + why + ')');
     }
 }
 
-module.exports = { PullCoach, profile, span };
+module.exports = { PullCoach, profile, span, shiftWord };
