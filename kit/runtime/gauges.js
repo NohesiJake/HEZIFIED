@@ -469,7 +469,7 @@ function stat(cv, t, x, y, w, h, g) {
     box(cv, t, x, y, w, hb, g.label);
     const v = g.value, c = zoneColor(t, g, v, g.color ? t[g.color] || g.color : t.accent);
     const vcol = zoneColor(t, g, v, g.valueColor ? t[g.valueColor] || g.valueColor : t.text);
-    const hist = (g.history || []).filter(isNum), vs = fmt(v, g.decimals);
+    const hist = (g.history || []).filter(isNum), vs = g.text != null ? String(g.text) : fmt(v, g.decimals);
     const preferred = g.size || Math.min(96, h * 0.42), unitWidth = g.unit ? cv.textWidth(g.unit, 28) + 8 : 0;
     const valueWidth = cv.textWidth(vs, preferred, { font: 'num' });
     const size = Math.min(preferred, Math.max(12, Math.floor(preferred * (w - 36 - unitWidth) / Math.max(1, valueWidth)))), vy = y + 52 + size * 0.78;

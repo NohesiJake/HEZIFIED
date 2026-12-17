@@ -38,22 +38,10 @@ function fadeNow(on) {
 function faded(a, draw, cv) { fade(a, cv); try { return draw(); } finally { fade(); } }
 
 /* ---- page transitions ---- */
-const PAGE_MS = 280, SLIDE = 24;
-let pageKey = null, pageIdx = 0, pageAt = -1e9, pageDir = 0;
-/** Call once a frame with the page showing: { a, dy } while it eases in, { a: 1, dy: 0 } after. */
-function pageIn(key, idx) {
-    if (key !== pageKey) {
-        if (pageKey !== null) { pageAt = Date.now(); pageDir = idx > pageIdx ? 1 : idx < pageIdx ? -1 : 0; }
-        pageKey = key; pageIdx = idx;
-    }
-    const k = since(pageAt) / PAGE_MS;
-    if (k >= 1) return { a: 1, dy: 0 };
-    const e = ease(k);
-    return { a: 0.2 + 0.8 * e, dy: pageDir * SLIDE * (1 - e) };
-}
-/** The page's slide right now (logical px, down = +): the pages' transforms add it. */
-function dy() { const k = since(pageAt) / PAGE_MS; return k >= 1 ? 0 : pageDir * SLIDE * (1 - ease(k)); }
-function moving() { return since(pageAt) < PAGE_MS; }
+// Page changes are immediate. Press pulses and the welcome sweep remain independent.
+function pageIn() { return { a: 1, dy: 0 }; }
+function dy() { return 0; }
+function moving() { return false; }
 
 /* ---- press pulses for QM's own parts ---- */
 const PULSE_MS = 420;

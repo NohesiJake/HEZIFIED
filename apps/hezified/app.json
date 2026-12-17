@@ -1,8 +1,8 @@
 {
   "id": "hezified",
   "title": "HEZIFIED",
-  "description": "HEZIFIED 0.1.0-beta performance cockpit for BMW MGU iDrive 7 and 8 with five selectable layouts and the original Queensland Motorsport functions.",
-  "version": "0.1.0",
+  "description": "HEZIFIED 0.2.0-beta performance cockpit for BMW MGU iDrive 7 and 8 with five selectable layouts and the original Queensland Motorsport functions.",
+  "version": "0.2.0",
   "requires": {
     "mgu-inputgate": "1.1.0"
   },
@@ -155,6 +155,10 @@
         [
           "faults",
           "Fault codes"
+        ],
+        [
+          "sensors",
+          "Sensors"
         ]
       ],
       "aliases": {
@@ -207,6 +211,281 @@
         [
           "cobalt",
           "Cobalt"
+        ]
+      ],
+      "group": "Appearance"
+    },
+    {
+      "key": "displayProfile",
+      "label": "Display profile",
+      "type": "choice",
+      "default": "custom",
+      "options": [
+        [
+          "custom",
+          "Custom"
+        ],
+        [
+          "daily",
+          "Daily"
+        ],
+        [
+          "performance",
+          "Performance"
+        ],
+        [
+          "track",
+          "Track"
+        ],
+        [
+          "diagnostics",
+          "Diagnostics"
+        ]
+      ],
+      "group": "Appearance"
+    },
+    {
+      "key": "dashGaugePhantom",
+      "label": "Phantom secondary gauge",
+      "type": "choice",
+      "default": "gearbox",
+      "options": [
+        [
+          "gearbox",
+          "Gearbox temperature"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "group": "Appearance"
+    },
+    {
+      "key": "dashGaugeApex",
+      "label": "Apex secondary gauge",
+      "type": "choice",
+      "default": "gearbox",
+      "options": [
+        [
+          "gearbox",
+          "Gearbox temperature"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "group": "Appearance"
+    },
+    {
+      "key": "dashGaugeVelocity",
+      "label": "Velocity secondary gauge",
+      "type": "choice",
+      "default": "gearbox",
+      "options": [
+        [
+          "gearbox",
+          "Gearbox temperature"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "group": "Appearance"
+    },
+    {
+      "key": "dashGaugeStealth",
+      "label": "Stealth secondary gauge",
+      "type": "choice",
+      "default": "gearbox",
+      "options": [
+        [
+          "gearbox",
+          "Gearbox temperature"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "group": "Appearance"
+    },
+    {
+      "key": "dashGaugeCircuit",
+      "label": "Circuit secondary gauge",
+      "type": "choice",
+      "default": "gearbox",
+      "options": [
+        [
+          "gearbox",
+          "Gearbox temperature"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "group": "Appearance"
+    },
+    {
+      "key": "shiftIndicator",
+      "label": "Shift indicator",
+      "type": "choice",
+      "default": "segments",
+      "options": [
+        [
+          "segments",
+          "Segments"
+        ],
+        [
+          "split",
+          "Split"
+        ],
+        [
+          "dots",
+          "Dots"
         ]
       ],
       "group": "Appearance"
@@ -1500,7 +1779,7 @@
         ],
         [
           "fitted",
-          "Fitted · a port injection kit (ReFlex, read through MHD)"
+          "Fitted · port data source currently unsupported"
         ]
       ],
       "group": "Live view"
@@ -2835,6 +3114,27 @@
       ],
       "lpfp": [
         {
+          "did": "58F3",
+          "bytes": 2,
+          "at": 0,
+          "factor": 0.001,
+          "offset": 0,
+          "min": 0.5,
+          "max": 15,
+          "note": "B58 / MG1 engine unit (DME8FF_R): low pressure fuel, unfiltered raw value, 0.1 kPa per bit (ROH_NIEDERDRUCK_UNFILT)"
+        },
+        {
+          "did": "5463",
+          "bytes": 2,
+          "at": 0,
+          "signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "min": 0.5,
+          "max": 15,
+          "note": "B58 / MG1 engine unit (DME8FF_R): low pressure fuel sensor raw value, hPa (KNDS_SENS_ROH_KS_DRUCK)"
+        },
+        {
           "did": "F40A",
           "bytes": 1,
           "at": 0,
@@ -3181,10 +3481,32 @@
           "max": 100,
           "note": "same over OBD service 01"
         }
+      ],
+      "ethanol": [
+        {
+          "did": "550D",
+          "bytes": 1,
+          "at": 0,
+          "factor": 0.39215686,
+          "offset": 0,
+          "min": 0,
+          "max": 100,
+          "note": "engine unit: alcohol in the fuel, 100/255 % per bit (PROZENT_ALK_KRST): filled when the tune feeds the DME's own ethanol value"
+        },
+        {
+          "obd": "52",
+          "bytes": 1,
+          "at": 0,
+          "factor": 0.39215686,
+          "offset": 0,
+          "min": 0,
+          "max": 100,
+          "note": "OBD service 01 PID 0x52 (ethanol fuel %)"
+        }
       ]
     }
   },
   "author": "HEZIFIED",
   "internet": true,
-  "releaseVersion": "0.1.0-beta"
+  "releaseVersion": "0.2.0-beta"
 }

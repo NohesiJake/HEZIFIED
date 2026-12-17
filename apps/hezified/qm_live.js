@@ -32,6 +32,7 @@ let OFFX = 0;
 const isNum = (v) => typeof v === 'number' && isFinite(v);
 // bars glide to a new value instead of jumping (the kit's spring, quick)
 const SM = (k, v) => require('./kit/gauges').smooth(k, v, 12);
+const Hold = require('./qm_hold');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const fmt = (v, d) => (isNum(v) ? v.toFixed(d) : '--');
 
@@ -69,9 +70,15 @@ function card(cv, x, y, w, h, o) {
         const subY = y + h - 13;
         by = subY - (o.sub ? 24 : 4) - 6; vy = hasBar ? by - 12 : subY - (o.sub ? 26 : 6);
         vs = Math.max(34, Math.min(62, vy - (y + 40)));
-        if (o.sub) cv.text(o.sub, x + 20, subY, 15, o.subColor || DIM);
+        if (o.sub) {
+            const subSize = Math.min(15, Math.max(10, Math.floor(15 * (w - 40) / Math.max(1, cv.textWidth(o.sub, 15)))));
+            cv.text(o.sub, x + 20, subY, subSize, o.subColor || DIM);
+        }
     }
-    const vw = cv.text(o.value, x + 20, vy, vs, o.color || CREAM, { font: 'num' });
+    const value = Hold.txt('live.card.' + o.label, o.value, undefined, o.unit || '');
+    const opts = { font: 'num' }, room = w - 46 - (o.unit ? cv.textWidth(o.unit, 20) + 6 : 0) - (o.side ? cv.textWidth(o.side, 26) + 8 : 0);
+    vs = Math.min(vs, Math.max(12, Math.floor(vs * room / Math.max(1, cv.textWidth(value, vs, opts)))));
+    const vw = cv.text(value, x + 20, vy, vs, o.color || CREAM, opts);
     if (o.unit) cv.text(o.unit, x + 26 + vw, vy, Math.min(20, vs * 0.42), DIM, { font: 'bold' });
     if (o.side) cv.text(o.side, x + w - 20, vy, Math.min(26, vs * 0.6), o.sideColor || CREAM, { align: 'right', font: 'num' });
     if (hasBar) {
@@ -126,7 +133,8 @@ function tabs(cv, st, x, y) {
 }
 /** A leader: a small QM tag (the cards' cut corner and coloured strip) placed near its point on the picture,
  * (dx, dy) from it, kept inside the box, with a line from the tag's nearest side to the point. */
-function leader(cv, ax, ay, dx, dy, lab, val, c, box, bend) {
+function leader(cv, ax, ay, dx, dy, lab, val0, c, box, bend) {
+    const val = Hold.txt('live.leader.' + lab, val0);
     const w = Math.max(cv.textWidth(lab, 12, { font: 'bold', spacing: 0.2 }) + 14, cv.textWidth(val, 22, { font: 'num' })) + 28, h = 50, k = 10;
     const x = clamp(ax + dx, box.x + 2, box.x + box.w - w - 2), y = clamp(ay + dy, box.y + 2, box.y + box.h - h - 2);
     // the line leaves from the side facing the point
@@ -173,6 +181,7 @@ function turboSpeed(pr, ambient, rpm) {
 }
 function phaseOf(d) {
     const b = d.boost, tg = d.boostTarget, rpm = d.rpm;
+    if (!isNum(rpm)) return ['NO RPM DATA', DIM];
     if (!(rpm > 400)) return ['ENGINE OFF', DIM];
     if (!isNum(b)) return ['NO BOOST DATA', DIM];
     if (b < 0.1) return ['OFF BOOST', DIM];
@@ -318,13 +327,13 @@ function drawTurbo(cv, t, d, st, o, box, cols) {
     const [c1, c2] = cols, gap = 10, ch = (c1.h - 3 * gap) / 4, Y = (i) => c1.y + i * (ch + gap);
     const tg = d.boostTarget, diff = isNum(d.boost) && isNum(tg) ? d.boost - tg : null;
     card(cv, c1.x, Y(0), c1.w, ch, { label: 'BOOST', value: fmt(o.P(d.boost), o.pDec), unit: o.pU, color: GOLD, sub: isNum(tg) ? 'target ' + fmt(o.P(tg), o.pDec) : '', bar: isNum(d.boost) ? d.boost / 2 : null });
-    card(cv, c1.x, Y(1), c1.w, ch, { label: 'PRESSURE RATIO', value: isNum(pr) ? pr.toFixed(2) : '--', unit: ': 1', sub: 'baro ' + Math.round(o.baro || 101.3) + ' kPa', bar: isNum(pr) ? (pr - 1) / 2.5 : null, barColor: CYAN });
+    card(cv, c1.x, Y(1), c1.w, ch, { label: 'PRESSURE RATIO', value: isNum(pr) ? pr.toFixed(2) : '--', unit: ': 1', sub: (o.baroEstimated ? 'est. baro ' : 'baro ') + Math.round(o.baro || 101.3) + ' kPa', bar: isNum(pr) ? (pr - 1) / 2.5 : null, barColor: CYAN });
     const iatHot = isNum(d.iat) && d.iat > 55;
     card(cv, c1.x, Y(2), c1.w, ch, { label: 'INTAKE AIR (IAT)', value: fmt(o.T(d.iat), 0), unit: o.tU, color: iatHot ? ORANGE : CREAM, sub: iatHot ? 'heat soak' : isNum(d.iat) && isNum(d.ambient) ? '+' + Math.round(d.iat - d.ambient) + '° over outside' : '', bar: isNum(d.iat) ? (d.iat + 10) / 80 : null, barColor: iatHot ? ORANGE : CYAN });
     const oilCold = isNum(d.oil) && d.oil < 70;
     card(cv, c1.x, Y(3), c1.w, ch, { label: 'TURBO OIL', value: fmt(o.T(d.oil), 0), unit: o.tU, color: oilCold ? CYAN : isNum(d.oil) && d.oil > 125 ? RED : CREAM, sub: oilCold ? 'cold: go easy' : 'engine oil feed', bar: isNum(d.oil) ? d.oil / 150 : null, barColor: oilCold ? CYAN : GOLD });
     // right: the turbo and the exhaust side (shaft speed worked out, wastegate estimated, boost against target, lambda)
-    card(cv, c2.x, Y(0), c2.w, ch, { label: 'TURBO SPEED', tag: 'CALC', tagColor: CYAN, value: isNum(N) ? String(Math.round(N / 1000)) : '--', unit: 'k rpm', bar: isNum(N) ? N / 250000 : null, barColor: CYAN, sub: 'from boost' });
+    card(cv, c2.x, Y(0), c2.w, ch, { label: 'TURBO SPEED', tag: 'CALC', tagColor: CYAN, value: isNum(N) ? String(Math.round(N / 1000)) : '--', unit: 'k rpm', bar: isNum(N) ? N / 250000 : null, barColor: CYAN, sub: !isNum(d.ambient) ? 'ambient assumed' : 'from boost' });
     card(cv, c2.x, Y(1), c2.w, ch, { label: 'WASTEGATE', tag: 'EST', tagColor: ORANGE, value: isNum(st.wg) ? String(Math.round(st.wg)) : '--', unit: '% open', bar: isNum(st.wg) ? st.wg / 100 : null, barColor: ORANGE, sub: 'vs target' });
     const onT = isNum(diff) && Math.abs(diff) <= 0.1;
     card(cv, c2.x, Y(2), c2.w, ch, { label: 'BOOST VS TARGET', value: isNum(diff) ? (diff >= 0 ? '+' : '-') + fmt(Math.abs(o.P(diff)), o.pDec) : '--', unit: isNum(diff) ? o.pU : '',
@@ -347,21 +356,27 @@ function sensors(cv, d, o, box, F) {
     const sf = o.sensorFaults || {}, crankF = (sf.codes || []).filter((c) => CRANK.test(c)), camF = (sf.codes || []).filter((c) => CAM.test(c));
     const absBar = isNum(d.boost) ? d.boost + (o.baro || 101.3) / 100 : null;
     const unit = o.pU === 'kPa' ? 'kPa' : o.pU + ' abs';
-    const tile = (i, lab, val, u, st, stC, word) => {
+    const tile = (i, lab, val0, u, st, stC, word, short) => {
+        const val = word ? val0 : Hold.txt('live.sensor.' + lab, val0, undefined, u);
         const x = box.x + i * (w + gap);
         cv.fill([[x, y], [x + w - 10, y], [x + w, y + 10], [x + w, y + h], [x, y + h]], '#1b1e23');
         cv.fillRect(x, y, 36, 3, stC);
-        cv.text(lab, x + 14, y + 22, 12, DIM, { font: 'bold', spacing: 0.2 });
-        const vw = cv.text(val, x + 14, y + h - 12, word ? 24 : 28, CREAM, { font: word ? 'bold' : 'num' });
+        const room = w - 42 - cv.textWidth(st, 12, { font: 'bold', spacing: 0.15 });
+        const tw = (str) => cv.textWidth(str, 12, { font: 'bold', spacing: 0.2 });
+        const lt = tw(lab) > room && short ? short : lab, lz = Math.max(8, Math.min(12, Math.floor(12 * room / Math.max(1, tw(lt)))));
+        cv.text(lt, x + 14, y + 22, lz, DIM, { font: 'bold', spacing: 0.2 });
+        const numRoom = w - 34 - (u ? cv.textWidth(u, 14) + 6 : 0), base = word ? 24 : 28, fo = { font: word ? 'bold' : 'num' };
+        const vs = Math.max(12, Math.min(base, Math.floor(base * numRoom / Math.max(1, cv.textWidth(val, base, fo)))));
+        const vw = cv.text(val, x + 14, y + h - 12, vs, CREAM, fo);
         if (u) cv.text(u, x + 20 + vw, y + h - 12, 14, DIM, { font: 'bold' });
         cv.text(st, x + w - 14, y + 22, 12, stC, { align: 'right', font: 'bold', spacing: 0.15 });
     };
     tile(0, 'MAP · MANIFOLD PRESSURE', isNum(absBar) ? fmt(o.P(absBar), o.pU === 'bar' ? 2 : 0) : '--', unit,
         isNum(d.boost) ? (d.boost >= 0 ? '+' : '-') + fmt(Math.abs(o.P(d.boost)), o.pDec) + ' ' + o.pU + ' BOOST' : 'NO DATA', isNum(d.boost) ? GOLD : DIM);
     tile(1, 'CRANK SENSOR', isNum(d.rpm) ? String(Math.round(d.rpm / 10) * 10) : '--', 'rpm',
-        crankF.length ? 'FAULT ' + crankF[0] : run ? 'SIGNAL OK' : 'ENGINE OFF', crankF.length ? RED : run ? GREEN : DIM);
-    tile(2, 'CAM SENSORS · INTAKE + EXHAUST', camF.length ? camF[0] : run ? 'IN SYNC' : '--', '',
-        camF.length ? 'FAULT' : run ? 'SYNC OK' : 'ENGINE OFF', camF.length ? RED : run ? GREEN : DIM, true);
+        crankF.length ? 'FAULT ' + crankF[0] : run ? 'RPM REPORTED' : isNum(d.rpm) ? 'ENGINE OFF' : 'NO DATA', crankF.length ? RED : DIM);
+    tile(2, 'CAM SENSORS · INTAKE + EXHAUST', camF.length ? camF[0] : '--', '',
+        camF.length ? 'FAULT REPORTED' : 'NO CAM DATA', camF.length ? RED : DIM, true, 'CAM SENSORS · IN + EX');
     if (sf.at) cv.text('codes: fault scan ' + sf.ago, box.x + box.w - 4, y - 6, 11, DIM, { align: 'right' });
     // the MAP sensor on the plenum
     if (F) {
@@ -372,11 +387,12 @@ function sensors(cv, d, o, box, F) {
     }
 }
 
+function demoEthanol(t) { return 42 + Math.sin(t * 0.3) * 0.6; }
 function portSim(t, d) {
     // demo: port injection comes in with load (as a ReFlex map does), injector 5 shows an open circuit for a while
     const load = clamp(isNum(d.boost) ? d.boost / 1.7 : 0, 0, 1), c = (t % 24) / 24;
     const duty = Math.min(95, Math.max(0, (load - 0.35) / 0.65) * 58 * 1.18);
-    return { duty, ethanol: 42 + Math.sin(t * 0.3) * 0.6, faults: c > 0.15 && c < 0.32 ? [5] : [], demo: true };
+    return { duty, ethanol: demoEthanol(t), faults: c > 0.15 && c < 0.32 ? [5] : [], demo: true };
 }
 /** One injector's spray: a fine cone of fuel from the nozzle (nx, ny) down the runner, len long, with droplets
  * streaming down it and a mist where it lands; a flash on the injector (tx, ty) while it is open. a: 1 while it fires,
@@ -414,16 +430,20 @@ function spray(cv, tx, ty, nx, ny, len, t, seed, a, open) {
 
 function drawPort(cv, t, d, st, o, box, cols) {
     const art = artOf();
-    const pd = o.port || (o.demo ? portSim(t, d) : null);
-    const none = !pd && !o.portFitted;      // no port injection on this car (Settings: Port injection)
+    const pd = o.demo ? portSim(t, d) : o.port && o.port.status === 'VALID' ? o.port : null;
+    const none = !pd && !o.portFitted;
+    const portState = o.port && o.port.status;
+    const portWhy = portState === 'STALE' ? 'Port readings expired' : portState === 'UNAVAILABLE' || portState === 'INVALID' ? 'Port data unavailable' : portState === 'WAITING' ? 'Waiting for port data' : 'Port controller unsupported';
+    if (!pd) st.lastFire = null;      // no port injection on this car (Settings: Port injection)
     const dt = clamp(t - (st.pT || t), 0, 0.2); st.pT = t;
-    const rpm = isNum(d.rpm) ? d.rpm : 0, duty = pd && isNum(pd.duty) ? pd.duty : 0, faults = (pd && pd.faults) || [];
+    const rpm = isNum(d.rpm) ? d.rpm : 0, duty = pd && isNum(pd.duty) && pd.duty >= 0 && pd.duty <= 100 ? pd.duty : null, faults = pd && Array.isArray(pd.faults) ? pd.faults : [];
+    const faultData = pd && Array.isArray(pd.faults);
     // the firing cycle: one turn of the order per two crank turns (a picture of it, slowed down to be seen)
     st.cyc = ((st.cyc || 0) + dt * (0.35 + rpm / 4000)) % 1;
     const fired = {};
     ORDER.forEach((cyl, kk) => {
         const len = 0.05 + duty / 100 * 0.12;
-        fired[cyl] = duty > 0.5 && faults.indexOf(cyl) < 0 && ((st.cyc - kk / 6 + 1) % 1) < len;
+        fired[cyl] = o.demo && duty > 0.5 && faults.indexOf(cyl) < 0 && ((st.cyc - kk / 6 + 1) % 1) < len;
     });
     let F = null;
     if (art) {
@@ -435,7 +455,7 @@ function drawPort(cv, t, d, st, o, box, cols) {
             const air = clamp(0.15 + (isNum(d.boost) ? Math.max(0, d.boost) : 0) * 0.45, 0, 0.85);
             const th = M.throttle;
             [[46, 0.25], [32, 0.4], [18, 0.6]].forEach(([r, f]) => cv.circle(X(th[0]), Y(th[1]), r * k * 1.6, [147, 197, 253, Math.round(120 * air * f)]));
-            if (pd) {
+            if (pd && isNum(duty)) {
                 const pts = M.rail.map((p) => [X(p[0]), Y(p[1])]);
                 st.flow = ((st.flow || 0) + dt * (0.15 + duty / 100 * 0.8)) % 1;
                 let tot = 0; const seg = [];
@@ -467,13 +487,13 @@ function drawPort(cv, t, d, st, o, box, cols) {
         } else F = null;
     }
     sensors(cv, d, o, box, F);
-    const status = none ? 'NOT FITTED · DIRECT INJECTION ONLY' : !pd ? 'PORT DATA · WAITING FOR MHD + REFLEX' : faults.length ? 'INJECTOR ' + faults.join(', ') + ' FAULT' : duty > 0.5 ? 'PORT INJECTION ON' : 'READY · DI ONLY';
+    const status = none ? 'NOT FITTED · DIRECT INJECTION ONLY' : !pd ? portWhy.toUpperCase() : faults.length ? 'INJECTOR ' + faults.join(', ') + ' FAULT REPORTED' : isNum(duty) ? 'PORT DUTY REPORTED' : 'NO PORT DUTY';
     chip(cv, status + (pd && pd.demo ? ' · DEMO' : ''), box.x + box.w - 6, box.y + 2, none ? GOLD : !pd ? ORANGE : faults.length ? ORANGE : duty > 0.5 ? CYAN : GOLD);
     // left: low pressure fuel, high pressure (direct injection rail), boost
     const [c1, c2] = cols, gap = 12, ch = (c1.h - 2 * gap) / 3;
     const fd = o.pU === 'bar' ? 1 : 0;
     const lpLow = isNum(d.lpfp) && d.lpfp < 4.5;
-    card(cv, c1.x, c1.y, c1.w, ch, { label: 'LOW PRESSURE FUEL', value: fmt(o.P(d.lpfp), fd), unit: o.pU, color: lpLow ? ORANGE : CREAM, bar: isNum(d.lpfp) ? d.lpfp / 7 : null, barColor: lpLow ? ORANGE : CYAN, sub: lpLow ? 'low: the in-tank pump is behind' : 'in-tank pump' });
+    card(cv, c1.x, c1.y, c1.w, ch, { label: 'LOW PRESSURE FUEL', value: fmt(o.P(d.lpfp), fd), unit: o.pU, color: lpLow ? ORANGE : CREAM, bar: isNum(d.lpfp) ? d.lpfp / 7 : null, barColor: lpLow ? ORANGE : CYAN, sub: !isNum(d.lpfp) && o.lpWhy ? o.lpWhy : lpLow ? 'low reported pressure' : 'in-tank pump' });
     card(cv, c1.x, c1.y + ch + gap, c1.w, ch, { label: 'HIGH PRESSURE · DI RAIL', value: fmt(o.P(d.hpfp), 0), unit: o.pU, bar: isNum(d.hpfp) ? d.hpfp / 350 : null, barColor: CYAN, sub: 'direct injection' });
     card(cv, c1.x, c1.y + 2 * (ch + gap), c1.w, ch, { label: 'BOOST', value: fmt(o.P(d.boost), o.pDec), unit: o.pU, color: GOLD, bar: isNum(d.boost) ? d.boost / 2 : null });
     // right: the injector check, port duty, ethanol; on a car without port injection, what it runs on and how to add it
@@ -482,7 +502,7 @@ function drawPort(cv, t, d, st, o, box, cols) {
         panel(cv, c2.x, c2.y, c2.w, hk);
         label(cv, 'PORT INJECTION', c2.x + 20, c2.y + 32);
         cv.text('NOT FITTED', c2.x + 20, c2.y + 76, 30, '#6b6f76', { font: 'bold', spacing: 0.1 });
-        const lines = ['Direct injection only:', 'the DI rail is on the left.', 'Port kit (ReFlex via MHD)?', 'Settings > Live view.'];
+        const lines = ['Direct injection only:', 'the DI rail is on the left.', 'Port injection fitted?', 'Settings > Live view.'];
         lines.forEach((l, i) => cv.text(l, c2.x + 20, c2.y + 104 + i * 19, 14, i < 2 ? CREAM : DIM));
         const lam = d.lambda;
         card(cv, c2.x, c2.y + hk + gap, c2.w, rh, { label: 'LAMBDA', value: fmt(lam, 2), bar: isNum(lam) ? (1.2 - lam) / 0.5 : null, barColor: GREEN });
@@ -495,19 +515,21 @@ function drawPort(cv, t, d, st, o, box, cols) {
     for (let i = 0; i < 6; i++) {
         const cyl = i + 1, gx = c2.x + 20 + (i % 3) * (gw + 8), gy = c2.y + 44 + Math.floor(i / 3) * (gh + 8);
         const bad = faults.indexOf(cyl) >= 0, on = fired[cyl];
-        const col = !pd ? DIM : bad ? RED : on ? CYAN : GREEN;
+        const col = bad ? RED : on && o.demo ? CYAN : faultData ? GREEN : DIM;
         cv.fillRect(gx, gy, gw, gh, !pd ? '#1a1c20' : bad ? [229, 23, 47, 50] : on ? [34, 211, 238, 45] : '#1a1c20');
         cv.fillRect(gx, gy, gw, 2, col);
         cv.text(String(cyl), gx + 10, gy + gh / 2 + 9, 24, CREAM, { font: 'num' });
-        cv.text(!pd ? '--' : bad ? 'OPEN' : on ? 'FIRE' : 'OK', gx + gw - 8, gy + gh / 2 + 6, 13, col, { align: 'right', font: 'bold' });
-        if (pd && !bad && !on) {     // a tick
+        cv.text(bad ? 'FAULT' : on && o.demo ? 'FIRE' : faultData ? 'CLEAR' : '--', gx + gw - 8, gy + gh / 2 + 6, 13, col, { align: 'right', font: 'bold' });
+        if (faultData && !bad && !on && o.demo) {     // a tick
             const tx = gx + gw - 46, ty = gy + gh / 2;
             cv.polyline([[tx - 6, ty], [tx - 2, ty + 4], [tx + 6, ty - 5]], 2.4, GREEN);
         }
     }
-    cv.text(!pd ? 'waiting for the kit\'s data (MHD)' : faults.length ? 'Injector ' + faults[0] + ': open circuit · check plug + wiring' : 'All six working', c2.x + 20, c2.y + hk - 12, 14, !pd ? DIM : faults.length ? RED : GREEN);
-    card(cv, c2.x, c2.y + hk + gap, c2.w, rh, { label: 'PORT DUTY', value: pd ? String(Math.round(duty)) : '--', unit: '%', bar: pd ? duty / 100 : null, barColor: CYAN, color: pd && duty > 85 ? ORANGE : CREAM });
-    card(cv, c2.x, c2.y + hk + rh + 2 * gap, c2.w, rh, { label: 'ETHANOL', value: pd && isNum(pd.ethanol) ? String(Math.round(pd.ethanol)) : '--', unit: '% E', bar: pd && isNum(pd.ethanol) ? pd.ethanol / 85 : null, barColor: GREEN });
+    cv.text(!pd ? portWhy : faults.length ? 'Injector ' + faults[0] + ': fault reported' : faultData ? 'No reported injector faults' : 'Fault status unavailable', c2.x + 20, c2.y + hk - 12, 14, !pd ? DIM : faults.length ? RED : GREEN);
+    card(cv, c2.x, c2.y + hk + gap, c2.w, rh, { label: 'PORT DUTY', value: isNum(duty) ? String(Math.round(duty)) : '--', unit: '%', bar: isNum(duty) ? duty / 100 : null, barColor: CYAN, color: isNum(duty) && duty > 85 ? ORANGE : CREAM });
+    const et = o.demo && pd ? pd.ethanol : d.ethanol;
+    card(cv, c2.x, c2.y + hk + rh + 2 * gap, c2.w, rh, { label: 'ETHANOL', value: fmt(et, 0), unit: '% E', bar: isNum(et) ? et / 100 : null, barColor: GREEN,
+        sub: o.demo ? 'Simulated' : isNum(et) ? 'Engine-reported' : o.etWhy || 'No reported ethanol' });
 }
 
 function drawLive(cv, t, d, st, G, L, o) {     // t: seconds (the animations' clock)
@@ -515,6 +537,7 @@ function drawLive(cv, t, d, st, G, L, o) {     // t: seconds (the animations' cl
     const W = L.W || 1600, top = G.TOP + 18, bot = (L.bottom || G.BOTTOM) - 8;
     OFFX = L.offX || 0;
     if (st.tab !== 'port') st.tab = 'turbo';
+    Hold.scope('live.', [st.tab, L.W, o.pU, o.tU, o.demo].join('|'));
     const colW = Math.min(330, Math.round(W * 0.19)), lx = 24, cx = lx + colW + 16, cw = W - 2 * cx, rx = W - 24 - colW;
     panel(cv, cx, top, cw, bot - top);
     const lw = label(cv, st.tab === 'turbo' ? 'TURBO · LIVE VIEW' : o.portFitted || o.demo || o.port ? 'PORT INJECTION · LIVE VIEW' : 'FUEL SYSTEM · LIVE VIEW', cx + 24, top + 34);
@@ -522,7 +545,7 @@ function drawLive(cv, t, d, st, G, L, o) {     // t: seconds (the animations' cl
         const ph = phaseOf(d);
         let x = cx + 24 + lw + 28;
         x += cv.text('RPM', x, top + 34, 15, DIM, { font: 'bold', spacing: 0.3 }) + 8;
-        x += cv.text(isNum(d.rpm) ? String(Math.round(d.rpm / 10) * 10) : '--', x, top + 36, 26, CREAM, { font: 'num' }) + 18;
+        x += cv.text(Hold.txt('live.rpm', isNum(d.rpm) ? String(Math.round(d.rpm / 10) * 10) : '--'), x, top + 36, 26, CREAM, { font: 'num' }) + 18;
         const pw = cv.textWidth(ph[0], 13, { font: 'bold', spacing: 0.2 }) + 20;
         chip(cv, ph[0], x + pw, top + 16, ph[1] === DIM ? GOLD : ph[1]);
     }
@@ -532,4 +555,4 @@ function drawLive(cv, t, d, st, G, L, o) {     // t: seconds (the animations' cl
     if (st.tab === 'port') drawPort(cv, t, d, st, o, box, cols); else drawTurbo(cv, t, d, st, o, box, cols);
 }
 
-module.exports = { drawLive, wgEstimate, pressureRatio, turboSpeed };
+module.exports = { demoEthanol, drawLive, wgEstimate, pressureRatio, turboSpeed };
