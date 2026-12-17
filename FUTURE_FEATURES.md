@@ -4,9 +4,9 @@ Existing source configuration supports RPM, speed, gear, torque, calculated powe
 
 | Candidate | Feasibility / limitation |
 | --- | --- |
-| Ethanol active/CAN values and flex-fuel integration | Perea Performance documents MHD ROM-specific read support and rejects other ROMs. A compatible ROM and sensor source must be established before using this data. HEZIFIED retains the blend calculator; live ethanol and MOTIV compatibility are unverified. [Reference](https://github.com/alexpereap/pereaperformance-idrive7-apps). |
+| Ethanol active/CAN values and flex-fuel integration | Upstream 1.1.8 engine-reported DME/OBD ethanol support and the independent blend calculator are implemented. Perea Performance documents MHD ROM-specific read support. Direct MOTIV, MHD and ReFlex sensor access requires separately verified interfaces. [Reference](https://github.com/alexpereap/pereaperformance-idrive7-apps). |
 | Individual timing corrections, oil pressure, battery voltage, fuel rail target, injector duty and lambda target | Not established by this project's verified signal/DID configuration. Need validated source, ECU variant, units, scale, freshness, sampling and hardware evidence before adding. |
 | Boost deviation, HPFP/LPFP, EGS temperature and engine load | Original data and views retained from Queensland Motorsport; vehicle qualification and accuracy pending. |
-| Performance measurement and comparison | `tools/analyze_log.py` now reads native CSVs, supports explicitly mapped external log columns, interpolates 0–30/60/100, 60–130 mph and 100–200 km/h, estimates distance-based times and summarizes original-unit channels. Synthetic tests pass; no GPS-grade claims. Launch uses an explicit 0.5 mph threshold. Sample gaps invalidate cross-gap timings. |
-| Further customization | Original units, thresholds, start page and peak settings plus new layout and blue accent presets. Arbitrary gauge placement, day/night automation and extra widget channels require validation of display safety and resource cost. |
+| Performance measurement and comparison | Desktop log analysis, custom intervals, data-quality coverage, aligned overlays and native-render replay implemented. Synthetic tests cover interpolation, unit conversions, gaps and incomplete readings. GPS accuracy and native import remain pending. |
+| Further customization | Original units, thresholds, start page and peak settings plus five display profiles, per-layout gauge selection and shift-light presentation. Arbitrary gauge placement and day/night automation remain future work. |
 

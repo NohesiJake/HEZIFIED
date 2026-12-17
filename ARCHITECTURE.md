@@ -1,14 +1,14 @@
 # Architecture
 
-HEZIFIED uses the Queensland Motorsport 1.1.5 application and its MGU App Kit. Its independent visuals are native canvas/recorder routines, with no separate HTML application in the vehicle.
+HEZIFIED derives from Queensland Motorsport 1.1.5 and incorporates applicable changes through 1.1.8. Its independent visuals use native canvas/recorder routines. The optional HTML viewers run separately on the desktop.
 
 | Layer | Source and role |
 | --- | --- |
 | Discovery/build | `mgu-repo.json`, `apps/hezified/app.json`, `kit/tools/build.py`; the manifest defines app identity, HMI targets, screens, dependencies, 16 signal groups, settings and DME/vehicle scaling. The SDK-backed build links OAP and generates RHMI resources; `--preview-only` stages the PC emulator. |
 | Startup/runtime | `kit/runtime/mgu.js:run`/`runInner` initializes the OAP runtime, settings, display, SafeBoot and Panic callbacks, then calls `main.js`'s `mgu.run({start(ctx)})` implementation. |
-| Signals and validity | `main.js` subscribes to SOME/IP, polls supported signals and DME values, checks plausibility/range/freshness, applies config scaling, units and availability. `kit/runtime/engine.js`, `dids.js`, `car.js`, `twin_dme.js` implement shared logic. `demo.js` supplies labeled synthetic values. |
+| Signals and validity | `main.js` subscribes to SOME/IP, polls supported signals and DME values, checks plausibility/range/freshness, applies config scaling, units and availability. `qm_freshness.js` tracks source, monotonic age and validity. `kit/runtime/engine.js`, `dids.js`, `car.js`, `twin_dme.js` implement shared logic. `demo.js` supplies labeled synthetic values. |
 | Diagnostic transport | `kit/runtime/diag.js`, `diaglink.js`, `qm_guard.js`, `qm_share.js` and condition guard. Requests remain restricted to the source allowlists and feature adapters; vehicle capabilities are never established by the PC emulator. |
-| Rendering | `main.js:render`, `hezified_layout.js:drawQm`, `qm_dash.js`, `qm_mglass.js` and `qm_mstyle.js` produce native recorder primitives. `kit/runtime/display.js` manages geometry, page chrome, focus, input and software replay/native renderer. `qm_motion.js` handles existing transitions. |
+| Rendering | `main.js:render`, `hezified_layout.js:drawQm`, `qm_dash.js`, `qm_mglass.js` and `qm_mstyle.js` produce native recorder primitives. `kit/runtime/display.js` manages geometry, page chrome, focus, input and software/native renderer. `qm_motion.js` handles instant navigation and `qm_hold.js` steadies numerical displays without holding gauge geometry. |
 | User controls | `main.js` registers page buttons, tabs, settings, tap and steering shortcuts. `qm_settings.js` organizes the saved choices, `qm_side.js` exposes page rail and Settings. `kit/runtime/mgu.js:Settings` writes per-app settings/history atomically. The legacy internal preference key `playLayout` persists across the final display-name change. |
 | Feature modules | `controller.js`, `auto.js`, `tune.js`, `real_adapters.js` provide exhaust/tune; `qm_faults.js` diagnostics; `qm_ambient.js`, `qm_cabin.js`, `qm_lights.js`, `qm_music.js`, `strobe.js` lighting; `qm_live.js` engine illustration. |
 | Recording and analysis | `qm_logger.js` records CSV at up to 10 Hz with selected channels and marks; `qm_pull.js` grades pulls and best-run ghost; `qm_tune.js` analyzes, `tools/analyze_log.py` offers additional offline CSV analysis. |

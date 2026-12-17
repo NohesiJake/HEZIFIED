@@ -1,4 +1,6 @@
-# HEZIFIED morning report
+# HEZIFIED historical 0.1.0-beta morning report
+
+This report records the earlier offline release. Its Git upload completed and remote SHA `e442ba11cf197da7e29f320793ec1e539845dd9f` was verified on `overnight/v0.1.0-beta`. Statements below about pending upload and the original local branch describe that earlier milestone. Current development uses `development/v0.2.0`; see the 0.2.0 beta release report.
 
 **Release candidate 0.1.0-beta · December 17, 2026 · offline verified**
 

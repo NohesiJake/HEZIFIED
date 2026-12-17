@@ -78,6 +78,8 @@ def classify(old, new, beta, final, name):
         classification = 'intentional HEZIFIED customization'
     elif name in (HX + 'qm_logo.js', HX + 'qm_xmas_mesh.js'):
         classification = 'intentional HEZIFIED artwork replacement'
+    elif name == 'tools/qm-cluster-bg/cluster-render.d/qm.conf':
+        classification = 'intentional HEZIFIED renderer ownership configuration replacement'
     elif new is not None and final is None:
         classification = 'requires review (upstream file absent)'
     elif final_state in ('identical', 'formatting only'):

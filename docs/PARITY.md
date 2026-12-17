@@ -1,6 +1,8 @@
 # Queensland Motorsport feature parity
 
-Baseline: Queensland Motorsport 1.1.5, revision [`2e781ad`](https://github.com/schnimo/qm-apps/commit/2e781ad2e585e949cdf741b1df25ab8998536452). The 110 original setting keys and their original option values, 16 interface declarations, diagnostic/scaling configuration, screen/button contract and 20 logger channels are checked automatically against a pinned local contract. Core diagnostic guard, feature-code and sleep/panic mechanisms are compared by source hash. Six startup defaults are intentionally changed for this beta, described below.
+Original baseline: Queensland Motorsport 1.1.5, revision [`2e781ad`](https://github.com/schnimo/qm-apps/commit/2e781ad2e585e949cdf741b1df25ab8998536452). Current source contract: 1.1.8 [`b294426`](https://github.com/schnimo/qm-apps/commit/b294426c20adce0ac29802c72cec14c031d1bcef). The 110 original setting keys, 305 option IDs, 16 interface declarations, diagnostic/scaling configuration, screen/button contract and original 20 logger channel definitions are checked automatically against the two pinned contracts. Core diagnostic guard, feature-control and sleep/panic mechanisms are compared by source hash. Six startup defaults remain intentionally changed.
+
+For current 0.2.0 test evidence across the 40 functional areas, see [FEATURE_PARITY.md](../FEATURE_PARITY.md). The following table records inherited feature coverage and original compatibility conditions.
 
 **Evidence labels**
 

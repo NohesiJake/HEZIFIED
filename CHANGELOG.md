@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0-beta — development candidate
+
+- Integrated upstream 1.1.6 steady digits and manual upshift assessment, 1.1.7 instant page changes and honest port status, and 1.1.8 LPFP/engine-reported ethanol definitions.
+- Added per-reading freshness and provenance, data-coverage-aware Pull Coach and Tune Analyser, compatibility with earlier logs, and independent pending pull popup delivery.
+- Improved Phantom Blue dashboards, ID7/ID8 widgets and HUD plus presentation profiles, gauge choices and shift-light styles.
+- Added a sensor availability page, offline log comparison, custom timing intervals and native-render replay.
+- Extended the frozen parity contracts, mock-safety checks, negative tests and deterministic galleries. The private historical branch is preserved.
+
 ## 0.1.0-beta — release candidate for 2026-12-18
 
 - Created independent HEZIFIED app identity, icon and Phantom Blue visual system.

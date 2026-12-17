@@ -412,17 +412,27 @@ const GRADE_COL = { A: '#3ddc84', B: GOLD, C: ORANGE, D: '#ff5a4e', F: RED };
  * against the best pull in that gear at the bottom. r = report with peakP / pUnit / T / tUnit added (main.js).
  */
 function drawPullReport(cv, r) {
-    const W = cv.w, H = cv.h, ms = MSTYLE.on(), gc0 = GRADE_COL[r.grade] || CREAM, gc = ms && gc0 === ORANGE ? '#ff3b4e' : gc0;   // M Sport: no orange
+    const W = cv.w, H = cv.h, ms = MSTYLE.on(), graded = !!r.grade && isNum(r.score);
+    const gc0 = graded ? (GRADE_COL[r.grade] || CREAM) : '#ffbd67', gc = ms && gc0 === ORANGE ? '#ff3b4e' : gc0;
     cv.strokeRoundRect(1, 1, W - 2, H - 2, 25, 3, [245, 184, 20, 140]);
     cv.fillRect(28, 4, 110, 4, GOLD);
     cv.text('PULL REPORT', 34, 52, 22, CREAM, { font: 'bold', spacing: 0.35 });
     cv.text('GEAR ' + r.gear + ' · ' + fmt(r.rpm0, 0) + '–' + fmt(r.rpm1, 0) + ' RPM · ' + fmt(r.secs, 1) + ' S', 34, 80, 15, '#bdb9b0', { font: 'bold', spacing: 0.2 });
     // the grade
-    const gr = require('./kit/canvas').rgba(gc);
-    cv.roundRect(42, 108, 176, 226, 22, [gr[0], gr[1], gr[2], 34]);
+    cv.roundRect(42, 108, 176, 226, 22, '#111d2b');
     cv.strokeRoundRect(42, 108, 176, 226, 22, 4, gc);
-    cv.text(r.grade || '--', 130, 253, 134, gc, { align: 'center', font: 'num' });     // (an indicator: the M face, whose number atlases hold A to F)
-    cv.text(isNum(r.score) ? r.score + ' / 100' : (r.coverage ? r.coverage.label : 'COVERAGE UNKNOWN'), 130, 318, 12, '#bdb9b0', { align: 'center', font: 'bold', spacing: 0.2 });
+    if (graded) {
+        cv.text(r.grade, 130, 253, 134, gc, { align: 'center', font: 'num' });
+        cv.text(r.score + ' / 100', 130, 318, 17, CREAM, { align: 'center', font: 'bold' });
+    } else {
+        const label = r.coverage ? r.coverage.label : 'COVERAGE UNKNOWN';
+        const [first, ...rest] = label.split(' ');
+        const second = rest.join(' ');
+        cv.text(first, 130, 198, Math.min(20,fitSize(cv,first,20,155,'bold')),gc,{align:'center',font:'bold'});
+        cv.text(second, 130, 231, Math.min(23,fitSize(cv,second,23,155,'bold')),CREAM,{align:'center',font:'bold'});
+        cv.text(isNum(r.coverage && r.coverage.sampleCount) ? r.coverage.sampleCount + ' SAMPLES' : 'GRADE UNAVAILABLE',
+            130, 305, 13, '#aabbd0', {align:'center',font:'bold'});
+    }
     // the numbers
     const rows = [
         ['PEAK BOOST', isNum(r.peakP) ? r.peakP.toFixed(1) + ' ' + (r.pUnit || 'psi') : '--', CREAM],

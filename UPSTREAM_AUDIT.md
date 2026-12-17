@@ -34,3 +34,5 @@ Eight upstream paths changed, one of them new (`qm_hold.js`). Identity, licensin
 ## Recovery and baseline checks
 
 The timestamped baseline archive and complete Git bundle were created and verified before implementation. Baseline source validation, build, five dashboard settings, 23 sleep checks, mocked guards and USB, previews and three log-analysis tests passed with exit zero. Python 3.14.11 and Node v26.15.0 were used on Windows.
+
+The GitHub connector independently returned successful [baseline offline CI run #1](https://github.com/NohesiJake/HEZIFIED/actions/runs/50060522373) for the verified beta commit. Repository metadata confirmed owner `NohesiJake`, private visibility and default branch `overnight/v0.1.0-beta`.

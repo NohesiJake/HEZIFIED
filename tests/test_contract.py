@@ -53,6 +53,14 @@ class ContractTests(unittest.TestCase):
             with self.assertRaisesRegex(AssertionError, 'guarded code changed'):
                 validate.validate_source()
 
+    def test_fault_behavior_modified(self):
+        def fake_read(path):
+            value = self.read(path)
+            return '// mutation\n'+value if path == validate.APP/'qm_faults.js' else value
+        with patch.object(validate,'read',side_effect=fake_read):
+            with self.assertRaisesRegex(AssertionError,'fault read/clear'):
+                validate.validate_source()
+
     def test_safety_default_changed(self):
         def enable(s):
             next(v for v in s['settings'] if v['key'] == 'arm')['default'] = 'on'

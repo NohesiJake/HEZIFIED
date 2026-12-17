@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / 'apps' / 'hezified'
-contract = json.loads((ROOT / 'tests' / 'upstream-contract.json').read_text(encoding='utf-8'))
+contract = json.loads((ROOT / 'tests' / 'upstream-1.1.8-contract.json').read_text(encoding='utf-8'))
 spec = json.loads((APP / 'app.json').read_text(encoding='utf-8'))
 settings = {s['key']: s for s in spec['settings']}
 features = [
@@ -50,12 +50,26 @@ def generate():
         entries.append({'feature': name, 'source_functions_or_modules': paths, 'hezified_paths': paths,
                         'input_signals_or_dependencies': signals, 'settings': [settings[k] for k in keys if k in settings],
                         'ID7': 'MGU; pending vehicle verification', 'ID8': 'MGU; pending vehicle verification',
-                        'simulation_evidence': evidence, 'limitation': limit})
+                        'simulation_evidence': evidence.upper(), 'limitation': limit, 'hardware_evidence':'HARDWARE VERIFICATION PENDING'})
+    updates = [
+        ('Steady numbers and instant navigation','qm_hold.js, qm_motion.js, main.js','OFFLINE TEST PASSED'),
+        ('Manual shift assessment','qm_pull.js, hezified_layout.js, qm_cluster.js','OFFLINE TEST PASSED'),
+        ('LPFP and engine-reported ethanol','app.json, qm_freshness.js, qm_live.js, qm_logger.js','OFFLINE TEST PASSED'),
+        ('Data completeness and expired readings','qm_coverage.js, qm_pull.js, qm_tune.js, qm_freshness.js','OFFLINE TEST PASSED'),
+        ('Independent cluster pull report','qm_cluster.js','OFFLINE TEST PASSED'),
+        ('Sensor availability','qm_sensors.js, main.js','SIMULATION VERIFIED'),
+        ('Display profiles, gauge selection, shift design','hezified_layout.js, qm_settings.js, app.json','OFFLINE TEST PASSED'),
+        ('Desktop log comparison and replay','tools/analyze_log.py, tools/compare_logs.py, tools/replay.py','OFFLINE TEST PASSED'),
+    ]
     report = {'upstream': contract['upstream'], 'original_settings': len(contract['settings']),
               'preserved_settings': sum(s['key'] in settings for s in contract['settings']), 'total_settings': len(settings),
+              'original_option_ids': sum(len(s.get('options',[])) for s in contract['settings']),
+              'total_option_ids': sum(len(s.get('options',[])) for s in spec['settings']),
+              'numeric_steps': sum(len(s.get('steps',[])) for s in spec['settings']),
               'signal_groups_original': len(contract['signals']), 'signal_groups_current': len(spec['signals']),
-              'logger_channels': 20, 'feature_groups': len(entries), 'vehicle_verified_groups': 0,
-              'feature_inventory': entries, 'module_inventory': modules}
+              'logger_channels_original': 20, 'logger_channels': 21, 'feature_groups': len(entries), 'vehicle_verified_groups': 0,
+              'feature_inventory': entries, 'module_inventory': modules,
+              'v0_2_updates': [{'feature':name,'source':source,'evidence':evidence} for name,source,evidence in updates]}
     return report
 
 if __name__ == '__main__':

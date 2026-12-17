@@ -1,24 +1,24 @@
-# HEZIFIED 0.1.0-beta
+# HEZIFIED 0.2.0-beta
 
-**Target date:** December 18, 2026. **State:** private local release candidate; public release awaits owner approval.
+Private development candidate. Store manifest version 0.2.0 on the authorized development/v0.2.0 branch.
 
-The first HEZIFIED beta introduces five alternative cockpit layouts on a separate app identity derived from the open-source Queensland Motorsport 1.1.5 project. The original telemetry, navigation, data logging, analysis, settings and guarded control feature set is carried forward.
+## Changes
 
-## What's included
+- Adapted Queensland Motorsport 1.1.6 steady readouts and manual upshift assessments, 1.1.7 instant navigation and port status improvements, and 1.1.8 read-only LPFP and engine-reported ethanol source definitions.
+- Corrected incomplete-telemetry pull grades and Tune Analyser verdicts, stale target handling and independent cluster pull report delivery.
+- Improved Phantom Blue dashboard and secondary pages, five distinct ID7 and HUD layouts, and fifteen ID8 size/layout combinations.
+- Added sensor availability, presentation profiles, per-layout gauge choices and configurable shift indicators.
+- Desktop log analysis, custom speed intervals, aligned comparisons and native-render playback from local CSVs.
+- Versioned original source contracts, negative tests, mock diagnostic and renderer tests, and expanded preview galleries.
 
-- Five dashboard layouts with persistent selection, HEZIFIED icon and matching screen and cluster concepts.
-- Source-tree Store catalog for ID7/ID8, optional cluster backgrounds tool, build and validation scripts, screenshots, compatibility matrix and parity checklist.
-- Offline PC preview and navigation checks, 20-channel data contract, 110-setting contract, 16-interface contract, guard source checks and 23 diagnostic sleep checks.
-
-## Release gates
+## Release evidence
 
 | Gate | Status |
-| --- | --- |
-| Offline build, layout rendering, settings persistence, guard checks | Implemented and locally exercised |
-| Clean Git checkout and offline validation | See `docs/VALIDATION.md` |
-| SDK-linked `hezified@0.1.0.tgz` | Pending locally supplied BMW OAP SDK |
-| Actual Store source discovery/installation | Pending vehicle qualification; source validation requires numeric `0.1.0` |
-| ID7/ID8 native renderer, cluster/HUD warning behavior, control features, USB export, coexistence | Pending vehicle qualification |
-| GitHub publication | Private repository created; local Git authentication unavailable |
+|---|---|
+| Original setting, signal, logger and dependency contracts | SOURCE VERIFIED |
+| Offline build, emulation, mock data and safety checks | See [test results](TEST_RESULTS.md) and [validation](docs/VALIDATION.md) |
+| Actual BMW SDK package, Store discovery and install | HARDWARE VERIFICATION PENDING |
+| Native renderer, factory-warning priority, supported ECU sources, physical vehicle controls, USB and coexistence | HARDWARE VERIFICATION PENDING |
+| Private source synchronization | See the final development report |
 
-After authenticated private publication, use the Store's `main` branch channel. A private GitHub draft/prerelease may hold these release notes and screenshots. A release asset containing BMW's copyrighted SDK must remain private. No real vehicle data or credentials are included.
+The original private beta is recoverable on overnight/v0.1.0-beta. No credentials, BMW SDK or vehicle logs are included. No public release or vehicle installation occurred.

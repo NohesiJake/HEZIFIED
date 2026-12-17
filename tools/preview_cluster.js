@@ -18,7 +18,7 @@ const f = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'tests', 'teleme
 const C = (n) => (n - 32) * 5 / 9;
 const s = {
     design: 'hezified', demo: true, rpm: f.rpm, red: 7200, speed: f.speedMph, vUnit: 'mph',
-    gear: String(f.gear), boost: f.boostPsi, peak: f.peakPsi, boostMax: 37, pUnit: 'psi',
+    gear: String(f.gear), boost: f.boostPsi, boostTarget:f.targetPsi, peak: f.peakPsi, boostMax: 37, pUnit: 'psi',
     oil: C(f.oilF), coolant: C(f.coolantF), gearbox: C(f.gearboxF), iat: C(f.intakeF), T: (n) => n * 9 / 5 + 32, tUnit: '°F',
     throttle: f.throttle, lambda: f.lambda, displayProfile:'custom', shiftIndicator:'segments',
 };
