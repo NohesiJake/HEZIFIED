@@ -137,8 +137,8 @@ function shiftLights(cv, x, y, w, rpm, red, style) {
     const f = isNum(rpm) ? clamp((rpm / red - .60) / .40) : 0;
     const atRedline = isNum(rpm) && rpm >= red, flash = (Date.now() % 240) < 120;
     for (let i = 0; i < count; i++) {
-        const c = i < 5 ? P.blue : i < 8 ? P.amber : P.red;
         const index = style === 'split' ? (i < count / 2 ? i * 2 : (count - 1 - i) * 2 + 1) : i;
+        const c = index < 5 ? P.blue : index < 8 ? P.amber : P.red;
         const color = atRedline ? (flash ? P.red : P.track) : index < Math.round(f * count) ? c : P.track;
         if (style === 'dots') cv.circle(x + i * step + (step - gap) / 2, y + 4.5, Math.min(4.5, (step - gap) / 2), color);
         else cv.roundRect(x + i * step, y, step - gap, 9, 3, color);

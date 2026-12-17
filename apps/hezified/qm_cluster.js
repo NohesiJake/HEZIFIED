@@ -958,7 +958,7 @@ function start(ctx, src) {
         const width = 480, height = 540, layerW = TH.LAYOUT.W / 3;
         const keys = {
             left: [s.playLayout, s.demo, s.speed, s.vUnit, s.throttle, s.brake, styleKey(s)],
-            centre: [s.playLayout, s.gear, s.rpm, s.red, s.lambda, s.boost, s.boostMax, s.oil, s.coolant, s.gearbox, s.iat, s.ghost && s.ghost.delta, shiftKey(s), styleKey(s)],
+            centre: [s.playLayout, s.gear, s.rpm, s.red, s.lambda, s.boost, s.boostMax, s.oil, s.coolant, s.gearbox, s.iat, s.ghost && s.ghost.delta, shiftKey(s), styleKey(s), isNum(s.rpm) && s.rpm >= s.red ? Math.floor(now / 120) % 2 : ''],
             right: [s.playLayout, s.boost, s.boostTarget, s.peak, s.boostMax, s.pUnit, s.oil, s.coolant, s.gearbox, s.iat, s.tUnit, styleKey(s)],
         };
         const parts = Object.keys(keys);
