@@ -49,6 +49,6 @@ All original option values remain selectable. `clusterDesign` defaults to the ne
 ## Remaining work before publishing
 
 - Vehicle test the build, app install/restart/removal, data accuracy, all secondary settings and controls, OBD sharing and sleep behavior, and BMW warning visibility with every cluster/HUD mode.
-- Verify the Store discovers the `0.1.0` application manifest using a branch source. The numeric version is required by its source validator; release label `0.1.0-beta` remains in the product metadata. SDK-linked package generation and head-unit installation remain unverified.
+- Verify the Store discovers the `0.2.0` application manifest using an owner-approved branch source. Numeric version is required by the source validator; release label `0.2.0-beta` remains in product metadata. SDK-linked package generation and head-unit installation are unverified.
 - Exercise all live write features, optional light/holiday workflows, USB export and third-party app coexistence in the corresponding supported vehicle conditions. The offline suite does not certify safe real-car operation.
-- Secondary screens use layout-specific styling around their existing feature geometry. Additional bespoke secondary screen layouts are design work beyond this candidate's dashboard-first implementation.
+- Secondary screens have been revised while preserving the original controls. Further refinements and all physical HMI interaction tests remain open.

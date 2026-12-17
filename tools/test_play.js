@@ -56,6 +56,36 @@ async function test() {
     assert.strictEqual(hu.settings.get('playLayout'), 'phantom');
     assert.strictEqual(hu.settings.get('arm'), 'off');
     saveScreenshot(renderSettings(), 'settings-appearance');
+    function appearanceControl(key) {
+        ui.state.group='Appearance';ui.state.page=0;ui.state.pick=null;
+        for(let i=0;i<12;i++){
+            const cv=renderSettings(), match=cv.targets.find(item=>item.key===key);
+            if(match)return match;
+            const next=cv.targets.find(item=>item.key==='set.next');
+            if(!next)break;
+            next.run();
+        }
+        throw Error('Appearance control missing: '+key);
+    }
+    appearanceControl('set.displayProfile').run();
+    saveScreenshot(renderSettings(),'settings-display-profile');
+    target(renderSettings(),'set.v.3').run();
+    assert.strictEqual(hu.settings.get('displayProfile'),'track');
+    assert.strictEqual(hu.settings.get('arm'),'off');
+    appearanceControl('set.displayProfile').run();
+    target(renderSettings(),'set.v.0').run();
+    appearanceControl('set.dashGaugePhantom').run();
+    saveScreenshot(renderSettings(),'settings-gauge-picker');
+    target(renderSettings(),'set.v.1').run();
+    assert.strictEqual(hu.settings.get('dashGaugePhantom'),'oil');
+    const blocked=appearanceControl('set.displayProfile');
+    ui.presentationEdit=()=>false;blocked.run();
+    assert(!ui.state.pick,'Presentation edit must be unavailable while moving');
+    ui.presentationEdit=()=>true;
+    appearanceControl('set.presentationReset').run();
+    assert.strictEqual(hu.settings.get('displayProfile'),'custom');
+    assert.strictEqual(hu.settings.get('dashGaugePhantom'),'gearbox');
+    assert.strictEqual(hu.settings.get('arm'),'off');
     console.log('five layout choices and persisted selection: passed');
     const legacyDir = fs.mkdtempSync(path.join(output, 'legacy-settings-'));
     fs.writeFileSync(path.join(legacyDir, 'settings.json'), JSON.stringify({playLayout:'circuit', appearanceAccent:'blue',

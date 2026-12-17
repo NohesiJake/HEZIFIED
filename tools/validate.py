@@ -109,7 +109,7 @@ def validate_build(package, full_gallery=False):
     run('node', 'tools/test_play.js', STAGE, 'preview/validation')
     run(sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_*.py')
     for test in sorted((ROOT / 'tests').glob('test_*.js')):
-        run('node', test, STAGE)
+        run('node', test, STAGE, ROOT/'preview'/'tests'/test.stem)
     run(sys.executable, 'tools/offline_preview.py')
     if full_gallery:
         fixtures = load(ROOT / 'tests/telemetry-fixtures.json')

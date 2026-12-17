@@ -426,10 +426,8 @@ function drawPullReport(cv, r) {
         cv.text(r.score + ' / 100', 130, 318, 17, CREAM, { align: 'center', font: 'bold' });
     } else {
         const label = r.coverage ? r.coverage.label : 'COVERAGE UNKNOWN';
-        const [first, ...rest] = label.split(' ');
-        const second = rest.join(' ');
-        cv.text(first, 130, 198, Math.min(20,fitSize(cv,first,20,155,'bold')),gc,{align:'center',font:'bold'});
-        cv.text(second, 130, 231, Math.min(23,fitSize(cv,second,23,155,'bold')),CREAM,{align:'center',font:'bold'});
+        cv.fillRect(91, 175, 78, 5, gc);
+        cv.text(label, 130, 226, Math.min(17,fitSize(cv,label,17,158,'bold')),gc,{align:'center',font:'bold'});
         cv.text(isNum(r.coverage && r.coverage.sampleCount) ? r.coverage.sampleCount + ' SAMPLES' : 'GRADE UNAVAILABLE',
             130, 305, 13, '#aabbd0', {align:'center',font:'bold'});
     }

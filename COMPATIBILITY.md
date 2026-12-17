@@ -10,3 +10,5 @@ The [platform and dependency matrix](docs/COMPATIBILITY.md) declares ID7 and ID8
 | Secondary | 2023 BMW X3 30i (G01) | B48 | ID7 MGU as configured | Vehicle validation pending |
 
 Model year alone does not establish HMI generation, ECU variant, vehicle hardware or SDK support. Verify the actual equipment and firmware before any future authorized test.
+
+The newly included upstream B58/MG1 LPFP and engine-reported ethanol definitions are validated with synthetic responses. B48, S58 and other DME/gearbox variants remain vehicle-specific, and aftermarket tunes may withhold ethanol values. The Sensors page makes unavailable or stale readings visible without additional scanning.

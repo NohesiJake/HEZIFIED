@@ -59,6 +59,39 @@ for (const layout of ['phantom', 'apex', 'velocity', 'stealth', 'circuit']) {
 for (const design of ['classic', 'gauge', 'digital', 'race']) {
     render('legacy-id8-' + design, cluster.WIDGET.w, cluster.WIDGET.h, (cv) => cluster.drawWidget(cv, Object.assign({}, s, { design }), fx));
 }
+// Legacy ID7 panel bitmap layers use the same native drawing functions and
+// coordinates as the runtime. The head-unit renderer's needle/arc effects
+// require its GPU service; this software composite omits those effect layers.
+const TH=load('qm_theme7'), panel=TH.LAYOUT, opts={mph:true,red:s.red};
+function panelBitmap(cv,rect,draw){
+    const layer=new Canvas(rect.w,rect.h);draw(layer);cv.blit(layer,rect.x,rect.y);
+}
+const legacyData=Object.assign({},s,{ambient:20,torque:487});
+render('legacy-id7-dials-bitmap',panel.W,panel.H,cv=>{
+    TH.drawBg(cv);
+    panelBitmap(cv,panel.faceL,c=>TH.drawFace(c,'speed',opts));
+    panelBitmap(cv,panel.faceR,c=>TH.drawFace(c,'rpm',opts));
+    panelBitmap(cv,panel.speedBox,c=>TH.drawSpeed(c,legacyData));
+    panelBitmap(cv,panel.gearBox,c=>TH.drawGear(c,legacyData,false));
+    panelBitmap(cv,panel.centre,c=>TH.drawCentre(c,legacyData,false));
+    panelBitmap(cv,panel.bottom,c=>TH.drawBottom(c,legacyData));
+});
+render('legacy-id7-ring-bitmap',panel.W,panel.H,cv=>{
+    TH.drawModernBg(cv);const m=TH.MODERN;
+    panelBitmap(cv,m.face,c=>TH.drawModernFace(c,opts));
+    panelBitmap(cv,m.brand,TH.drawBrand);
+    panelBitmap(cv,m.leds,c=>TH.drawLeds(c,legacyData,false));
+    for(const [key,draw] of [['gear',TH.drawMGear],['revs',TH.drawMRevs],['speed',TH.drawMSpeed],['boost',TH.drawMBoost],['lambda',TH.drawMLambda]])panelBitmap(cv,m[key],c=>draw(c,legacyData,false));
+    panelBitmap(cv,m.left,c=>TH.drawSide(c,legacyData,'left'));
+    panelBitmap(cv,m.right,c=>TH.drawSide(c,legacyData,'right'));
+});
+render('legacy-id7-race-bitmap',panel.W,panel.H,cv=>{
+    TH.drawRaceBg(cv);const r=TH.RACE;
+    panelBitmap(cv,r.face,c=>TH.drawRaceFace(c,opts));
+    panelBitmap(cv,r.left,c=>TH.drawRaceSide(c,legacyData,'left'));
+    panelBitmap(cv,r.right,c=>TH.drawRaceSide(c,legacyData,'right'));
+    panelBitmap(cv,r.centre,c=>TH.drawRaceCentre(c,legacyData,false));
+});
 render('hud-test', 352, 203, cluster.drawHudTest);
 const { PullCoach }=load('qm_pull');
 const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(),'hezified-preview-pull-'));
@@ -79,4 +112,7 @@ try {
         const r=Object.assign({},report,{peakP:report.peak==null?null:report.peak*14.5038,pUnit:'psi',tUnit:'°F',T:n=>n*9/5+32});
         render('pull-report-'+completeness, 780, 480,(cv)=>cluster.drawPullReport(cv,r));
     }
-} finally {fs.rmSync(tmp,{recursive:true,force:true});}
+} finally {
+    if (path.dirname(path.resolve(tmp))===path.resolve(require('os').tmpdir()) && path.basename(tmp).startsWith('hezified-preview-pull-'))
+        fs.rmSync(tmp,{recursive:true,force:true});
+}

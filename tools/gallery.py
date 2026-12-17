@@ -47,12 +47,17 @@ def create(output, standalone=None):
                 copy(PREVIEW / 'clusters' / ('hud-shift-'+layout+'.png'),target)
         if kind=='id8':
             for f in sorted((PREVIEW/'clusters').glob('legacy-id8-*.png')): copy(f,target)
+        if kind=='id7':
+            for f in sorted((PREVIEW/'clusters').glob('legacy-id7-*-bitmap.png')): copy(f,target)
     logger = group(11,'Datalogger'); copy(PREVIEW / 'validation' / 'datalogger.png',logger)
     tuning = group(12,'Tune_Analyser'); copy(PREVIEW / 'validation' / 'tune-analyser.png',tuning)
     pages = group(13,'Additional_Pages')
     for f in ('exhaust','engine-live','thermals','fuel-ignition','fuel-mix','faults','dashboard-no-data','sensors','startup-frame'):
         if (PREVIEW / 'validation' / (f+'.png')).is_file(): copy(PREVIEW / 'validation' / (f+'.png'),pages)
     for f in sorted((PREVIEW/'clusters').glob('pull-report-*.png')): copy(f,pages)
+    for test_name in ('test_secondary_screens','test_secondary_render','test_displays'):
+        for f in sorted((PREVIEW/'tests'/test_name).glob('*.png')):
+            copy(f,pages,test_name.replace('test_','')+'-'+f.name)
     icons = group(14,'Application_Icons'); copy(ROOT / 'apps' / 'hezified' / 'icon.png', icons)
     compare = group(15,'Before_And_After'); copy(PREVIEW / 'layouts' / 'compare.png',compare,'all-five.png');
     if (upstream / 'upstream.png').exists(): copy(upstream / 'upstream.png',compare,'original.png')

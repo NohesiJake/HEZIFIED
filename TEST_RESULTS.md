@@ -1,25 +1,26 @@
 # Offline test results
 
-Candidate: HEZIFIED 0.1.0-beta (Store manifest 0.1.0), December 17, 2026.
+Candidate HEZIFIED 0.2.0-beta, Store manifest 0.2.0, December 17, 2026.
 
-| Check | Result |
+| Check | Evidence |
 |---|---|
-| Pinned upstream contract | 110/110 settings, 16/16 signal groups, 20/20 logger channels, original diagnostic and safety code hashes verified |
-| JavaScript syntax and native source staging | Passed for offline preview |
-| Diagnostic sleep guard | 23 checks passed |
-| Mock diagnostic transport | Expected reads and specifically allowed feature command passed; unauthorized services blocked |
-| Native dashboard selection | Five layouts, persisted choice, fallback for invalid choice and xDrive tap interaction verified |
-| Native secondary screens | Engine, thermals, fuel/ignition, optional fuel mix, exhaust, logger, faults and tune analyser; settings picker and missing-data state rendered |
-| Native cluster and HUD drawing | Five ID7 panel concepts, five ID8 widget concepts in three sizes, legacy ID8 designs and HUD concepts rendered with simulated data |
-| Logger fixture | 12 synthetic rows recorded; event marker and local mock USB export verified |
-| Log analysis | Three unit tests passed |
-| Data scenarios | Shared reference fixture plus idle, cold, cruising, shifting/redline, warning, braking, missing, disconnected, stale and signed-value scenarios rendered |
-| Store source format and identifiers | Schema, numeric version, independent app/tool IDs and output path statically verified |
-| Clean extraction | See [validation record](docs/VALIDATION.md) |
-| SDK package and vehicle functions | Deferred; no BMW SDK available locally and no physical vehicle testing authorized |
+| Pinned upstream contracts | SOURCE VERIFIED — 110/110 original settings, 305/305 option IDs, 111 numeric steps, 16/16 signal groups, 20 original logger channels, dependency and protected diagnostic hashes |
+| JavaScript syntax and preview build | OFFLINE TEST PASSED |
+| Sleep guard | 23 original checks passed |
+| Mock diagnostic transport | Expected reads and specific permitted feature command accepted; unauthorized services blocked |
+| Data integrity and shifts | OFFLINE TEST PASSED — exact missing-channel reproduction, stale/invalid/legacy samples, interrupted pulls, partial-data warnings, manual classifications and delayed gear |
+| Runtime telemetry | OFFLINE TEST PASSED — steady-number timing, page change, expiry/recovery and mock fuel/ethanol selection |
+| Cluster delivery and ownership | OFFLINE TEST PASSED — pending report, cancellation, disabled/startup/warning preferences, competing ownership, restart and failed upload retry |
+| Display compositions | SIMULATION VERIFIED — all five dashboards and both right-panel states, five ID7 designs, 15 ID8 sizes/designs, five HUDs, bounds and 80+ labels/layout checks |
+| Secondary screens | SIMULATION VERIFIED — actual page navigation and mock controls, warning/unavailable cases, wide layouts, Port states, Sensors paging, mix increment and history gaps |
+| Logger | OFFLINE TEST PASSED — original CSV precision, opt-in ethanol, 12 rows, marker and mock USB export |
+| Desktop tools | OFFLINE TEST PASSED — analysis, custom intervals, aligned log comparison, missing-data replay and native frame rendering in all five layouts |
+| Python suite | 20 tests passed, including nine negative contract checks and eleven analysis/replay cases |
+| Visual scenarios | SIMULATION VERIFIED — shared comparison, cold, idle, normal, high/low, redline, shift, braking, warning, signed values, invalid, stale and missing scenarios |
+| Baseline CI | GitHub offline workflow run #1 succeeded for the prior beta commit |
+| 0.2.0 clean source and CI | See docs/VALIDATION.md and final report |
+| SDK and vehicle qualification | HARDWARE VERIFICATION PENDING |
 
-The simulator uses native JavaScript drawing code with deterministic vehicle data and a host software renderer. The actual MGU graphics service, diagnostic network, ECU responses, physical USB, head-unit sleep and factory warning priority require hardware qualification. The 23 sleep checks exercise the kit guard in isolation. No actual vehicle commands were transmitted.
+The initial 0.2.0 integrated regression identified an incorrect dictionary removal in a new negative-test fixture. The test was corrected to remove a real original signal key; the full 20-case Python suite and remaining offline regression groups passed. Visual inspection also exposed low-contrast incomplete pull-report styling, a logo overlapping the new Sensors tab and a wide-screen test fixture with incorrect recorder width. The design and test fixture were corrected and rechecked.
 
-Corrected during development: dashboard layout persistence, missing telemetry state, peak and target information, nine-tab header crowding, fuel-pressure text sizing, independent renderer/USB ownership and Store-compatible numeric version. Real diagnostic data accuracy, all live control paths and native rendering remain open.
-
-See [feature matrix](FEATURE_MATRIX.json), [parity checklist](docs/PARITY.md), [performance](PERFORMANCE.md) and [vehicle validation plan](docs/VEHICLE_VALIDATION_PLAN.md).
+All diagnostic and display testing used software fixtures or isolated mock transports. Real MGU rendering, warning priority, physical ECU response/cadence, USB and supported controls remain hardware verification pending. See FEATURE_PARITY.md and PERFORMANCE.md.

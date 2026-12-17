@@ -1,11 +1,13 @@
-# Development checklist
+# Development checklist — 0.2.0-beta
 
-- [x] Preserve pinned upstream and local checkpoint.
-- [x] Correct final identity and independent IDs/storage.
-- [x] Five dashboard layouts, selection, preview fixtures and original feature contracts.
-- [x] ID7/ID8/HUD render concepts and original settings/controls retained.
-- [x] Private GitHub repository created.
-- [x] Final clean-source extraction and offline regression verification (see test evidence).
-- [x] Tracked file and checkpoint privacy scans.
-- [ ] Authenticated private Git push.
-- [ ] SDK-backed package and stationary MGU/vehicle validation.
+- [x] Original release and timestamped recovery checkpoint preserved.
+- [x] Development branch created, existing private repository verified.
+- [x] Three-way upstream audit and independent frozen versioned contracts.
+- [x] Steady numbers, shift assessment, instant navigation, fuel definitions and honest port/ethanol status integrated.
+- [x] Data quality, pull report lifecycle, stale values, and logging correctness implemented.
+- [x] Dashboard profiles, gauges, five layouts, ID7/ID8/HUD and secondary page revisions integrated.
+- [x] Desktop analysis, comparison, replay, and Sensors availability implemented.
+- [ ] Final integrated and clean-source exhaustive suite.
+- [ ] Preview gallery, release archives, checksums and recovery bundle.
+- [ ] Complete outgoing history privacy scan and verified private development branch push.
+- [ ] SDK-backed package and stationary MGU/vehicle qualification.

@@ -1,21 +1,33 @@
 # Host rendering performance
 
-PC preview measurement with Node.js v26.15.0; 20 frames per layout using the shared synthetic fixture and host software replay.
+Desktop Node.js v26.15.0. Both candidates used the same synthetic values, 40 frames per layout, with the native recorder and software renderer.
 
-| Layout | Draw recording median | Software replay median | Replay maximum |
-|---|---:|---:|---:|
-| PHANTOM | 0.52 ms | 14.38 ms | 27.33 ms |
-| APEX | 0.41 ms | 11.88 ms | 17.77 ms |
-| VELOCITY | 0.36 ms | 8.81 ms | 12.50 ms |
-| STEALTH | 0.27 ms | 5.45 ms | 8.44 ms |
-| CIRCUIT | 0.39 ms | 16.96 ms | 31.23 ms |
+| Layout | 0.1.0 recording median (ms) | 0.2.0 recording median (ms) | 0.1.0 software replay median (ms) | 0.2.0 replay median / p95 (ms) |
+|---|---:|---:|---:|---:|
+| PHANTOM | 0.47 | 0.46 | 16.54 | 17.32 / 21.28 |
+| APEX | 0.36 | 0.39 | 13.47 | 14.03 / 19.23 |
+| VELOCITY | 0.27 | 0.34 | 7.94 | 9.06 / 11.67 |
+| STEALTH | 0.31 | 0.28 | 5.58 | 5.51 / 6.72 |
+| CIRCUIT | 0.27 | 0.32 | 16.83 | 19.19 / 24.64 |
 
-Process RSS at the end of this run was about 96 MiB, including the renderer and comparison image buffers. These desktop measurements are illustrative; MGU frame rate, CPU, memory, thermal behavior and diagnostic polling cost remain unmeasured.
+The 600-frame shared stress harness reuses a recorder and canvas, changes telemetry each frame, switches layouts every 12 frames, changes profiles and units, and forces heap collection before and after the run.
 
-Reproduce locally in a shell with HEZIFIED_BENCHMARK set to 20.
+| Metric | 0.1.0-beta | 0.2.0-beta |
+|---|---:|---:|
+| Median frame | 11.51 ms | 12.10 ms |
+| p95 | 17.56 ms | 19.45 ms |
+| p99 | 21.79 ms | 26.78 ms |
+| CPU total | 6.94 s | 7.44 s |
+| Wall duration | 6.82 s | 7.27 s |
+| Post-GC heap growth | 299,000 bytes | 313,984 bytes |
+| RSS growth | 1,212,416 bytes | 1,175,552 bytes |
+
+An integrated emulator run recorded startup in approximately 125 ms, five layout frame median 32 ms and 18 rapid page switches in approximately 1.34 s. These desktop results suggest additional drawing cost for the expanded information. Steady-number caches cap at 400 entries, invalidate by view/unit/age and are independent of telemetry polling. Pending reports connect only while necessary. No sustained MGU performance, native GPU rendering, vehicle thermals or vehicle-memory behavior is established by this short benchmark.
+
+Reproduce:
 
 ```sh
-node tools/preview_layouts.js dist/hezified preview/layouts
+node --expose-gc tools/benchmark_display.js dist/hezified preview/stress-performance.json 600
 ```
 
-The benchmark writes `preview/layouts/performance.json`.
+Set HEZIFIED_BENCHMARK=40 before running tools/preview_layouts.js for the per-layout draw and replay statistics.

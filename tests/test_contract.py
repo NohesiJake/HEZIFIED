@@ -38,7 +38,7 @@ class ContractTests(unittest.TestCase):
         self.altered(lambda s: s['requires'].clear(), 'dependency contract')
 
     def test_signal_group_changed(self):
-        self.altered(lambda s: s['signals'].pop(), 'signal contract')
+        self.altered(lambda s: s['signals'].pop(next(iter(s['signals']))), 'signal contract')
 
     def test_fuel_definition_changed(self):
         # The config structure is checked against the pinned archive, not a

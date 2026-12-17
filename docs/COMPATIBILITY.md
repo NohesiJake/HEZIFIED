@@ -9,7 +9,7 @@ All claims for this beta are based on offline tests. Vehicle-qualified combinati
 | iDrive 8.5/9, MGU variants outside ID7/ID8 | Unqualified | Unqualified | No target declaration for these variants. |
 | NBT Evo / iDrive 5/6 | Outside MGU scope | Outside MGU scope | Different head-unit platform. |
 
-Engine, gearbox, ECU software, display geometry, radar/camera warnings and renderer versions can affect available channels and controls. The existing signal detection and unavailable-value behavior are retained. The optional vehicle-control features inherit upstream support and guard logic; their vehicle-specific behavior is unverified for this derivative.
+Engine, gearbox, ECU software, display geometry, radar/camera warnings and renderer versions can affect available channels and controls. Version 0.2.0 adds explicit per-channel freshness, Sensors availability and the upstream 1.1.8 B58/MG1 fuel definitions. Engine-reported ethanol may remain unavailable when a tune does not populate the supported field. The optional vehicle-control features inherit upstream support and guard logic; their vehicle-specific behavior is unverified.
 
 ## Dependency matrix
 

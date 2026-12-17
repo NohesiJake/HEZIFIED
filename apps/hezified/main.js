@@ -958,9 +958,11 @@ mgu.run({
         function header(cv, t) {
             // with the rail the kit shows no header (app.json "header": false); its tabs come back over the settings
             G.frame(cv, t, TAB_NAMES(), page, [usingDemo() && { text: 'DEMO' }, QMShare.state().shared && { text: 'OBD SHARED' }]);
-            const compact = !side && TAB_NAMES().length > 6, sh = QMShare.state().shared;
-            // (the tabs fill the header, iDrive 7: with the OBD SHARED badge there is no room left for the QM badge)
-            if (!cv.chrome && !(compact && (sh || mixOn()))) QM.drawBrand(cv, t, 1576 - (usingDemo() ? 106 : 0) - (sh ? 168 : 0), G, compact);   // reserve space for nine tabs or OBD shared status
+            const tabCount = TAB_NAMES().length, compact = !side && tabCount > 6, sh = QMShare.state().shared;
+            // Nine standard pages (ten with Fuel mix) fill the compact header.
+            // Keep every tab and badge legible; the dashboard itself has its
+            // HEZIFIED mark and the side rail keeps its logo interaction.
+            if (!cv.chrome && !(compact && (sh || tabCount >= 9))) QM.drawBrand(cv, t, 1576 - (usingDemo() ? 106 : 0) - (sh ? 168 : 0), G, compact);
         }
 
         /** Power in kW: { kw, calc } (calc = estimated from torque x rpm, no sport-display data). */

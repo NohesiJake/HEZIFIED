@@ -42,12 +42,14 @@ const o = {
     peakG: f.peakG, full: false,
     shiftCall: f.shiftCall || null, shiftIndicator: 'segments', displayProfile: 'custom', gaugeChoice: 'gearbox',
 };
-const upstream = JSON.parse(fs.readFileSync(path.join(stage, 'source', 'javascript', 'kit', 'app-spec.json'), 'utf8')).id === 'qm_motorsport';
+const spec = JSON.parse(fs.readFileSync(path.join(stage, 'source', 'javascript', 'kit', 'app-spec.json'), 'utf8'));
+const upstream = spec.id === 'qm_motorsport';
 try { load('qm_hold').setOn(false); } catch (error) { if (!upstream) throw error; }
 const fixtureKeys = Object.keys(d);
 d.freshness = Object.fromEntries(fixtureKeys.map(key => [key, {status: d[key] == null ? (scenario==='invalid'?'INVALID':scenario==='stale'?'STALE':'UNAVAILABLE') : 'SIMULATED', ageMs: d[key] == null ? null : 0, source:'Synthetic fixture'}]));
 const layouts = upstream ? ['upstream'] : ['phantom', 'apex', 'velocity', 'stealth', 'circuit'];
 const tabs = ['Dash', 'Exhaust & Tune', 'Live view', 'Thermals', 'Fuel & ignition', 'Datalogger', 'Tune Analyser', 'Fault codes'];
+if (!upstream && spec.version==='0.2.0') tabs.push('Sensors');
 fs.mkdirSync(output, { recursive: true });
 const sheet = new Canvas(3240, 1660);
 sheet.clear('#080d16');
@@ -59,7 +61,7 @@ layouts.forEach((layout, i) => {
     rec.clear(theme.bg);
     dash.drawQm(rec, theme, d, Object.assign({}, o, { playLayout: layout }));
     G.frame(rec, theme, tabs, 0, [{ text: 'DEMO' }]);
-    dash.drawBrand(rec, theme, 1470, G, true);
+    if(tabs.length<=8)dash.drawBrand(rec, theme, 1470, G, true);
     const cv = new Canvas(1600, 520);
     play(rec.words(), cv);
     const png = cv.png();

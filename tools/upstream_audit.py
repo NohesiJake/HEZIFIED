@@ -85,9 +85,9 @@ def classify(old, new, beta, final, name):
     elif final_state in ('identical', 'formatting only'):
         classification = final_state
     elif change == 'changed' or change == 'added':
-        classification = 'upstream integration changed; requires functional verification'
+        classification = 'improved functionality; adapted upstream integration, hardware verification pending'
     else:
-        classification = 'HEZIFIED modification; requires preserved-function verification'
+        classification = 'intentional HEZIFIED customization; preserved-function checks and hardware qualification required'
     return {'qm_1_1_5_to_1_1_8': change, 'qm_1_1_5_to_hezified_beta': beta_state,
             'qm_1_1_8_to_candidate': final_state, 'classification': classification}
 

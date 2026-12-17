@@ -23,8 +23,8 @@ const Quality = load('qm_coverage');
 if (output) fs.mkdirSync(output, { recursive: true });
 
 function render(name, fn, wide) {
-    const W = wide ? 1880 : 1600, bottom = wide ? 620 : G.BOTTOM, offX = wide ? 220 : 0;
-    const cv = new Recorder(W, bottom + 8);
+    const W = wide ? 1660 : 1600, bottom = wide ? 620 : G.BOTTOM, offX = wide ? 220 : 0;
+    const cv = new Recorder(W + offX, bottom + 8);
     cv.clear(t.bg);
     fn(cv, { W, bottom, offX });
     cv.targets.forEach((target) => {
@@ -32,7 +32,7 @@ function render(name, fn, wide) {
         assert(target.x >= offX && target.x + target.w <= W + offX + 1, name + ': horizontal bounds ' + target.key);
         assert(target.y >= G.TOP && target.y + target.h <= bottom, name + ': vertical bounds ' + target.key);
     });
-    const image = new Canvas(W, bottom + 8);
+    const image = new Canvas(W + offX, bottom + 8);
     play(cv.words(), image);
     const png = image.png();
     assert(png.length > 2000, name + ': empty frame');

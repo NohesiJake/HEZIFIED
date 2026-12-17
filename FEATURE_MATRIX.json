@@ -1,11 +1,15 @@
 {
-  "upstream": "https://github.com/schnimo/qm-apps/commit/2e781ad2e585e949cdf741b1df25ab8998536452",
+  "upstream": "https://github.com/schnimo/qm-apps/commit/b294426c20adce0ac29802c72cec14c031d1bcef",
   "original_settings": 110,
   "preserved_settings": 110,
-  "total_settings": 112,
+  "total_settings": 119,
+  "original_option_ids": 305,
+  "total_option_ids": 379,
+  "numeric_steps": 111,
   "signal_groups_original": 16,
   "signal_groups_current": 16,
-  "logger_channels": 20,
+  "logger_channels_original": 20,
+  "logger_channels": 21,
   "feature_groups": 25,
   "vehicle_verified_groups": 0,
   "feature_inventory": [
@@ -298,8 +302,9 @@
       ],
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
-      "simulation_evidence": "Offline verified",
-      "limitation": "Five layouts, units and tap targets; actual signal accuracy pending."
+      "simulation_evidence": "OFFLINE VERIFIED",
+      "limitation": "Five layouts, units and tap targets; actual signal accuracy pending.",
+      "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
       "feature": "G-force and xDrive",
@@ -344,8 +349,9 @@
       ],
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
-      "simulation_evidence": "Offline verified",
-      "limitation": "G-meter/card toggle; live axle data pending."
+      "simulation_evidence": "OFFLINE VERIFIED",
+      "limitation": "G-meter/card toggle; live axle data pending.",
+      "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
       "feature": "Engine and port-injection live view",
@@ -371,7 +377,7 @@
             ],
             [
               "fitted",
-              "Fitted · a port injection kit (ReFlex, read through MHD)"
+              "Fitted · port data source currently unsupported"
             ]
           ],
           "group": "Live view"
@@ -379,8 +385,9 @@
       ],
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
-      "simulation_evidence": "Offline verified",
-      "limitation": "Live page render; estimates and sensor availability pending."
+      "simulation_evidence": "OFFLINE VERIFIED",
+      "limitation": "Live page render; estimates and sensor availability pending.",
+      "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
       "feature": "Thermals",
@@ -460,8 +467,9 @@
       ],
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
-      "simulation_evidence": "Offline verified",
-      "limitation": "Actual temperature response pending."
+      "simulation_evidence": "OFFLINE VERIFIED",
+      "limitation": "Actual temperature response pending.",
+      "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
       "feature": "Fuel and ignition",
@@ -625,8 +633,9 @@
       ],
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
-      "simulation_evidence": "Offline verified",
-      "limitation": "Page and source config; real DME response pending."
+      "simulation_evidence": "OFFLINE VERIFIED",
+      "limitation": "Page and source config; real DME response pending.",
+      "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
       "feature": "Fuel mix",
@@ -736,8 +745,9 @@
       ],
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
-      "simulation_evidence": "Source verified",
-      "limitation": "Calculator retained; actual fuel level and ethanol sensor are distinct."
+      "simulation_evidence": "SOURCE VERIFIED",
+      "limitation": "Calculator retained; actual fuel level and ethanol sensor are distinct.",
+      "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
       "feature": "Exhaust flap and handback",
@@ -862,8 +872,9 @@
       ],
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
-      "simulation_evidence": "Source verified",
-      "limitation": "Disarmed default and guard; real flap control pending."
+      "simulation_evidence": "SOURCE VERIFIED",
+      "limitation": "Disarmed default and guard; real flap control pending.",
+      "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
       "feature": "MHD tuning and Max Cooling",
@@ -899,8 +910,9 @@
       ],
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
-      "simulation_evidence": "Source verified",
-      "limitation": "Allowed mock command only; live tune operations pending."
+      "simulation_evidence": "SOURCE VERIFIED",
+      "limitation": "Allowed mock command only; live tune operations pending.",
+      "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
       "feature": "Steering shortcut",
@@ -1088,8 +1100,9 @@
       ],
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
-      "simulation_evidence": "Source verified",
-      "limitation": "Hardware input pending."
+      "simulation_evidence": "SOURCE VERIFIED",
+      "limitation": "Hardware input pending.",
+      "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
       "feature": "Datalogger and saved logs",
@@ -1147,8 +1160,9 @@
       ],
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
-      "simulation_evidence": "Offline verified",
-      "limitation": "Synthetic recording, markers and log retrieval; actual acquisition pending."
+      "simulation_evidence": "OFFLINE VERIFIED",
+      "limitation": "Synthetic recording, markers and log retrieval; actual acquisition pending.",
+      "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
       "feature": "USB export",
@@ -1162,8 +1176,9 @@
       "settings": [],
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
-      "simulation_evidence": "Offline verified",
-      "limitation": "Mock USB mount copied CSV into separate HEZIFIED_logs; physical USB pending."
+      "simulation_evidence": "OFFLINE VERIFIED",
+      "limitation": "Mock USB mount copied CSV into separate HEZIFIED_logs; physical USB pending.",
+      "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
       "feature": "Pull report and ghost",
@@ -1199,8 +1214,9 @@
       ],
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
-      "simulation_evidence": "Source verified",
-      "limitation": "Best run and grading retained; actual pulls pending."
+      "simulation_evidence": "SOURCE VERIFIED",
+      "limitation": "Best run and grading retained; actual pulls pending.",
+      "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
       "feature": "Tune Analyser",
@@ -1216,8 +1232,9 @@
       "settings": [],
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
-      "simulation_evidence": "Offline verified",
-      "limitation": "Page render; live source data pending."
+      "simulation_evidence": "OFFLINE VERIFIED",
+      "limitation": "Page render; live source data pending.",
+      "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
       "feature": "Fault scan and clearing",
@@ -1233,8 +1250,9 @@
       "settings": [],
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
-      "simulation_evidence": "Source verified",
-      "limitation": "Retained guard; no vehicle clear performed."
+      "simulation_evidence": "SOURCE VERIFIED",
+      "limitation": "Retained guard; no vehicle clear performed.",
+      "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
       "feature": "ID7 full cluster",
@@ -1323,8 +1341,9 @@
       ],
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
-      "simulation_evidence": "Offline verified",
-      "limitation": "Five new concept faces plus original three; factory warnings pending."
+      "simulation_evidence": "OFFLINE VERIFIED",
+      "limitation": "Five new concept faces plus original three; factory warnings pending.",
+      "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
       "feature": "ID8 widgets and backgrounds",
@@ -1536,8 +1555,9 @@
       ],
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
-      "simulation_evidence": "Offline verified",
-      "limitation": "Five styles; normal/wide/big source paths retained. Native placement pending."
+      "simulation_evidence": "OFFLINE VERIFIED",
+      "limitation": "Five styles; normal/wide/big source paths retained. Native placement pending.",
+      "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
       "feature": "HUD and warnings",
@@ -1649,8 +1669,9 @@
       ],
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
-      "simulation_evidence": "Offline verified",
-      "limitation": "Five HUD styles; warning safety pending."
+      "simulation_evidence": "OFFLINE VERIFIED",
+      "limitation": "Five HUD styles; warning safety pending.",
+      "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
       "feature": "Ambient boost light",
@@ -1734,8 +1755,9 @@
       ],
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
-      "simulation_evidence": "Source verified",
-      "limitation": "No lighting activated."
+      "simulation_evidence": "SOURCE VERIFIED",
+      "limitation": "No lighting activated.",
+      "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
       "feature": "Cabin zones and effects",
@@ -1944,8 +1966,9 @@
       ],
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
-      "simulation_evidence": "Source verified",
-      "limitation": "Modes and guards retained; real output pending."
+      "simulation_evidence": "SOURCE VERIFIED",
+      "limitation": "Modes and guards retained; real output pending.",
+      "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
       "feature": "Parked light shows and Light Music",
@@ -2031,8 +2054,9 @@
       ],
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
-      "simulation_evidence": "Source verified",
-      "limitation": "Parked-only/timed restrictions retained; real output pending."
+      "simulation_evidence": "SOURCE VERIFIED",
+      "limitation": "Parked-only/timed restrictions retained; real output pending.",
+      "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
       "feature": "Holiday sequence",
@@ -2058,8 +2082,9 @@
       ],
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
-      "simulation_evidence": "Modified",
-      "limitation": "Original triggers/animation behavior; independent winter art. Full workflow pending."
+      "simulation_evidence": "MODIFIED",
+      "limitation": "Original triggers/animation behavior; independent winter art. Full workflow pending.",
+      "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
       "feature": "Safety, OBD sharing, Stop all",
@@ -2128,8 +2153,9 @@
       ],
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
-      "simulation_evidence": "Offline verified",
-      "limitation": "Source hashes and mocked diagnostic/sleep tests; cross-app car behavior pending."
+      "simulation_evidence": "OFFLINE VERIFIED",
+      "limitation": "Source hashes and mocked diagnostic/sleep tests; cross-app car behavior pending.",
+      "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
       "feature": "Running apps and feature status",
@@ -2145,8 +2171,9 @@
       "settings": [],
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
-      "simulation_evidence": "Source verified",
-      "limitation": "Hardware process list pending."
+      "simulation_evidence": "SOURCE VERIFIED",
+      "limitation": "Hardware process list pending.",
+      "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
       "feature": "Settings and navigation",
@@ -2201,6 +2228,10 @@
             [
               "faults",
               "Fault codes"
+            ],
+            [
+              "sensors",
+              "Sensors"
             ]
           ],
           "aliases": {
@@ -2266,8 +2297,9 @@
       ],
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
-      "simulation_evidence": "Offline verified",
-      "limitation": "Settings selections, persistence, forward page and simulated touch targets; real input pending."
+      "simulation_evidence": "OFFLINE VERIFIED",
+      "limitation": "Settings selections, persistence, forward page and simulated touch targets; real input pending.",
+      "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
       "feature": "Optional install count",
@@ -2301,8 +2333,9 @@
       ],
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
-      "simulation_evidence": "Source verified",
-      "limitation": "Default off, no deployed HEZIFIED endpoint."
+      "simulation_evidence": "SOURCE VERIFIED",
+      "limitation": "Default off, no deployed HEZIFIED endpoint.",
+      "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     }
   ],
   "module_inventory": [
@@ -2395,16 +2428,20 @@
       "status": "modified"
     },
     {
+      "filename": "qm_coverage.js",
+      "status": "new"
+    },
+    {
       "filename": "qm_dash.js",
       "status": "modified"
     },
     {
       "filename": "qm_exhaust.js",
-      "status": "preserved"
+      "status": "modified"
     },
     {
       "filename": "qm_faults.js",
-      "status": "preserved"
+      "status": "modified"
     },
     {
       "filename": "qm_flap_art.js",
@@ -2419,8 +2456,16 @@
       "status": "preserved"
     },
     {
+      "filename": "qm_freshness.js",
+      "status": "new"
+    },
+    {
       "filename": "qm_guard.js",
       "status": "preserved"
+    },
+    {
+      "filename": "qm_hold.js",
+      "status": "modified"
     },
     {
       "filename": "qm_lights.js",
@@ -2428,7 +2473,7 @@
     },
     {
       "filename": "qm_live.js",
-      "status": "preserved"
+      "status": "modified"
     },
     {
       "filename": "qm_live_art.js",
@@ -2448,11 +2493,11 @@
     },
     {
       "filename": "qm_motion.js",
-      "status": "preserved"
+      "status": "modified"
     },
     {
       "filename": "qm_mstyle.js",
-      "status": "preserved"
+      "status": "modified"
     },
     {
       "filename": "qm_music.js",
@@ -2460,7 +2505,7 @@
     },
     {
       "filename": "qm_pull.js",
-      "status": "preserved"
+      "status": "modified"
     },
     {
       "filename": "qm_running.js",
@@ -2473,6 +2518,18 @@
     {
       "filename": "qm_save.js",
       "status": "preserved"
+    },
+    {
+      "filename": "qm_secondary.js",
+      "status": "new"
+    },
+    {
+      "filename": "qm_secondary_style.js",
+      "status": "new"
+    },
+    {
+      "filename": "qm_sensors.js",
+      "status": "new"
     },
     {
       "filename": "qm_settings.js",
@@ -2496,7 +2553,7 @@
     },
     {
       "filename": "qm_tune.js",
-      "status": "preserved"
+      "status": "modified"
     },
     {
       "filename": "qm_wheel.js",
@@ -2521,6 +2578,48 @@
     {
       "filename": "tune.js",
       "status": "preserved"
+    }
+  ],
+  "v0_2_updates": [
+    {
+      "feature": "Steady numbers and instant navigation",
+      "source": "qm_hold.js, qm_motion.js, main.js",
+      "evidence": "OFFLINE TEST PASSED"
+    },
+    {
+      "feature": "Manual shift assessment",
+      "source": "qm_pull.js, hezified_layout.js, qm_cluster.js",
+      "evidence": "OFFLINE TEST PASSED"
+    },
+    {
+      "feature": "LPFP and engine-reported ethanol",
+      "source": "app.json, qm_freshness.js, qm_live.js, qm_logger.js",
+      "evidence": "OFFLINE TEST PASSED"
+    },
+    {
+      "feature": "Data completeness and expired readings",
+      "source": "qm_coverage.js, qm_pull.js, qm_tune.js, qm_freshness.js",
+      "evidence": "OFFLINE TEST PASSED"
+    },
+    {
+      "feature": "Independent cluster pull report",
+      "source": "qm_cluster.js",
+      "evidence": "OFFLINE TEST PASSED"
+    },
+    {
+      "feature": "Sensor availability",
+      "source": "qm_sensors.js, main.js",
+      "evidence": "SIMULATION VERIFIED"
+    },
+    {
+      "feature": "Display profiles, gauge selection, shift design",
+      "source": "hezified_layout.js, qm_settings.js, app.json",
+      "evidence": "OFFLINE TEST PASSED"
+    },
+    {
+      "feature": "Desktop log comparison and replay",
+      "source": "tools/analyze_log.py, tools/compare_logs.py, tools/replay.py",
+      "evidence": "OFFLINE TEST PASSED"
     }
   ]
 }

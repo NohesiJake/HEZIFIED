@@ -80,7 +80,7 @@ Corrected defects include overcrowded nine-tab navigation, oversized fuel pressu
 | Store discovery | Static catalog and manifest contract checked; actual discovery/install pending |
 | SDK build | Pending authorized BMW OAP SDK |
 
-Authenticate local Git to the existing repository using Git Credential Manager or another supported GitHub sign-in, then run `git push -u origin main` from the project. Configure read access to the private source in the Store's Accounts interface when authorized for vehicle validation.
+That beta's authenticated source push is now complete on `overnight/v0.1.0-beta`. No remote main branch was created. Configure read access to the private source in the Store's Accounts interface when authorized for vehicle validation.
 
 Release files are delivered alongside this report:
 

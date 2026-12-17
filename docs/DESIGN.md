@@ -14,7 +14,7 @@ The visual system uses Phantom Black `#080D16`, Deep Navy `#101B29`, Electric Bl
 | ID8 widget | Framed data display | Compact rev ring around gear | Broad rev bar | Thin rev line | Square instruments/dense cells |
 | HUD | Slanted segmented shift/boost strips | Rounded segments | Continuous blue bars | Thin HUD bars | Fine 24-segment strips |
 
-The five distinct main geometries are implemented and rendered from an identical synthetic data set. Secondary engine, thermal, fuel, settings and datalogger pages retain their operational geometry and use the selected panel treatment. This is the dashboard-first design pass; these page layouts can be iterated independently without changing vehicle transports or settings.
+The five distinct main geometries are implemented and rendered from an identical synthetic data set. The 0.2.0 secondary pages have updated cards, typography, data coverage and honest availability presentation. The five ID7, ID8 and HUD compositions have their own data grouping and proportions. Presentation profiles, per-layout gauge selection and shift-light style change appearance only. Existing factory and legacy display choices remain selectable.
 
 ## Preview evidence
 
@@ -24,4 +24,4 @@ The five distinct main geometries are implemented and rendered from an identical
 - [ID8 PHANTOM](screenshots/id8-phantom.png), [ID8 APEX](screenshots/id8-apex.png), [ID8 VELOCITY](screenshots/id8-velocity.png), [ID8 STEALTH](screenshots/id8-stealth.png), [ID8 CIRCUIT](screenshots/id8-circuit.png)
 - [HUD PHANTOM](screenshots/hud-phantom.png), [HUD APEX](screenshots/hud-apex.png), [HUD VELOCITY](screenshots/hud-velocity.png), [HUD STEALTH](screenshots/hud-stealth.png), [HUD CIRCUIT](screenshots/hud-circuit.png)
 
-The cluster drawings use the original renderer target placement rules. The screenshot PNGs represent generated pixels and do not establish in-vehicle visibility, warning priority or native renderer performance.
+The cluster drawings use the original renderer target placement rules. The legacy ID7 bitmap composites omit GPU shader needles and arcs, which require the physical renderer. Actual native visibility, warning priority and performance remain hardware verification pending.
