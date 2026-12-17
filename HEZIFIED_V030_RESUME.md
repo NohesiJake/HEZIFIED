@@ -13,3 +13,5 @@ A subsequent bundle restore at ecf27a4 passed standard offline validation but re
 ## Private Store audit
 
 Store main 9dec538 verified. The local SDK is optional for the repository-tree distribution path; target donor and Store dependencies are still required. Fixed the Node 8 localization syntax error and conservative object-spread compatibility, clarified shared paths, optional helper metadata and package attribution. Full offline regression and temporary source-build contract check passed. Next action is separately authorized stationary qualification using the prerequisites and recovery conditions in docs/STORE.md. Prior releases remain available.
+
+The 0.3.0 release is preserved at 5664d4b. New development occurs separately; see RESUME.md for 0.3.1.

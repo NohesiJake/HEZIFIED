@@ -130,9 +130,9 @@
   "upstream": "https://github.com/schnimo/qm-apps/commit/b294426c20adce0ac29802c72cec14c031d1bcef",
   "original_settings": 110,
   "preserved_settings": 110,
-  "total_settings": 146,
+  "total_settings": 149,
   "original_option_ids": 305,
-  "total_option_ids": 582,
+  "total_option_ids": 586,
   "numeric_steps": 111,
   "signal_groups_original": 16,
   "signal_groups_current": 16,
@@ -2577,6 +2577,14 @@
     },
     {
       "filename": "hz_schedule.js",
+      "status": "new"
+    },
+    {
+      "filename": "hz_support.js",
+      "status": "new"
+    },
+    {
+      "filename": "hz_timers.js",
       "status": "new"
     },
     {

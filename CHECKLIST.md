@@ -1,9 +1,9 @@
-# Release checks · 0.3.0-beta
+# v0.3.1-beta release checklist
 
-- [x] Pinned setting, channel, screen, kit, signal and guard comparisons
-- [x] Eight layouts, ID7 panels, four ID8 widths, HUD and secondary previews
-- [x] Clean offline suite and mock lifecycle tests
-- [x] Dependencies, limitations, migration, licenses and hardware checklist
-- [ ] Confirm final archive hashes, private sync and CI in the external release report
-- [ ] Legitimate SDK package and independent installation verification
-- [ ] Authorized stationary hardware qualification
+- [x] Preserve eight layouts, prior settings/choices, original channels and guards.
+- [x] Separate isolated session and per-session live activation controls.
+- [x] Interactive desktop renderer, static and animated fixtures, browser interaction and native PNG capture.
+- [x] Startup sweep, reduced motion, local diagnostics and support export.
+- [x] Offline endurance, shared resource comparison and recovery instructions.
+- [ ] Final source, privacy, archive and independent CI evidence in release report.
+- [ ] Separately authorized stationary Store and hardware checks.

@@ -1,3 +1,5 @@
+> **v0.3.1 compatibility note.** The repository-tree build contract below was verified at v0.3.0 and retained in v0.3.1. The current manifest version is 0.3.1 and the selected private branch is development/v0.3.1. Run tools/check_store_source.py for the current source-package marker check and tools/validate.py --full-gallery for regression. The target Store supplies its stock SDK donor; the optional local SDK package is a separate route. See [session changes](SESSION_AND_COEXISTENCE.md).
+
 # HEZIFIED private Store readiness audit
 
 Audit date 17 December 2026. Original release and remote branch at `edf61f28f529fe289679585c6cab870a54509c86`. Store public main checked at `9dec538f529984af26528ca26baef6ccb17a4952`. Cluster renderer public main checked at `f726a238ff0fd5933f6be4c9b9d73b533b4a7c73` (0.9.11).

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1-beta
+
+See [release notes](RELEASE_NOTES.md). Isolated startup, desktop simulator, per-session control activation, startup sweep, local feedback, endurance and Store regression.
+
 ## HEZIFIED 0.3.0-beta
 
 Private offline candidate for review. Numeric Store version 0.3.0. SDK compilation, installation and every vehicle interaction remain pending.

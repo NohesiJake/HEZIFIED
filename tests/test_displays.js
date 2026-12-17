@@ -203,14 +203,19 @@ function testLifecycle() {
         h.stop();assert(!activeCallbacks.some(t=>t.active));
     }
     const h=harness({clusterWidget:'on',clusterMode:'menu',clusterSize:'panorama'},'widget:2240x896');
-    for(let i=0;i<20;i++){
+    const cycles=Number(process.env.HEZIFIED_RENDER_ENDURANCE)||20;
+    for(let i=0;i<cycles;i++){
         h.data.driveName=i%2?'Comfort':'Sport';h.step();
         assert.equal(h.cr.layers.size,1);
+        h.cr.disconnectNative(); h.cr.readyNative(); h.step();
+        assert.equal(h.cr.layers.size,1,'renderer recovery layer count');
+        assert.equal(activeCallbacks.filter(t=>t.active).length,1,'renderer timer accumulation');
         h.prefs.clusterWidget='off';h.step();
         assert(h.cr.closed);
         h.prefs.clusterWidget='on';
     }
     h.stop();
+    console.log(cycles+' renderer enable/loss/recovery/release cycles passed');
 }
 function testPopupsAndSurfaces() {
     for (const widget of ['off', 'on']) for (const hud of ['off', 'on']) {

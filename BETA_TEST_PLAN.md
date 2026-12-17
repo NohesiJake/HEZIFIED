@@ -1,4 +1,4 @@
-# HEZIFIED 0.3.0-beta · qualification plan
+# HEZIFIED 0.3.1-beta · qualification plan
 
 ## Offline review now
 
@@ -21,4 +21,6 @@ Pending separate owner authorization, actual hardware identification, compatible
 
 ## Recovery
 
-Keep prior release files and settings backups separate. For source recovery, verify the bundle in an existing repository using git bundle verify followed by its path. Clone it into an empty directory with git clone -b development/v0.3.0 BUNDLE NEW_DIRECTORY and compare git rev-parse HEAD with the release report. Run offline validation again. Never ship the bundle or source ZIP to the vehicle. For an installed version, follow the approved Store removal procedure in UNINSTALL.md. Preserve the last qualified version and avoid blind settings downgrades.
+Keep prior release files and settings backups separate. For source recovery, verify the bundle in an existing repository using git bundle verify followed by its path. Clone it into an empty directory with git clone -b development/v0.3.1 BUNDLE NEW_DIRECTORY and compare git rev-parse HEAD with the release report. Run offline validation again. Never ship the bundle or source ZIP to the vehicle. For an installed version, follow the approved Store removal procedure in UNINSTALL.md. Preserve the last qualified version and avoid blind settings downgrades.
+
+Before any approved live reads, verify the isolated session and absence of real application traffic. Change the next-launch session deliberately, then restart and confirm all actuator/renderer activation settings are ineffective until explicitly chosen. Keep prior app settings and recovery references.

@@ -14,7 +14,7 @@ SIZES = {'dash':(1600,520),'id7':(1920,720),'left':(480,540),'centre':(480,540),
          'id8-compact':(600,470),'id8-wide':(780,480),'id8-large':(840,480),'id8-panorama':(1140,480),'hud':(352,203)}
 FIT = {'fit-'+n:(2240,896) for n in ('compact','wide','large','panorama')}
 OLD = {'dash':'','id7':'id7-','id8-compact':'id8-','id8-wide':'id8-wide-','id8-large':'id8-big-','hud':'hud-'}
-PREFIX = 'HEZIFIED-v0.3.0-beta-'
+PREFIX = 'HEZIFIED-v0.3.1-beta-'
 PAGE = """<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
@@ -34,7 +34,7 @@ img{max-width:100%;height:auto;display:block;cursor:zoom-in}.native img{max-widt
 .native{display:block}footer{margin:18px 0;line-height:1.65}a{color:#7dccff}
 @media(max-width:700px){main{margin:14px auto}nav{margin:16px 0}button,select{padding:9px;font-size:12px}}
 </style>
-<main><header><h1><b>H</b>HEZIFIED</h1><small>v0.3.0-beta &nbsp; / &nbsp; __TITLE__ &nbsp; / &nbsp; Offline simulation</small></header>
+<main><header><h1><b>H</b>HEZIFIED</h1><small>v0.3.1-beta &nbsp; / &nbsp; __TITLE__ &nbsp; / &nbsp; Offline simulation</small></header>
 <nav id="tabs" aria-label="Dashboard"></nav>
 <div class="controls"><label>Display<select id="surface"></select></label><label>Scenario<select id="scene"></select></label>
 <label id="otherLabel">Secondary view<select id="other"></select></label><button id="all">Compare layouts</button></div>
@@ -62,7 +62,7 @@ function frame(key,title){
 }
 function render(){
  const surface=$('surface').value, other=surface==='other', fit=surface.startsWith('fit-');
- $('scene').disabled=fit||other||db.compare;
+ $('scene').disabled=fit||other;
  const scene=$('scene').disabled?'comparison':$('scene').value;
  $('otherLabel').style.display=other?'grid':'none';$('grid').replaceChildren();
  $('all').style.display=other||db.compare?'none':'';$('all').textContent=all?'Single layout':'Compare layouts';
@@ -70,14 +70,14 @@ function render(){
  $('label').textContent=(other?'':all?'All layouts':selected.toUpperCase()+'   /   ')+surfaces[surface];
  if(other)frame('other/'+$('other').value,$('other').value);
  else for(const layout of all?db.layouts:[selected]){
-    if(db.compare)frame('old/'+surface+'/'+layout,'v0.2.0-beta');
-    frame(scene+'/'+surface+'/'+layout,db.compare?'v0.3.0-beta':layout.toUpperCase()+' · '+scene);
+    if(db.compare)frame('old/'+scene+'/'+surface+'/'+layout,db.previousVersion);
+    frame(scene+'/'+surface+'/'+layout,db.compare?'v0.3.1-beta':layout.toUpperCase()+' · '+scene);
  }
  $('note').textContent=(fit?'Schematic fit on the 2240 × 896 canvas. Factory gauges, occlusion and warnings require vehicle checks. ':
  surface==='id7'?'Three native 480 × 540 layers scaled to the 1920 × 720 target. ':
  surface==='hud'?'352 × 203 content. Windshield projection and priority unverified. ':
  surface.includes('panorama')?'Experimental 1140 × 480 normal layout only. ':'')+
- 'Synthetic data only. No vehicle connection. '+(db.compare?'Reference drive · same core readings. Fuel channels added in v0.3.0.':'');
+ 'Synthetic data only. No vehicle connection. '+(db.compare?'Before and after · identical synthetic fixture scenario.':'');
 }
 for(const k of ['surface','scene','other'])$(k).onchange=render;
 $('all').onclick=()=>{all=!all;render()};render();
@@ -85,10 +85,14 @@ $('all').onclick=()=>{all=!all;render()};render();
 
 def build(dest, previous=None):
     compare=previous is not None
-    layouts=LAYOUTS[:5] if compare else LAYOUTS
-    scenes=['comparison'] if compare else SCENES
-    surfaces=list(OLD) if compare else [*SIZES,*FIT,'other']
-    db=dict(layouts=layouts,scenes=scenes,surfaces=surfaces,other=[],compare=compare,keys={},dims=[],images=[])
+    prior = None
+    old_text = previous.read_text('utf8') if compare else ''
+    if compare and 'const db=' in old_text:
+        prior = json.JSONDecoder().raw_decode(old_text.split('const db=',1)[1])[0]
+    layouts = [x for x in LAYOUTS if x in prior['layouts']] if prior else LAYOUTS[:5] if compare else LAYOUTS
+    scenes = [x for x in ('comparison','startup','warning-shift','missing') if x in prior['scenes']] if prior else ['comparison'] if compare else SCENES
+    surfaces = [k for k in SIZES if k in prior['surfaces']] if prior else list(OLD) if compare else [*SIZES,*FIT,'other']
+    db=dict(layouts=layouts,scenes=scenes,surfaces=surfaces,other=[],compare=compare,previousVersion='v0.3.0-beta' if prior else 'v0.2.0-beta',keys={},dims=[],images=[])
     seen={}
     def add(key,b,expected=None):
         assert b.startswith(b'\x89PNG') and len(b)>500,key
@@ -101,13 +105,19 @@ def build(dest, previous=None):
             db['dims'].append('%d × %d'%dims)
         assert key not in db['keys'],key
         db['keys'][key]=seen[sha]
-    if compare:
-        data=json.JSONDecoder().raw_decode(previous.read_text('utf8').split('const assets=',1)[1])[0]
+    if prior:
+        for scene in scenes:
+            for layout in layouts:
+                for surface in surfaces:
+                    key='/'.join((scene,surface,layout))
+                    add('old/'+key,base64.b64decode(prior['images'][prior['keys'][key]]),SIZES[surface])
+    elif compare:
+        data=json.JSONDecoder().raw_decode(old_text.split('const assets=',1)[1])[0]
         old={k.split('/')[-1]:v for k,v in data.items() if k.startswith(('08_ID7','09_ID8','10_HUD'))}
         for i,layout in enumerate(layouts,2):
             for surface,prefix in OLD.items():
                 src=data[f'{i:02d}_HEZIFIED_{layout.title()}/comparison.png'] if surface=='dash' else old[prefix+layout+'.png']
-                add('old/'+surface+'/'+layout,base64.b64decode(src.split(',')[1]))
+                add('old/comparison/'+surface+'/'+layout,base64.b64decode(src.split(',')[1]))
     for scene in scenes:
         for layout in layouts:
             for surface in surfaces:

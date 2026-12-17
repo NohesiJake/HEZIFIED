@@ -1,14 +1,11 @@
-# HEZIFIED 0.3.0-beta
+# HEZIFIED 0.3.1-beta
 
-Private offline candidate for review. Numeric Store version 0.3.0. SDK compilation, installation and every vehicle interaction remain pending.
+Development release for pre-hardware review. Based on verified 5664d4b676ec6678a80839528f59f8b0e22c6a97. Eight original designs, all 146 original settings and 582 choices are preserved. The three added settings (session mode, reduced motion, feedback export) bring totals to 149 settings and 586 choices. Sixteen signal groups and 21 logger channels are unchanged.
 
-## Changes
+- Dedicated isolated first launch and per-session explicit vehicle activation.
+- Desktop interactive simulator with native dashboard, ID7, four ID8 widget previews and HUD.
+- Decorative startup illumination and reduced motion.
+- Local diagnostics and allowlisted feedback export; bounded main timers.
+- Accelerated offline endurance and visual comparison with v0.3.0.
 
-- Eight dynamic dashboards and layout-aware ID7 panels, bounded ID8 widgets and HUD compositions. PHANTOM emphasizes speed and gear, APEX a central tach, VELOCITY a wide bar, STEALTH a sparse dark face and CIRCUIT a dense instrument bank. DRAG adds paired rev ladders, TWIN paired sweep gauges and TRACE a rolling plot. DRAG is a display layout without validated launch times.
-- Added two fixed gauge slots and accent selection per layout, day/night contrast, a stationary or demo startup light sweep and configurable temperature alerts. The graph samples at most eight times per second with discontinuity handling. Shift indicators and existing display profiles remain available. Editing uses predefined positions.
-- Use Settings or the rail-free logo shortcut. Try a dashboard before saving it. Cancel leaves the stored choice unchanged. New in-app fields stay out of the generic HMI string table. Retained the 119 previous setting keys, IDs and defaults. Existing configuration remains in the hezified namespace. Verify preferences and keep backups before any future upgrade.
-- Budgeted target pressure and fuel reads inside existing scheduling limits. Guarded ethanol source changes, invalid or stale peaks, empty channels, incomplete pull reports and best-run replacement. Optional log metadata describes quality and ethanol provenance. Exclusive CSV creation prevents same-second overwrites.
-- Refined warning and shift precedence, wide and missing-value layouts, simulated fixtures, sensor labels, recording indicators and legacy bitmap spacing. Competing display targets, missing panel inputs and Stop all release dependent outputs. Reconnect, interrupted reporting and stale timing have regression tests.
-- Added a self-contained review gallery, direct comparison to the five prior layouts, scenario matrix, per-file visual comparison, instrumentation tests, benchmarks and generated settings and channel references.
-
-See TEST_RESULTS.md, FEATURE_PARITY.md, BETA_TEST_PLAN.md and docs/CLUSTER_CAPABILITIES.md. The SDK and proprietary vehicle data are excluded.
+Offline qualification only. Actual head-unit Store discovery/build, installed runtime, telemetry calibration, actuator behavior, factory warning visibility, restoration and sleep remain unverified. Read docs/SESSION_AND_COEXISTENCE.md and docs/STORE.md before separately authorized stationary qualification.

@@ -112,7 +112,7 @@ if (!upstream) {
     const y = 2240;
     const fmt = (n, digits=0) => Number.isFinite(n) ? n.toFixed(digits) : '--';
     const gear = o.gearText(d);
-    sheet.text('HEZIFIED   /   0.3.0 BETA', 48, y, 48, '#e8eef5', {font:'bold'});
+    sheet.text('HEZIFIED   /   0.3.1 BETA', 48, y, 48, '#e8eef5', {font:'bold'});
     sheet.text('SIMULATION   /   '+scenario.toUpperCase(), 48, y+72, 32, '#64b5ff', {font:'bold'});
     sheet.text([fmt(d.rpm)+' RPM',fmt(o.V(d.speed))+' '+o.vU,'GEAR '+(gear?(gear.num||gear.letter):'--'),
         fmt(o.P(d.boost),o.pDec)+' '+o.pU].join('    /    '), 1670, y, 36, '#e8eef5', {font:'bold'});

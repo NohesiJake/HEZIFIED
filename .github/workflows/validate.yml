@@ -23,6 +23,8 @@ jobs:
         run: python3 tools/validate.py --full-gallery
       - name: Audit Store source-build contract using a synthetic marker
         run: python3 tools/check_store_source.py
+      - name: Exercise desktop simulator native surfaces
+        run: node tools/simulator/smoke.js
       - name: Check tracked files for local artifacts and credentials
         run: python3 tools/privacy_check.py
       - name: Archive non-vehicle layout previews

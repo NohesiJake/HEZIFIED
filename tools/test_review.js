@@ -24,8 +24,8 @@ for(const filename of process.argv.slice(2)){
     vm.runInNewContext(body,{document:{getElementById:k=>elements[k],createElement:node}},{timeout:30000});
     const {surface,scene,tabs,other,all,grid}=elements;
     const compare=html.includes('<title>HEZIFIED · Before and after</title>');
-    assert.equal(tabs.children.length,compare?5:8);
-    assert.equal(surface.children.length,compare?6:15);
+    assert(tabs.children.length===8 || compare&&tabs.children.length===5);
+    assert(compare?[6,10].includes(surface.children.length):surface.children.length===15);
     for(const s of surface.children){
         surface.value=s.value;surface.onchange();
         if(s.value==='other'){
@@ -34,7 +34,7 @@ for(const filename of process.argv.slice(2)){
             continue;
         }
         for(const t of tabs.children){t.onclick();assert.equal(grid.children.length,compare?2:1);}
-        if(compare)continue;
+        if(compare){for(const v of scene.children){scene.value=v.value;scene.onchange();assert.equal(grid.children.length,2);}continue;}
         all.onclick();
         for(const v of scene.disabled?[scene.children[0]]:scene.children){
             scene.value=v.value;scene.onchange();assert.equal(grid.children.length,8);

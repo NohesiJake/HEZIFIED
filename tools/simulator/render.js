@@ -1,0 +1,106 @@
+'use strict';
+// Desktop software renderer. All instrument faces are the staged production JS.
+const fs = require('fs');
+const path = require('path');
+const layouts = ['phantom','apex','velocity','stealth','circuit','drag','twin','trace'];
+const limits = {
+    rpm:[0,9000,50],speed:[0,350,1],boost:[-1,4,.05],boostTarget:[-1,4,.05],
+    oil:[-30,155,1],coolant:[-30,145,1],gearbox:[-30,155,1],iat:[-30,120,1],
+    throttle:[0,100,1],lambda:[.55,1.6,.01],ethanol:[0,100,.5],lpfp:[0,15,.1],
+    hpfp:[0,400,2],torque:[0,1300,5],power:[0,900,5],gLat:[-2,2,.05],gLong:[-2,2,.05]
+};
+const statuses = ['normal','missing','stale','disconnected','invalid'];
+function create(stage, fixtureFile) {
+    const load = name => require(path.join(stage,'source/javascript',name));
+    const spec = JSON.parse(fs.readFileSync(path.join(stage,'source/javascript/kit/app-spec.json'),'utf8'));
+    const {Canvas}=load('kit/canvas'), {Recorder,play}=load('kit/record'), G=load('kit/gauges');
+    const style=load('qm_mstyle'), fonts=load('qm_fontswap'), dash=load('qm_dash'), faces=load('hezified_layout'), cluster=load('qm_cluster');
+    style.install(G); style.enable(true); fonts.install(); fonts.enable(true); dash.registerTheme(load('kit/themes'));
+    load('qm_hold').setOn(false);
+    const theme=load('kit/themes').theme('qm_msport');
+    const fixtures=JSON.parse(fs.readFileSync(fixtureFile,'utf8'));
+    const settings=new Map(spec.settings.map(s=>[s.key,s]));
+    const opts=key=>settings.get(key).options;
+    const resolve = name => Object.assign({},fixtures.comparison,
+        fixtures[name] && fixtures[name].extends ? resolve(fixtures[name].extends) : {},fixtures[name] || {});
+    const finite=(n,f)=>typeof n==='number' && Number.isFinite(n)?f(n):null;
+    const c=n=>finite(n,x=>(x-32)*5/9), bar=n=>finite(n,x=>x/14.5038);
+    function scenario(name) {
+        const f=resolve(name);
+        return {rpm:f.rpm,speed:finite(f.speedMph,x=>x/.621371),gear:f.gear?String(f.gear):f.gearMode||'P',
+            boost:bar(f.boostPsi),boostTarget:bar(f.targetPsi),oil:c(f.oilF),coolant:c(f.coolantF),
+            gearbox:c(f.gearboxF),iat:c(f.intakeF),throttle:f.throttle,lambda:f.lambda,ethanol:f.ethanol,
+            lpfp:f.lpfp,hpfp:f.hpfp,torque:finite(f.torqueLbFt,x=>x*1.35582),power:finite(f.powerHp,x=>x*.7457),
+            gLat:f.gLat,gLong:f.gLong,brakeOn:!!f.brakeOn};
+    }
+    const scenarios={cold:scenario('cold'),idle:scenario('idle'),normal:scenario('normal'),high:scenario('redline'),
+        warning:scenario('warning-shift'),recovered:scenario('recovered'),reference:scenario('comparison')};
+    const base=scenarios.reference;
+    let history=load('hz_instruments').history();
+    const choose=(value,list,fallback)=>list.includes(value)?value:fallback;
+    const surfaces=['dashboard','id7','compact','wide','big','panorama','hud'];
+    function render(input={}) {
+        const p=input.preferences || {}, raw=input.telemetry || {}, layout=choose(p.layout,layouts,'phantom');
+        const surface=choose(p.surface,surfaces,'dashboard'), metric=p.units==='metric';
+        const status=choose(p.status,statuses,'normal'), missing=status!=='normal';
+        const num=(key)=>{
+            const val=Object.prototype.hasOwnProperty.call(raw,key)?raw[key]:base[key];
+            return !missing && typeof val==='number' && Number.isFinite(val) && val>=limits[key][0] && val<=limits[key][1]?val:null;
+        };
+        const d=Object.fromEntries(Object.keys(limits).map(k=>[k,num(k)]));
+        const gear=missing?null:choose(String(raw.gear||base.gear),['P','R','N','D','1','2','3','4','5','6','7','8','9','10'],null);
+        d.gear=gear && /^\d+$/.test(gear)?Number(gear):null; d.gearMode=gear && d.gear==null?gear:d.gear==null?null:'D';
+        d.brakeOn=missing?null:!!raw.brakeOn; d.awd=missing?null:'_4WD_ALTERNATIV';
+        d.powerCalc=d.power; d.freshness=Object.fromEntries(Object.keys(d).map(k=>[k,{status:d[k]==null?(status==='stale'?'STALE':status==='invalid'?'INVALID':'UNAVAILABLE'):'SIMULATED',
+            ageMs:d[k]==null?(status==='stale'?20000:null):0,source:'Synthetic simulator'}]));
+        const P=n=>finite(n,x=>metric?x:x*14.5038), T=n=>finite(n,x=>metric?x:x*9/5+32), V=n=>finite(n,x=>metric?x:x*.621371);
+        const gaugeList=opts('dashGauge'+layout[0].toUpperCase()+layout.slice(1)).map(x=>x[0]);
+        const accent=choose(p.accent,opts('appearanceAccent').map(x=>x[0]),'phantom');
+        const profile=choose(p.profile,opts('displayProfile').map(x=>x[0]),'custom');
+        const gauge=choose(p.gauge,gaugeList,'gearbox'), aux=choose(p.aux,gaugeList,'off');
+        const channel=choose(p.trace,opts('traceChannel').map(x=>x[0]),'boost');
+        if(input.reset)history=load('hz_instruments').history();
+        const graph=history(d,Number(process.hrtime.bigint()/1000000n),channel,8,true);
+        const options={G,P,T,V,pU:metric?'bar':'psi',pDec:metric?2:1,tU:metric?'°C':'°F',vU:metric?'km/h':'mph',
+            red:7200,max:8000,boostMax:metric?2.55:37,playLayout:layout,
+            gearText:x=>x.gear?{letter:'D',num:String(x.gear),est:false}:x.gearMode?{letter:x.gearMode,num:'',est:false}:null,
+            peakBoost:d.boost,xd:missing?null:{rear:70,nm:204},demo:true,torque:finite(d.torque,x=>metric?x:x/1.35582),
+            torqueU:metric?'Nm':'lb-ft',torqueMax:metric?902:665,power:finite(d.power,x=>metric?x:x/.7457),
+            powerU:metric?'kW':'hp',powerMax:metric?447:600,peakTorque:null,peakPower:null,peakG:null,
+            full:false,coldLimit:d.oil!=null&&d.oil<50?4500:null,contrast:p.theme==='day'?'day':'night',
+            appearanceAccent:accent,displayProfile:profile,gaugeChoice:gauge,auxChoice:aux,
+            shiftIndicator:'segments',graph,oilWarn:120,coolantWarn:110,gearboxWarn:115,iatWarn:60,
+            intro:Number.isFinite(p.intro)?Math.max(0,Math.min(1,p.intro)):1};
+        faces.setAccent(accent);
+        if(surface==='dashboard'){
+            const rec=new Recorder(1600,520),cv=new Canvas(1600,520);
+            rec.clear(theme.bg);dash.drawQm(rec,theme,d,options);
+            G.frame(rec,theme,['Dash','Exhaust & Tune','Live view','Thermals','Fuel & ignition','Datalogger','Tune Analyser','Fault codes','Sensors'],0,[{text:'DEMO'}]);
+            play(rec.words(),cv);return cv;
+        }
+        const state=Object.assign({},d,options,{design:'hezified',gear,speed:V(d.speed),vUnit:options.vU,tUnit:options.tU,pUnit:options.pU,
+            boost:P(d.boost),boostTarget:P(d.boostTarget),peak:null,brake:d.brakeOn});
+        if(surface==='id7'){
+            const cv=new Canvas(1920,720);
+            ['left','centre','right'].forEach((part,i)=>{
+                const layer=new Canvas(480,540);faces.drawPanel7(layer,state,part);cv.drawImage(layer.d,480,540,i*640,0,640,720);
+            });
+            return cv;
+        }
+        if(surface==='hud'){
+            const cv=new Canvas(352,203);
+            cluster.drawHud(cv,state,{shift:true,boost:true,temps:true,logo:true,logoSize:15},true);return cv;
+        }
+        const rect={compact:cluster.WIDGET,wide:cluster.WIDE,big:cluster.BIG_M,panorama:cluster.PANORAMA}[surface];
+        const cv=new Canvas(rect.w,rect.h); cluster.drawWidget(cv,state,{rush:0,psst:false,t:0});return cv;
+    }
+    const layoutDefaults=Object.fromEntries(layouts.map(layout=>{
+        const suffix=layout[0].toUpperCase()+layout.slice(1);
+        const accent=settings.get('dashAccent'+suffix).default;
+        return [layout,{gauge:settings.get('dashGauge'+suffix).default,aux:settings.get('dashAux'+suffix).default,accent:accent==='inherit'?'phantom':accent}];
+    }));
+    const schema={version:spec.version,build:spec.buildRevision,layouts,surfaces,limits,scenarios,layoutDefaults,
+        accents:opts('appearanceAccent'),gauges:opts('dashGaugePhantom'),profiles:opts('displayProfile'),traces:opts('traceChannel')};
+    return {render,schema};
+}
+module.exports={create,layouts,limits};
