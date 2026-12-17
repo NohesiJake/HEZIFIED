@@ -7,6 +7,10 @@ const stage = path.resolve(process.argv[2] || 'dist/hezified');
 const output = path.resolve(process.argv[3] || 'preview/validation');
 const load = (name) => require(path.join(stage, 'source', 'javascript', name));
 const layouts = ['phantom', 'apex', 'velocity', 'stealth', 'circuit'];
+// Freeze the demo drive's wall clock in this process only; the production
+// runtime and monotonic holding/ownership clocks are untouched.
+let fixtureClock = Date.UTC(2026, 0, 2, 12);
+Date.now = () => fixtureClock;
 
 async function test() {
     fs.mkdirSync(output, { recursive: true });
@@ -20,7 +24,7 @@ async function test() {
     const dash = load('qm_dash'); dash.registerTheme(load('kit/themes'));
     const t = load('kit/themes').theme('qm_msport');
     const hu = headUnit(stage, { dataDir, fresh: true, sets: { demo: 'on' }, image() {} });
-    const ui = { settings: hu.settings, state: { group: 'Quick settings', page: 0 } };
+    const ui = { settings: hu.settings, state: { group: 'Quick settings', page: 0 }, presentationEdit: () => true };
     function renderSettings() {
         const cv = new Recorder(1600, 520);
         cv.clear(t.bg); settingsPage.drawSettings(cv, t, G, ui, { W: 1600, bottom: G.BOTTOM });
@@ -29,6 +33,8 @@ async function test() {
     const target = (cv, key) => {
         const found = cv.targets.find((item) => item.key === key);
         assert(found, 'Settings control missing: ' + key);
+        assert([found.x,found.y,found.w,found.h].every(Number.isFinite) && found.w > 0 && found.h > 0,
+            'Invalid touch target: ' + key);
         return found;
     };
     function saveScreenshot(cv, name) {
@@ -51,6 +57,23 @@ async function test() {
     assert.strictEqual(hu.settings.get('arm'), 'off');
     saveScreenshot(renderSettings(), 'settings-appearance');
     console.log('five layout choices and persisted selection: passed');
+    const legacyDir = fs.mkdtempSync(path.join(output, 'legacy-settings-'));
+    fs.writeFileSync(path.join(legacyDir, 'settings.json'), JSON.stringify({playLayout:'circuit', appearanceAccent:'blue',
+        arm:'off', statsShare:'off', futurePreference:'preserve-me'}));
+    const legacy = headUnit(stage, {dataDir:legacyDir, fresh:false, image() {}});
+    assert.strictEqual(legacy.settings.get('playLayout'), 'circuit');
+    assert.strictEqual(legacy.settings.get('displayProfile'), 'custom');
+    assert.strictEqual(legacy.settings.get('futurePreference'), 'preserve-me');
+    legacy.settings.set('displayProfile', 'track', 'user');
+    const migrated = headUnit(stage, {dataDir:legacyDir, fresh:false, image() {}});
+    assert.strictEqual(migrated.settings.get('displayProfile'), 'track');
+    assert.strictEqual(migrated.settings.get('arm'), 'off');
+    assert.strictEqual(migrated.settings.get('statsShare'), 'off');
+    fs.writeFileSync(path.join(legacyDir, 'settings.json'), '{invalid');
+    const recovered = headUnit(stage, {dataDir:legacyDir, fresh:false, image() {}});
+    assert.strictEqual(recovered.settings.get('playLayout'), 'phantom');
+    assert.strictEqual(recovered.settings.get('arm'), 'off');
+    console.log('legacy and corrupt settings; profile persistence and safe defaults: passed');
 
     // Use the exact diagnostic wrapper with a fake transport.
     const { guard, WRITES } = load('qm_guard');
@@ -65,9 +88,11 @@ async function test() {
     console.log('diagnostic guard: allowed reads/feature command and blocked unauthorized services in mock');
 
     const { CHANNELS, Logger } = load('qm_logger');
-    assert.strictEqual(CHANNELS.length, 20);
-    assert.strictEqual(new Set(CHANNELS.map((c) => c[0])).size, 20);
-    console.log('all 20 unique logger channels: passed');
+    const original = ['rpm','boost','lambda','iat','oil','coolant','throttle','timing','speed','gear','g','hpfp','lpfp','gearbox','torque','power','brake','ambient','tyreP','tyreT'];
+    assert.deepStrictEqual(CHANNELS.slice(0,20).map(c=>c[0]), original);
+    assert(CHANNELS.some(c=>c[0]==='ethanol'));
+    assert.strictEqual(new Set(CHANNELS.map((c) => c[0])).size, CHANNELS.length);
+    console.log('all 20 original logger channels and opt-in ethanol: passed');
     const logDir = fs.mkdtempSync(path.join(output, 'logs-'));
     const usbRoot = path.join(logDir, 'mock-usb'), mount = path.join(logDir, 'mock-stick');
     fs.mkdirSync(usbRoot); fs.mkdirSync(mount);
@@ -77,7 +102,8 @@ async function test() {
     const now = Date.now(); logger.start(false);
     for (let n = 0; n < 12; n++) {
         if (n === 5) logger.mark();
-        logger.feed({ rpm: 1500 + n * 100, boost: .4, lambda: .95, speed: 10 + n }, { num: '3' }, now + n * 105);
+        const freshness = Object.fromEntries(['rpm','boost','lambda','speed','gear'].map(k=>[k,{status:'VALID',ageMs:0,source:'synthetic'}]));
+        logger.feed({ rpm: 1500 + n * 100, boost: .4, lambda: .95, speed: 10 + n, freshness }, { num: '3' }, now + n * 105);
     }
     logger.stop();
     const list = logger.list(); assert.strictEqual(list.length, 1);
@@ -92,15 +118,22 @@ async function test() {
     let frames = 0, last = null;
     const app = headUnit(stage, { dataDir: runDir, fresh: true, sets: { demo: 'on', speedUnit: 'mph', tempUnit: 'f' },
         image(name, cv) { frames++; last = Buffer.isBuffer(cv) ? cv : cv.png(); } });
+    const begun = process.hrtime.bigint();
     app.start();
     for (let i = 0; i < 80 && !app.handlers.BTN_PAGE; i++) await new Promise((r) => setTimeout(r, 100));
     assert(app.handlers.BTN_PAGE, 'app never registered navigation');
-    const wait = () => new Promise((r) => setTimeout(r, 330));
+    const startupMs = Number(process.hrtime.bigint() - begun) / 1e6;
+    const wait = () => { fixtureClock += 330; return new Promise((r) => setTimeout(r, 240)); };
+    await app.loopFn();
+    if (last) fs.writeFileSync(path.join(output, 'startup-frame.png'), last);
+    const timings = [];
     for (const layout of layouts) {
         app.settings.set('playLayout', layout, 'user');
         await wait();
         const before = frames;
+        const started = process.hrtime.bigint();
         await app.loopFn();
+        timings.push(Number(process.hrtime.bigint() - started) / 1e6);
         assert(frames > before && last && last.length > 2000, 'missing emulator frame: ' + layout);
         const wasDrive = dash.rightIsXdrive();
         await app.display.onTap(1300, 380);
@@ -111,7 +144,11 @@ async function test() {
     app.settings.set('playLayout', 'invalid-layout', 'user');
     assert.strictEqual(app.settings.get('playLayout'), 'phantom');
     app.settings.set('playLayout', 'phantom', 'user');
-    for (const name of ['exhaust', 'engine-live', 'thermals', 'fuel-ignition', 'datalogger', 'tune-analyser', 'faults']) {
+    app.settings.set('displayProfile','not-a-profile','user');
+    assert.strictEqual(app.settings.get('displayProfile'),'custom');
+    app.settings.set('dashGaugePhantom','not-a-gauge','user');
+    assert.strictEqual(app.settings.get('dashGaugePhantom'),'gearbox');
+    for (const name of ['exhaust', 'engine-live', 'thermals', 'fuel-ignition', 'datalogger', 'tune-analyser', 'faults', 'sensors']) {
         await app.handlers.BTN_PAGE({ row: 0 });
         await wait();
         const before = frames;
@@ -123,13 +160,30 @@ async function test() {
     await app.handlers.BTN_PAGE({ row: 0 }); await wait(); await app.loopFn();
     fs.writeFileSync(path.join(output, 'fuel-mix.png'), last);
     app.settings.set('flexBlend', false, 'user');
+    const navStart = process.hrtime.bigint();
+    const navFrames = frames;
+    for (let n = 0; n < 18; n++) {
+        fixtureClock += 50;
+        await app.handlers.BTN_PAGE({row:0});
+        await app.loopFn();
+    }
+    const navigationMs = Number(process.hrtime.bigint() - navStart) / 1e6;
+    assert(frames > navFrames, 'Rapid navigation failed to render');
+    if (typeof app.display._ccu === 'function') {
+        const event = n => ({frontRotaryEncoderOperation:n,frontRotaryEncoderPushButton:0,frontRotaryEncoderDeflection:0});
+        app.display._ccu(event(1)); app.display._ccu(event(2));
+        assert(app.display.focusKey, 'Controller focus missing after rotary event');
+    }
     app.settings.set('demo', 'off', 'user');
     await app.loopFn();
     await wait();
     await app.loopFn();
     assert(last && last.length > 2000);
     fs.writeFileSync(path.join(output, 'dashboard-no-data.png'), last);
-    console.log('all five dashboard layouts, seven secondary pages and missing-data screen: passed through emulator');
+    timings.sort((a,b)=>a-b);
+    fs.writeFileSync(path.join(output,'app-performance.json'), JSON.stringify({startupMs,layoutFrameMedianMs:timings[2],
+        layoutFrameMaxMs:timings[4],rapidPageSwitches:18,navigationMs,rssBytes:process.memoryUsage().rss},null,2));
+    console.log('all five dashboards, eight secondary pages, optional fuel mix, controller focus, rapid navigation and missing-data screen: passed through emulator');
 }
 
 test().then(() => process.exit(0), (e) => { console.error(e); process.exit(1); });

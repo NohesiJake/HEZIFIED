@@ -2100,6 +2100,7 @@
       ]
     }
   },
+  "faults_behavior_sha256": "d9ffc8f1087a16b27db0ddebb7b0ee9b70a8fd4fdbd1b811b811a07c22889fe9",
   "diagnostic_and_feature_source_hashes": {
     "apps/hezified/qm_guard.js": "89cac6cc96a2bd6a697d5ec718afc7742fa978fc1d0165b2fccc03948341c8b5",
     "apps/hezified/qm_faults.js": "73d78301d40b3de579433587414245329b05fa28f0f212dec0c8076ba92b4aea",

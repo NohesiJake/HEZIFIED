@@ -103,6 +103,7 @@ def make_contract(new, baseline):
         'signals': app['signals'],
         'screens': [{k: v for k, v in screen.items() if k != 'title'} for screen in app['screens']],
         'config_sha256': config_hash, 'config': app['config'],
+        'faults_behavior_sha256': digest(normalized(HX + 'qm_faults.js', new[HX + 'qm_faults.js']).split(b'/* ---------------- the page ---------------- */', 1)[0]),
         'diagnostic_and_feature_source_hashes': {
             name: digest(normalized(name, new[name])) for name in baseline['diagnostic_and_feature_source_hashes']},
         'kit_hashes': {name: digest(normalized(name, new[name])) for name in baseline['kit_hashes']},

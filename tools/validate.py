@@ -72,10 +72,12 @@ def validate_source():
     # Pull and tune analysis are intentionally upgraded in 0.2.0. Dedicated
     # regression tests cover them; transport, write allowlists and safety
     # code remain byte-identical after normalizing line endings.
-    upgraded_analysis = {'apps/hezified/qm_pull.js', 'apps/hezified/qm_tune.js'}
+    upgraded_analysis = {'apps/hezified/qm_pull.js', 'apps/hezified/qm_tune.js', 'apps/hezified/qm_faults.js'}
     for filename, expected in {**upstream['diagnostic_and_feature_source_hashes'], **upstream['kit_hashes']}.items():
         if filename not in upgraded_analysis:
             require(sha(read(ROOT / filename)) == expected, f'original guarded code changed: {filename}')
+    fault_behavior = read(APP / 'qm_faults.js').split('/* ---------------- the page ---------------- */', 1)[0]
+    require(sha(fault_behavior) == upstream['faults_behavior_sha256'], 'original fault read/clear and guard code changed')
     block = read(APP / 'qm_logger.js').split('const CHANNELS = [', 1)[1].split('const PRESETS', 1)[0]
     require(sha(block) == upstream['logger_channels_sha256'], 'original logger channels or precision changed')
     require("'HEZIFIED_logs'" in read(APP / 'qm_logger.js'), 'USB export directory must be independent')
