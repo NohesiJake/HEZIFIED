@@ -1,6 +1,6 @@
 # Resume
 
-Current phase: HEZIFIED 0.2.0-beta integration, final regression and release preparation.
+Current phase: HEZIFIED 0.2.0-beta verified private development handoff.
 
 - Existing checkout: `work/hezified` in the current Codex project. The upstream checkout is retained separately under `work/qm-apps`.
 - The original upstream snapshot was verified at `2e781ad2e585e949cdf741b1df25ab8998536452` (1.1.5).
@@ -11,4 +11,5 @@ Current phase: HEZIFIED 0.2.0-beta integration, final regression and release pre
 - Fetched upstream read-only; `origin/main` is 1.1.8 at `b294426c20adce0ac29802c72cec14c031d1bcef`. Isolated local development copies under `work/v020-workstreams/` own data integrity, upstream integration and displays respectively; parent owns audits, offline tools, tests, merging and packaging.
 - The three isolated workstreams were merged through implementation commit `517b628`: data-quality/shift logic, runtime freshness and upstream definitions, five display compositions plus profiles, independent pull popup and secondary screen revisions. Frozen 1.1.8 source contract, desktop comparison and native-render replay are in place. Initial integrated build/navigation passed. A negative-test harness error (dictionary signal removal) was identified and corrected; final full regression remains in progress.
 - The full clean-source implementation checkpoint `c4ff2dd660f529404087b2789ae9626804dfe5c4` passed all 20 Python tests, 23 diagnostic sleep checks, mock renderer/data/secondary suites, 16 scenario fixtures and replay. Two inconsistent history screenshots were traced to wall-time sampling; a fixture clock correction produced identical Datalogger, Engine Live, Thermals and Fuel & ignition screenshots in repeat tests.
-- Next: final archived candidate validation, outgoing-history scan and authenticated push to the dedicated private branch. The external release report records the resulting commit, CI and distribution file verification. SDK-linked package and physical vehicle qualification remain pending.
+- Verified application commit `75796c21499b8330551af6ca5a8c552c897f2335`: fresh-source build and comprehensive suite passed, 72/72 compared screenshots matched, complete outgoing history scanned and private remote commit matched. [GitHub offline workflow #2](https://github.com/NohesiJake/HEZIFIED/actions/runs/50122937466) also passed. HEAD records this result as a documentation checkpoint; the external release report supplies the exact archived and synchronized HEAD SHA plus distribution checksums.
+- Next actionable development: owner review of the offline designs, then an authorized local BMW SDK build and separate stationary MGU hardware qualification. Vehicle-specific data support, warning priority and actual renderer performance remain unverified.

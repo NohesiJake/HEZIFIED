@@ -8,6 +8,7 @@
 - [x] Dashboard profiles, gauges, five layouts, ID7/ID8/HUD and secondary page revisions integrated.
 - [x] Desktop analysis, comparison, replay, and Sensors availability implemented.
 - [x] Integrated and clean-source exhaustive suite at implementation checkpoint; deterministic trace sampler correction verified separately.
-- [ ] Preview gallery, release archives, checksums and recovery bundle.
-- [ ] Complete outgoing history privacy scan and verified private development branch push.
+- [x] Preview gallery, source/documentation/preview archives and recovery bundle verified for the implementation checkpoint. The final distribution report records the final documentation checkpoint and checksums.
+- [x] Complete outgoing implementation history privacy scan and verified private development branch push; original overnight branch preserved.
+- [x] GitHub offline workflow succeeded for the implementation commit.
 - [ ] SDK-backed package and stationary MGU/vehicle qualification.

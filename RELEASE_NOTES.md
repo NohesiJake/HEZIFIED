@@ -19,6 +19,6 @@ Private development candidate. Store manifest version 0.2.0 on the authorized de
 | Offline build, emulation, mock data and safety checks | See [test results](TEST_RESULTS.md) and [validation](docs/VALIDATION.md) |
 | Actual BMW SDK package, Store discovery and install | HARDWARE VERIFICATION PENDING |
 | Native renderer, factory-warning priority, supported ECU sources, physical vehicle controls, USB and coexistence | HARDWARE VERIFICATION PENDING |
-| Private source synchronization | See the final development report |
+| Private source synchronization | Implementation commit 75796c2 verified on private development branch; offline GitHub CI passed. See the final development report for archived documentation checkpoint SHA. |
 
 The original private beta is recoverable on overnight/v0.1.0-beta. No credentials, BMW SDK or vehicle logs are included. No public release or vehicle installation occurred.
