@@ -20,7 +20,10 @@ const dataDir = fs.mkdtempSync(path.join(output, 'synthetic-'));
         fs.writeFileSync(path.join(output, name + '.png'), bytes);
     }
     async function page(index, name) { await app.ctx.display.onTab(index); await save(name); }
-    await page(2, 'engine-live');
+    // Prime the turbo animation at a fixed time before the recorded step.
+    await app.ctx.display.onTab(2);
+    await app.loopFn();
+    await save('engine-live');
     const port = (app.display.pageTargets || []).find(t => t.key === 'live.tab.port');
     if (port) port.run();
     else throw new Error('Port tab target not reachable');

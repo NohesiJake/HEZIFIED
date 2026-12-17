@@ -10,3 +10,7 @@ Clean Git archive ac9327a, Python 3.14.11 and Node 26.15.0 on Windows. The valid
 - Renderer tests cover ownership, denied targets, interruption, missing panel inputs, Stop all and reconnect. Interactive tests cover layout persistence, preview/cancel/apply, controller focus, secondary pages and logo access.
 
 The SDK package command stopped at the expected missing oap-sdk check. No deployable package, installation or hardware qualification. See the separate release report for the final source SHA, repeat run and remote CI status.
+
+## Repeatability
+
+Second clean archive eab3c8f passed the full suite. The two runs produced 2,985 identical PNGs of 3,019. Changes comprised 32 corrected contact sheets and two animation timing differences. Pinning the demo acquisition clock and priming the turbo animation in the test harness made the 29 emulator and secondary screenshots byte-identical on two consecutive runs. The added frame count assertion passed for both 104-view reference and 72-view recovery cases, with identical PNGs. These final changes affect test tools and evidence only.

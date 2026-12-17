@@ -10,6 +10,13 @@ const layouts = ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 't
 // Freeze the demo drive's wall clock in this process only; the production
 // runtime and monotonic holding/ownership clocks are untouched.
 const clock = require('./fixture_clock').createFixtureClock();
+// Pin only the demo acquisition clock for the startup frame. Leave elapsed
+// performance measurements, sleep, ownership and production sources untouched.
+const telemetryModule = load('qm_freshness');
+const RuntimeFreshness = telemetryModule.Freshness;
+telemetryModule.Freshness = class extends RuntimeFreshness {
+    constructor(time=Date.now){super(time);}
+};
 
 async function test() {
     fs.mkdirSync(output, { recursive: true });
