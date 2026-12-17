@@ -8,7 +8,7 @@ Baseline: Queensland Motorsport 1.1.5, revision [`2e781ad`](https://github.com/s
 - **Retained** — implementation and controls are present; feature behavior has not been individually exercised end to end.
 - **Vehicle pending** — requires a compatible MGU or vehicle to qualify.
 
-| Queensland Motorsport capability | HEZIFIED PLAY implementation | Evidence |
+| Queensland Motorsport capability | HEZIFIED implementation | Evidence |
 | --- | --- | --- |
 | Dash, RPM/redline/shift lamps, speed, gear/selector and estimated gear | Five selectable dashboard geometries; original scaling and gear logic | Offline verified with same simulated input; redline and no-data paths available. Vehicle pending. |
 | Boost, target, peak, power and torque gauges | Retained in each layout, including scales and peak values/markers | Offline verified. Vehicle pending. |
@@ -19,12 +19,12 @@ Baseline: Queensland Motorsport 1.1.5, revision [`2e781ad`](https://github.com/s
 | Turbo/port live view / engine telemetry | Original page, calculation and port settings; updated container styles | Offline page navigation. Sensor interpretation pending. |
 | Thermal history, gearbox and EGS, outside temp | Original configurable tile data, min/max and trends | Offline page render. Vehicle pending. |
 | Fuel & ignition, high/low fuel pressure, IAT heat soak, timing, boost/load comparisons, cylinder misfires, reset baseline | Original tiles/configuration and reset controls; dynamic text-fit keeps values visible | Offline page render. Reset and data accuracy pending. |
-| Fuel blend calculator, tank estimate and target | Original optional page, config and signals | Retained; page and vehicle input qualification pending. |
+| Fuel blend calculator, tank estimate and target | Original optional page, config and signals | Optional fuel mix page rendered offline; vehicle input qualification pending. |
 | Exhaust flap and automatic handback | Original guarded controller and tuning adapters | Guard source hash checked; live functions pending. |
 | MHD map switch, Max Cooling, supported tuner adapters | Original engine/tune controls, disarmed by default | Guard test with fake transport; vehicle pending. |
 | Cruise-cancel steering shortcut | Original hold logic, choices and cooldown | Source retained; real steering input pending. |
-| Datalogger and channel/preset management | 20 original channels and precision, original recording, auto-record, mark and saved-log features | All 20 channels checked, page rendered; full logging/USB workflow pending. |
-| USB CSV export | Separate `HEZIFIED_PLAY_logs` destination, same export handshake | Retained. Physical USB pending. |
+| Datalogger and channel/preset management | 20 original channels and precision, original recording, auto-record, mark and saved-log features | All 20 channels checked, page rendered, 12 synthetic rows and event marker recorded; hardware workflow pending. |
+| USB CSV export | Separate `HEZIFIED_logs` destination, same export handshake | Local mock USB export passed. Physical USB pending. |
 | Pull report, best run and ghost | Original scoring, persistence and analysis functions | Source retained; actual pulls pending. |
 | Tune Analyser | Original analysis and chart page | Offline page render. Real log quality pending. |
 | Fault codes, per-unit scan and clearing | Original fault reader, clearing confirmation and allowlist | Source hash checked; page rendered. ECU operations pending. |
@@ -47,6 +47,6 @@ All original option values remain selectable. `clusterDesign` defaults to the ne
 ## Remaining work before publishing
 
 - Vehicle test the build, app install/restart/removal, data accuracy, all secondary settings and controls, OBD sharing and sleep behavior, and BMW warning visibility with every cluster/HUD mode.
-- Verify the Store recognizes `0.1.0-beta` in a branch source. SDK-linked package generation and head-unit installation remain unverified.
+- Verify the Store discovers the `0.1.0` application manifest using a branch source. The numeric version is required by its source validator; release label `0.1.0-beta` remains in the product metadata. SDK-linked package generation and head-unit installation remain unverified.
 - Exercise all live write features, optional light/holiday workflows, USB export and third-party app coexistence in the corresponding supported vehicle conditions. The offline suite does not certify safe real-car operation.
 - Secondary screens use layout-specific styling around their existing feature geometry. Additional bespoke secondary screen layouts are design work beyond this candidate's dashboard-first implementation.

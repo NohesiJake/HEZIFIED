@@ -3,7 +3,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const { headUnit } = require('../kit/tools/hu-stub');
-const stage = path.resolve(process.argv[2] || 'dist/hezified_play');
+const stage = path.resolve(process.argv[2] || 'dist/hezified');
 const output = path.resolve(process.argv[3] || 'preview/validation');
 const load = (name) => require(path.join(stage, 'source', 'javascript', name));
 const layouts = ['phantom', 'apex', 'velocity', 'stealth', 'circuit'];
@@ -45,6 +45,11 @@ async function test() {
         assert.strictEqual(reopened.settings.get('playLayout'), layout, 'layout did not persist across a new Settings instance');
     }
     saveScreenshot(renderSettings(), 'settings-quick');
+    ui.state.group = 'Appearance'; ui.state.page = 0;
+    target(renderSettings(), 'set.layoutReset').run();
+    assert.strictEqual(hu.settings.get('playLayout'), 'phantom');
+    assert.strictEqual(hu.settings.get('arm'), 'off');
+    saveScreenshot(renderSettings(), 'settings-appearance');
     console.log('five layout choices and persisted selection: passed');
 
     // Use the exact diagnostic wrapper with a fake transport.
@@ -59,10 +64,28 @@ async function test() {
     assert.strictEqual(requests.length, 2);
     console.log('diagnostic guard: allowed reads/feature command and blocked unauthorized services in mock');
 
-    const { CHANNELS } = load('qm_logger');
+    const { CHANNELS, Logger } = load('qm_logger');
     assert.strictEqual(CHANNELS.length, 20);
     assert.strictEqual(new Set(CHANNELS.map((c) => c[0])).size, 20);
     console.log('all 20 unique logger channels: passed');
+    const logDir = fs.mkdtempSync(path.join(output, 'logs-'));
+    const usbRoot = path.join(logDir, 'mock-usb'), mount = path.join(logDir, 'mock-stick');
+    fs.mkdirSync(usbRoot); fs.mkdirSync(mount);
+    fs.writeFileSync(path.join(usbRoot, 'status'), JSON.stringify({ mount, rw: true, label: 'Synthetic test stick' }));
+    const logger = new Logger({ dir: logDir, usbRoot, settings: hu.settings, log: { info() {}, warn() {} } });
+    hu.settings.set('logChannels', 'rpm,boost,lambda,speed,gear', 'user');
+    const now = Date.now(); logger.start(false);
+    for (let n = 0; n < 12; n++) {
+        if (n === 5) logger.mark();
+        logger.feed({ rpm: 1500 + n * 100, boost: .4, lambda: .95, speed: 10 + n }, { num: '3' }, now + n * 105);
+    }
+    logger.stop();
+    const list = logger.list(); assert.strictEqual(list.length, 1);
+    const csv = fs.readFileSync(path.join(logger.dir, list[0].name), 'utf8');
+    assert(csv.includes('rpm,boost_bar,lambda,speed_kmh,gear,mark') && csv.includes(',M1'));
+    await logger.exportUsb();
+    assert.strictEqual(fs.readFileSync(path.join(mount, 'HEZIFIED_logs', list[0].name), 'utf8'), csv);
+    console.log('recorded 12 synthetic rows, event marking and mock USB export: passed');
 
     // Actual entry point, simulated car data and real page navigation handlers.
     const runDir = fs.mkdtempSync(path.join(output, 'app-'));
@@ -79,7 +102,14 @@ async function test() {
         const before = frames;
         await app.loopFn();
         assert(frames > before && last && last.length > 2000, 'missing emulator frame: ' + layout);
+        const wasDrive = dash.rightIsXdrive();
+        await app.display.onTap(1300, 380);
+        assert.notStrictEqual(dash.rightIsXdrive(), wasDrive, layout + ' G-force/xDrive tap');
+        await app.display.onTap(1300, 380);
+        assert.strictEqual(dash.rightIsXdrive(), wasDrive);
     }
+    app.settings.set('playLayout', 'invalid-layout', 'user');
+    assert.strictEqual(app.settings.get('playLayout'), 'phantom');
     app.settings.set('playLayout', 'phantom', 'user');
     for (const name of ['exhaust', 'engine-live', 'thermals', 'fuel-ignition', 'datalogger', 'tune-analyser', 'faults']) {
         await app.handlers.BTN_PAGE({ row: 0 });
@@ -89,8 +119,12 @@ async function test() {
         assert(frames > before && last && last.length > 2000, 'missing emulator page: ' + name);
         fs.writeFileSync(path.join(output, name + '.png'), last);
     }
+    app.settings.set('flexBlend', true, 'user');
+    await app.handlers.BTN_PAGE({ row: 0 }); await wait(); await app.loopFn();
+    fs.writeFileSync(path.join(output, 'fuel-mix.png'), last);
+    app.settings.set('flexBlend', false, 'user');
     app.settings.set('demo', 'off', 'user');
-    await app.handlers.BTN_PAGE({ row: 0 });
+    await app.loopFn();
     await wait();
     await app.loopFn();
     assert(last && last.length > 2000);

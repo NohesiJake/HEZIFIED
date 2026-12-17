@@ -1,0 +1,2526 @@
+{
+  "upstream": "https://github.com/schnimo/qm-apps/commit/2e781ad2e585e949cdf741b1df25ab8998536452",
+  "original_settings": 110,
+  "preserved_settings": 110,
+  "total_settings": 112,
+  "signal_groups_original": 16,
+  "signal_groups_current": 16,
+  "logger_channels": 20,
+  "feature_groups": 25,
+  "vehicle_verified_groups": 0,
+  "feature_inventory": [
+    {
+      "feature": "Dashboard and gauges",
+      "source_functions_or_modules": [
+        "main.js:drawQmPage",
+        "qm_dash.js:drawQm",
+        "hezified_layout.js:drawQm"
+      ],
+      "hezified_paths": [
+        "main.js:drawQmPage",
+        "qm_dash.js:drawQm",
+        "hezified_layout.js:drawQm"
+      ],
+      "input_signals_or_dependencies": "SOME/IP CDS, Vehicle2, FES, engine DIDs",
+      "settings": [
+        {
+          "key": "playLayout",
+          "label": "Dashboard layout",
+          "type": "choice",
+          "default": "phantom",
+          "options": [
+            [
+              "phantom",
+              "PHANTOM"
+            ],
+            [
+              "apex",
+              "APEX"
+            ],
+            [
+              "velocity",
+              "VELOCITY"
+            ],
+            [
+              "stealth",
+              "STEALTH"
+            ],
+            [
+              "circuit",
+              "CIRCUIT"
+            ]
+          ],
+          "group": "Appearance"
+        },
+        {
+          "key": "speedUnit",
+          "label": "Speed unit",
+          "type": "choice",
+          "default": "kmh",
+          "options": [
+            [
+              "kmh",
+              "km/h"
+            ],
+            [
+              "mph",
+              "mph"
+            ]
+          ]
+        },
+        {
+          "key": "tempUnit",
+          "label": "Temperature unit",
+          "type": "choice",
+          "default": "c",
+          "options": [
+            [
+              "c",
+              "Celsius"
+            ],
+            [
+              "f",
+              "Fahrenheit"
+            ]
+          ],
+          "aliases": {
+            "C": "c",
+            "F": "f"
+          }
+        },
+        {
+          "key": "pressUnit",
+          "label": "Pressure unit",
+          "type": "choice",
+          "default": "psi",
+          "options": [
+            [
+              "bar",
+              "bar"
+            ],
+            [
+              "psi",
+              "psi"
+            ],
+            [
+              "kpa",
+              "kPa"
+            ]
+          ]
+        },
+        {
+          "key": "redline",
+          "label": "Redline",
+          "type": "number",
+          "unit": "rpm",
+          "default": 0,
+          "labels": {
+            "0": "Auto"
+          },
+          "reset": 1,
+          "steps": [
+            0,
+            4000,
+            4500,
+            5000,
+            5500,
+            5800,
+            6000,
+            6200,
+            6500,
+            6800,
+            7000,
+            7200,
+            7500,
+            7800,
+            8000,
+            8500,
+            9000
+          ]
+        },
+        {
+          "key": "rpmScale",
+          "label": "Rev scale up to",
+          "type": "number",
+          "unit": "rpm",
+          "default": 0,
+          "labels": {
+            "0": "Auto"
+          },
+          "steps": [
+            0,
+            5000,
+            6000,
+            7000,
+            8000,
+            9000,
+            10000
+          ]
+        },
+        {
+          "key": "boostMax",
+          "label": "Boost gauge max",
+          "type": "choice",
+          "default": "2.55",
+          "options": [
+            [
+              "2.55",
+              "2.55 bar / 37 psi"
+            ],
+            [
+              "2.0",
+              "2.0 bar / 30 psi"
+            ],
+            [
+              "2.5",
+              "2.5 bar / 36 psi"
+            ],
+            [
+              "3.0",
+              "3.0 bar / 44 psi"
+            ],
+            [
+              "3.5",
+              "3.5 bar / 50 psi"
+            ]
+          ]
+        },
+        {
+          "key": "powerUnit",
+          "label": "Power unit",
+          "type": "choice",
+          "default": "kw",
+          "options": [
+            [
+              "kw",
+              "kW"
+            ],
+            [
+              "hp",
+              "hp"
+            ],
+            [
+              "ps",
+              "PS"
+            ]
+          ]
+        },
+        {
+          "key": "torqueUnit",
+          "label": "Torque unit",
+          "type": "choice",
+          "default": "nm",
+          "options": [
+            [
+              "nm",
+              "Nm"
+            ],
+            [
+              "lbft",
+              "lb-ft"
+            ],
+            [
+              "kgm",
+              "kgm"
+            ]
+          ]
+        },
+        {
+          "key": "peaks",
+          "label": "Show peak markers",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "key": "peakHold",
+          "label": "Peak hold",
+          "type": "number",
+          "unit": "s",
+          "default": 15,
+          "steps": [
+            5,
+            10,
+            15,
+            30,
+            60
+          ]
+        },
+        {
+          "key": "oilWarn",
+          "label": "Oil temp warning",
+          "type": "number",
+          "unit": "°C",
+          "unitBy": "tempUnit",
+          "units": {
+            "f": {
+              "unit": "°F",
+              "mul": 1.8,
+              "add": 32
+            }
+          },
+          "default": 125,
+          "steps": [
+            110,
+            115,
+            120,
+            125,
+            130,
+            135
+          ]
+        },
+        {
+          "key": "coldZone",
+          "label": "Cold engine: rpm bar faded yellow from the cold limit to the redline",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "key": "appearanceAccent",
+          "label": "Accent color",
+          "type": "choice",
+          "default": "phantom",
+          "options": [
+            [
+              "phantom",
+              "Phantom Blue"
+            ],
+            [
+              "ice",
+              "Ice Blue"
+            ],
+            [
+              "cobalt",
+              "Cobalt"
+            ]
+          ],
+          "group": "Appearance"
+        }
+      ],
+      "ID7": "MGU; pending vehicle verification",
+      "ID8": "MGU; pending vehicle verification",
+      "simulation_evidence": "Offline verified",
+      "limitation": "Five layouts, units and tap targets; actual signal accuracy pending."
+    },
+    {
+      "feature": "G-force and xDrive",
+      "source_functions_or_modules": [
+        "qm_dash.js:drawXdriveCard",
+        "main.js:xdriveSplit",
+        "hezified_layout.js:gCard"
+      ],
+      "hezified_paths": [
+        "qm_dash.js:drawXdriveCard",
+        "main.js:xdriveSplit",
+        "hezified_layout.js:gCard"
+      ],
+      "input_signals_or_dependencies": "CDS2, xDrive configuration",
+      "settings": [
+        {
+          "key": "xdrive",
+          "label": "xDrive card",
+          "type": "choice",
+          "default": "auto",
+          "options": [
+            [
+              "auto",
+              "Auto"
+            ],
+            [
+              "on",
+              "Show"
+            ],
+            [
+              "off",
+              "Hide (RWD)"
+            ]
+          ]
+        },
+        {
+          "key": "flipLong",
+          "label": "G-force circle: swap accel / brake (brake on top)",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "ID7": "MGU; pending vehicle verification",
+      "ID8": "MGU; pending vehicle verification",
+      "simulation_evidence": "Offline verified",
+      "limitation": "G-meter/card toggle; live axle data pending."
+    },
+    {
+      "feature": "Engine and port-injection live view",
+      "source_functions_or_modules": [
+        "qm_live.js",
+        "main.js:drawLivePage"
+      ],
+      "hezified_paths": [
+        "qm_live.js",
+        "main.js:drawLivePage"
+      ],
+      "input_signals_or_dependencies": "DME, CDS, FES",
+      "settings": [
+        {
+          "key": "portInjection",
+          "label": "Port injection fitted?",
+          "type": "choice",
+          "default": "none",
+          "options": [
+            [
+              "none",
+              "Not fitted · direct injection only"
+            ],
+            [
+              "fitted",
+              "Fitted · a port injection kit (ReFlex, read through MHD)"
+            ]
+          ],
+          "group": "Live view"
+        }
+      ],
+      "ID7": "MGU; pending vehicle verification",
+      "ID8": "MGU; pending vehicle verification",
+      "simulation_evidence": "Offline verified",
+      "limitation": "Live page render; estimates and sensor availability pending."
+    },
+    {
+      "feature": "Thermals",
+      "source_functions_or_modules": [
+        "main.js:drawThermal"
+      ],
+      "hezified_paths": [
+        "main.js:drawThermal"
+      ],
+      "input_signals_or_dependencies": "CDS, DME, EGS, EnvironmentalInformation",
+      "settings": [
+        {
+          "key": "showGearbox",
+          "label": "Gearbox oil temperature",
+          "type": "choice",
+          "default": "auto",
+          "options": [
+            [
+              "auto",
+              "Auto"
+            ],
+            [
+              "on",
+              "Show"
+            ],
+            [
+              "off",
+              "Hide"
+            ]
+          ],
+          "group": "Tiles"
+        },
+        {
+          "key": "showEgs",
+          "label": "Gearbox temperature (EGS)",
+          "type": "choice",
+          "default": "auto",
+          "options": [
+            [
+              "auto",
+              "Auto"
+            ],
+            [
+              "on",
+              "Show"
+            ],
+            [
+              "off",
+              "Hide"
+            ]
+          ],
+          "group": "Tiles"
+        },
+        {
+          "key": "oilWarn",
+          "label": "Oil temp warning",
+          "type": "number",
+          "unit": "°C",
+          "unitBy": "tempUnit",
+          "units": {
+            "f": {
+              "unit": "°F",
+              "mul": 1.8,
+              "add": 32
+            }
+          },
+          "default": 125,
+          "steps": [
+            110,
+            115,
+            120,
+            125,
+            130,
+            135
+          ]
+        }
+      ],
+      "ID7": "MGU; pending vehicle verification",
+      "ID8": "MGU; pending vehicle verification",
+      "simulation_evidence": "Offline verified",
+      "limitation": "Actual temperature response pending."
+    },
+    {
+      "feature": "Fuel and ignition",
+      "source_functions_or_modules": [
+        "main.js:drawFuel",
+        "kit/runtime/dids.js"
+      ],
+      "hezified_paths": [
+        "main.js:drawFuel",
+        "kit/runtime/dids.js"
+      ],
+      "input_signals_or_dependencies": "DME reads; OBD misfire service 06",
+      "settings": [
+        {
+          "key": "showIat",
+          "label": "Intake air temperature",
+          "type": "choice",
+          "default": "auto",
+          "options": [
+            [
+              "auto",
+              "Auto"
+            ],
+            [
+              "on",
+              "Show"
+            ],
+            [
+              "off",
+              "Hide"
+            ]
+          ],
+          "group": "Tiles"
+        },
+        {
+          "key": "showHpfp",
+          "label": "High pressure fuel",
+          "type": "choice",
+          "default": "auto",
+          "options": [
+            [
+              "auto",
+              "Auto"
+            ],
+            [
+              "on",
+              "Show"
+            ],
+            [
+              "off",
+              "Hide"
+            ]
+          ],
+          "group": "Tiles"
+        },
+        {
+          "key": "showLpfp",
+          "label": "Low pressure fuel",
+          "type": "choice",
+          "default": "auto",
+          "options": [
+            [
+              "auto",
+              "Auto"
+            ],
+            [
+              "on",
+              "Show"
+            ],
+            [
+              "off",
+              "Hide"
+            ]
+          ],
+          "group": "Tiles"
+        },
+        {
+          "key": "showTiming",
+          "label": "Ignition timing",
+          "type": "choice",
+          "default": "auto",
+          "options": [
+            [
+              "auto",
+              "Auto"
+            ],
+            [
+              "on",
+              "Show"
+            ],
+            [
+              "off",
+              "Hide"
+            ]
+          ],
+          "group": "Tiles"
+        },
+        {
+          "key": "showBoostCtl",
+          "label": "Boost target vs actual",
+          "type": "choice",
+          "default": "auto",
+          "options": [
+            [
+              "auto",
+              "Auto"
+            ],
+            [
+              "on",
+              "Show"
+            ],
+            [
+              "off",
+              "Hide"
+            ]
+          ],
+          "group": "Tiles"
+        },
+        {
+          "key": "showLoad",
+          "label": "Air charge req. vs actual",
+          "type": "choice",
+          "default": "auto",
+          "options": [
+            [
+              "auto",
+              "Auto"
+            ],
+            [
+              "on",
+              "Show"
+            ],
+            [
+              "off",
+              "Hide"
+            ]
+          ],
+          "group": "Tiles"
+        },
+        {
+          "key": "showMisfire",
+          "label": "Misfire counter",
+          "type": "choice",
+          "default": "auto",
+          "options": [
+            [
+              "auto",
+              "Auto"
+            ],
+            [
+              "on",
+              "Show"
+            ],
+            [
+              "off",
+              "Hide"
+            ]
+          ],
+          "group": "Tiles"
+        }
+      ],
+      "ID7": "MGU; pending vehicle verification",
+      "ID8": "MGU; pending vehicle verification",
+      "simulation_evidence": "Offline verified",
+      "limitation": "Page and source config; real DME response pending."
+    },
+    {
+      "feature": "Fuel mix",
+      "source_functions_or_modules": [
+        "blend.js",
+        "main.js:drawMix"
+      ],
+      "hezified_paths": [
+        "blend.js",
+        "main.js:drawMix"
+      ],
+      "input_signals_or_dependencies": "KombiIF tank range or user input",
+      "settings": [
+        {
+          "key": "flexBlend",
+          "label": "Fuel mix page: E85 blend calculator",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "tankSize",
+          "label": "Fuel tank size",
+          "type": "number",
+          "unit": "l",
+          "default": 60,
+          "steps": [
+            40,
+            42,
+            45,
+            50,
+            52,
+            55,
+            57,
+            59,
+            60,
+            63,
+            65,
+            68,
+            70,
+            74,
+            78,
+            80,
+            85,
+            90,
+            100
+          ],
+          "when": {
+            "flexBlend": [
+              true
+            ]
+          }
+        },
+        {
+          "key": "e85Share",
+          "label": "Ethanol in the station's E85",
+          "type": "number",
+          "unit": "%",
+          "default": 85,
+          "steps": [
+            50,
+            55,
+            60,
+            65,
+            70,
+            75,
+            80,
+            85,
+            90,
+            95,
+            100
+          ],
+          "when": {
+            "flexBlend": [
+              true
+            ]
+          }
+        },
+        {
+          "key": "pumpShare",
+          "label": "Ethanol in the pump fuel",
+          "type": "choice",
+          "default": "10",
+          "options": [
+            [
+              "0",
+              "None (E0)"
+            ],
+            [
+              "5",
+              "E5"
+            ],
+            [
+              "10",
+              "E10"
+            ],
+            [
+              "15",
+              "E15"
+            ]
+          ],
+          "when": {
+            "flexBlend": [
+              true
+            ]
+          }
+        }
+      ],
+      "ID7": "MGU; pending vehicle verification",
+      "ID8": "MGU; pending vehicle verification",
+      "simulation_evidence": "Source verified",
+      "limitation": "Calculator retained; actual fuel level and ethanol sensor are distinct."
+    },
+    {
+      "feature": "Exhaust flap and handback",
+      "source_functions_or_modules": [
+        "controller.js",
+        "real_adapters.js",
+        "auto.js",
+        "qm_exhaust.js",
+        "qm_guard.js"
+      ],
+      "hezified_paths": [
+        "controller.js",
+        "real_adapters.js",
+        "auto.js",
+        "qm_exhaust.js",
+        "qm_guard.js"
+      ],
+      "input_signals_or_dependencies": "TASU and driving mode",
+      "settings": [
+        {
+          "key": "arm",
+          "label": "Exhaust flap",
+          "type": "choice",
+          "default": "off",
+          "options": [
+            [
+              "off",
+              "Disarmed · simulated (safe)"
+            ],
+            [
+              "on",
+              "Armed · moves the real flap"
+            ]
+          ],
+          "group": "Exhaust & Tune"
+        },
+        {
+          "key": "platform",
+          "label": "Tune on the engine unit",
+          "type": "choice",
+          "default": "auto",
+          "options": [
+            [
+              "auto",
+              "Stock / detect"
+            ],
+            [
+              "mhd",
+              "MHD flash (flap through MHD, holds while driving)"
+            ]
+          ],
+          "group": "Exhaust & Tune"
+        },
+        {
+          "key": "closeLimit",
+          "label": "Close: hand back to the car above",
+          "type": "choice",
+          "default": "4000",
+          "options": [
+            [
+              "2500",
+              "2,500 rpm"
+            ],
+            [
+              "3000",
+              "3,000 rpm"
+            ],
+            [
+              "3500",
+              "3,500 rpm"
+            ],
+            [
+              "4000",
+              "4,000 rpm"
+            ],
+            [
+              "4500",
+              "4,500 rpm"
+            ],
+            [
+              "5000",
+              "5,000 rpm"
+            ],
+            [
+              "5500",
+              "5,500 rpm"
+            ],
+            [
+              "off",
+              "Never (not recommended)"
+            ]
+          ],
+          "group": "Exhaust & Tune",
+          "when": {
+            "arm": [
+              "on"
+            ]
+          }
+        },
+        {
+          "key": "flapHandback",
+          "label": "Changing the car's driving mode gives the flap back to the car",
+          "type": "choice",
+          "default": "on",
+          "options": [
+            [
+              "on",
+              "On · OPEN / CLOSE end at a mode change"
+            ],
+            [
+              "off",
+              "Off · OPEN / CLOSE stay until OEM"
+            ]
+          ],
+          "group": "Exhaust & Tune",
+          "when": {
+            "arm": [
+              "on"
+            ]
+          }
+        }
+      ],
+      "ID7": "MGU; pending vehicle verification",
+      "ID8": "MGU; pending vehicle verification",
+      "simulation_evidence": "Source verified",
+      "limitation": "Disarmed default and guard; real flap control pending."
+    },
+    {
+      "feature": "MHD tuning and Max Cooling",
+      "source_functions_or_modules": [
+        "tune.js",
+        "qm_exhaust.js",
+        "qm_guard.js"
+      ],
+      "hezified_paths": [
+        "tune.js",
+        "qm_exhaust.js",
+        "qm_guard.js"
+      ],
+      "input_signals_or_dependencies": "TASU, supported ECU/tune",
+      "settings": [
+        {
+          "key": "tuner",
+          "label": "Tuning software (MHD map, Max Cooling)",
+          "type": "choice",
+          "default": "off",
+          "options": [
+            [
+              "off",
+              "Off · nothing is sent (safe)"
+            ],
+            [
+              "mhd",
+              "MHD · map switch, Max Cooling"
+            ]
+          ],
+          "group": "Exhaust & Tune"
+        }
+      ],
+      "ID7": "MGU; pending vehicle verification",
+      "ID8": "MGU; pending vehicle verification",
+      "simulation_evidence": "Source verified",
+      "limitation": "Allowed mock command only; live tune operations pending."
+    },
+    {
+      "feature": "Steering shortcut",
+      "source_functions_or_modules": [
+        "qm_wheel.js",
+        "main.js"
+      ],
+      "hezified_paths": [
+        "qm_wheel.js",
+        "main.js"
+      ],
+      "input_signals_or_dependencies": "Cruise Cancel and existing action handlers",
+      "settings": [
+        {
+          "key": "wheelHold",
+          "label": "Cancel-key shortcut (hold cruise Cancel)",
+          "type": "choice",
+          "default": "off",
+          "options": [
+            [
+              "off",
+              "Off"
+            ],
+            [
+              "on",
+              "On"
+            ],
+            [
+              "learn",
+              "Learn the key (if On doesn't react)"
+            ]
+          ],
+          "group": "Steering wheel"
+        },
+        {
+          "key": "wheelAction",
+          "label": "Holding Cancel does",
+          "type": "choice",
+          "default": "flap",
+          "options": [
+            [
+              "flap",
+              "Exhaust open / back to the car"
+            ],
+            [
+              "flapClose",
+              "Exhaust closed / back to the car"
+            ],
+            [
+              "flapCycle",
+              "Exhaust car → open → closed"
+            ],
+            [
+              "map",
+              "MHD map A / map B"
+            ],
+            [
+              "sport",
+              "Sport mode on / back to the mode before (experimental)"
+            ],
+            [
+              "log",
+              "Datalogger: start / stop recording"
+            ],
+            [
+              "logMark",
+              "Datalogger: mark this moment (starts recording if off)"
+            ],
+            [
+              "cooling",
+              "MHD Max Cooling on / off"
+            ],
+            [
+              "cabin",
+              "Cabin light on / off"
+            ],
+            [
+              "boostLight",
+              "Boost light on / off"
+            ],
+            [
+              "clusterWidget",
+              "Cluster widget on / off"
+            ],
+            [
+              "hud",
+              "Head-up display on / off"
+            ]
+          ],
+          "group": "Steering wheel",
+          "when": {
+            "wheelHold": [
+              "on",
+              "learn"
+            ]
+          }
+        },
+        {
+          "key": "wheelHoldMs",
+          "label": "How long to hold",
+          "type": "choice",
+          "default": "2000",
+          "options": [
+            [
+              "2000",
+              "2 s"
+            ],
+            [
+              "3000",
+              "3 s"
+            ],
+            [
+              "4000",
+              "4 s"
+            ]
+          ],
+          "group": "Steering wheel",
+          "when": {
+            "wheelHold": [
+              "on",
+              "learn"
+            ]
+          }
+        },
+        {
+          "key": "wheelMapA",
+          "label": "MHD map A",
+          "type": "choice",
+          "default": "1",
+          "options": [
+            [
+              "1",
+              "Map 1"
+            ],
+            [
+              "2",
+              "Map 2"
+            ],
+            [
+              "3",
+              "Map 3"
+            ],
+            [
+              "4",
+              "Map 4"
+            ]
+          ],
+          "group": "Steering wheel",
+          "when": {
+            "wheelAction": [
+              "map"
+            ]
+          }
+        },
+        {
+          "key": "wheelMapB",
+          "label": "MHD map B",
+          "type": "choice",
+          "default": "2",
+          "options": [
+            [
+              "1",
+              "Map 1"
+            ],
+            [
+              "2",
+              "Map 2"
+            ],
+            [
+              "3",
+              "Map 3"
+            ],
+            [
+              "4",
+              "Map 4"
+            ]
+          ],
+          "group": "Steering wheel",
+          "when": {
+            "wheelAction": [
+              "map"
+            ]
+          }
+        }
+      ],
+      "ID7": "MGU; pending vehicle verification",
+      "ID8": "MGU; pending vehicle verification",
+      "simulation_evidence": "Source verified",
+      "limitation": "Hardware input pending."
+    },
+    {
+      "feature": "Datalogger and saved logs",
+      "source_functions_or_modules": [
+        "qm_logger.js:Logger",
+        "main.js:drawLoggerPage"
+      ],
+      "hezified_paths": [
+        "qm_logger.js:Logger",
+        "main.js:drawLoggerPage"
+      ],
+      "input_signals_or_dependencies": "20 existing telemetry channels",
+      "settings": [
+        {
+          "key": "logAuto",
+          "label": "Auto-record pulls",
+          "type": "bool",
+          "default": false,
+          "group": "Datalogger"
+        },
+        {
+          "key": "logAutoRpm",
+          "label": "Auto-record above (at full throttle)",
+          "type": "choice",
+          "default": "4000",
+          "options": [
+            [
+              "3000",
+              "3,000 rpm"
+            ],
+            [
+              "3500",
+              "3,500 rpm"
+            ],
+            [
+              "4000",
+              "4,000 rpm"
+            ],
+            [
+              "4500",
+              "4,500 rpm"
+            ],
+            [
+              "5000",
+              "5,000 rpm"
+            ]
+          ],
+          "group": "Datalogger",
+          "when": {
+            "logAuto": [
+              true
+            ]
+          }
+        }
+      ],
+      "ID7": "MGU; pending vehicle verification",
+      "ID8": "MGU; pending vehicle verification",
+      "simulation_evidence": "Offline verified",
+      "limitation": "Synthetic recording, markers and log retrieval; actual acquisition pending."
+    },
+    {
+      "feature": "USB export",
+      "source_functions_or_modules": [
+        "qm_logger.js:exportUsb"
+      ],
+      "hezified_paths": [
+        "qm_logger.js:exportUsb"
+      ],
+      "input_signals_or_dependencies": "mdev-usb service",
+      "settings": [],
+      "ID7": "MGU; pending vehicle verification",
+      "ID8": "MGU; pending vehicle verification",
+      "simulation_evidence": "Offline verified",
+      "limitation": "Mock USB mount copied CSV into separate HEZIFIED_logs; physical USB pending."
+    },
+    {
+      "feature": "Pull report and ghost",
+      "source_functions_or_modules": [
+        "qm_pull.js",
+        "main.js"
+      ],
+      "hezified_paths": [
+        "qm_pull.js",
+        "main.js"
+      ],
+      "input_signals_or_dependencies": "RPM, gear, load/boost and existing logger data",
+      "settings": [
+        {
+          "key": "pullCoach",
+          "label": "Pull Report: grade every full-throttle pull",
+          "type": "bool",
+          "default": true,
+          "group": "Pull Report"
+        },
+        {
+          "key": "pullGhost",
+          "label": "Ghost: race your best pull in each gear",
+          "type": "bool",
+          "default": true,
+          "group": "Pull Report",
+          "when": {
+            "pullCoach": [
+              true
+            ]
+          }
+        }
+      ],
+      "ID7": "MGU; pending vehicle verification",
+      "ID8": "MGU; pending vehicle verification",
+      "simulation_evidence": "Source verified",
+      "limitation": "Best run and grading retained; actual pulls pending."
+    },
+    {
+      "feature": "Tune Analyser",
+      "source_functions_or_modules": [
+        "qm_tune.js:analyse",
+        "main.js:drawTunePage"
+      ],
+      "hezified_paths": [
+        "qm_tune.js:analyse",
+        "main.js:drawTunePage"
+      ],
+      "input_signals_or_dependencies": "Recorded pull and DME telemetry",
+      "settings": [],
+      "ID7": "MGU; pending vehicle verification",
+      "ID8": "MGU; pending vehicle verification",
+      "simulation_evidence": "Offline verified",
+      "limitation": "Page render; live source data pending."
+    },
+    {
+      "feature": "Fault scan and clearing",
+      "source_functions_or_modules": [
+        "qm_faults.js",
+        "qm_guard.js"
+      ],
+      "hezified_paths": [
+        "qm_faults.js",
+        "qm_guard.js"
+      ],
+      "input_signals_or_dependencies": "TASU, original per-unit reads and confirmed clear",
+      "settings": [],
+      "ID7": "MGU; pending vehicle verification",
+      "ID8": "MGU; pending vehicle verification",
+      "simulation_evidence": "Source verified",
+      "limitation": "Retained guard; no vehicle clear performed."
+    },
+    {
+      "feature": "ID7 full cluster",
+      "source_functions_or_modules": [
+        "qm_cluster.js:themeFrame",
+        "qm_theme7.js",
+        "hezified_layout.js:drawPanel7"
+      ],
+      "hezified_paths": [
+        "qm_cluster.js:themeFrame",
+        "qm_theme7.js",
+        "hezified_layout.js:drawPanel7"
+      ],
+      "input_signals_or_dependencies": "cluster-render panel/map/HUD",
+      "settings": [
+        {
+          "key": "clusterTheme7",
+          "label": "iDrive 7: the whole cluster in HEZIFIED's design",
+          "type": "choice",
+          "default": "car",
+          "options": [
+            [
+              "hezified",
+              "HEZIFIED · cockpit"
+            ],
+            [
+              "hez_phantom",
+              "PHANTOM"
+            ],
+            [
+              "hez_apex",
+              "APEX"
+            ],
+            [
+              "hez_velocity",
+              "VELOCITY"
+            ],
+            [
+              "hez_stealth",
+              "STEALTH"
+            ],
+            [
+              "hez_circuit",
+              "CIRCUIT"
+            ],
+            [
+              "qm",
+              "HEZIFIED race dash · tacho and data rows"
+            ],
+            [
+              "ring",
+              "HEZIFIED ring · rev ring, boost and throttle arcs"
+            ],
+            [
+              "dials",
+              "HEZIFIED dials · gold speed and rev dials"
+            ],
+            [
+              "car",
+              "The car's own cluster"
+            ]
+          ],
+          "group": "Cluster & HUD"
+        },
+        {
+          "key": "clusterGuide",
+          "label": "Cluster top strip (over the map): HEZIFIED shift lights",
+          "type": "choice",
+          "default": "off",
+          "options": [
+            [
+              "off",
+              "Off"
+            ],
+            [
+              "shift",
+              "Shift lights only (when revving)"
+            ],
+            [
+              "full",
+              "Full: shift lights, boost, oil, intake, HEZIFIED (with the widget off)"
+            ]
+          ],
+          "group": "Cluster & HUD"
+        }
+      ],
+      "ID7": "MGU; pending vehicle verification",
+      "ID8": "MGU; pending vehicle verification",
+      "simulation_evidence": "Offline verified",
+      "limitation": "Five new concept faces plus original three; factory warnings pending."
+    },
+    {
+      "feature": "ID8 widgets and backgrounds",
+      "source_functions_or_modules": [
+        "qm_cluster.js:drawWidget",
+        "hezified_layout.js:drawWidget"
+      ],
+      "hezified_paths": [
+        "qm_cluster.js:drawWidget",
+        "hezified_layout.js:drawWidget"
+      ],
+      "input_signals_or_dependencies": "cluster-render widget/popup/guide and optional background tool",
+      "settings": [
+        {
+          "key": "clusterWidget",
+          "label": "Cluster widget (HEZIFIED Boost)",
+          "type": "choice",
+          "default": "off",
+          "options": [
+            [
+              "off",
+              "Off"
+            ],
+            [
+              "on",
+              "On"
+            ]
+          ],
+          "group": "Cluster & HUD"
+        },
+        {
+          "key": "clusterMode",
+          "label": "Cluster widget shows",
+          "type": "choice",
+          "default": "menu",
+          "options": [
+            [
+              "always",
+              "By itself · stays after drive mode changes"
+            ],
+            [
+              "menu",
+              "When picked in the cluster's widget menu"
+            ]
+          ],
+          "group": "Cluster & HUD",
+          "when": {
+            "clusterWidget": [
+              "on"
+            ]
+          }
+        },
+        {
+          "key": "clusterSize",
+          "label": "Cluster widget size",
+          "type": "choice",
+          "default": "compact",
+          "options": [
+            [
+              "compact",
+              "Compact · the middle only"
+            ],
+            [
+              "wide",
+              "Wide · a third bigger (experimental)"
+            ],
+            [
+              "big",
+              "Big · all the space between the gauges"
+            ]
+          ],
+          "group": "Cluster & HUD",
+          "when": {
+            "clusterWidget": [
+              "on"
+            ]
+          }
+        },
+        {
+          "key": "clusterLayout",
+          "label": "Cluster layout (where the big widget sits)",
+          "type": "choice",
+          "default": "auto",
+          "options": [
+            [
+              "auto",
+              "Auto · follows the driving mode (Sport: the sport layout)"
+            ],
+            [
+              "normal",
+              "Always the normal layout"
+            ],
+            [
+              "sport",
+              "Always the sport / M layout"
+            ]
+          ],
+          "group": "Cluster & HUD",
+          "when": {
+            "clusterSize": [
+              "big"
+            ]
+          }
+        },
+        {
+          "key": "clusterDesign",
+          "label": "Cluster widget design",
+          "type": "choice",
+          "default": "hezified",
+          "options": [
+            [
+              "hezified",
+              "HEZIFIED · performance cockpit"
+            ],
+            [
+              "hez_phantom",
+              "PHANTOM"
+            ],
+            [
+              "hez_apex",
+              "APEX"
+            ],
+            [
+              "hez_velocity",
+              "VELOCITY"
+            ],
+            [
+              "hez_stealth",
+              "STEALTH"
+            ],
+            [
+              "hez_circuit",
+              "CIRCUIT"
+            ],
+            [
+              "classic",
+              "Classic · boost bar (as it came)"
+            ],
+            [
+              "gauge",
+              "Round gauge"
+            ],
+            [
+              "digital",
+              "Digital · big number"
+            ],
+            [
+              "race",
+              "Race · big gear, shift lights"
+            ]
+          ],
+          "group": "Cluster & HUD",
+          "when": {
+            "clusterWidget": [
+              "on"
+            ]
+          }
+        },
+        {
+          "key": "clusterBg",
+          "label": "Cluster background behind the widget (test: needs the HEZIFIED cluster backgrounds tool from the Store)",
+          "type": "choice",
+          "default": "default",
+          "options": [
+            [
+              "default",
+              "As now"
+            ],
+            [
+              "art",
+              "The cluster's artwork"
+            ],
+            [
+              "black1",
+              "Black 1"
+            ],
+            [
+              "black4",
+              "Black 4"
+            ],
+            [
+              "black5",
+              "Black 5"
+            ],
+            [
+              "black6",
+              "Black 6"
+            ]
+          ],
+          "group": "Cluster & HUD",
+          "when": {
+            "clusterWidget": [
+              "on"
+            ]
+          }
+        },
+        {
+          "key": "boostFx",
+          "label": "Boost effects (glow, shake, blow-off)",
+          "type": "bool",
+          "default": true,
+          "group": "Cluster & HUD",
+          "when": {
+            "clusterWidget": [
+              "on"
+            ]
+          }
+        }
+      ],
+      "ID7": "MGU; pending vehicle verification",
+      "ID8": "MGU; pending vehicle verification",
+      "simulation_evidence": "Offline verified",
+      "limitation": "Five styles; normal/wide/big source paths retained. Native placement pending."
+    },
+    {
+      "feature": "HUD and warnings",
+      "source_functions_or_modules": [
+        "qm_cluster.js:drawHud",
+        "qm_cluster.js:drawPopup"
+      ],
+      "hezified_paths": [
+        "qm_cluster.js:drawHud",
+        "qm_cluster.js:drawPopup"
+      ],
+      "input_signals_or_dependencies": "cluster-render HUD target and HudClaim",
+      "settings": [
+        {
+          "key": "hud",
+          "label": "Head-up display (experimental)",
+          "type": "choice",
+          "default": "off",
+          "options": [
+            [
+              "off",
+              "Off"
+            ],
+            [
+              "on",
+              "On"
+            ],
+            [
+              "test",
+              "Test grid"
+            ]
+          ],
+          "group": "Cluster & HUD"
+        },
+        {
+          "key": "hudShift",
+          "label": "HUD: RPM bar (shift light)",
+          "type": "bool",
+          "default": true,
+          "group": "Cluster & HUD",
+          "when": {
+            "hud": [
+              "on"
+            ]
+          }
+        },
+        {
+          "key": "hudBoost",
+          "label": "HUD: boost (bar and number)",
+          "type": "bool",
+          "default": true,
+          "group": "Cluster & HUD",
+          "when": {
+            "hud": [
+              "on"
+            ]
+          }
+        },
+        {
+          "key": "hudTemps",
+          "label": "HUD: oil / coolant / gearbox",
+          "type": "bool",
+          "default": true,
+          "group": "Cluster & HUD",
+          "when": {
+            "hud": [
+              "on"
+            ]
+          }
+        },
+        {
+          "key": "hudLogo",
+          "label": "HUD: HEZIFIED logo",
+          "type": "bool",
+          "default": true,
+          "group": "Cluster & HUD",
+          "when": {
+            "hud": [
+              "on"
+            ]
+          }
+        },
+        {
+          "key": "hudGrow",
+          "label": "HUD: logo text grows with boost",
+          "type": "bool",
+          "default": true,
+          "group": "Cluster & HUD",
+          "when": {
+            "hud": [
+              "on"
+            ]
+          }
+        },
+        {
+          "key": "popups",
+          "label": "Cluster: warnings",
+          "type": "bool",
+          "default": false,
+          "group": "Cluster & HUD"
+        },
+        {
+          "key": "popupStart",
+          "label": "Cluster: HEZIFIED logo at start-up",
+          "type": "bool",
+          "default": false,
+          "group": "Cluster & HUD"
+        }
+      ],
+      "ID7": "MGU; pending vehicle verification",
+      "ID8": "MGU; pending vehicle verification",
+      "simulation_evidence": "Offline verified",
+      "limitation": "Five HUD styles; warning safety pending."
+    },
+    {
+      "feature": "Ambient boost light",
+      "source_functions_or_modules": [
+        "qm_ambient.js"
+      ],
+      "hezified_paths": [
+        "qm_ambient.js"
+      ],
+      "input_signals_or_dependencies": "ComfortFunctionIuK, existing DME/RPM values",
+      "settings": [
+        {
+          "key": "ambientBoost",
+          "label": "Boost light (ambient light follows boost)",
+          "type": "bool",
+          "default": false,
+          "group": "Ambient light"
+        },
+        {
+          "key": "ambientBoostColour",
+          "label": "Boost colour (number in the car's ambient menu)",
+          "type": "choice",
+          "default": "2",
+          "options": [
+            [
+              "1",
+              "Colour 1"
+            ],
+            [
+              "2",
+              "Colour 2"
+            ],
+            [
+              "3",
+              "Colour 3"
+            ],
+            [
+              "4",
+              "Colour 4"
+            ],
+            [
+              "5",
+              "Colour 5"
+            ],
+            [
+              "6",
+              "Colour 6"
+            ],
+            [
+              "7",
+              "Colour 7"
+            ],
+            [
+              "8",
+              "Colour 8"
+            ],
+            [
+              "9",
+              "Colour 9"
+            ],
+            [
+              "10",
+              "Colour 10"
+            ],
+            [
+              "11",
+              "Colour 11"
+            ],
+            [
+              "12",
+              "Colour 12"
+            ]
+          ],
+          "group": "Ambient light",
+          "when": {
+            "ambientBoost": [
+              true
+            ]
+          }
+        }
+      ],
+      "ID7": "MGU; pending vehicle verification",
+      "ID8": "MGU; pending vehicle verification",
+      "simulation_evidence": "Source verified",
+      "limitation": "No lighting activated."
+    },
+    {
+      "feature": "Cabin zones and effects",
+      "source_functions_or_modules": [
+        "qm_cabin.js",
+        "amb_lights.js",
+        "amb_lin.js",
+        "amb_scenes.js"
+      ],
+      "hezified_paths": [
+        "qm_cabin.js",
+        "amb_lights.js",
+        "amb_lin.js",
+        "amb_scenes.js"
+      ],
+      "input_signals_or_dependencies": "Existing body-unit and ambient light requests",
+      "settings": [
+        {
+          "key": "cabinMode",
+          "label": "Cabin light (any colour on the ambient light)",
+          "type": "choice",
+          "default": "off",
+          "options": [
+            [
+              "off",
+              "Off · the car's own"
+            ],
+            [
+              "solid",
+              "One colour"
+            ],
+            [
+              "zones",
+              "Zones: dash, doors, floor, console"
+            ],
+            [
+              "breathing",
+              "Breathing"
+            ],
+            [
+              "rainbow",
+              "Rainbow"
+            ],
+            [
+              "cycle",
+              "Colour cycle"
+            ],
+            [
+              "fade",
+              "Fade colour 1 to 2"
+            ],
+            [
+              "wave",
+              "Colour wave"
+            ],
+            [
+              "flash",
+              "Flashing"
+            ],
+            [
+              "police",
+              "Police (parked)"
+            ],
+            [
+              "boost",
+              "Boost: colour 1 to red"
+            ]
+          ],
+          "group": "Cabin light"
+        },
+        {
+          "key": "cabinColour",
+          "label": "Colour 1",
+          "type": "choice",
+          "default": "1",
+          "options": [
+            [
+              "1",
+              "HEZIFIED Gold"
+            ],
+            [
+              "2",
+              "Red"
+            ],
+            [
+              "3",
+              "Orange"
+            ],
+            [
+              "4",
+              "Yellow"
+            ],
+            [
+              "5",
+              "Lime"
+            ],
+            [
+              "6",
+              "Green"
+            ],
+            [
+              "7",
+              "Cyan"
+            ],
+            [
+              "8",
+              "Ice blue"
+            ],
+            [
+              "9",
+              "Blue"
+            ],
+            [
+              "10",
+              "Purple"
+            ],
+            [
+              "11",
+              "Pink"
+            ],
+            [
+              "12",
+              "White"
+            ]
+          ],
+          "group": "Cabin light"
+        },
+        {
+          "key": "cabinColour2",
+          "label": "Colour 2 (fade)",
+          "type": "choice",
+          "default": "9",
+          "options": [
+            [
+              "1",
+              "HEZIFIED Gold"
+            ],
+            [
+              "2",
+              "Red"
+            ],
+            [
+              "3",
+              "Orange"
+            ],
+            [
+              "4",
+              "Yellow"
+            ],
+            [
+              "5",
+              "Lime"
+            ],
+            [
+              "6",
+              "Green"
+            ],
+            [
+              "7",
+              "Cyan"
+            ],
+            [
+              "8",
+              "Ice blue"
+            ],
+            [
+              "9",
+              "Blue"
+            ],
+            [
+              "10",
+              "Purple"
+            ],
+            [
+              "11",
+              "Pink"
+            ],
+            [
+              "12",
+              "White"
+            ]
+          ],
+          "group": "Cabin light"
+        },
+        {
+          "key": "cabinSpeed",
+          "label": "Cabin light speed (moving modes)",
+          "type": "choice",
+          "default": "normal",
+          "options": [
+            [
+              "slow",
+              "Slow"
+            ],
+            [
+              "normal",
+              "Normal"
+            ],
+            [
+              "fast",
+              "Fast"
+            ]
+          ],
+          "group": "Cabin light"
+        }
+      ],
+      "ID7": "MGU; pending vehicle verification",
+      "ID8": "MGU; pending vehicle verification",
+      "simulation_evidence": "Source verified",
+      "limitation": "Modes and guards retained; real output pending."
+    },
+    {
+      "feature": "Parked light shows and Light Music",
+      "source_functions_or_modules": [
+        "qm_lights.js",
+        "qm_music.js",
+        "strobe.js",
+        "program.js",
+        "lamps.js"
+      ],
+      "hezified_paths": [
+        "qm_lights.js",
+        "qm_music.js",
+        "strobe.js",
+        "program.js",
+        "lamps.js"
+      ],
+      "input_signals_or_dependencies": "Existing guarded body-unit requests",
+      "settings": [
+        {
+          "key": "lightsEnable",
+          "label": "Light show (private property only, parked)",
+          "type": "bool",
+          "default": false,
+          "group": "Exhaust & Tune"
+        },
+        {
+          "key": "lightsRest",
+          "label": "Light show: rest after each run",
+          "type": "choice",
+          "default": "normal",
+          "options": [
+            [
+              "normal",
+              "As long as the run (10-30 s)"
+            ],
+            [
+              "medium",
+              "Up to 20 s"
+            ],
+            [
+              "short",
+              "10 s"
+            ]
+          ],
+          "group": "Exhaust & Tune",
+          "when": {
+            "lightsEnable": [
+              true
+            ]
+          }
+        },
+        {
+          "key": "lightsBudget",
+          "label": "Light show: most flashing in 10 minutes",
+          "type": "choice",
+          "default": "2",
+          "options": [
+            [
+              "2",
+              "2 min (safest)"
+            ],
+            [
+              "3",
+              "3 min"
+            ],
+            [
+              "4",
+              "4 min"
+            ],
+            [
+              "5",
+              "5 min"
+            ]
+          ],
+          "group": "Exhaust & Tune",
+          "when": {
+            "lightsEnable": [
+              true
+            ]
+          }
+        }
+      ],
+      "ID7": "MGU; pending vehicle verification",
+      "ID8": "MGU; pending vehicle verification",
+      "simulation_evidence": "Source verified",
+      "limitation": "Parked-only/timed restrictions retained; real output pending."
+    },
+    {
+      "feature": "Holiday sequence",
+      "source_functions_or_modules": [
+        "qm_xmas.js",
+        "qm_cluster.js",
+        "qm_cabin.js"
+      ],
+      "hezified_paths": [
+        "qm_xmas.js",
+        "qm_cluster.js",
+        "qm_cabin.js"
+      ],
+      "input_signals_or_dependencies": "Existing UI taps, renderer and cabin feature",
+      "settings": [
+        {
+          "key": "cabinXmas",
+          "label": "Christmas easter egg: cabin light red and white",
+          "type": "bool",
+          "default": true,
+          "group": "Cabin light"
+        }
+      ],
+      "ID7": "MGU; pending vehicle verification",
+      "ID8": "MGU; pending vehicle verification",
+      "simulation_evidence": "Modified",
+      "limitation": "Original triggers/animation behavior; independent winter art. Full workflow pending."
+    },
+    {
+      "feature": "Safety, OBD sharing, Stop all",
+      "source_functions_or_modules": [
+        "qm_guard.js",
+        "qm_share.js",
+        "kit/runtime/diag.js",
+        "kit/runtime/condition.js",
+        "kit/runtime/panic.js",
+        "main.js"
+      ],
+      "hezified_paths": [
+        "qm_guard.js",
+        "qm_share.js",
+        "kit/runtime/diag.js",
+        "kit/runtime/condition.js",
+        "kit/runtime/panic.js",
+        "main.js"
+      ],
+      "input_signals_or_dependencies": "Shared diagnostic connection and VehicleCondition",
+      "settings": [
+        {
+          "key": "obdShare",
+          "label": "Share the engine unit with a tool on the OBD port (MHD, BM3 adapter)",
+          "type": "choice",
+          "default": "auto",
+          "options": [
+            [
+              "auto",
+              "Auto · read less once another tool is seen"
+            ],
+            [
+              "on",
+              "Always share · read gently"
+            ],
+            [
+              "off",
+              "Never · read at full speed"
+            ]
+          ],
+          "group": "Exhaust & Tune"
+        },
+        {
+          "key": "obdStopOthers",
+          "label": "While an OBD tool uses the engine unit: stop the other apps' car work",
+          "type": "choice",
+          "default": "on",
+          "options": [
+            [
+              "on",
+              "On · other apps pause, HEZIFIED goes on gently"
+            ],
+            [
+              "off",
+              "Off"
+            ]
+          ],
+          "group": "Exhaust & Tune",
+          "when": {
+            "obdShare": [
+              "auto",
+              "on"
+            ]
+          }
+        }
+      ],
+      "ID7": "MGU; pending vehicle verification",
+      "ID8": "MGU; pending vehicle verification",
+      "simulation_evidence": "Offline verified",
+      "limitation": "Source hashes and mocked diagnostic/sleep tests; cross-app car behavior pending."
+    },
+    {
+      "feature": "Running apps and feature status",
+      "source_functions_or_modules": [
+        "qm_running.js",
+        "qm_settings.js"
+      ],
+      "hezified_paths": [
+        "qm_running.js",
+        "qm_settings.js"
+      ],
+      "input_signals_or_dependencies": "Head-unit local process/service status",
+      "settings": [],
+      "ID7": "MGU; pending vehicle verification",
+      "ID8": "MGU; pending vehicle verification",
+      "simulation_evidence": "Source verified",
+      "limitation": "Hardware process list pending."
+    },
+    {
+      "feature": "Settings and navigation",
+      "source_functions_or_modules": [
+        "qm_settings.js",
+        "qm_side.js",
+        "kit/runtime/display.js",
+        "kit/runtime/mgu.js"
+      ],
+      "hezified_paths": [
+        "qm_settings.js",
+        "qm_side.js",
+        "kit/runtime/display.js",
+        "kit/runtime/mgu.js"
+      ],
+      "input_signals_or_dependencies": "HMI tab/button, controller and touchscreen inputs",
+      "settings": [
+        {
+          "key": "page",
+          "label": "Start page",
+          "type": "choice",
+          "default": "qm",
+          "options": [
+            [
+              "qm",
+              "Dash"
+            ],
+            [
+              "exhaust",
+              "Exhaust & Tune"
+            ],
+            [
+              "live",
+              "Live view"
+            ],
+            [
+              "thermal",
+              "Thermals"
+            ],
+            [
+              "fuel",
+              "Fuel & ignition"
+            ],
+            [
+              "logger",
+              "Datalogger"
+            ],
+            [
+              "tune",
+              "Tune Analyser"
+            ],
+            [
+              "faults",
+              "Fault codes"
+            ]
+          ],
+          "aliases": {
+            "engine": "live"
+          }
+        },
+        {
+          "key": "playLayout",
+          "label": "Dashboard layout",
+          "type": "choice",
+          "default": "phantom",
+          "options": [
+            [
+              "phantom",
+              "PHANTOM"
+            ],
+            [
+              "apex",
+              "APEX"
+            ],
+            [
+              "velocity",
+              "VELOCITY"
+            ],
+            [
+              "stealth",
+              "STEALTH"
+            ],
+            [
+              "circuit",
+              "CIRCUIT"
+            ]
+          ],
+          "group": "Appearance"
+        },
+        {
+          "key": "appearanceAccent",
+          "label": "Accent color",
+          "type": "choice",
+          "default": "phantom",
+          "options": [
+            [
+              "phantom",
+              "Phantom Blue"
+            ],
+            [
+              "ice",
+              "Ice Blue"
+            ],
+            [
+              "cobalt",
+              "Cobalt"
+            ]
+          ],
+          "group": "Appearance"
+        },
+        {
+          "key": "advanced",
+          "label": "Show all settings (also the rarely used ones)",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "ID7": "MGU; pending vehicle verification",
+      "ID8": "MGU; pending vehicle verification",
+      "simulation_evidence": "Offline verified",
+      "limitation": "Settings selections, persistence, forward page and simulated touch targets; real input pending."
+    },
+    {
+      "feature": "Optional install count",
+      "source_functions_or_modules": [
+        "qm_checkin.js",
+        "tools/qm-stats-worker/worker.js"
+      ],
+      "hezified_paths": [
+        "qm_checkin.js",
+        "tools/qm-stats-worker/worker.js"
+      ],
+      "input_signals_or_dependencies": "Optional internet endpoint",
+      "settings": [
+        {
+          "key": "statsShare",
+          "label": "Share an anonymous install count with HEZIFIED (only the version and iDrive 7 / 8, once a day)",
+          "type": "choice",
+          "default": "off",
+          "options": [
+            [
+              "on",
+              "On"
+            ],
+            [
+              "off",
+              "Off · nothing is sent"
+            ]
+          ],
+          "group": "Running on the car"
+        }
+      ],
+      "ID7": "MGU; pending vehicle verification",
+      "ID8": "MGU; pending vehicle verification",
+      "simulation_evidence": "Source verified",
+      "limitation": "Default off, no deployed HEZIFIED endpoint."
+    }
+  ],
+  "module_inventory": [
+    {
+      "filename": "adapters.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "amb_lights.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "amb_lin.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "amb_scenes.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "auto.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "blend.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "bm3_profiles.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "bm3_protocol.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "cluster_render_client.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "controller.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "demo.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "diaglink.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "hezified_layout.js",
+      "status": "new"
+    },
+    {
+      "filename": "lamps.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "main.js",
+      "status": "modified"
+    },
+    {
+      "filename": "presets.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "program.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "qm_ambient.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "qm_art.js",
+      "status": "modified"
+    },
+    {
+      "filename": "qm_cabin.js",
+      "status": "modified"
+    },
+    {
+      "filename": "qm_checkin.js",
+      "status": "modified"
+    },
+    {
+      "filename": "qm_cluster.js",
+      "status": "modified"
+    },
+    {
+      "filename": "qm_dash.js",
+      "status": "modified"
+    },
+    {
+      "filename": "qm_exhaust.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "qm_faults.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "qm_flap_art.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "qm_font_m.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "qm_fontswap.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "qm_guard.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "qm_lights.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "qm_live.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "qm_live_art.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "qm_logger.js",
+      "status": "modified"
+    },
+    {
+      "filename": "qm_logo.js",
+      "status": "replaced asset"
+    },
+    {
+      "filename": "qm_mglass.js",
+      "status": "modified"
+    },
+    {
+      "filename": "qm_motion.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "qm_mstyle.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "qm_music.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "qm_pull.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "qm_running.js",
+      "status": "modified"
+    },
+    {
+      "filename": "qm_safe.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "qm_save.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "qm_settings.js",
+      "status": "modified"
+    },
+    {
+      "filename": "qm_share.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "qm_side.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "qm_strip.js",
+      "status": "modified"
+    },
+    {
+      "filename": "qm_theme7.js",
+      "status": "modified"
+    },
+    {
+      "filename": "qm_tune.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "qm_wheel.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "qm_xmas.js",
+      "status": "modified"
+    },
+    {
+      "filename": "qm_xmas_mesh.js",
+      "status": "replaced asset"
+    },
+    {
+      "filename": "real_adapters.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "strobe.js",
+      "status": "preserved"
+    },
+    {
+      "filename": "tune.js",
+      "status": "preserved"
+    }
+  ]
+}

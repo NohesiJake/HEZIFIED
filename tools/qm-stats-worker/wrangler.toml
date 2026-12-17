@@ -1,4 +1,4 @@
-name = "qm-stats"
+name = "hezified-stats"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 

@@ -1,8 +1,8 @@
-# HEZIFIED PLAY 0.1.0-beta
+# HEZIFIED 0.1.0-beta
 
-**Target date:** December 18, 2026. **State:** private local release candidate awaiting owner approval.
+**Target date:** December 18, 2026. **State:** private local release candidate; public release awaits owner approval.
 
-The first HEZIFIED PLAY beta introduces five alternative cockpit layouts on a separate app identity derived from the open-source Queensland Motorsport 1.1.5 project. The original telemetry, navigation, data logging, analysis, settings and guarded control feature set is carried forward.
+The first HEZIFIED beta introduces five alternative cockpit layouts on a separate app identity derived from the open-source Queensland Motorsport 1.1.5 project. The original telemetry, navigation, data logging, analysis, settings and guarded control feature set is carried forward.
 
 ## What's included
 
@@ -16,9 +16,9 @@ The first HEZIFIED PLAY beta introduces five alternative cockpit layouts on a se
 | --- | --- |
 | Offline build, layout rendering, settings persistence, guard checks | Implemented and locally exercised |
 | Clean Git checkout and offline validation | See `docs/VALIDATION.md` |
-| SDK-linked `hezified_play@0.1.0-beta.tgz` | Pending locally supplied BMW OAP SDK |
-| Actual Store source discovery/installation, beta version acceptance | Pending vehicle qualification |
+| SDK-linked `hezified@0.1.0.tgz` | Pending locally supplied BMW OAP SDK |
+| Actual Store source discovery/installation | Pending vehicle qualification; source validation requires numeric `0.1.0` |
 | ID7/ID8 native renderer, cluster/HUD warning behavior, control features, USB export, coexistence | Pending vehicle qualification |
-| GitHub publication | Pending explicit owner approval |
+| GitHub publication | Private repository created; local Git authentication unavailable |
 
-After approval, publish the source tree and use the Store's `main` branch channel. A GitHub draft/prerelease may hold these release notes and screenshots. A release asset containing BMW's copyrighted SDK must remain private. No real vehicle data or credentials are included.
+After authenticated private publication, use the Store's `main` branch channel. A private GitHub draft/prerelease may hold these release notes and screenshots. A release asset containing BMW's copyrighted SDK must remain private. No real vehicle data or credentials are included.

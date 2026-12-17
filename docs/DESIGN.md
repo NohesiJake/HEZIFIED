@@ -1,4 +1,4 @@
-# HEZIFIED PLAY design
+# HEZIFIED design
 
 The visual system uses Phantom Black `#080D16`, Deep Navy `#101B29`, Electric Blue `#0088FF`, Ice Blue `#64B5FF` and Platinum `#E8EEF5`. Amber indicates attention, red warning/critical states, and green positive status. Text state labels accompany important temperature and availability indications. All five dashboards use the same data contract.
 

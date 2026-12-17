@@ -26,7 +26,7 @@
   },
   "components": [
     {
-      "id": "hezified-play-cluster-bg",
+      "id": "hezified-cluster-bg",
       "kind": "tool",
       "path": "tools/qm-cluster-bg",
       "mguHmi": [

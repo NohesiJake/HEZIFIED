@@ -8,10 +8,11 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-APP_ID = 'hezified_play'
+APP_ID = 'hezified'
 APP = ROOT / 'apps' / APP_ID
 STAGE = ROOT / 'dist' / APP_ID
-VERSION = '0.1.0-beta'
+VERSION = '0.1.0'
+RELEASE_VERSION = '0.1.0-beta'
 
 def read(path):
     return path.read_text(encoding='utf-8-sig')
@@ -39,7 +40,8 @@ def validate_source():
     spec = load(APP / 'app.json')
     upstream = load(ROOT / 'tests' / 'upstream-contract.json')
     require(spec['id'] == APP_ID and spec['id'] != upstream['id'], 'independent app ID')
-    require(spec['title'] == 'HEZIFIED PLAY' and spec['version'] == VERSION, 'release identity and version')
+    require(spec['title'] == 'HEZIFIED' and spec['version'] == VERSION and spec['releaseVersion'] == RELEASE_VERSION, 'release identity and Store-compatible version')
+    require(re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,63}', spec['id']) is not None and re.fullmatch(r'(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)', spec['version']) is not None, 'MGU Store source validates numeric x.y.z versions and lowercase IDs')
     require(spec['mguHmi'] == ['ID7', 'ID8'], 'ID7 and ID8 declared')
     require(spec['signals'] == upstream['signals'], 'original SOME/IP signal contract changed')
     require(sha(json.dumps(spec.get('config'), sort_keys=True, separators=(',', ':'))) == upstream['config_sha256'], 'original diagnostic and scaling config changed')
@@ -65,7 +67,7 @@ def validate_source():
         require(sha(read(ROOT / filename)) == expected, f'original guarded code changed: {filename}')
     block = read(APP / 'qm_logger.js').split('const CHANNELS = [', 1)[1].split('const PRESETS', 1)[0]
     require(sha(block) == upstream['logger_channels_sha256'], 'original logger channels or precision changed')
-    require("'HEZIFIED_PLAY_logs'" in read(APP / 'qm_logger.js'), 'USB export directory must be independent')
+    require("'HEZIFIED_logs'" in read(APP / 'qm_logger.js'), 'USB export directory must be independent')
     require('QM_logs' not in read(APP / 'qm_logger.js'), 'legacy USB export conflict')
     require('ctx.spec.id' in read(APP / 'qm_cluster.js'), 'cluster owner must use installed app ID')
     require('qm_motorsport' not in read(APP / 'qm_strip.js'), 'old overlay app ID must not be used')
@@ -75,9 +77,9 @@ def validate_source():
     require(catalog['apps']['build']['output'] == 'dist/{id}@{version}.tgz', 'Store build output pattern')
     require((APP / 'icon.png').stat().st_size <= 128 * 1024, 'Store icon <= 128 KiB')
     comp = catalog['components'][0]
-    require(comp['id'] == 'hezified-play-cluster-bg' and comp['mguHmi'] == ['ID8'], 'separate optional background component')
-    conf = read(ROOT / comp['path'] / 'cluster-render.d' / 'hezified-play.conf')
-    require('id8_hzplay' in conf and 'id8_qm' not in conf and '4320471' not in conf and '0x4d475500471' not in conf, 'QM target/scene/content ID conflict')
+    require(comp['id'] == 'hezified-cluster-bg' and comp['mguHmi'] == ['ID8'], 'separate optional background component')
+    conf = read(ROOT / comp['path'] / 'cluster-render.d' / 'hezified.conf')
+    require('id8_hzified' in conf and 'id8_qm' not in conf and '4320471' not in conf and '0x4d475500471' not in conf, 'QM target/scene/content ID conflict')
     for key in ('playLayout', 'clusterWidget', 'hud', 'statsShare'):
         require(key in settings, f'missing setting {key}')
     print(f'Parity contract passed: {len(upstream["settings"])} original settings, {len(spec["signals"])} interfaces, original config and guarded code.', flush=True)
@@ -92,6 +94,7 @@ def validate_build(package):
     run('node', 'tools/preview_layouts.js', STAGE, 'preview/layouts')
     run('node', 'tools/preview_cluster.js', STAGE, 'preview/clusters')
     run('node', 'tools/test_play.js', STAGE, 'preview/validation')
+    run(sys.executable, 'tests/test_analyze_log.py')
     for name in ('phantom', 'apex', 'velocity', 'stealth', 'circuit', 'compare'):
         require((ROOT / 'preview' / 'layouts' / (name + '.png')).stat().st_size > 1000, f'missing dashboard render {name}')
     if package:

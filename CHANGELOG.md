@@ -2,7 +2,7 @@
 
 ## 0.1.0-beta — release candidate for 2026-12-18
 
-- Created independent HEZIFIED PLAY app identity, icon and Phantom Blue visual system.
+- Created independent HEZIFIED app identity, icon and Phantom Blue visual system.
 - Added PHANTOM, APEX, VELOCITY, STEALTH and CIRCUIT layouts with persisted selection in Quick settings.
 - Added layout-aware ID7 panel, ID8 widget and HUD styling, retaining the original design choices and independent optional ID8 background tool.
 - Preserved the Queensland Motorsport 1.1.5 setting, signal, scaling, navigation and logger contracts. Updated USB export location and optional counter identity.

@@ -19,7 +19,7 @@ async function bump(env, key) {
 async function report(req, env) {
     let b;
     try { b = await req.json(); } catch (e) { return new Response('bad', { status: 400 }); }
-    if (!b || b.app !== 'hezified_play') return new Response('bad', { status: 400 });
+    if (!b || b.app !== 'hezified') return new Response('bad', { status: 400 });
     const day = new Date().toISOString().slice(0, 10), month = day.slice(0, 7);
     const v = clean(b.v), hmi = b.hmi === 'ID7' || b.hmi === 'ID8' ? b.hmi : '?';
     const keys = ['day:' + day, 'day:' + day + ':' + hmi, 'dayv:' + day + ':' + v];
@@ -50,9 +50,9 @@ function page(t) {
     const row = (a, b) => '<tr><td>' + a + '</td><td><b>' + b + '</b></td></tr>';
     const v = Object.keys(t.thisMonth.versions).sort().reverse().map((k) => row('v' + k, t.thisMonth.versions[k])).join('');
     const d = t.last7.map((x) => row(x.day, x.cars + ' cars · ' + x.newInstalls + ' new')).join('');
-    return '<!doctype html><meta name="viewport" content="width=device-width"><title>HEZIFIED PLAY installs</title>' +
+    return '<!doctype html><meta name="viewport" content="width=device-width"><title>HEZIFIED installs</title>' +
         '<style>body{font:16px system-ui;background:#0b0c0e;color:#f4f0e6;margin:24px}h1{color:#f5b814;font-size:22px}td{padding:4px 14px 4px 0}h2{font-size:15px;color:#9ea2a9;margin-top:22px}</style>' +
-        '<h1>HEZIFIED PLAY</h1><table>' + row('Installs ever', t.installsEver) + row('Cars this month', t.thisMonth.cars + ' (iDrive 7 ' + t.thisMonth.iDrive7 + ' · iDrive 8 ' + t.thisMonth.iDrive8 + ')') +
+        '<h1>HEZIFIED</h1><table>' + row('Installs ever', t.installsEver) + row('Cars this month', t.thisMonth.cars + ' (iDrive 7 ' + t.thisMonth.iDrive7 + ' · iDrive 8 ' + t.thisMonth.iDrive8 + ')') +
         row('Cars today', t.today.cars) + row('New this month', t.thisMonth.newInstalls) + '</table><h2>LAST 7 DAYS</h2><table>' + d + '</table><h2>VERSIONS THIS MONTH</h2><table>' + v + '</table>';
 }
 

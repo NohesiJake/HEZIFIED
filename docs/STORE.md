@@ -1,0 +1,5 @@
+# Store source compatibility
+
+The Store repository-tree parser was inspected at commit [`83185d5`](https://github.com/robertnisipeanu/mgu-store/commit/83185d5a3143f6ea28a81d9814ce6660f49b25db). In `native/mgu-updater/go/catalog.go` its ID validator permits lowercase letters, digits, underscores and hyphens, and its version validator accepts three numeric segments. `native/mgu-updater/go/sources_repo.go` uses this rule for repo-tree manifest versions. HEZIFIED therefore declares `id: hezified` and `version: 0.1.0`; `releaseVersion: 0.1.0-beta`, About and documentation retain the requested development version. The app build/output template matches the original Store tree contract.
+
+Private repository support is documented in Store's [README](https://github.com/robertnisipeanu/mgu-store#private-repositories) via the Store's Accounts interface and read access to the selected repository. The actual Store source discovery, on-unit build and installed app are unverified. The repo tree intentionally excludes BMW SDK code.

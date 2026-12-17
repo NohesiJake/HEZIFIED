@@ -2,8 +2,16 @@
 // Identical, deterministic simulated vehicle values for all five layouts.
 const fs = require('fs');
 const path = require('path');
-const stage = path.resolve(process.argv[2] || 'dist/hezified_play');
+const stage = path.resolve(process.argv[2] || 'dist/hezified');
 const output = path.resolve(process.argv[3] || 'preview/layouts');
+const scenario = process.argv[4] || 'comparison';
+const fixtures = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'tests', 'telemetry-fixtures.json'), 'utf8'));
+if (!fixtures[scenario]) throw new Error('Unknown fixture: ' + scenario);
+const resolveFixture = (name) => Object.assign({}, fixtures.comparison, fixtures[name].extends ? resolveFixture(fixtures[name].extends) : {}, fixtures[name]);
+const f = Object.assign(resolveFixture(scenario), process.argv[5] ? JSON.parse(process.argv[5]) : {});
+const map = (v, conversion) => typeof v === 'number' && isFinite(v) ? conversion(v) : null;
+const celsius = (v) => map(v, (n) => (n - 32) * 5 / 9);
+const bar = (v) => map(v, (n) => n / 14.5038);
 const load = (name) => require(path.join(stage, 'source', 'javascript', name));
 const { Canvas } = load('kit/canvas');
 const { Recorder, play } = load('kit/record');
@@ -16,24 +24,26 @@ const dash = load('qm_dash');
 dash.registerTheme(load('kit/themes'));
 const theme = load('kit/themes').theme('qm_msport');
 const d = {
-    rpm: 6120, speed: 138 / .621371, gear: 4, gearMode: 'S', boost: 22.8 / 14.5038,
-    boostTarget: 24.2 / 14.5038, oil: 99, coolant: 92, iat: 32, gearbox: 75,
-    lambda: .82, throttle: 89, gLat: .27, gLong: .31, brakeOn: false, awd: '_4WD_ALTERNATIV',
+    rpm: f.rpm, speed: map(f.speedMph, (n) => n / .621371), gear: f.gear, gearMode: f.gearMode, boost: bar(f.boostPsi),
+    boostTarget: bar(f.targetPsi), oil: celsius(f.oilF), coolant: celsius(f.coolantF), iat: celsius(f.intakeF), gearbox: celsius(f.gearboxF),
+    lambda: f.lambda, throttle: f.throttle, gLat: f.gLat, gLong: f.gLong, brakeOn: f.brakeOn, awd: '_4WD_ALTERNATIV',
 };
 const o = {
     G, P: (n) => n == null ? null : n * 14.5038, pU: 'psi', pDec: 1,
     T: (n) => n == null ? null : n * 9 / 5 + 32, tU: '°F', V: (n) => n == null ? null : n * .621371,
-    vU: 'mph', red: 7200, max: 8000, boostMax: 37, gearText: (d) => d.gear ? { letter: d.gearMode, num: String(d.gear), est: false } : null,
-    peakBoost: 25.1 / 14.5038, xd: { rear: 70, nm: 204 }, demo: true,
-    torque: 487, torqueU: 'lb-ft', torqueMax: 665, peakTorque: 514,
-    power: 493, powerU: 'hp', powerMax: 600, peakPower: 520,
-    peakG: .79, full: false,
+    vU: 'mph', red: 7200, max: 8000, boostMax: 37, gearText: (d) => d.gear ? { letter: d.gearMode || 'D', num: String(d.gear), est: false } : d.gearMode ? { letter: d.gearMode, num: '', est: false } : null,
+    peakBoost: bar(f.peakPsi), xd: { rear: 70, nm: 204 }, demo: true,
+    torque: f.torqueLbFt, torqueU: 'lb-ft', torqueMax: 665, peakTorque: f.peakTorqueLbFt,
+    power: f.powerHp, powerU: 'hp', powerMax: 600, peakPower: f.peakPowerHp,
+    peakG: f.peakG, full: false,
 };
-const layouts = ['phantom', 'apex', 'velocity', 'stealth', 'circuit'];
+const upstream = JSON.parse(fs.readFileSync(path.join(stage, 'source', 'javascript', 'kit', 'app-spec.json'), 'utf8')).id === 'qm_motorsport';
+const layouts = upstream ? ['upstream'] : ['phantom', 'apex', 'velocity', 'stealth', 'circuit'];
 const tabs = ['Dash', 'Exhaust & Tune', 'Live view', 'Thermals', 'Fuel & ignition', 'Datalogger', 'Tune Analyser', 'Fault codes'];
 fs.mkdirSync(output, { recursive: true });
 const sheet = new Canvas(3240, 1660);
 sheet.clear('#080d16');
+const benchmarkRuns = Math.max(0, Number(process.env.HEZIFIED_BENCHMARK) || 0), measurements = {};
 layouts.forEach((layout, i) => {
     const rec = new Recorder(1600, 520);
     rec.clear(theme.bg);
@@ -43,6 +53,29 @@ layouts.forEach((layout, i) => {
     const cv = new Canvas(1600, 520);
     play(rec.words(), cv);
     fs.writeFileSync(path.join(output, layout + '.png'), cv.png());
-    sheet.blit(cv, 10 + (i % 2) * 1620, 15 + Math.floor(i / 2) * 550);
+    if (!upstream) sheet.blit(cv, 10 + (i % 2) * 1620, 15 + Math.floor(i / 2) * 550);
+    if (benchmarkRuns) {
+        const times = { record: [], replay: [] };
+        for (let n = 0; n < benchmarkRuns; n++) {
+            const rr = new Recorder(1600, 520), cc = new Canvas(1600, 520);
+            const a = process.hrtime.bigint();
+            rr.clear(theme.bg); dash.drawQm(rr, theme, d, Object.assign({}, o, { playLayout: layout }));
+            const b = process.hrtime.bigint(); play(rr.words(), cc); const c = process.hrtime.bigint();
+            times.record.push(Number(b - a) / 1e6); times.replay.push(Number(c - b) / 1e6);
+        }
+        const stats = (values) => {
+            const sorted = values.slice().sort((a, b) => a - b);
+            return { medianMs: +sorted[Math.floor(sorted.length / 2)].toFixed(2), maxMs: +sorted[sorted.length - 1].toFixed(2) };
+        };
+        measurements[layout] = { recording: stats(times.record), softwareReplay: stats(times.replay) };
+    }
 });
-fs.writeFileSync(path.join(output, 'compare.png'), sheet.png());
+if (!upstream) {
+    const x = 1670, y = 1170;
+    sheet.text('HEZIFIED | SIMULATED TELEMETRY', x, y, 35, '#e8eef5', { font: 'bold' });
+    sheet.text('SCENARIO: ' + scenario.toUpperCase(), x, y + 47, 26, '#64b5ff', { font: 'bold' });
+    sheet.text(`${f.rpm ?? '--'} RPM  ·  ${f.speedMph ?? '--'} mph  ·  gear ${f.gear ?? '--'}`, x, y + 92, 25, '#9eb4c7');
+    sheet.text(`${f.boostPsi ?? '--'} psi  ·  oil ${f.oilF ?? '--'}°F  ·  coolant ${f.coolantF ?? '--'}°F  ·  intake ${f.intakeF ?? '--'}°F`, x, y + 135, 25, '#9eb4c7');
+    fs.writeFileSync(path.join(output, 'compare.png'), sheet.png());
+}
+if (benchmarkRuns) fs.writeFileSync(path.join(output, 'performance.json'), JSON.stringify({ framesPerLayout: benchmarkRuns, node: process.version, memory: process.memoryUsage(), measurements }, null, 2));

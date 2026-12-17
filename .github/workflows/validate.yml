@@ -21,10 +21,12 @@ jobs:
           node-version: '22'
       - name: Validate source, build and simulate
         run: python3 tools/validate.py
+      - name: Check tracked files for local artifacts and credentials
+        run: python3 tools/privacy_check.py
       - name: Archive non-vehicle layout previews
         uses: actions/upload-artifact@v4
         with:
-          name: hezified-play-preview
+          name: hezified-preview
           path: |
             preview/layouts/*.png
             preview/clusters/*.png

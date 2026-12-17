@@ -1,6 +1,6 @@
 # Compatibility and qualification
 
-All claims for this beta are based on offline tests. Vehicle-qualified combinations for HEZIFIED PLAY are currently zero.
+All claims for this beta are based on offline tests. Vehicle-qualified combinations for HEZIFIED are currently zero.
 
 | System | Main app | Cluster / HUD | Evidence |
 | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ Engine, gearbox, ECU software, display geometry, radar/camera warnings and rende
 | BMW-provided `oap-sdk` | Installable package | Absent from the local checkout by design. |
 | `mgu-render` / compatible renderer | Full native display and interaction | Desktop software replay available; native HU renderer unqualified. |
 | `cluster-render` | Cluster, HUD and guide | Inherited client; bitmap rendering exercised locally. |
-| `hezified-play-cluster-bg` | Optional ID8 background variants | Separate component and target identifiers; target registration and appearance must be verified. |
+| `hezified-cluster-bg` | Optional ID8 background variants | Separate component and target identifiers; target registration and appearance must be verified. |
 | `mdev-usb` | USB export | Original export workflow, new destination folder; physical export untested. |
 | Supported MHD/BM3/vehicle configurations | Corresponding tuning and controls | Original source retained; vehicle writes and tune compatibility untested. |
 
