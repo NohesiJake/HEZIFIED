@@ -1,0 +1,2200 @@
+{
+  "upstream": "https://github.com/schnimo/qm-apps/commit/b294426c20adce0ac29802c72cec14c031d1bcef",
+  "upstream_version": "1.1.8",
+  "id": "qm_motorsport",
+  "requires": {
+    "mgu-inputgate": "1.1.0"
+  },
+  "mguHmi": [
+    "ID7",
+    "ID8"
+  ],
+  "settings": [
+    {
+      "key": "page",
+      "type": "choice",
+      "default": "qm",
+      "aliases": {
+        "engine": "live"
+      },
+      "options": [
+        "qm",
+        "exhaust",
+        "live",
+        "thermal",
+        "fuel",
+        "logger",
+        "tune",
+        "faults"
+      ]
+    },
+    {
+      "key": "flexBlend",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "tankSize",
+      "type": "number",
+      "unit": "l",
+      "default": 60,
+      "steps": [
+        40,
+        42,
+        45,
+        50,
+        52,
+        55,
+        57,
+        59,
+        60,
+        63,
+        65,
+        68,
+        70,
+        74,
+        78,
+        80,
+        85,
+        90,
+        100
+      ],
+      "when": {
+        "flexBlend": [
+          true
+        ]
+      }
+    },
+    {
+      "key": "e85Share",
+      "type": "number",
+      "unit": "%",
+      "default": 85,
+      "steps": [
+        50,
+        55,
+        60,
+        65,
+        70,
+        75,
+        80,
+        85,
+        90,
+        95,
+        100
+      ],
+      "when": {
+        "flexBlend": [
+          true
+        ]
+      }
+    },
+    {
+      "key": "pumpShare",
+      "type": "choice",
+      "default": "10",
+      "when": {
+        "flexBlend": [
+          true
+        ]
+      },
+      "options": [
+        "0",
+        "5",
+        "10",
+        "15"
+      ]
+    },
+    {
+      "key": "mixNow",
+      "type": "number",
+      "unit": "%",
+      "default": 10,
+      "hidden": true
+    },
+    {
+      "key": "mixTarget",
+      "type": "number",
+      "unit": "%",
+      "default": 30,
+      "hidden": true
+    },
+    {
+      "key": "tempUnit",
+      "type": "choice",
+      "default": "c",
+      "aliases": {
+        "C": "c",
+        "F": "f"
+      },
+      "options": [
+        "c",
+        "f"
+      ]
+    },
+    {
+      "key": "pressUnit",
+      "type": "choice",
+      "default": "psi",
+      "options": [
+        "bar",
+        "psi",
+        "kpa"
+      ]
+    },
+    {
+      "key": "boostMax",
+      "type": "choice",
+      "default": "2.55",
+      "options": [
+        "2.55",
+        "2.0",
+        "2.5",
+        "3.0",
+        "3.5"
+      ]
+    },
+    {
+      "key": "coldZone",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "speedUnit",
+      "type": "choice",
+      "default": "kmh",
+      "options": [
+        "kmh",
+        "mph"
+      ]
+    },
+    {
+      "key": "engine",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        "auto",
+        "diesel",
+        "petrol"
+      ]
+    },
+    {
+      "key": "redline",
+      "type": "number",
+      "unit": "rpm",
+      "default": 0,
+      "labels": {
+        "0": "Auto"
+      },
+      "reset": 1,
+      "steps": [
+        0,
+        4000,
+        4500,
+        5000,
+        5500,
+        5800,
+        6000,
+        6200,
+        6500,
+        6800,
+        7000,
+        7200,
+        7500,
+        7800,
+        8000,
+        8500,
+        9000
+      ]
+    },
+    {
+      "key": "rpmScale",
+      "type": "number",
+      "unit": "rpm",
+      "default": 0,
+      "labels": {
+        "0": "Auto"
+      },
+      "steps": [
+        0,
+        5000,
+        6000,
+        7000,
+        8000,
+        9000,
+        10000
+      ]
+    },
+    {
+      "key": "maxPower",
+      "type": "number",
+      "unit": "kW",
+      "unitBy": "powerUnit",
+      "units": {
+        "hp": {
+          "unit": "hp",
+          "mul": 1.34102
+        },
+        "ps": {
+          "unit": "PS",
+          "mul": 1.35962
+        }
+      },
+      "default": 215,
+      "steps": [
+        100,
+        120,
+        135,
+        140,
+        150,
+        160,
+        170,
+        185,
+        190,
+        200,
+        215,
+        230,
+        240,
+        250,
+        260,
+        275,
+        285,
+        300,
+        320,
+        340,
+        360,
+        375,
+        390,
+        405,
+        420,
+        450,
+        460,
+        480,
+        500,
+        530,
+        550,
+        600
+      ]
+    },
+    {
+      "key": "maxTorqueKgm",
+      "type": "number",
+      "unit": "kgm",
+      "default": 100,
+      "steps": [
+        20,
+        25,
+        30,
+        40,
+        50,
+        60,
+        80,
+        100
+      ],
+      "when": {
+        "torqueUnit": "kgm"
+      }
+    },
+    {
+      "key": "powerUnit",
+      "type": "choice",
+      "default": "kw",
+      "options": [
+        "kw",
+        "hp",
+        "ps"
+      ]
+    },
+    {
+      "key": "torqueUnit",
+      "type": "choice",
+      "default": "nm",
+      "options": [
+        "nm",
+        "lbft",
+        "kgm"
+      ]
+    },
+    {
+      "key": "powerSource",
+      "type": "choice",
+      "default": "sport",
+      "options": [
+        "sport",
+        "calc"
+      ]
+    },
+    {
+      "key": "oilWarn",
+      "type": "number",
+      "unit": "°C",
+      "unitBy": "tempUnit",
+      "units": {
+        "f": {
+          "unit": "°F",
+          "mul": 1.8,
+          "add": 32
+        }
+      },
+      "default": 125,
+      "steps": [
+        110,
+        115,
+        120,
+        125,
+        130,
+        135
+      ]
+    },
+    {
+      "key": "flipLong",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "programSteady",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "peaks",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "peakHold",
+      "type": "number",
+      "unit": "s",
+      "default": 15,
+      "steps": [
+        5,
+        10,
+        15,
+        30,
+        60
+      ]
+    },
+    {
+      "key": "xdrive",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "showBoost",
+      "type": "choice",
+      "default": "auto",
+      "group": "Tiles",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "boostSource",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        "auto",
+        "fes",
+        "dme"
+      ]
+    },
+    {
+      "key": "showGearbox",
+      "type": "choice",
+      "default": "auto",
+      "group": "Tiles",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "showEgs",
+      "type": "choice",
+      "default": "auto",
+      "group": "Tiles",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "showIat",
+      "type": "choice",
+      "default": "auto",
+      "group": "Tiles",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "showHpfp",
+      "type": "choice",
+      "default": "auto",
+      "group": "Tiles",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "showLpfp",
+      "type": "choice",
+      "default": "auto",
+      "group": "Tiles",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "showTiming",
+      "type": "choice",
+      "default": "auto",
+      "group": "Tiles",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "showBoostCtl",
+      "type": "choice",
+      "default": "auto",
+      "group": "Tiles",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "showLoad",
+      "type": "choice",
+      "default": "auto",
+      "group": "Tiles",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "showMisfire",
+      "type": "choice",
+      "default": "auto",
+      "group": "Tiles",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "showTyres",
+      "type": "choice",
+      "default": "auto",
+      "group": "Tiles",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "showTyreTemp",
+      "type": "choice",
+      "default": "auto",
+      "group": "Tiles",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "advanced",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "dashFull",
+      "type": "bool",
+      "default": true,
+      "group": "Screen"
+    },
+    {
+      "key": "sideNav",
+      "type": "bool",
+      "default": true,
+      "group": "Screen"
+    },
+    {
+      "key": "logoSweep",
+      "type": "bool",
+      "default": true,
+      "group": "Screen"
+    },
+    {
+      "key": "arm",
+      "type": "choice",
+      "default": "off",
+      "group": "Exhaust & Tune",
+      "options": [
+        "off",
+        "on"
+      ]
+    },
+    {
+      "key": "platform",
+      "type": "choice",
+      "default": "auto",
+      "group": "Exhaust & Tune",
+      "options": [
+        "auto",
+        "mhd"
+      ]
+    },
+    {
+      "key": "obdShare",
+      "type": "choice",
+      "default": "auto",
+      "group": "Exhaust & Tune",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "obdStopOthers",
+      "type": "choice",
+      "default": "on",
+      "group": "Exhaust & Tune",
+      "when": {
+        "obdShare": [
+          "auto",
+          "on"
+        ]
+      },
+      "options": [
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "stopAll",
+      "type": "bool",
+      "default": false,
+      "group": "Running on the car",
+      "action": true,
+      "button": "STOP ALL"
+    },
+    {
+      "key": "hold",
+      "type": "choice",
+      "default": "on",
+      "group": "Exhaust & Tune",
+      "when": {
+        "arm": [
+          "on"
+        ]
+      },
+      "options": [
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "flapHandback",
+      "type": "choice",
+      "default": "on",
+      "group": "Exhaust & Tune",
+      "when": {
+        "arm": [
+          "on"
+        ]
+      },
+      "options": [
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "closeLimit",
+      "type": "choice",
+      "default": "4000",
+      "group": "Exhaust & Tune",
+      "when": {
+        "arm": [
+          "on"
+        ]
+      },
+      "options": [
+        "2500",
+        "3000",
+        "3500",
+        "4000",
+        "4500",
+        "5000",
+        "5500",
+        "off"
+      ]
+    },
+    {
+      "key": "tuner",
+      "type": "choice",
+      "default": "off",
+      "group": "Exhaust & Tune",
+      "options": [
+        "off",
+        "mhd"
+      ]
+    },
+    {
+      "key": "wheelHold",
+      "type": "choice",
+      "default": "off",
+      "group": "Steering wheel",
+      "options": [
+        "off",
+        "on",
+        "learn"
+      ]
+    },
+    {
+      "key": "wheelAction",
+      "type": "choice",
+      "default": "flap",
+      "group": "Steering wheel",
+      "when": {
+        "wheelHold": [
+          "on",
+          "learn"
+        ]
+      },
+      "options": [
+        "flap",
+        "flapClose",
+        "flapCycle",
+        "map",
+        "sport",
+        "log",
+        "logMark",
+        "cooling",
+        "cabin",
+        "boostLight",
+        "clusterWidget",
+        "hud"
+      ]
+    },
+    {
+      "key": "wheelHoldMs",
+      "type": "choice",
+      "default": "2000",
+      "group": "Steering wheel",
+      "when": {
+        "wheelHold": [
+          "on",
+          "learn"
+        ]
+      },
+      "options": [
+        "2000",
+        "3000",
+        "4000"
+      ]
+    },
+    {
+      "key": "wheelMapA",
+      "type": "choice",
+      "default": "1",
+      "group": "Steering wheel",
+      "when": {
+        "wheelAction": [
+          "map"
+        ]
+      },
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    {
+      "key": "wheelMapB",
+      "type": "choice",
+      "default": "2",
+      "group": "Steering wheel",
+      "when": {
+        "wheelAction": [
+          "map"
+        ]
+      },
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    {
+      "key": "lightsEnable",
+      "type": "bool",
+      "default": false,
+      "group": "Exhaust & Tune"
+    },
+    {
+      "key": "lightsRest",
+      "type": "choice",
+      "default": "normal",
+      "group": "Exhaust & Tune",
+      "when": {
+        "lightsEnable": [
+          true
+        ]
+      },
+      "options": [
+        "normal",
+        "medium",
+        "short"
+      ]
+    },
+    {
+      "key": "lightsBudget",
+      "type": "choice",
+      "default": "2",
+      "group": "Exhaust & Tune",
+      "when": {
+        "lightsEnable": [
+          true
+        ]
+      },
+      "options": [
+        "2",
+        "3",
+        "4",
+        "5"
+      ]
+    },
+    {
+      "key": "logAuto",
+      "type": "bool",
+      "default": false,
+      "group": "Datalogger"
+    },
+    {
+      "key": "logAutoRpm",
+      "type": "choice",
+      "default": "4000",
+      "group": "Datalogger",
+      "when": {
+        "logAuto": [
+          true
+        ]
+      },
+      "options": [
+        "3000",
+        "3500",
+        "4000",
+        "4500",
+        "5000"
+      ]
+    },
+    {
+      "key": "pullCoach",
+      "type": "bool",
+      "default": true,
+      "group": "Pull Report"
+    },
+    {
+      "key": "pullPopup",
+      "type": "bool",
+      "default": true,
+      "group": "Pull Report",
+      "when": {
+        "pullCoach": [
+          true
+        ]
+      }
+    },
+    {
+      "key": "pullGhost",
+      "type": "bool",
+      "default": true,
+      "group": "Pull Report",
+      "when": {
+        "pullCoach": [
+          true
+        ]
+      }
+    },
+    {
+      "key": "pullReset",
+      "type": "bool",
+      "default": false,
+      "group": "Pull Report"
+    },
+    {
+      "key": "portInjection",
+      "type": "choice",
+      "default": "none",
+      "group": "Live view",
+      "options": [
+        "none",
+        "fitted"
+      ]
+    },
+    {
+      "key": "clusterWidget",
+      "type": "choice",
+      "default": "off",
+      "group": "Cluster & HUD",
+      "options": [
+        "off",
+        "on"
+      ]
+    },
+    {
+      "key": "clusterMode",
+      "type": "choice",
+      "default": "always",
+      "group": "Cluster & HUD",
+      "when": {
+        "clusterWidget": [
+          "on"
+        ]
+      },
+      "options": [
+        "always",
+        "menu"
+      ]
+    },
+    {
+      "key": "clusterSize",
+      "type": "choice",
+      "default": "compact",
+      "group": "Cluster & HUD",
+      "when": {
+        "clusterWidget": [
+          "on"
+        ]
+      },
+      "options": [
+        "compact",
+        "wide",
+        "big"
+      ]
+    },
+    {
+      "key": "clusterLayout",
+      "type": "choice",
+      "default": "auto",
+      "group": "Cluster & HUD",
+      "when": {
+        "clusterSize": [
+          "big"
+        ]
+      },
+      "options": [
+        "auto",
+        "normal",
+        "sport"
+      ]
+    },
+    {
+      "key": "clusterBg",
+      "type": "choice",
+      "default": "default",
+      "group": "Cluster & HUD",
+      "when": {
+        "clusterWidget": [
+          "on"
+        ]
+      },
+      "options": [
+        "default",
+        "art",
+        "black1",
+        "black4",
+        "black5",
+        "black6"
+      ]
+    },
+    {
+      "key": "clusterTheme7",
+      "type": "choice",
+      "default": "qm",
+      "group": "Cluster & HUD",
+      "options": [
+        "qm",
+        "ring",
+        "dials",
+        "car"
+      ]
+    },
+    {
+      "key": "clusterDesign",
+      "type": "choice",
+      "default": "classic",
+      "group": "Cluster & HUD",
+      "when": {
+        "clusterWidget": [
+          "on"
+        ]
+      },
+      "options": [
+        "classic",
+        "gauge",
+        "digital",
+        "race"
+      ]
+    },
+    {
+      "key": "clusterGuide",
+      "type": "choice",
+      "default": "off",
+      "group": "Cluster & HUD",
+      "options": [
+        "off",
+        "shift",
+        "full"
+      ]
+    },
+    {
+      "key": "hud",
+      "type": "choice",
+      "default": "off",
+      "group": "Cluster & HUD",
+      "options": [
+        "off",
+        "on",
+        "test"
+      ]
+    },
+    {
+      "key": "hudShift",
+      "type": "bool",
+      "default": true,
+      "group": "Cluster & HUD",
+      "when": {
+        "hud": [
+          "on"
+        ]
+      }
+    },
+    {
+      "key": "hudBoost",
+      "type": "bool",
+      "default": true,
+      "group": "Cluster & HUD",
+      "when": {
+        "hud": [
+          "on"
+        ]
+      }
+    },
+    {
+      "key": "hudTemps",
+      "type": "bool",
+      "default": true,
+      "group": "Cluster & HUD",
+      "when": {
+        "hud": [
+          "on"
+        ]
+      }
+    },
+    {
+      "key": "hudLogo",
+      "type": "bool",
+      "default": true,
+      "group": "Cluster & HUD",
+      "when": {
+        "hud": [
+          "on"
+        ]
+      }
+    },
+    {
+      "key": "hudGrow",
+      "type": "bool",
+      "default": true,
+      "group": "Cluster & HUD",
+      "when": {
+        "hud": [
+          "on"
+        ]
+      }
+    },
+    {
+      "key": "boostFx",
+      "type": "bool",
+      "default": true,
+      "group": "Cluster & HUD",
+      "when": {
+        "clusterWidget": [
+          "on"
+        ]
+      }
+    },
+    {
+      "key": "popupStart",
+      "type": "bool",
+      "default": true,
+      "group": "Cluster & HUD"
+    },
+    {
+      "key": "popups",
+      "type": "bool",
+      "default": true,
+      "group": "Cluster & HUD"
+    },
+    {
+      "key": "popupBoost",
+      "type": "bool",
+      "default": true,
+      "group": "Cluster & HUD",
+      "when": {
+        "popups": [
+          true
+        ]
+      }
+    },
+    {
+      "key": "popupHot",
+      "type": "bool",
+      "default": true,
+      "group": "Cluster & HUD",
+      "when": {
+        "popups": [
+          true
+        ]
+      }
+    },
+    {
+      "key": "popupWarmup",
+      "type": "bool",
+      "default": true,
+      "group": "Cluster & HUD",
+      "when": {
+        "popups": [
+          true
+        ]
+      }
+    },
+    {
+      "key": "ambientBoost",
+      "type": "bool",
+      "default": false,
+      "group": "Ambient light"
+    },
+    {
+      "key": "ambientShift",
+      "type": "bool",
+      "default": true,
+      "group": "Ambient light",
+      "when": {
+        "ambientBoost": [
+          true
+        ]
+      }
+    },
+    {
+      "key": "ambientFrom",
+      "type": "choice",
+      "default": "50",
+      "group": "Ambient light",
+      "when": {
+        "ambientBoost": [
+          true
+        ]
+      },
+      "options": [
+        "15",
+        "25",
+        "35",
+        "50",
+        "65"
+      ]
+    },
+    {
+      "key": "ambientBoostColour",
+      "type": "choice",
+      "default": "2",
+      "group": "Ambient light",
+      "when": {
+        "ambientBoost": [
+          true
+        ]
+      },
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "key": "ambientPeakColour",
+      "type": "choice",
+      "default": "3",
+      "group": "Ambient light",
+      "when": {
+        "ambientBoost": [
+          true
+        ]
+      },
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "key": "theme",
+      "type": "choice",
+      "default": "qm_gold",
+      "hidden": true,
+      "options": [
+        "qm_gold",
+        "m_red",
+        "m_tricolour",
+        "ice",
+        "amber"
+      ]
+    },
+    {
+      "key": "speedRate",
+      "type": "number",
+      "unit": "fps",
+      "default": 10,
+      "reset": 1,
+      "markDefault": true,
+      "steps": [
+        3,
+        5,
+        10,
+        15,
+        30,
+        60
+      ],
+      "when": {
+        "advanced": true
+      }
+    },
+    {
+      "key": "layout",
+      "type": "choice",
+      "default": "full",
+      "options": [
+        "full",
+        "standard"
+      ]
+    },
+    {
+      "key": "renderer",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        "auto",
+        "software"
+      ]
+    },
+    {
+      "key": "demo",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        "auto",
+        "on",
+        "off"
+      ]
+    },
+    {
+      "key": "cabinMode",
+      "type": "choice",
+      "default": "off",
+      "group": "Cabin light",
+      "options": [
+        "off",
+        "solid",
+        "zones",
+        "breathing",
+        "rainbow",
+        "cycle",
+        "fade",
+        "wave",
+        "flash",
+        "police",
+        "boost"
+      ]
+    },
+    {
+      "key": "cabinBright",
+      "type": "choice",
+      "default": "100",
+      "group": "Cabin light",
+      "options": [
+        "25",
+        "50",
+        "75",
+        "100"
+      ]
+    },
+    {
+      "key": "cabinSpeed",
+      "type": "choice",
+      "default": "normal",
+      "group": "Cabin light",
+      "options": [
+        "slow",
+        "normal",
+        "fast"
+      ]
+    },
+    {
+      "key": "cabinShift",
+      "type": "bool",
+      "default": true,
+      "group": "Cabin light"
+    },
+    {
+      "key": "cabinXmas",
+      "type": "bool",
+      "default": true,
+      "group": "Cabin light"
+    },
+    {
+      "key": "cabinOrder",
+      "type": "choice",
+      "default": "rgb",
+      "group": "Cabin light",
+      "options": [
+        "rgb",
+        "bgr"
+      ]
+    },
+    {
+      "key": "cabinColour",
+      "type": "choice",
+      "default": "1",
+      "group": "Cabin light",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "key": "cabinColour2",
+      "type": "choice",
+      "default": "9",
+      "group": "Cabin light",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "key": "cabinDash",
+      "type": "choice",
+      "default": "1",
+      "group": "Cabin light",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "key": "cabinDoors",
+      "type": "choice",
+      "default": "9",
+      "group": "Cabin light",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "key": "cabinFloor",
+      "type": "choice",
+      "default": "2",
+      "group": "Cabin light",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "key": "cabinConsole",
+      "type": "choice",
+      "default": "7",
+      "group": "Cabin light",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "key": "statsShare",
+      "type": "choice",
+      "default": "on",
+      "group": "Running on the car",
+      "options": [
+        "on",
+        "off"
+      ]
+    }
+  ],
+  "signals": {
+    "de.bmw.infrastructure.VehicleCondition": {
+      "_optional": "the car locked and left: the diagnostic link sends nothing, so it can sleep (kit/runtime/condition.js)",
+      "VehicleCondition": "s",
+      "vehicleConditionNoCrc": "s"
+    },
+    "de.bmw.infotainment.KombiIF": {
+      "_optional": "fuel tank range (fuel mix page)",
+      "statusRangeTankStatus": "rs"
+    },
+    "de.bmw.infotainment.vehicle.CDS": {
+      "statusEngineSpeed2": "rs",
+      "statusEngineTemperature": "rs"
+    },
+    "de.bmw.infotainment.vehicle.CDS2": {
+      "_optional": "g-forces (g-meter, braking bar)",
+      "statusLongitudinalAccelerationMassCenter": "rs",
+      "statusLateralAccelerationMassCenter": "rs"
+    },
+    "de.bmw.infotainment.vehicle.Vehicle": {
+      "_optional": "the car's display units; tyre pressures / temperatures are then guessed from their values",
+      "statusNewCurrentUnitsStatusExt": "rs"
+    },
+    "de.bmw.infotainment.vehicle.Vehicle2": {
+      "statusCarSpeed2": "rs",
+      "statusVehiclePartType": "rs"
+    },
+    "de.bmw.infotainment.drivingexcitement.FES": {
+      "_optional": "boost, power and torque from the sport display (boost then comes from the engine unit)",
+      "statusSwitchDriveDynamicSport2": "rs",
+      "statusVehicleDynamicEngine": "rs",
+      "statusActualValueTorque2": "rs",
+      "statusFESVehicleDynamicSwitchHMI": "rs",
+      "fesVehicleDynamicSwitchHMI": "w"
+    },
+    "de.bmw.infrastructure.analytics.BasicDataSet": {
+      "_optional": "gearbox oil temperature; the xDrive split then comes from the transfer case or the drive mode",
+      "basicDataSet": "s"
+    },
+    "de.bmw.infrastructure.EnvironmentalInformation": {
+      "_optional": "outside temperature",
+      "ExteriorTemperature": "s",
+      "UnitBN2020": "rs"
+    },
+    "de.bmw.infotainment.vehicle.TPMS": {
+      "_optional": "tyre pressures and temperatures (Chassis page)",
+      "statusTyreTemperature": "rs",
+      "statusTyrePressure": "rs",
+      "statusTargetTyrePressure": "rs"
+    },
+    "de.bmw.infotainment.misc.MDrive": {
+      "_optional": "S / M next to the gear",
+      "statusMSystem": "rs",
+      "dataDisplayGearbox": "s"
+    },
+    "de.bmw.infrastructure.VehicleInformation": {
+      "_optional": "the gear from the gearbox (else estimated from rpm and speed)",
+      "statusGearboxDrive": "s",
+      "DataPowerTrain2": "s"
+    },
+    "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
+      "_instances": "SystemFunctionsInternalTasuInst1",
+      "_methods": [
+        "sendTasuRequest"
+      ],
+      "_broadcasts": [
+        "sendTasuResponse"
+      ]
+    },
+    "de.bmw.powertrain.AcceleratorPedal": {
+      "_optional": "the throttle bar from the pedal (else read from the engine unit)",
+      "AngleAcceleratorPedal": "rs"
+    },
+    "de.bmw.chassis.VehicleStabilizationManagement": {
+      "_optional": "brake on / off on the braking bar",
+      "StabilizationManagement": "rs"
+    },
+    "de.bmw.infotainment.misc.ComfortFunctionIuK": {
+      "_optional": "the boost light (the ambient light following boost)",
+      "statusAmbientLightInteriorColour": "rs",
+      "ambientLightInteriorColour": "w"
+    }
+  },
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "canvas",
+      "buttons": [
+        [
+          "BTN_PAGE",
+          "Next page"
+        ],
+        [
+          "BTN_PREV",
+          "Previous page"
+        ],
+        [
+          "BTN_SETTINGS",
+          "Settings"
+        ]
+      ]
+    }
+  ],
+  "config_sha256": "a6d7126996e52c57904e0fe7f5a8037dde3267571409aef0995ab091a1a12c95",
+  "config": {
+    "comment": "raw -> value*factor + offset. CDS/CDS2/Vehicle2/ambient factors are BMW's own (M Laptimer's TypeConverters). FES boost and BasicDataSet scalings are best guesses: calibrate here against a known reading.",
+    "scaling": {
+      "rpm": {
+        "factor": 0.25,
+        "offset": 0,
+        "invalid": 65535
+      },
+      "speed": {
+        "factor": 0.015625,
+        "offset": 0,
+        "invalid": 65535
+      },
+      "accel": {
+        "factor": 0.002,
+        "offset": -65,
+        "invalid": 65535
+      },
+      "ambient": {
+        "factor": 0.5,
+        "offset": -40,
+        "invalid": 255
+      },
+      "engineTemp": {
+        "factor": 1,
+        "offset": -48,
+        "invalid": 255
+      },
+      "gearboxTemp": {
+        "factor": 1,
+        "offset": -48,
+        "invalid": 255,
+        "note": "a value that never changes is shown as no data (some cars don't fill this field); raw values go to the log ('raw gearbox oil')"
+      },
+      "boost": {
+        "factor": 0.01,
+        "offset": 0,
+        "invalid": 255,
+        "note": "sport display boost; raw values go to the log ('raw FES boost')"
+      },
+      "torque": {
+        "factor": 0.5,
+        "offset": -1023.5,
+        "invalid": 65535,
+        "invalidFrom": 4095,
+        "note": "12 bit, 0.5 Nm per bit, 0 Nm at raw 2047 (negative = engine braking), 4095 = no value. With factor 1 a running engine read as ~2047 Nm."
+      },
+      "tyreTemp": {
+        "factor": 1,
+        "offset": -40,
+        "invalid": 65535,
+        "note": "degrees + 40, in the car's temperature unit (deg F on a car set to Fahrenheit: main.js converts it): a G05 PHEV sent raw 53-57 on a ~10 deg C day (2.8.0 log), not deci-Kelvin. Values outside -40..150 deg C are shown as no data; the raw values go to the log ('raw tyre temperature')"
+      },
+      "torqueSplitRear": {
+        "factor": 0.01,
+        "offset": 0,
+        "invalid": 65535
+      },
+      "tyrePress": {
+        "factor": 0.1,
+        "offset": 0,
+        "invalidFrom": 65532,
+        "note": "0.1 per bit in the car's pressure unit (bar / kPa / psi, from Vehicle.statusNewCurrentUnitsStatusExt; main.js converts it to bar). BMW x_call: raw * 0.1, valid up to 530; a car in bar sent raw 22-25 = 2.2-2.5 bar, a car in psi about 410 = 41 psi. Read as 0.1 kPa before, every tyre came out at 0.02 bar and was hidden."
+      },
+      "sportPct": {
+        "factor": 1,
+        "offset": 0,
+        "invalid": 255,
+        "note": "sport display power / torque in % of the car maximum; calibrate if the raw value is not 0-100"
+      }
+    },
+    "xdrive": {
+      "comment": "xDrive split straight from the transfer case unit (LMV, address 0x19), read on the Chassis page when the car's own split signal has nothing. LMV_MOMENT (22 DB32): actual torque to the front axle, signed, Nm = raw / 4 (bytes 0-1); qualifier bytes 2-3, target torque 4-5 (layout from BMW's LMV_G11 description). Split % = front torque / (engine torque x gear ratio): an estimate (no converter multiplication, no losses).",
+      "front": [
+        {
+          "ecu": 25,
+          "did": "DB32",
+          "bytes": 2,
+          "at": 0,
+          "factor": 0.25,
+          "signed": true,
+          "min": -200,
+          "max": 2500,
+          "note": "LMV_MOMENT.ISTMOMENT, actual torque to the front axle"
+        }
+      ],
+      "gearRatios": [
+        5.0,
+        3.2,
+        2.143,
+        1.72,
+        1.313,
+        1.0,
+        0.823,
+        0.64
+      ],
+      "gearRatiosNote": "ZF 8HP, 1st..8th"
+    },
+    "dme": {
+      "comment": "Intake / fuel values from the engine unit (DME, ecu 18 = 0x12) with UDS 0x22. F4xx = the standard OBD PIDs (F40F = PID 0x0F); a candidate with \"obd\" instead of \"did\" asks for the same PID with OBD service 01 (some engine units refuse the F4xx identifiers with NRC 31). Candidates are tried in order; the first plausible one wins. value = raw * factor + offset (bar / deg C). If a tile says 'not available from this DME', add your engine's BMW-specific DID here. boost: tried in order when the sport display sends no boost (setting 'Boost from'); absolute pressure in kPa, the outside air pressure (baro) is subtracted. boostTarget / boostActual: boost pressure setpoint and actual (absolute kPa, baro subtracted), BMW DIDs first, then OBD PID 0x70; the tile only shows when the target answers. loadTarget / loadActual: requested and actual relative air charge in %. timing: OBD PID 0x0E, degrees before top dead centre. misfire: OBD service 06 monitor results (MID A2 = cylinder 1, A3 = cylinder 2 ...), tid 0C = misfires this driving cycle (0B = average of the last 10 cycles); engine units that only speak UDS are asked 0x22 F6A2... egs: gearbox temperature from the gearbox unit (EGS); give each candidate its \"ecu\". lambda: OBD PID 0x24 / 0x34 wide-range O2 sensor 1 equivalence ratio (the Dash page). throttle: accelerator pedal (PID 0x49), else throttle plate (PID 0x11), %.",
+      "ecu": 18,
+      "iat": [
+        {
+          "did": "F40F",
+          "bytes": 1,
+          "at": 0,
+          "factor": 1,
+          "offset": -40,
+          "min": -40,
+          "max": 150
+        },
+        {
+          "did": "F477",
+          "bytes": 1,
+          "at": 1,
+          "factor": 1,
+          "offset": -40,
+          "min": -40,
+          "max": 150,
+          "note": "charge air cooler temperature, bank 1 sensor 1"
+        },
+        {
+          "obd": "0F",
+          "bytes": 1,
+          "at": 0,
+          "factor": 1,
+          "offset": -40,
+          "min": -40,
+          "max": 150,
+          "note": "the same PID with OBD service 01, for engine units that refuse F40F with NRC 31"
+        }
+      ],
+      "hpfp": [
+        {
+          "did": "F423",
+          "bytes": 2,
+          "at": 0,
+          "factor": 0.1,
+          "offset": 0,
+          "min": 0,
+          "max": 500,
+          "note": "fuel rail gauge pressure (direct injection), 10 kPa per bit"
+        },
+        {
+          "did": "F459",
+          "bytes": 2,
+          "at": 0,
+          "factor": 0.1,
+          "offset": -1,
+          "min": 0,
+          "max": 500,
+          "note": "fuel rail absolute pressure, 10 kPa per bit"
+        },
+        {
+          "obd": "23",
+          "bytes": 2,
+          "at": 0,
+          "factor": 0.1,
+          "offset": 0,
+          "min": 0,
+          "max": 500,
+          "note": "OBD service 01 PID 0x23 (same as F423)"
+        }
+      ],
+      "lpfp": [
+        {
+          "did": "58F3",
+          "bytes": 2,
+          "at": 0,
+          "factor": 0.001,
+          "offset": 0,
+          "min": 0.5,
+          "max": 15,
+          "note": "B58 / MG1 engine unit (DME8FF_R): low pressure fuel, unfiltered raw value, 0.1 kPa per bit (ROH_NIEDERDRUCK_UNFILT)"
+        },
+        {
+          "did": "5463",
+          "bytes": 2,
+          "at": 0,
+          "signed": true,
+          "factor": 0.001,
+          "offset": 0,
+          "min": 0.5,
+          "max": 15,
+          "note": "B58 / MG1 engine unit (DME8FF_R): low pressure fuel sensor raw value, hPa (KNDS_SENS_ROH_KS_DRUCK)"
+        },
+        {
+          "did": "F40A",
+          "bytes": 1,
+          "at": 0,
+          "factor": 0.03,
+          "offset": 0,
+          "min": 0.5,
+          "max": 8,
+          "note": "fuel pressure (gauge), 3 kPa per bit"
+        },
+        {
+          "did": "F422",
+          "bytes": 2,
+          "at": 0,
+          "factor": 0.00079,
+          "offset": 0,
+          "min": 0.5,
+          "max": 15,
+          "note": "fuel rail pressure relative to manifold, 0.079 kPa per bit"
+        },
+        {
+          "obd": "0A",
+          "bytes": 1,
+          "at": 0,
+          "factor": 0.03,
+          "offset": 0,
+          "min": 0.5,
+          "max": 8,
+          "note": "OBD service 01 PID 0x0A (same as F40A)"
+        },
+        {
+          "obd": "22",
+          "bytes": 2,
+          "at": 0,
+          "factor": 0.00079,
+          "offset": 0,
+          "min": 0.5,
+          "max": 15,
+          "note": "OBD service 01 PID 0x22 (same as F422)"
+        }
+      ],
+      "oil": [
+        {
+          "obd": "5C",
+          "bytes": 1,
+          "at": 0,
+          "factor": 1,
+          "offset": -40,
+          "min": -40,
+          "max": 170,
+          "note": "engine oil temperature, OBD service 01 PID 0x5C - only read while the car's own signal (CDS) sends none"
+        },
+        {
+          "did": "F45C",
+          "bytes": 1,
+          "at": 0,
+          "factor": 1,
+          "offset": -40,
+          "min": -40,
+          "max": 170
+        }
+      ],
+      "boost": [
+        {
+          "did": "F470",
+          "bytes": 2,
+          "at": 3,
+          "factor": 0.03125,
+          "offset": 0,
+          "min": 20,
+          "max": 600,
+          "note": "OBD PID 0x70 boost pressure control: actual boost pressure sensor A (absolute), 1/32 kPa"
+        },
+        {
+          "did": "F487",
+          "bytes": 2,
+          "at": 1,
+          "factor": 0.03125,
+          "offset": 0,
+          "min": 20,
+          "max": 600,
+          "note": "OBD PID 0x87 intake manifold absolute pressure sensor A, 1/32 kPa"
+        },
+        {
+          "did": "F40B",
+          "bytes": 1,
+          "at": 0,
+          "factor": 1,
+          "offset": 0,
+          "min": 20,
+          "max": 255,
+          "note": "OBD PID 0x0B intake manifold absolute pressure, kPa (max 255 = 1.5 bar boost)"
+        },
+        {
+          "obd": "0B",
+          "bytes": 1,
+          "at": 0,
+          "factor": 1,
+          "offset": 0,
+          "min": 20,
+          "max": 255,
+          "note": "OBD service 01 PID 0x0B (same as F40B)"
+        }
+      ],
+      "baro": [
+        {
+          "did": "F433",
+          "bytes": 1,
+          "at": 0,
+          "factor": 1,
+          "offset": 0,
+          "min": 50,
+          "max": 115,
+          "note": "OBD PID 0x33 barometric pressure, kPa (101.3 when not available)"
+        },
+        {
+          "obd": "33",
+          "bytes": 1,
+          "at": 0,
+          "factor": 1,
+          "offset": 0,
+          "min": 50,
+          "max": 115,
+          "note": "OBD service 01 PID 0x33 (same as F433)"
+        }
+      ],
+      "boostTarget": [
+        {
+          "did": "4AB0",
+          "bytes": 2,
+          "at": 0,
+          "factor": 0.00390625,
+          "offset": 0,
+          "min": 20,
+          "max": 400,
+          "note": "BMW boost pressure setpoint (absolute), hPa = raw * 10 / 256"
+        },
+        {
+          "did": "F470",
+          "bytes": 2,
+          "at": 1,
+          "factor": 0.03125,
+          "offset": 0,
+          "min": 20,
+          "max": 600,
+          "note": "OBD PID 0x70: commanded boost pressure A (absolute), 1/32 kPa"
+        },
+        {
+          "obd": "70",
+          "bytes": 2,
+          "at": 1,
+          "factor": 0.03125,
+          "offset": 0,
+          "min": 20,
+          "max": 600,
+          "note": "OBD service 01 PID 0x70 (same as F470)"
+        }
+      ],
+      "boostActual": [
+        {
+          "did": "580B",
+          "bytes": 2,
+          "at": 0,
+          "factor": 0.00390625,
+          "offset": 0,
+          "min": 20,
+          "max": 400,
+          "note": "BMW boost pressure actual (absolute), hPa = raw * 10 / 256"
+        },
+        {
+          "did": "F470",
+          "bytes": 2,
+          "at": 3,
+          "factor": 0.03125,
+          "offset": 0,
+          "min": 20,
+          "max": 600,
+          "note": "OBD PID 0x70: boost pressure sensor A (absolute), 1/32 kPa"
+        },
+        {
+          "obd": "70",
+          "bytes": 2,
+          "at": 3,
+          "factor": 0.03125,
+          "offset": 0,
+          "min": 20,
+          "max": 600,
+          "note": "OBD service 01 PID 0x70 (same as F470)"
+        }
+      ],
+      "loadTarget": [
+        {
+          "did": "480C",
+          "bytes": 2,
+          "at": 0,
+          "factor": 0.0234375,
+          "offset": 0,
+          "min": 0,
+          "max": 250,
+          "note": "BMW requested relative air charge, % = raw * 0.75 / 32"
+        }
+      ],
+      "loadActual": [
+        {
+          "did": "5813",
+          "bytes": 1,
+          "at": 0,
+          "factor": 0.75,
+          "offset": 0,
+          "min": 0,
+          "max": 191.25,
+          "note": "BMW actual relative air charge, % = raw * 0.75"
+        }
+      ],
+      "timing": [
+        {
+          "obd": "0E",
+          "bytes": 1,
+          "at": 0,
+          "factor": 0.5,
+          "offset": -64,
+          "min": -64,
+          "max": 63.5,
+          "note": "OBD service 01 PID 0x0E timing advance, degrees before TDC (cylinder 1)"
+        },
+        {
+          "did": "F40E",
+          "bytes": 1,
+          "at": 0,
+          "factor": 0.5,
+          "offset": -64,
+          "min": -64,
+          "max": 63.5,
+          "note": "the same PID over UDS 0x22"
+        }
+      ],
+      "misfire": {
+        "tid": "0C",
+        "note": "set to {} to switch off; \"ecu\" to ask another unit"
+      },
+      "egs": [
+        {
+          "ecu": 24,
+          "did": "6000",
+          "bytes": 1,
+          "at": 0,
+          "factor": 1,
+          "offset": -40,
+          "min": -40,
+          "max": 160,
+          "note": "ZF 8HP (GSZFBCE) _GETRIEBEOELTEMPERATUR, deg C + 40 (idrive7-apps PR #29, read on a G22)"
+        },
+        {
+          "ecu": 24,
+          "did": "DA12",
+          "bytes": 1,
+          "at": 0,
+          "factor": 1,
+          "offset": -48,
+          "min": -40,
+          "max": 160,
+          "note": "gearbox unit (EGS, 0x18) transmission oil temperature, deg C + 48 (from a forum report, not confirmed on a car: only shown once it changes; the replies go to the log, \"raw EGS\")"
+        }
+      ],
+      "lambda": [
+        {
+          "did": "F424",
+          "bytes": 2,
+          "at": 0,
+          "factor": 3.05176e-05,
+          "offset": 0,
+          "min": 0.5,
+          "max": 1.6,
+          "note": "OBD PID 0x24: O2 sensor 1 (wide range) equivalence ratio = lambda, 2/65536 per bit"
+        },
+        {
+          "obd": "24",
+          "bytes": 2,
+          "at": 0,
+          "factor": 3.05176e-05,
+          "offset": 0,
+          "min": 0.5,
+          "max": 1.6,
+          "note": "same over OBD service 01"
+        },
+        {
+          "did": "F434",
+          "bytes": 2,
+          "at": 0,
+          "factor": 3.05176e-05,
+          "offset": 0,
+          "min": 0.5,
+          "max": 1.6,
+          "note": "OBD PID 0x34: O2 sensor 1 (wide range, current) equivalence ratio"
+        },
+        {
+          "obd": "34",
+          "bytes": 2,
+          "at": 0,
+          "factor": 3.05176e-05,
+          "offset": 0,
+          "min": 0.5,
+          "max": 1.6,
+          "note": "same over OBD service 01"
+        }
+      ],
+      "throttle": [
+        {
+          "did": "F449",
+          "bytes": 1,
+          "at": 0,
+          "factor": 0.392157,
+          "offset": 0,
+          "min": 0,
+          "max": 100,
+          "note": "OBD PID 0x49 accelerator pedal position D, %"
+        },
+        {
+          "obd": "49",
+          "bytes": 1,
+          "at": 0,
+          "factor": 0.392157,
+          "offset": 0,
+          "min": 0,
+          "max": 100,
+          "note": "same over OBD service 01"
+        },
+        {
+          "did": "F411",
+          "bytes": 1,
+          "at": 0,
+          "factor": 0.392157,
+          "offset": 0,
+          "min": 0,
+          "max": 100,
+          "note": "OBD PID 0x11 throttle position, %"
+        },
+        {
+          "obd": "11",
+          "bytes": 1,
+          "at": 0,
+          "factor": 0.392157,
+          "offset": 0,
+          "min": 0,
+          "max": 100,
+          "note": "same over OBD service 01"
+        }
+      ],
+      "ethanol": [
+        {
+          "did": "550D",
+          "bytes": 1,
+          "at": 0,
+          "factor": 0.39215686,
+          "offset": 0,
+          "min": 0,
+          "max": 100,
+          "note": "engine unit: alcohol in the fuel, 100/255 % per bit (PROZENT_ALK_KRST): filled when the tune feeds the DME's own ethanol value"
+        },
+        {
+          "obd": "52",
+          "bytes": 1,
+          "at": 0,
+          "factor": 0.39215686,
+          "offset": 0,
+          "min": 0,
+          "max": 100,
+          "note": "OBD service 01 PID 0x52 (ethanol fuel %)"
+        }
+      ]
+    }
+  },
+  "diagnostic_and_feature_source_hashes": {
+    "apps/hezified/qm_guard.js": "89cac6cc96a2bd6a697d5ec718afc7742fa978fc1d0165b2fccc03948341c8b5",
+    "apps/hezified/qm_faults.js": "73d78301d40b3de579433587414245329b05fa28f0f212dec0c8076ba92b4aea",
+    "apps/hezified/qm_lights.js": "93482c07ac70c35c1f09477547743ebc05bcc9b79bec5f4f4f3bd5adaa8e4ac6",
+    "apps/hezified/qm_share.js": "2fdc35a12bc9080229fff133d96eebfc359c115d43370881675c7c688c0e1c56",
+    "apps/hezified/qm_safe.js": "39c44ed2c7ef5fe1273b61ecf4337987aa74bb28eb9c0cd065ba2dad8d51e3ff",
+    "apps/hezified/controller.js": "3dba9dfea888c926a9c3dae2a100beae8b72110c85d79d690c426d8bc6562d47",
+    "apps/hezified/tune.js": "cf4f556a9ca7f3e1ef9fe759552a27fb7c3f46663b21c9f3af400d601212cd7e",
+    "apps/hezified/real_adapters.js": "6e6f202bf0083fa84b03718c2b9bcc7d22a2217f82a07641fe079a2a1f8ec11f",
+    "apps/hezified/cluster_render_client.js": "64ca64267b6abaa68597e9a03e034ea09a3291046aa097f15b9f620420dac19a",
+    "apps/hezified/qm_wheel.js": "fe6ffab4638816e84f0836fbb41eb759e6d7875310930219e01620f85e310ab4",
+    "apps/hezified/qm_ambient.js": "0e51f2118dac249a56b0a76170385e6c8bdebfeb86769940c653c9013a93da72",
+    "apps/hezified/qm_pull.js": "d07856d64f97cf1a61bb242e52f474b60354b0627697ef8012d7bc99e4eeec8b",
+    "apps/hezified/qm_tune.js": "28f251050b1d38c614e3502778fe5b54e672278b505c38549c4a454a3e86c2b6",
+    "apps/hezified/qm_music.js": "c98b98910451e34d7cadf8be21a50214681803191589c6b6ab755a251fb963e8",
+    "apps/hezified/adapters.js": "75966db987b31f1d7da8b9d5d3eecd7e6900f043914d018c16692f9eb1fdd438",
+    "apps/hezified/diaglink.js": "86ff10bd940e73e821fa5d9976edaf356622267d2ec2bd7ccdc68a7d345b8194"
+  },
+  "kit_hashes": {
+    "kit/runtime/diag.js": "150a7e6c8cc7d89635a075702492f3980cf09d5cf525ff67211d40cb220068d0",
+    "kit/runtime/condition.js": "31ffcedf75c37cfcad84fe8f6c3e3383fa999f62b109f4f986574cbe852b3a5d",
+    "kit/runtime/panic.js": "2e499c182f620530913fc86c71b2dadb3796cfcc3950aa0264e00c79df0f9b48",
+    "kit/runtime/hud_claim.js": "b1e6fca2b597ec65d207fa13e9f10a4f4a4885f9e7bce3de6531fc27bf66119d"
+  },
+  "logger_channels_sha256": "2598538478cf55d729728e986254d7ab51a40c5b97056b8c1d9ff8a0cf8ddef3",
+  "app_module_hashes": {
+    "adapters.js": "75966db987b31f1d7da8b9d5d3eecd7e6900f043914d018c16692f9eb1fdd438",
+    "amb_lights.js": "283fdd8827144c6333181028ee04163c818170536eeaf1a236bb3d043db10767",
+    "amb_lin.js": "470bf4f0709406878a71c2c23b77e2d842a4a65c9b9d261dcde218638b604ec3",
+    "amb_scenes.js": "119199ad154c45c153d9c11014fbbfceb4f1c6f847cee8e972535239655deb34",
+    "auto.js": "b3726a0ab107f579d7e44cf095f16c0ddbcfa0f721808ceec440aaa85e34e293",
+    "blend.js": "c685d8a3340918316dc26ccff6aae4880f5199887326a93fb3f8985171e0d993",
+    "bm3_profiles.js": "53438f1dcad22486f162f38ef6a41d332c54a5d11827c7c157c7f38fd78b3cbb",
+    "bm3_protocol.js": "3801f4432a4e114375f50e793373d3d3d7287751ac3462256c865a80a40e124d",
+    "cluster_render_client.js": "64ca64267b6abaa68597e9a03e034ea09a3291046aa097f15b9f620420dac19a",
+    "controller.js": "3dba9dfea888c926a9c3dae2a100beae8b72110c85d79d690c426d8bc6562d47",
+    "demo.js": "e60cea52a682f06320ec640a7a323b250311af92c7580788945aecfdda50bc4c",
+    "diaglink.js": "86ff10bd940e73e821fa5d9976edaf356622267d2ec2bd7ccdc68a7d345b8194",
+    "lamps.js": "7a9f70aebec7cd0e767e319a7fc398ef2e2b04c4a7546b6cf8596107e859d2a9",
+    "main.js": "2cc4d35ea092537cbd2bae6b005d65480dd5f140e904b08afa644d81f9fedd17",
+    "presets.js": "376764e279fdd63c41f0626822e6da8f55f44af38bc66ff7357d041c4ad6b358",
+    "program.js": "7a39b78a8d1f574341a5f76d9bd3762c536d0ac77a8d87047cec09a4e3528e18",
+    "qm_ambient.js": "0e51f2118dac249a56b0a76170385e6c8bdebfeb86769940c653c9013a93da72",
+    "qm_art.js": "3f16b2935afac808b4b0974216b28a2fa055abf338c056e15915e5a6f5dceba2",
+    "qm_cabin.js": "802f7930ce6b42079ae2b9961427c8e28b37ea85e369f0cf9daaa5a3ff6f3ffe",
+    "qm_checkin.js": "aae1f6179a3bda4677cfbfcb5eb85da56dbb95dbcf8c33ffc3c0538b03546c04",
+    "qm_cluster.js": "47a254bc02464d128eed6553a6c3f42f7b0f49e2cdd3ca9a28e37a99452776cf",
+    "qm_dash.js": "891fdd206fa87a34ab4ec2120fc4dd433f4bce9dfaf29fcdc755b05174e64ecc",
+    "qm_exhaust.js": "8d03f3afe5b3f06cb5e0d401117951cff54bb487411fa1877e0211e30bd9a7fd",
+    "qm_faults.js": "73d78301d40b3de579433587414245329b05fa28f0f212dec0c8076ba92b4aea",
+    "qm_flap_art.js": "859b633fdf02ef598fd60ec1a7cf46b655e0075db1272af9df65177d620ac95c",
+    "qm_font_m.js": "5a97eae0594d18db611a2c61a9b3195dd00e54ef41cc25c593b01a6747954e59",
+    "qm_fontswap.js": "7d1804eb21cdb9173511c630e330e19720577bb576ceaf2c217187a45b32e698",
+    "qm_guard.js": "89cac6cc96a2bd6a697d5ec718afc7742fa978fc1d0165b2fccc03948341c8b5",
+    "qm_hold.js": "05b84367eb99437c1de5e6eda396f0039cc33d6e12c5080a065185f8e19892ce",
+    "qm_lights.js": "93482c07ac70c35c1f09477547743ebc05bcc9b79bec5f4f4f3bd5adaa8e4ac6",
+    "qm_live.js": "0ca5898ecaa4f13ad7db9bb27de32c3950a1cd0a30d167344f8b104c06f83185",
+    "qm_live_art.js": "094d0f47bca56a27db43c37a67557666cfd3d232cec1dc82dc1ccf48bb97a90c",
+    "qm_logger.js": "14c958fc080fca96a80d2e48363b1e8319114011747e9264388bb3ba9bb82e7f",
+    "qm_logo.js": "8bc9e809f1c78a57d98bedf1c2a9a19fd0cce7fc5b5e68b1fb08c1fd780efdc5",
+    "qm_mglass.js": "a8a7d7f80397c199ae3b73655439879619cf56812ee03f9126fa11aad13c31c2",
+    "qm_motion.js": "50934f438949d06d6c40c655c3b995f105dbede610f53df7d7b483801ab873f2",
+    "qm_mstyle.js": "fdba6bd9662a00ab360ca7148eef1d08a9be5c259d3333e85451364ae2fb1c8f",
+    "qm_music.js": "c98b98910451e34d7cadf8be21a50214681803191589c6b6ab755a251fb963e8",
+    "qm_pull.js": "d07856d64f97cf1a61bb242e52f474b60354b0627697ef8012d7bc99e4eeec8b",
+    "qm_running.js": "39527dac4b08500c746f6085d480fc0d8d43b819e06e291e7b545e9b2626a50b",
+    "qm_safe.js": "39c44ed2c7ef5fe1273b61ecf4337987aa74bb28eb9c0cd065ba2dad8d51e3ff",
+    "qm_save.js": "aa03ab7901d6f80539d334d000320e7bf28b77972bb93f88390a9c294c8197dd",
+    "qm_settings.js": "1cce50ee3814287922fd48cb99c2a77d342856a185bdf016023e241b57f43cca",
+    "qm_share.js": "2fdc35a12bc9080229fff133d96eebfc359c115d43370881675c7c688c0e1c56",
+    "qm_side.js": "01677a0dd11134b9c53d06d5e979da591d2e5e2921181b461970caeac71423b6",
+    "qm_strip.js": "7e64c9f152e81d88826d2f54337a33fa43ea2a4910253a299476d3499bf18889",
+    "qm_theme7.js": "ba8063dc9cf77ca7f3ba590466119d43af6cfb649a364a142ac0b73448265d55",
+    "qm_tune.js": "28f251050b1d38c614e3502778fe5b54e672278b505c38549c4a454a3e86c2b6",
+    "qm_wheel.js": "fe6ffab4638816e84f0836fbb41eb759e6d7875310930219e01620f85e310ab4",
+    "qm_xmas.js": "43bc89e3388b08bf13d9bb2ae66da02e83a676a5f8d562aa2a49f2983fbb5e41",
+    "qm_xmas_mesh.js": "a197dc5a458ee88fc760b3fea5431c05397c69bc8548bcbbc1e02f893159b5ef",
+    "real_adapters.js": "6e6f202bf0083fa84b03718c2b9bcc7d22a2217f82a07641fe079a2a1f8ec11f",
+    "strobe.js": "ace1b9be1d52c761ce99f0331c99186b6c52c2827a6a34d94c5c3def76607333",
+    "tune.js": "cf4f556a9ca7f3e1ef9fe759552a27fb7c3f46663b21c9f3af400d601212cd7e"
+  },
+  "counts": {
+    "files": 187,
+    "settings": 110,
+    "option_ids": 305,
+    "numeric_steps": 111,
+    "signal_groups": 16,
+    "screen_buttons": 3,
+    "hmi_targets": [
+      "ID7",
+      "ID8"
+    ],
+    "dependencies": {
+      "mgu-inputgate": "1.1.0"
+    },
+    "app_js_modules": 54
+  }
+}

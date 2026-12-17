@@ -1,0 +1,1773 @@
+{
+  "commits": {
+    "qm_1_1_5": "2e781ad2e585e949cdf741b1df25ab8998536452",
+    "qm_1_1_8": "b294426c20adce0ac29802c72cec14c031d1bcef",
+    "hezified_beta": "e442ba11cf197da7e29f320793ec1e539845dd9f"
+  },
+  "counts": {
+    "qm_1_1_5": {
+      "files": 186,
+      "settings": 110,
+      "option_ids": 305,
+      "numeric_steps": 111,
+      "signal_groups": 16,
+      "screen_buttons": 3,
+      "hmi_targets": [
+        "ID7",
+        "ID8"
+      ],
+      "dependencies": {
+        "mgu-inputgate": "1.1.0"
+      },
+      "app_js_modules": 53
+    },
+    "qm_1_1_8": {
+      "files": 187,
+      "settings": 110,
+      "option_ids": 305,
+      "numeric_steps": 111,
+      "signal_groups": 16,
+      "screen_buttons": 3,
+      "hmi_targets": [
+        "ID7",
+        "ID8"
+      ],
+      "dependencies": {
+        "mgu-inputgate": "1.1.0"
+      },
+      "app_js_modules": 54
+    },
+    "hezified_beta": {
+      "files": 279,
+      "settings": 112,
+      "option_ids": 325,
+      "numeric_steps": 111,
+      "signal_groups": 16,
+      "screen_buttons": 3,
+      "hmi_targets": [
+        "ID7",
+        "ID8"
+      ],
+      "dependencies": {
+        "mgu-inputgate": "1.1.0"
+      },
+      "app_js_modules": 52
+    },
+    "candidate": {
+      "files": 279,
+      "settings": 112,
+      "option_ids": 325,
+      "numeric_steps": 111,
+      "signal_groups": 16,
+      "screen_buttons": 3,
+      "hmi_targets": [
+        "ID7",
+        "ID8"
+      ],
+      "dependencies": {
+        "mgu-inputgate": "1.1.0"
+      },
+      "app_js_modules": 52
+    }
+  },
+  "files": {
+    ".github/ISSUE_TEMPLATE/bug_report.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    ".github/ISSUE_TEMPLATE/feature_request.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    ".github/PULL_REQUEST_TEMPLATE.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    ".github/workflows/validate.yml": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    ".gitignore": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "changed",
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "HEZIFIED modification; requires preserved-function verification"
+    },
+    "AGENTS.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "ARCHITECTURE.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "ATTRIBUTION.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "CHANGELOG.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "CHECKLIST.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "COMPATIBILITY.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "CONTRIBUTING.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "DESIGN_SYSTEM.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "FEATURE_MATRIX.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "FEATURE_PARITY.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "FUTURE_FEATURES.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "INSTALL.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "KNOWN_ISSUES.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "LICENSE": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "MISSING_FEATURES.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "MORNING_REPORT.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "PERFORMANCE.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "README.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "changed",
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "HEZIFIED modification; requires preserved-function verification"
+    },
+    "RELEASE_NOTES.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "RESUME.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "ROADMAP.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "SAFETY.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "SECURITY.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "TEST_RESULTS.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "THIRD_PARTY_NOTICES.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "TROUBLESHOOTING.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "UNINSTALL.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "UPSTREAM.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "apps/hezified/OVERLAYS-PR.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/adapters.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/amb_lights.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/amb_lin.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/amb_scenes.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/app.json": {
+      "qm_1_1_5_to_1_1_8": "changed",
+      "qm_1_1_5_to_hezified_beta": "changed",
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "upstream integration changed; requires functional verification"
+    },
+    "apps/hezified/auto.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/blend.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/bm3_profiles.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/bm3_protocol.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/cluster_render_client.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/controller.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/demo.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/diaglink.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/hezified_layout.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "apps/hezified/icon.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "changed",
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "HEZIFIED modification; requires preserved-function verification"
+    },
+    "apps/hezified/lamps.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/main.js": {
+      "qm_1_1_5_to_1_1_8": "changed",
+      "qm_1_1_5_to_hezified_beta": "changed",
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "upstream integration changed; requires functional verification"
+    },
+    "apps/hezified/overlays-live-picture.patch": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/presets.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/program.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/qm_ambient.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/qm_art.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "changed",
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "HEZIFIED modification; requires preserved-function verification"
+    },
+    "apps/hezified/qm_cabin.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "changed",
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "HEZIFIED modification; requires preserved-function verification"
+    },
+    "apps/hezified/qm_checkin.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "changed",
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "HEZIFIED modification; requires preserved-function verification"
+    },
+    "apps/hezified/qm_cluster.js": {
+      "qm_1_1_5_to_1_1_8": "changed",
+      "qm_1_1_5_to_hezified_beta": "changed",
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "upstream integration changed; requires functional verification"
+    },
+    "apps/hezified/qm_dash.js": {
+      "qm_1_1_5_to_1_1_8": "changed",
+      "qm_1_1_5_to_hezified_beta": "changed",
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "upstream integration changed; requires functional verification"
+    },
+    "apps/hezified/qm_exhaust.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/qm_faults.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/qm_flap_art.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/qm_font_m.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/qm_fontswap.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/qm_guard.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/qm_hold.js": {
+      "qm_1_1_5_to_1_1_8": "added",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "removed",
+      "classification": "requires review (upstream file absent)"
+    },
+    "apps/hezified/qm_lights.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/qm_live.js": {
+      "qm_1_1_5_to_1_1_8": "changed",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "upstream integration changed; requires functional verification"
+    },
+    "apps/hezified/qm_live_art.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/qm_logger.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "changed",
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "HEZIFIED modification; requires preserved-function verification"
+    },
+    "apps/hezified/qm_logo.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "removed",
+      "qm_1_1_8_to_candidate": "removed",
+      "classification": "intentional HEZIFIED artwork replacement"
+    },
+    "apps/hezified/qm_mglass.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "changed",
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "HEZIFIED modification; requires preserved-function verification"
+    },
+    "apps/hezified/qm_motion.js": {
+      "qm_1_1_5_to_1_1_8": "changed",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "upstream integration changed; requires functional verification"
+    },
+    "apps/hezified/qm_mstyle.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/qm_music.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/qm_pull.js": {
+      "qm_1_1_5_to_1_1_8": "changed",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "upstream integration changed; requires functional verification"
+    },
+    "apps/hezified/qm_running.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "changed",
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "HEZIFIED modification; requires preserved-function verification"
+    },
+    "apps/hezified/qm_safe.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/qm_save.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/qm_settings.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "changed",
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "HEZIFIED modification; requires preserved-function verification"
+    },
+    "apps/hezified/qm_share.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/qm_side.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/qm_strip.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "changed",
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "HEZIFIED modification; requires preserved-function verification"
+    },
+    "apps/hezified/qm_theme7.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "changed",
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "HEZIFIED modification; requires preserved-function verification"
+    },
+    "apps/hezified/qm_tune.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/qm_wheel.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/qm_xmas.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "changed",
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "HEZIFIED modification; requires preserved-function verification"
+    },
+    "apps/hezified/qm_xmas_mesh.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "removed",
+      "qm_1_1_8_to_candidate": "removed",
+      "classification": "intentional HEZIFIED artwork replacement"
+    },
+    "apps/hezified/real_adapters.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/strobe.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "apps/hezified/tune.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "docs/COMPATIBILITY.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/DESIGN.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/PARITY.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/STORE.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/VALIDATION.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/VEHICLE_VALIDATION_PLAN.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/apex.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/circuit.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/compare.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/dashboard-no-data.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/datalogger.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/engine-live.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/exhaust.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/faults.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/fuel-ignition.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/fuel-mix.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/hud-apex.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/hud-circuit.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/hud-phantom.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/hud-stealth.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/hud-test.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/hud-velocity.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id7-apex.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id7-circuit.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id7-phantom.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id7-stealth.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id7-velocity.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id8-apex.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id8-big-apex.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id8-big-circuit.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id8-big-phantom.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id8-big-stealth.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id8-big-velocity.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id8-circuit.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id8-phantom.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id8-stealth.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id8-velocity.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id8-wide-apex.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id8-wide-circuit.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id8-wide-phantom.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id8-wide-stealth.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/id8-wide-velocity.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/phantom.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/settings-appearance.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/settings-layout-picker.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/settings-quick.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/stealth.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/thermals.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/tune-analyser.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/upstream.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "docs/screenshots/velocity.png": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "kit/LICENSE": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/UPSTREAM.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/localization/credit.es.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/localization/credit.ko.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/localization/credit.ru.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/localization/credit.zh-CN.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/localization/credit.zh-TW.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/localization/diagnostic-full-manifest.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/localization/diagnostic-full-manifest.ru.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/localization/diagnostic-full-terms.tsv": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/localization/diagnostic-overrides.ru.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/localization/diagnostic-overrides.zh-CN.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/localization/diagnostic-terms.tsv": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/localization/fonts/OFL-NotoSansKR.txt": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/localization/fonts/OFL-NotoSansTC.txt": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/localization/fonts/cjk-zh-TW.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/localization/fonts/cyrillic-ru.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/localization/fonts/diagnostic-zh-CN.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/localization/fonts/es/bold.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/localization/fonts/es/label.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/localization/fonts/es/light.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/localization/fonts/es/num.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/localization/fonts/korean.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/platform/permissions.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/canvas.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/car.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/carclock.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/condition.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/credits.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/diag.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/dids.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/display.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/drivelog.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/ecus.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/engine.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/fonts.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/fonts/OFL-Barlow.txt": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/fonts/OFL-NotoSansSC.txt": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/fonts/bold.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/fonts/cjk.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/fonts/gear.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/fonts/gear_barlow.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/fonts/label.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/fonts/light.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/fonts/num.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/gauges.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "changed",
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "HEZIFIED modification; requires preserved-function verification"
+    },
+    "kit/runtime/hmi-text.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/hud_claim.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/i18n.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/kitpages.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/locale.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/locales/es.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/locales/es.tsv": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/locales/ko.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/locales/ko.tsv": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/locales/ru.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/locales/ru.tsv": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/locales/zh-CN.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/locales/zh-CN.tsv": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/locales/zh-TW.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/locales/zh-TW.tsv": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/mgu.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/pack.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/panic.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/parked.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/qr.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/qrlog-dict-1.txt": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/qrlog.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/readonly-diag.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/record.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/renderd.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/run_timer.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/safeboot.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/sgbd.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/sheet.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/signals.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/sim.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/text-layout.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/themes.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/runtime/twin_dme.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/bake_cjk.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/bake_cyrillic.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/bake_fonts.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/bake_korean.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/bake_spanish.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/build.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/build_diagnostic_ru.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/build_diagnostic_zh.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/check_signals.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/crtest_exclusive.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/dtc_csv.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/dtc_tables.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/dtc_texts.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/emu.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/extract_sdk.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/gen_signal_hunter.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/german_words.txt": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/hu-stub.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/import_diagnostic_ru.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/kit_harness.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/locale-revisions.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/localize.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/make_gif.sh": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/make_icon.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/make_kit.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/oapgen/gen.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/pack_data.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/preview.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/qrlog_decode.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/qrlog_dict.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/redline_nav_cases.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/redline_test_harness.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/render_icons.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/sgbd_catalog.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/sigdoc.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/sync_locales.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/sync_zh.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "kit/tools/test_diag_sleep_guard.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "identical",
+      "qm_1_1_8_to_candidate": "identical",
+      "classification": "identical"
+    },
+    "licenses/FONTS.txt": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "licenses/MPL-2.0.txt": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "mgu-repo.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "changed",
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "HEZIFIED modification; requires preserved-function verification"
+    },
+    "tests/telemetry-fixtures.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "tests/test_analyze_log.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "tests/upstream-contract.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "tools/analyze_log.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "tools/bake_qm_fonts.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "changed",
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "HEZIFIED modification; requires preserved-function verification"
+    },
+    "tools/feature_inventory.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "tools/gallery.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "tools/preview_cluster.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "tools/preview_layouts.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "tools/privacy_check.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "tools/qm-cluster-bg/cluster-render.d/hezified.conf": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "tools/qm-cluster-bg/cluster-render.d/qm.conf": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "removed",
+      "qm_1_1_8_to_candidate": "removed",
+      "classification": "requires review (upstream file absent)"
+    },
+    "tools/qm-cluster-bg/component.json": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "changed",
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "HEZIFIED modification; requires preserved-function verification"
+    },
+    "tools/qm-stats-worker/README.md": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "changed",
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "HEZIFIED modification; requires preserved-function verification"
+    },
+    "tools/qm-stats-worker/worker.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "changed",
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "HEZIFIED modification; requires preserved-function verification"
+    },
+    "tools/qm-stats-worker/wrangler.toml": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "changed",
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "HEZIFIED modification; requires preserved-function verification"
+    },
+    "tools/sync_kit.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "changed",
+      "qm_1_1_8_to_candidate": "changed",
+      "classification": "HEZIFIED modification; requires preserved-function verification"
+    },
+    "tools/test_play.js": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    },
+    "tools/validate.py": {
+      "qm_1_1_5_to_1_1_8": "identical",
+      "qm_1_1_5_to_hezified_beta": "added",
+      "qm_1_1_8_to_candidate": "added",
+      "classification": "intentional HEZIFIED customization"
+    }
+  }
+}

@@ -11,8 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 APP_ID = 'hezified'
 APP = ROOT / 'apps' / APP_ID
 STAGE = ROOT / 'dist' / APP_ID
-VERSION = '0.1.0'
-RELEASE_VERSION = '0.1.0-beta'
+VERSION = '0.2.0'
+RELEASE_VERSION = '0.2.0-beta'
 
 def read(path):
     return path.read_text(encoding='utf-8-sig')
@@ -38,13 +38,19 @@ def contract(s):
 
 def validate_source():
     spec = load(APP / 'app.json')
-    upstream = load(ROOT / 'tests' / 'upstream-contract.json')
+    baseline = load(ROOT / 'tests' / 'upstream-contract.json')
+    upstream = load(ROOT / 'tests' / 'upstream-1.1.8-contract.json')
+    require(baseline['upstream_version'] == '1.1.5' and upstream['upstream_version'] == '1.1.8', 'pinned upstream contracts')
+    for key in ('settings', 'signals', 'screens', 'logger_channels_sha256'):
+        require(upstream[key] == baseline[key], f'baseline and 1.1.8 {key} comparison')
     require(spec['id'] == APP_ID and spec['id'] != upstream['id'], 'independent app ID')
     require(spec['title'] == 'HEZIFIED' and spec['version'] == VERSION and spec['releaseVersion'] == RELEASE_VERSION, 'release identity and Store-compatible version')
     require(re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,63}', spec['id']) is not None and re.fullmatch(r'(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)', spec['version']) is not None, 'MGU Store source validates numeric x.y.z versions and lowercase IDs')
-    require(spec['mguHmi'] == ['ID7', 'ID8'], 'ID7 and ID8 declared')
+    require(spec['loggingId'] == 'HZ01', 'existing HEZIFIED logging ID')
+    require(spec['requires'] == upstream['requires'], 'original dependency contract')
+    require(spec['mguHmi'] == upstream['mguHmi'], 'ID7 and ID8 declared')
     require(spec['signals'] == upstream['signals'], 'original SOME/IP signal contract changed')
-    require(sha(json.dumps(spec.get('config'), sort_keys=True, separators=(',', ':'))) == upstream['config_sha256'], 'original diagnostic and scaling config changed')
+    require(sha(json.dumps(spec.get('config'), sort_keys=True, separators=(',', ':'))) == upstream['config_sha256'], '1.1.8 diagnostic and scaling config changed')
     screens = [{k: v for k, v in s.items() if k != 'title'} for s in spec['screens']]
     require(screens == upstream['screens'], 'original screen and button contract changed')
     settings = {s['key']: contract(s) for s in spec['settings']}
@@ -63,8 +69,13 @@ def validate_source():
                 require(new.get(k) == v, f'changed upstream setting {key}.{k}')
     require(settings['playLayout']['options'] == ['phantom', 'apex', 'velocity', 'stealth', 'circuit'], 'five selectable layouts')
     require(settings['arm']['default'] == 'off' and settings['tuner']['default'] == 'off' and settings['wheelHold']['default'] == 'off', 'control features must start disarmed')
+    # Pull and tune analysis are intentionally upgraded in 0.2.0. Dedicated
+    # regression tests cover them; transport, write allowlists and safety
+    # code remain byte-identical after normalizing line endings.
+    upgraded_analysis = {'apps/hezified/qm_pull.js', 'apps/hezified/qm_tune.js'}
     for filename, expected in {**upstream['diagnostic_and_feature_source_hashes'], **upstream['kit_hashes']}.items():
-        require(sha(read(ROOT / filename)) == expected, f'original guarded code changed: {filename}')
+        if filename not in upgraded_analysis:
+            require(sha(read(ROOT / filename)) == expected, f'original guarded code changed: {filename}')
     block = read(APP / 'qm_logger.js').split('const CHANNELS = [', 1)[1].split('const PRESETS', 1)[0]
     require(sha(block) == upstream['logger_channels_sha256'], 'original logger channels or precision changed')
     require("'HEZIFIED_logs'" in read(APP / 'qm_logger.js'), 'USB export directory must be independent')
@@ -82,7 +93,7 @@ def validate_source():
     require('id8_hzified' in conf and 'id8_qm' not in conf and '4320471' not in conf and '0x4d475500471' not in conf, 'QM target/scene/content ID conflict')
     for key in ('playLayout', 'clusterWidget', 'hud', 'statsShare'):
         require(key in settings, f'missing setting {key}')
-    print(f'Parity contract passed: {len(upstream["settings"])} original settings, {len(spec["signals"])} interfaces, original config and guarded code.', flush=True)
+    print(f'Parity contract passed: {len(upstream["settings"])} original settings, {sum(len(s.get("options", [])) for s in upstream["settings"])} option IDs, {len(spec["signals"])} interfaces, updated 1.1.8 config and original guarded code.', flush=True)
 
 def validate_build(package):
     for path in sorted(APP.glob('*.js')):
@@ -94,7 +105,9 @@ def validate_build(package):
     run('node', 'tools/preview_layouts.js', STAGE, 'preview/layouts')
     run('node', 'tools/preview_cluster.js', STAGE, 'preview/clusters')
     run('node', 'tools/test_play.js', STAGE, 'preview/validation')
-    run(sys.executable, 'tests/test_analyze_log.py')
+    run(sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_*.py')
+    for test in sorted((ROOT / 'tests').glob('test_*.js')):
+        run('node', test, STAGE)
     for name in ('phantom', 'apex', 'velocity', 'stealth', 'circuit', 'compare'):
         require((ROOT / 'preview' / 'layouts' / (name + '.png')).stat().st_size > 1000, f'missing dashboard render {name}')
     if package:
@@ -107,6 +120,8 @@ def validate_build(package):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--package', action='store_true', help='also build an installable package with a locally provided SDK')
+    parser.add_argument('--source-only', action='store_true', help='validate pinned static contracts only')
     args = parser.parse_args()
     validate_source()
-    validate_build(args.package)
+    if not args.source_only:
+        validate_build(args.package)
