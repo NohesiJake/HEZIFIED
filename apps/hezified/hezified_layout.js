@@ -1,4 +1,5 @@
 'use strict';
+const Hold = require('./qm_hold');
 
 // HEZIFIED Phantom Blue cockpit. This module draws telemetry supplied by the app;
 // it has no diagnostic transport or vehicle-control responsibilities.
@@ -7,13 +8,75 @@ const P = {
     text: '#e8eef5', dim: '#9eb4c7', blue: '#0088ff', ice: '#64b5ff',
     green: '#41d8a5', amber: '#ffad45', red: '#ff4056', track: '#203249',
 };
+const owns = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 const ACCENT_PRESETS = { phantom: ['#0088ff', '#64b5ff'], ice: ['#38a8ff', '#8ed7ff'], cobalt: ['#2460e8', '#82acff'] };
 function setAccent(name) {
-    const accent = ACCENT_PRESETS[name] || ACCENT_PRESETS.phantom;
+    const accent = owns(ACCENT_PRESETS, name) ? ACCENT_PRESETS[name] : ACCENT_PRESETS.phantom;
     P.blue = accent[0]; P.ice = accent[1];
 }
 const isNum = (v) => typeof v === 'number' && isFinite(v);
 const fmt = (v, digits = 0) => isNum(v) ? v.toFixed(digits) : '--';
+let holdPrefix = 'dash.';
+function held(key, v, digits = 0, identity) {
+    return Hold.txt(holdPrefix + key, fmt(v, digits), undefined, identity);
+}
+function scope(prefix, values) {
+    Hold.scope(prefix, values.join('|'));
+    holdPrefix = prefix;
+}
+function shiftTone(call) {
+    const colors = { red: P.red, amber: P.amber, green: P.green, blue: P.ice };
+    return call && owns(colors, call.tone) ? colors[call.tone] : P.text;
+}
+function shiftLabel(call) {
+    return call && call.word ? call.word + ' · ' + fmt(call.rpm) + ' RPM' : '';
+}
+function critical(s, max, oilWarn = 120) {
+    return (isNum(s.rpm) && isNum(s.red) && s.rpm >= s.red) ||
+        (isNum(s.boost) && isNum(max) && s.boost >= max * .97) ||
+        (isNum(s.oil) && s.oil >= oilWarn) || (isNum(s.coolant) && s.coolant >= 110) ||
+        (isNum(s.gearbox) && s.gearbox >= 115) || (isNum(s.iat) && s.iat >= 60);
+}
+function shiftNotice(cv, s, x, y, size, width) {
+    if (!s.shiftCall || critical(s, s.boostMax, s.oilWarn)) return false;
+    fit(cv, shiftLabel(s.shiftCall), x, y, size, width, shiftTone(s.shiftCall), { font: 'bold', align: 'center' });
+    return true;
+}
+const PROFILE_GAUGE = { daily: 'gearbox', performance: 'boostTarget', track: 'iat', diagnostics: 'lambda' };
+const PROFILE_LIGHTS = { daily: 'dots', performance: 'split', track: 'segments', diagnostics: 'segments' };
+function shiftStyle(profile, style) {
+    return owns(PROFILE_LIGHTS, profile) ? PROFILE_LIGHTS[profile] : style === 'dots' || style === 'split' ? style : 'segments';
+}
+function extraGauge(d, o) {
+    let choice = owns(PROFILE_GAUGE, o.displayProfile) ? PROFILE_GAUGE[o.displayProfile] : o.gaugeChoice;
+    const readings = {
+        gearbox: ['GEARBOX', isNum(d.gearbox) ? d.gearbox : d.egs, o.T, o.tU, 0, 115],
+        oil: ['OIL', d.oil, o.T, o.tU, 0, o.oilWarn || 120],
+        coolant: ['COOLANT', d.coolant, o.T, o.tU, 0, 110],
+        iat: ['INTAKE', d.iat, o.T, o.tU, 0, 60],
+        lambda: ['LAMBDA', d.lambda, (v) => v, '', 2],
+        ethanol: [o.demo ? 'ETOH · DEMO' : 'ETOH · ENGINE', d.ethanol, (v) => v, '%', 0],
+        boostTarget: ['BOOST TARGET', d.boostTarget, o.P, o.pU, o.pDec],
+        throttle: ['THROTTLE', d.throttle, (v) => v, '%', 0],
+    };
+    if (choice === 'off') return null;
+    if (!owns(readings, choice)) choice = 'gearbox';
+    const reading = readings[choice];
+    const [name, raw, convert, unit, decimals, hot] = reading;
+    const value = isNum(raw) ? convert(raw) : null;
+    const warn = isNum(raw) && isNum(hot) && raw >= hot;
+    const freshness = d.freshness && d.freshness[choice];
+    const status = freshness && freshness.status;
+    const unavailable = ['STALE', 'UNSUPPORTED', 'INVALID'].includes(String(status || '').toUpperCase()) ? String(status).toUpperCase() : 'NO DATA';
+    const numericText = held('extra.' + choice, value, decimals, warn);
+    return { name, value: isNum(value) ? numericText + ' ' + (unit || '') : unavailable, warn, available: isNum(value) };
+}
+function headerInfo(cv, W, y, d, o) {
+    const extra = extraGauge(d, o);
+    if (extra) fit(cv, extra.name + ' ' + extra.value, W * .66, y + 26, 14, W * .19, extra.warn ? P.red : extra.available ? P.ice : P.dim, { font: 'bold', align: 'center' });
+    if (isNum(o.coldLimit)) fit(cv, 'COLD LIMIT ' + fmt(o.coldLimit), W * .79, y + 26, 14, W * .13, P.amber, { font: 'bold', align: 'center' });
+    shiftNotice(cv, Object.assign({}, d, { shiftCall: o.shiftCall, red: o.red, boostMax: o.boostMax, boost: o.P(d.boost), oilWarn: o.oilWarn }), W * .31, y + 26, 16, W * .18);
+}
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const fraction = (v, max) => isNum(v) && isNum(max) && max > 0 ? clamp(v / max) : 0;
 const font = { font: 'bold' };
@@ -69,13 +132,16 @@ function revBand(cv, x, y, w, h, rpm, max, red, count) {
         cv.roundRect(x + i * step, y, sw, h, 2, on ? col : inactive);
     }
 }
-function shiftLights(cv, x, y, w, rpm, red) {
+function shiftLights(cv, x, y, w, rpm, red, style) {
     const count = 10, gap = 8, step = (w + gap) / count;
     const f = isNum(rpm) ? clamp((rpm / red - .60) / .40) : 0;
     const atRedline = isNum(rpm) && rpm >= red, flash = (Date.now() % 240) < 120;
     for (let i = 0; i < count; i++) {
         const c = i < 5 ? P.blue : i < 8 ? P.amber : P.red;
-        cv.roundRect(x + i * step, y, step - gap, 9, 3, atRedline ? (flash ? P.red : P.track) : i < Math.round(f * count) ? c : P.track);
+        const index = style === 'split' ? (i < count / 2 ? i * 2 : (count - 1 - i) * 2 + 1) : i;
+        const color = atRedline ? (flash ? P.red : P.track) : index < Math.round(f * count) ? c : P.track;
+        if (style === 'dots') cv.circle(x + i * step + (step - gap) / 2, y + 4.5, Math.min(4.5, (step - gap) / 2), color);
+        else cv.roundRect(x + i * step, y, step - gap, 9, 3, color);
     }
 }
 
@@ -84,7 +150,7 @@ function tempColor(v, hot, cold) {
 }
 function tempRow(cv, x, y, w, name, v, value, unit, hot, cold) {
     label(cv, name, x, y + 19);
-    text(cv, fmt(value) + ' ' + unit, x + w, y + 20, 25, tempColor(v, hot, cold), { font: 'num', align: 'right' });
+    text(cv, held('temp.' + name, value, 0, tempColor(v, hot, cold)) + ' ' + unit, x + w, y + 20, 25, tempColor(v, hot, cold), { font: 'num', align: 'right' });
     const state = !isNum(v) ? 'NO DATA' : v >= hot ? 'HOT' : cold && v < 50 ? 'COLD' : 'OK';
     text(cv, state, x + w * .46, y + 19, 12, state === 'OK' ? P.green : tempColor(v, hot, cold), { font: 'bold', align: 'center' });
     const max = name === 'OIL' ? 150 : name === 'COOLANT' ? 125 : name === 'GEARBOX' ? 140 : 80;
@@ -121,7 +187,7 @@ function gCard(cv, x, y, w, h, d, o) {
     } else {
         label(cv, 'G-FORCE', x, y + 17);
         const valid = isNum(d.gLat) && isNum(d.gLong);
-        text(cv, valid ? fmt(Math.hypot(d.gLat, d.gLong), 2) + ' g' : '--', x, y + 49, 30, P.text, num);
+        text(cv, held('gForce', valid ? Math.hypot(d.gLat, d.gLong) : null, 2) + (valid ? ' g' : ''), x, y + 49, 30, P.text, num);
         if (isNum(o.peakG)) text(cv, 'PEAK ' + fmt(o.peakG, 2), x, y + 66, 12, P.dim, font);
         if (r > 0) {
             cv.arc(cx, cy, r - 1, r + 1, 0, 360, P.line);
@@ -160,9 +226,9 @@ function drawPhantom(cv, t, d, o) {
         mark(cv, edge, y + 6, 34);
         wordmark(cv, edge + 43, y + 28, 26);
         label(cv, 'PHANTOM', W / 2, y + 27, 'center');
-        if (isNum(o.coldLimit)) text(cv, 'COLD LIMIT ' + fmt(o.coldLimit), W * .69, y + 26, 14, P.amber, { font: 'bold', align: 'center' });
+        headerInfo(cv, W, y, d, o);
         label(cv, 'RPM', W - edge - 159, y + 26, 'right');
-        text(cv, fmt(isNum(rpm) ? Math.round(rpm / 10) * 10 : rpm), W - edge, y + 29, 31, rpmColor(rpm, red), { font: 'num', align: 'right' });
+        text(cv, held('rpm', isNum(rpm) ? Math.round(rpm / 10) * 10 : rpm, 0, rpmColor(rpm, red)), W - edge, y + 29, 31, rpmColor(rpm, red), { font: 'num', align: 'right' });
         revBand(cv, edge, y + 42, width, 23, rpm, max, red, 32);
         if (isNum(o.coldLimit)) cv.fillRect(edge + width * fraction(o.coldLimit, max), y + 38, 3, 31, P.amber);
         for (let n = 0; n <= max; n += 1000) {
@@ -181,12 +247,12 @@ function drawPhantom(cv, t, d, o) {
         const bx = lx + 20, bw = lw - 40;
         label(cv, 'BOOST', bx, cy + 31);
         label(cv, o.pU.toUpperCase(), lx + lw - 20, cy + 31, 'right');
-        fit(cv, fmt(b, o.pDec), bx, cy + 108, 71, bw, isNum(b) && b >= o.boostMax * .9 ? P.red : P.ice);
+        fit(cv, held('boost', b, o.pDec, isNum(b) && b >= o.boostMax * .9), bx, cy + 108, 71, bw, isNum(b) && b >= o.boostMax * .9 ? P.red : P.ice);
         meter(cv, bx, cy + 122, bw, 12, b, o.boostMax, P.blue);
         if (isNum(target)) cv.fillRect(bx + bw * fraction(target, o.boostMax) - 1, cy + 117, 2, 22, P.text);
         if (isNum(peak)) cv.fillRect(bx + bw * fraction(peak, o.boostMax) - 1, cy + 122, 2, 12, P.ice);
-        text(cv, 'TARGET ' + fmt(target, o.pDec), bx, cy + 159, 14, P.dim, font);
-        text(cv, 'PEAK ' + fmt(peak, o.pDec), lx + lw - 20, cy + 159, 14, P.dim, { font: 'bold', align: 'right' });
+        text(cv, 'TARGET ' + held('target', target, o.pDec), bx, cy + 159, 14, P.dim, font);
+        text(cv, 'PEAK ' + held('peakBoost', peak, o.pDec), lx + lw - 20, cy + 159, 14, P.dim, { font: 'bold', align: 'right' });
         const valueY = cy + ch - 20, sw = bw / 3;
         cv.fillRect(bx, valueY - 66, bw, 1, P.line);
         [[o.powerEstimated ? 'POWER CALC' : 'POWER', o.power, o.powerU, 0, o.peakPower, o.powerMax], ['TORQUE', o.torque, o.torqueU, 0, o.peakTorque, o.torqueMax], ['LAMBDA', d.lambda, '', 2, null, 1.25]].forEach(([name, v, unit, dec, pk, max], i) => {
@@ -194,7 +260,7 @@ function drawPhantom(cv, t, d, o) {
             if (i) cv.fillRect(x - 8, valueY - 51, 1, 44, P.line);
             text(cv, name, x, valueY - 42, 12, P.dim, font);
             const lean = name === 'LAMBDA' && isNum(v) && v > 1.05 && isNum(d.boost) && d.boost > .5;
-            fit(cv, fmt(v, dec), x, valueY - 12, 31, sw - 13, lean ? P.red : P.text);
+            fit(cv, held('metric.' + name, v, dec, lean), x, valueY - 12, 31, sw - 13, lean ? P.red : P.text);
             if (unit) text(cv, unit, x, valueY + 4, 12, P.dim, font);
             else if (name === 'LAMBDA') text(cv, !isNum(v) ? 'NO DATA' : v < .95 ? 'RICH' : v > 1.05 ? 'LEAN' : 'OK', x, valueY + 4, 12, lean ? P.red : P.dim, font);
             if (isNum(pk)) text(cv, 'P ' + fmt(pk), x + sw - 14, valueY + 4, 11, P.dim, { font: 'bold', align: 'right' });
@@ -204,12 +270,12 @@ function drawPhantom(cv, t, d, o) {
         // Speed and gear are the largest elements, separated for rapid reading.
         const split = mx + mw * .67, speedX = (mx + split) / 2, gearX = (split + mx + mw) / 2;
         const gear = o.gearText(d), gText = gear ? gear.num || gear.letter : '--';
-        shiftLights(cv, mx + 52, cy + 22, mw - 104, rpm, red);
+        shiftLights(cv, mx + 52, cy + 22, mw - 104, rpm, red, o.shiftIndicator);
         const labelY = cy + 66, numberY = cy + ch * .73;
         label(cv, 'SPEED', speedX, labelY, 'center');
         label(cv, 'GEAR', gearX, labelY, 'center');
         cv.fillRect(split, cy + 61, 1, ch - 95, P.line);
-        fit(cv, fmt(o.V(d.speed)), speedX, numberY, 136, (split - mx) * .86, P.text, { font: 'num', align: 'center' });
+        fit(cv, held('speed', o.V(d.speed)), speedX, numberY, 136, (split - mx) * .86, P.text, { font: 'num', align: 'center' });
         fit(cv, gText, gearX, numberY, 120, (mx + mw - split) * .80, rpmColor(rpm, red), { font: 'gear', align: 'center' });
         label(cv, o.vU.toUpperCase(), speedX, cy + ch - 19, 'center');
         label(cv, gear && gear.est ? 'ESTIMATED' : gear && gear.num ? gear.letter : '', gearX, cy + ch - 19, 'center');
@@ -225,8 +291,8 @@ function drawPhantom(cv, t, d, o) {
 
         const py = bottom - 45, half = (width - 38) / 2;
         const decel = isNum(d.gLong) ? Math.max(0, -d.gLong) : null;
-        pedal(cv, edge, py, half, 'THROTTLE', d.throttle, 100, isNum(d.throttle) ? fmt(d.throttle) + '%' : '--', P.blue);
-        pedal(cv, edge + half + 38, py, half, d.brakeOn ? 'BRAKE ACTIVE' : 'BRAKING', decel, 1, isNum(decel) ? fmt(decel, 2) + ' g' : '--', P.red);
+        pedal(cv, edge, py, half, 'THROTTLE', d.throttle, 100, held('throttle', d.throttle) + (isNum(d.throttle) ? '%' : ''), P.blue);
+        pedal(cv, edge + half + 38, py, half, d.brakeOn ? 'BRAKE ACTIVE' : 'BRAKING', decel, 1, held('braking', decel, 2) + (isNum(decel) ? ' g' : ''), P.red);
     } finally {
         if (full) cv.xf();
     }
@@ -237,21 +303,23 @@ const normalizeLayout = (value) => LAYOUTS.includes(value) ? value : 'phantom';
 function variantHeader(cv, W, y, name, d, o) {
     mark(cv, 25, y + 3, 32); wordmark(cv, 65, y + 26, 25);
     label(cv, name.toUpperCase(), W / 2, y + 26, 'center');
-    label(cv, 'RPM ' + fmt(d.rpm), W - 25, y + 25, 'right');
-    if (isNum(o.coldLimit)) text(cv, 'COLD LIMIT ' + fmt(o.coldLimit), W - 190, y + 25, 14, P.amber, { font: 'bold', align: 'right' });
+    label(cv, 'RPM ' + held('rpmHeader', d.rpm), W - 25, y + 25, 'right');
+    headerInfo(cv, W, y, d, o);
 }
 function metric(cv, x, y, w, h, name, v, unit, max, pk, target, dec = 0, color = P.ice) {
     const val = Math.max(20, Math.min(42, h * .35)), by = y + h - 15;
+    if (name === 'BOOST' && isNum(v) && v >= max * .9) color = P.red;
     label(cv, name, x, y + 16);
     text(cv, unit || '', x + w, y + 16, 12, P.dim, { font: 'bold', align: 'right' });
-    fit(cv, fmt(v, dec), x, y + 18 + val, val, w, color);
-    if (isNum(pk)) text(cv, 'PEAK ' + fmt(pk, dec), x + w, y + 18 + val, 12, P.dim, { font: 'bold', align: 'right' });
+    fit(cv, held('metric.' + name, v, dec, name === 'BOOST' && isNum(v) && v >= max * .9), x, y + 18 + val, val, w, color);
+    const peakText = held('peak.' + name, pk, dec), targetText = held('target.' + name, target, dec);
+    if (isNum(pk)) text(cv, 'PEAK ' + peakText, x + w, y + 18 + val, 12, P.dim, { font: 'bold', align: 'right' });
     meter(cv, x, by, w, 8, v, max, color);
     if (isNum(target)) cv.fillRect(x + w * fraction(target, max) - 1, by - 3, 2, 14, P.text);
     if (isNum(pk)) cv.fillRect(x + w * fraction(pk, max) - 1, by, 2, 8, P.text);
     if (isNum(target)) {
-        if (h < 95) text(cv, 'TARGET ' + fmt(target, dec), x + w * .65, y + 18 + val, 12, P.dim, { font: 'bold', align: 'right' });
-        else text(cv, 'TARGET ' + fmt(target, dec), x, by - 4, 11, P.dim, font);
+        if (h < 95) text(cv, 'TARGET ' + targetText, x + w * .65, y + 18 + val, 12, P.dim, { font: 'bold', align: 'right' });
+        else text(cv, 'TARGET ' + targetText, x, by - 4, 11, P.dim, font);
     }
 }
 function engineRows(cv, x, y, w, h, d, o) {
@@ -264,7 +332,7 @@ function lambda(cv, x, y, w, d) {
     label(cv, 'LAMBDA', x, y);
     const status = !isNum(d.lambda) ? 'NO DATA' : d.lambda < .95 ? 'RICH' : d.lambda > 1.05 ? 'LEAN' : 'OK';
     const warning = status === 'LEAN' && isNum(d.boost) && d.boost > .5;
-    text(cv, fmt(d.lambda, 2), x + w * .61, y + 3, 27, warning ? P.red : P.text, { font: 'num', align: 'right' });
+    text(cv, held('lambda', d.lambda, 2, warning), x + w * .61, y + 3, 27, warning ? P.red : P.text, { font: 'num', align: 'right' });
     text(cv, status, x + w, y, 13, warning ? P.red : status === 'LEAN' ? P.amber : P.dim, { font: 'bold', align: 'right' });
     meter(cv, x, y + 8, w, 3, isNum(d.lambda) ? d.lambda - .65 : null, .6, P.ice);
 }
@@ -283,15 +351,15 @@ function rightTarget(cv, x, y, w, h, d, o) {
 function speedGear(cv, x, y, w, h, d, o, size) {
     const split = x + w * .68, gear = o.gearText(d), cx = (x + split) / 2, gx = (split + x + w) / 2;
     label(cv, 'SPEED', cx, y + 22, 'center'); label(cv, 'GEAR', gx, y + 22, 'center');
-    fit(cv, fmt(o.V(d.speed)), cx, y + h * .76, size, w * .62, P.text, { font: 'num', align: 'center' });
+    fit(cv, held('speed', o.V(d.speed)), cx, y + h * .76, size, w * .62, P.text, { font: 'num', align: 'center' });
     fit(cv, gear ? gear.num || gear.letter : '--', gx, y + h * .76, size * .85, w * .27, rpmColor(d.rpm, o.red), { font: 'gear', align: 'center' });
     label(cv, o.vU.toUpperCase(), cx, y + h - 5, 'center');
     label(cv, gear && gear.est ? 'EST.' : gear && gear.num ? gear.letter : '', gx, y + h - 5, 'center');
 }
 function pedals(cv, W, bottom, d) {
     const each = (W - 84) / 2, decel = isNum(d.gLong) ? Math.max(0, -d.gLong) : null;
-    pedal(cv, 25, bottom - 43, each, 'THROTTLE', d.throttle, 100, isNum(d.throttle) ? fmt(d.throttle) + '%' : '--', P.blue);
-    pedal(cv, 59 + each, bottom - 43, each, d.brakeOn ? 'BRAKE ACTIVE' : 'BRAKING', decel, 1, isNum(decel) ? fmt(decel, 2) + ' g' : '--', P.red);
+    pedal(cv, 25, bottom - 43, each, 'THROTTLE', d.throttle, 100, held('throttle', d.throttle) + (isNum(d.throttle) ? '%' : ''), P.blue);
+    pedal(cv, 59 + each, bottom - 43, each, d.brakeOn ? 'BRAKE ACTIVE' : 'BRAKING', decel, 1, held('braking', decel, 2) + (isNum(decel) ? ' g' : ''), P.red);
 }
 function tachometer(cv, cx, cy, r, rpm, red, max, ticks = true) {
     const start = -132, end = 132, a = (v) => start + (end - start) * fraction(v, max);
@@ -321,13 +389,13 @@ function drawApex(cv, W, y, bottom, d, o) {
     rightTarget(cv, right + 18, cy + 150, side - 36, h - 165, d, o);
     const cx = W / 2, r = Math.min(167, (h - 20) / 2), mid = cy + h * .49;
     tachometer(cv, cx, mid, r, d.rpm, o.red, o.max);
-    shiftLights(cv, cx - 98, mid - 83, 196, d.rpm, o.red);
+    shiftLights(cv, cx - 98, mid - 83, 196, d.rpm, o.red, o.shiftIndicator);
     const gr = o.gearText(d);
-    fit(cv, fmt(o.V(d.speed)), cx, mid + 28, 86, 200, P.text, { font: 'num', align: 'center' });
+    fit(cv, held('speed', o.V(d.speed)), cx, mid + 28, 86, 200, P.text, { font: 'num', align: 'center' });
     label(cv, o.vU.toUpperCase(), cx, mid + 48, 'center');
     fit(cv, gr ? gr.num || gr.letter : '--', cx, mid + 119, 72, 95, rpmColor(d.rpm, o.red), { font: 'gear', align: 'center' });
     label(cv, 'GEAR' + (gr && gr.est ? ' EST.' : gr && gr.num ? ' ' + gr.letter : ''), cx, mid + 140, 'center');
-    text(cv, fmt(d.rpm) + ' RPM', cx, cy + h - 4, 20, P.dim, { font: 'num', align: 'center' });
+    text(cv, held('rpm', d.rpm, 0, rpmColor(d.rpm, o.red)) + ' RPM', cx, cy + h - 4, 20, P.dim, { font: 'num', align: 'center' });
     pedals(cv, W, bottom, d);
 }
 function drawVelocity(cv, W, y, bottom, d, o) {
@@ -348,7 +416,7 @@ function drawVelocity(cv, W, y, bottom, d, o) {
         cv.fillRect(px, top + barH, 1, 7, P.dim);
         text(cv, n / 1000, px, top + barH + 25, 17, n >= o.red ? P.red : P.dim, { font: 'num', align: n === 0 ? 'left' : n === o.max ? 'right' : 'center' });
     }
-    shiftLights(cv, x, top + barH + 34, w, d.rpm, o.red);
+    shiftLights(cv, x, top + barH + 34, w, d.rpm, o.red, o.shiftIndicator);
     const cy = top + barH + 55, h = bottom - cy - 54, lw = w * .33, rw = w * .27, mx = x + lw + 18, rx = W - x - rw, mw = rx - mx - 18;
     panel(cv, x, cy, lw, h); speedGear(cv, x + 12, cy + 10, lw - 24, h - 20, d, o, 104);
     engineRows(cv, mx, cy + 4, mw, h - 32, d, o); lambda(cv, mx, cy + h - 4, mw, d);
@@ -364,16 +432,17 @@ function drawStealth(cv, W, y, bottom, d, o) {
     thermals(cv, right, cy + 7, side, d, o); rightTarget(cv, right, cy + 145, side, h - 160, d, o);
     const middleX = side + 58, middleW = right - middleX - 33, cx = middleX + middleW / 2;
     label(cv, 'RPM', cx, cy + 16, 'center');
-    text(cv, fmt(d.rpm), cx, cy + 59, 45, rpmColor(d.rpm, o.red), { font: 'num', align: 'center' });
+    text(cv, held('rpm', d.rpm, 0, rpmColor(d.rpm, o.red)), cx, cy + 59, 45, rpmColor(d.rpm, o.red), { font: 'num', align: 'center' });
     meter(cv, middleX + 20, cy + 77, middleW - 40, 5, d.rpm, o.max, rpmColor(d.rpm, o.red));
     cv.fillRect(middleX + 20 + (middleW - 40) * fraction(o.red, o.max), cy + 71, 2, 17, P.red);
-    shiftLights(cv, middleX + 40, cy + 94, middleW - 80, d.rpm, o.red);
+    shiftLights(cv, middleX + 40, cy + 94, middleW - 80, d.rpm, o.red, o.shiftIndicator);
     speedGear(cv, middleX, cy + 123, middleW, h - 134, d, o, 133);
     pedals(cv, W, bottom, d);
 }
 function verticalGauge(cv, x, y, w, h, name, v, max, pk, target, unit, dec, color) {
+    if (name === 'BOOST' && isNum(v) && v >= max * .9) color = P.red;
     label(cv, name, x + w / 2, y + 16, 'center');
-    fit(cv, fmt(v, dec), x + w / 2, y + 54, 37, w - 10, P.text, { font: 'num', align: 'center' });
+    fit(cv, held('metric.' + name, v, dec, color), x + w / 2, y + 54, 37, w - 10, name === 'RPM' ? color : name === 'BOOST' && isNum(v) && v >= max * .9 ? P.red : P.text, { font: 'num', align: 'center' });
     label(cv, unit, x + w / 2, y + 74, 'center');
     const px = x + w * .24, pw = w * .52, py = y + 88, ph = h - 137;
     cv.roundRect(px, py, pw, ph, 4, P.track);
@@ -382,8 +451,9 @@ function verticalGauge(cv, x, y, w, h, name, v, max, pk, target, unit, dec, colo
     for (let i = 1; i <= 4; i++) cv.fillRect(px, py + ph * i / 4, pw, 1, P.dim);
     if (isNum(pk)) cv.fillRect(px - 3, py + ph * (1 - fraction(pk, max)), pw + 6, 2, P.text);
     if (isNum(target)) cv.fillRect(px - 5, py + ph * (1 - fraction(target, max)), pw + 10, 2, P.amber);
-    text(cv, isNum(pk) ? 'P ' + fmt(pk, dec) : 'P --', x + w / 2, y + h - 29, 12, P.dim, { font: 'bold', align: 'center' });
-    text(cv, isNum(target) ? 'T ' + fmt(target, dec) : 'MAX ' + fmt(max), x + w / 2, y + h - 9, 12, P.dim, { font: 'bold', align: 'center' });
+    const peakText = held('peak.' + name, pk, dec), targetText = held('target.' + name, target, dec);
+    text(cv, isNum(pk) ? 'P ' + peakText : 'P --', x + w / 2, y + h - 29, 12, P.dim, { font: 'bold', align: 'center' });
+    text(cv, isNum(target) ? 'T ' + targetText : 'MAX ' + fmt(max), x + w / 2, y + h - 9, 12, P.dim, { font: 'bold', align: 'center' });
 }
 function drawCircuit(cv, W, y, bottom, d, o) {
     variantHeader(cv, W, y, 'CIRCUIT', d, o);
@@ -391,9 +461,9 @@ function drawCircuit(cv, W, y, bottom, d, o) {
     panel(cv, 25, cy, lw, h); panel(cv, mx, cy, mw, h); panel(cv, rx, cy, rw, h);
     speedGear(cv, 42, cy + 7, lw - 34, h * .44, d, o, 87);
     cv.fillRect(42, cy + h * .49, lw - 34, 1, P.line);
-    label(cv, 'RPM', 42, cy + h * .57); text(cv, fmt(d.rpm), 25 + lw - 17, cy + h * .58, 29, rpmColor(d.rpm, o.red), { font: 'num', align: 'right' });
+    label(cv, 'RPM', 42, cy + h * .57); text(cv, held('rpm', d.rpm, 0, rpmColor(d.rpm, o.red)), 25 + lw - 17, cy + h * .58, 29, rpmColor(d.rpm, o.red), { font: 'num', align: 'right' });
     revBand(cv, 42, cy + h * .63, lw - 34, 21, d.rpm, o.max, o.red, 18);
-    shiftLights(cv, 42, cy + h * .76, lw - 34, d.rpm, o.red);
+    shiftLights(cv, 42, cy + h * .76, lw - 34, d.rpm, o.red, o.shiftIndicator);
     lambda(cv, 42, cy + h - 22, lw - 34, d);
     const cell = (mw - 16) / 3;
     verticalGauge(cv, mx + 8, cy + 15, cell, h - 25, 'BOOST', o.P(d.boost), o.boostMax, o.P(o.peakBoost), o.P(d.boostTarget), o.pU, o.pDec, P.ice);
@@ -409,6 +479,8 @@ function drawQm(cv, t, d, o) {
         boostMax: isNum(o.boostMax) && o.boostMax > 0 ? o.boostMax : 37,
     });
     const selection = normalizeLayout(o.playLayout);
+    scope('dash.', [selection, o.vU, o.tU, o.pU, o.powerU, o.torqueU, o.gaugeChoice, o.displayProfile, o.demo]);
+    o.shiftIndicator = shiftStyle(o.displayProfile, o.shiftIndicator);
     if (selection === 'phantom') return drawPhantom(cv, t, d, o);
     const pl = cv.place, left = Math.max(0, o.left || 0);
     const full = o.full !== false && pl && pl.full && pl.scale > 0;
@@ -422,94 +494,321 @@ function drawQm(cv, t, d, o) {
     } finally { if (full) cv.xf(); }
 }
 
-// iDrive 8's instrument-cluster widget uses the same visual language. The
-// underlying renderer still controls the target, safe placement and warnings.
-function drawWidget(cv, s) {
-    const W = cv.w, H = cv.h, pad = 22, width = W - 2 * pad;
-    const layout = LAYOUTS.includes(s.playLayout) ? s.playLayout : 'phantom';
-    cv.clear([0, 0, 0, 0]);
-    if (layout === 'stealth') cv.roundRect(1, 1, W - 2, H - 2, 5, P.bg);
-    else if (layout === 'circuit' || layout === 'velocity') { cv.fillRect(1, 1, W - 2, H - 2, P.panel); cv.strokeRoundRect(1, 1, W - 2, H - 2, 3, 1, P.line); }
-    else panel(cv, 1, 1, W - 2, H - 2);
-    mark(cv, pad, 14, 31);
-    wordmark(cv, pad + 37, 38, 25);
-    if (s.demo) text(cv, 'DEMO', W - pad, 36, 17, P.amber, { font: 'bold', align: 'right' });
-    const rpm = s.rpm, red = s.red || 7000;
-    if (layout === 'velocity') meter(cv, pad, 53, width, 27, rpm, red, P.blue);
-    else if (layout === 'stealth') meter(cv, pad, 65, width, 4, rpm, red, P.ice);
-    else revBand(cv, pad, 53, width, 20, rpm, red, red, 20);
-    label(cv, 'RPM', pad, 97);
-    text(cv, fmt(rpm), W - pad, 98, 24, rpmColor(rpm, red), { font: 'num', align: 'right' });
-    const split = layout === 'circuit' ? W * .55 : W * .61, speedY = 208;
-    label(cv, 'SPEED', split / 2, 133, 'center');
-    label(cv, 'GEAR', (split + W) / 2, layout === 'apex' ? 115 : 133, 'center');
-    if (layout === 'apex') tachometer(cv, (split + W) / 2, 183, 55, rpm, red, red, false);
-    else cv.fillRect(split, 115, 1, 112, P.line);
-    fit(cv, fmt(s.speed), split / 2, speedY, 88, split - 36, P.text, { font: 'num', align: 'center' });
-    fit(cv, s.gear || '--', (split + W) / 2, speedY, layout === 'apex' ? 48 : 86, W - split - 38, P.ice, { font: 'gear', align: 'center' });
-    label(cv, (s.vUnit || 'km/h').toUpperCase(), split / 2, 234, 'center');
-    cv.fillRect(pad, 247, width, 1, P.line);
-    label(cv, 'BOOST', pad, 274);
-    const btxt = fmt(s.boost, 1), barX = W * .43, barW = W - pad - barX;
-    fit(cv, btxt, pad, 327, 52, barX - pad - 10, P.ice);
-    label(cv, (s.pUnit || 'psi').toUpperCase(), pad, 349);
-    meter(cv, barX, 302, barW, 16, s.boost, s.boostMax, P.blue);
-    text(cv, 'PEAK ' + fmt(s.peak, 1), W - pad, 343, 15, P.dim, { font: 'bold', align: 'right' });
-    cv.fillRect(pad, 363, width, 1, P.line);
-    const cellW = width / 4;
-    [['OIL', s.oil, 120, true], ['COOLANT', s.coolant, 110, true], ['GEARBOX', s.gearbox, 115, true], ['INTAKE', s.iat, 60, false]].forEach(([n, v, hot, cold], i) => {
-        const x = pad + cellW * i;
-        label(cv, n, x, 390);
-        fit(cv, fmt(isNum(v) ? s.T(v) : null) + (s.tUnit || ''), x, Math.min(H - 35, 425), 31, cellW - 10, tempColor(v, hot, cold));
+// iDrive 8 widgets and iDrive 7 panels share typography and status colors,
+// while each composition deliberately prioritizes a different instrument.
+function widgetSpeed(cv, s, x, y, w, size) {
+    fit(cv, held('speed', s.speed), x, y, size, w, P.text, { font: 'num', align: 'center' });
+    label(cv, (s.vUnit || 'km/h').toUpperCase(), x, y + 23, 'center');
+}
+function widgetGear(cv, s, x, y, w, size) {
+    fit(cv, s.gear || '--', x, y, size, w, rpmColor(s.rpm, s.red), { font: 'gear', align: 'center' });
+    label(cv, 'GEAR', x, y + 21, 'center');
+}
+function widgetRpm(cv, s, x, y, w, h, segments = false) {
+    label(cv, 'RPM', x, y);
+    fit(cv, held('rpm', s.rpm, 0, rpmColor(s.rpm, s.red)), x + w, y, 25, w - 50, rpmColor(s.rpm, s.red), { font: 'num', align: 'right' });
+    if (segments) revBand(cv, x, y + 12, w, h, s.rpm, s.red, s.red, 22);
+    else meter(cv, x, y + 12, w, h, s.rpm, s.red, rpmColor(s.rpm, s.red));
+    if (isNum(s.coldLimit)) cv.fillRect(x + w * fraction(s.coldLimit, s.red) - 1, y + 8, 2, h + 8, P.amber);
+    shiftLights(cv, x + 5, y + h + 20, w - 10, s.rpm, s.red, s.shiftIndicator);
+}
+function boostBox(cv, s, x, y, w, h) {
+    const warn = isNum(s.boost) && s.boost >= s.boostMax * .9;
+    label(cv, 'BOOST', x, y + 14);
+    label(cv, (s.pUnit || 'psi').toUpperCase(), x + w, y + 14, 'right');
+    const value = held('boost', s.boost, 1, warn);
+    fit(cv, value, x, y + Math.min(63, h * .56), Math.min(48, h * .38), w, warn ? P.red : P.ice);
+    const by = y + h - 28;
+    meter(cv, x, by, w, 10, s.boost, s.boostMax, warn ? P.red : P.blue);
+    if (isNum(s.boostTarget)) cv.fillRect(x + w * fraction(s.boostTarget, s.boostMax) - 1, by - 3, 2, 16, P.amber);
+    if (isNum(s.peak)) cv.fillRect(x + w * fraction(s.peak, s.boostMax) - 1, by, 2, 10, P.text);
+    fit(cv, 'TARGET ' + held('boostTarget', s.boostTarget, 1), x, y + h, 13, w * .5, P.dim, font);
+    fit(cv, 'PEAK ' + held('peakBoost', s.peak, 1), x + w, y + h, 13, w * .49, P.dim, { font: 'bold', align: 'right' });
+}
+function thermalCells(cv, s, x, y, w, size) {
+    const values = [['OIL', s.oil, 120], ['COOLANT', s.coolant, 110], ['GEARBOX', s.gearbox, 115], ['INTAKE', s.iat, 60]];
+    const cw = w / values.length;
+    values.forEach(([name, raw, warn], i) => {
+        const px = x + i * cw, colour = tempColor(raw, warn, name !== 'INTAKE');
+        const value = held('temp.' + name, isNum(raw) ? s.T(raw) : null, 0, colour);
+        label(cv, name, px + cw / 2, y, 'center');
+        fit(cv, value + (isNum(raw) ? s.tUnit : ''), px + cw / 2, y + size + 4, size, cw - 8, colour, { font: 'num', align: 'center' });
+        if (i) cv.line(px, y - 11, px, y + size + 4, 1, P.line);
     });
-    label(cv, 'LAMBDA ' + fmt(s.lambda, 2), pad, H - 13);
-    label(cv, 'THR ' + (isNum(s.throttle) ? fmt(s.throttle) + '%' : '--'), W / 2, H - 13, 'center');
-    if (s.brake) text(cv, 'BRAKE', W - pad, H - 13, 14, P.red, { font: 'bold', align: 'right' });
-    else if (s.ghost && isNum(s.ghost.delta)) label(cv, 'GHOST ' + fmt(s.ghost.delta, 2) + 's', W - pad, H - 13, 'right');
+}
+function widgetFooter(cv, s, x, W, H) {
+    const w = W - x * 2;
+    cv.fillRect(x, H - 117, w, 1, P.line);
+    thermalCells(cv, s, x, H - 96, w, W >= 780 ? 35 : 29);
+    cv.fillRect(x, H - 47, w, 1, P.line);
+    const lean = isNum(s.lambda) && s.lambda > 1.05 && isNum(s.boost) && s.boost > (s.pUnit === 'psi' ? 7.25 : String(s.pUnit).toLowerCase() === 'kpa' ? 50 : .5);
+    fit(cv, 'LAMBDA ' + held('lambda', s.lambda, 2, lean), x, H - 16, 14, w * .30, lean ? P.red : P.dim, font);
+    fit(cv, 'THR ' + held('throttle', s.throttle) + (isNum(s.throttle) ? '%' : ''), W / 2, H - 16, 14, w * .24, P.dim, { font: 'bold', align: 'center' });
+    if (s.brake) text(cv, 'BRAKE', W - x, H - 16, 14, P.red, { font: 'bold', align: 'right' });
+    else if (s.ghost && isNum(s.ghost.delta)) fit(cv, 'GHOST ' + fmt(s.ghost.delta, 2) + 's', W - x, H - 16, 14, w * .31, s.ghost.delta <= 0 ? P.green : P.amber, { font: 'bold', align: 'right' });
+    else if (!isNum(s.rpm) || !isNum(s.speed) || !isNum(s.boost)) label(cv, 'NO DATA', W - x, H - 16, 'right');
+}
+function widgetState(s) {
+    return Object.assign({}, s, {
+        red: isNum(s.red) && s.red > 0 ? s.red : 7000,
+        boostMax: isNum(s.boostMax) && s.boostMax > 0 ? s.boostMax : 37,
+        T: s.T || ((n) => n),
+        shiftIndicator: shiftStyle(s.displayProfile, s.shiftIndicator),
+    });
+}
+function drawWidget(cv, s) {
+    s = widgetState(s);
+    const W = cv.w, H = cv.h, pad = 22, width = W - 2 * pad;
+    const layout = normalizeLayout(s.playLayout), wide = W >= 780, large = W >= 840;
+    scope('cluster.widget.', [layout, W, H, s.vUnit, s.tUnit, s.pUnit, s.demo]);
+    cv.clear([0, 0, 0, 0]);
+    if (layout === 'stealth') cv.roundRect(1, 1, W - 2, H - 2, 5, '#05080c');
+    else if (layout === 'velocity' || layout === 'circuit') {
+        cv.fillRect(1, 1, W - 2, H - 2, P.bg);
+        cv.strokeRoundRect(1, 1, W - 2, H - 2, 3, 1, P.line);
+    } else panel(cv, 1, 1, W - 2, H - 2);
+    mark(cv, pad, 9, 29);
+    wordmark(cv, pad + 35, 32, 22);
+    if (s.demo) text(cv, 'DEMO', W - pad, 32, 15, P.amber, { font: 'bold', align: 'right' });
+    else if (isNum(s.coldLimit)) fit(cv, 'COLD LIMIT ' + fmt(s.coldLimit), W - pad, 32, 15, width * .29, P.amber, { font: 'bold', align: 'right' });
+    const x = pad, bottom = H - 132;
+    const hasNotice = shiftNotice(cv, s, W * .60, 32, 15, width * .34);
+    if (!hasNotice && s.demo && isNum(s.coldLimit)) fit(cv, 'COLD LIMIT ' + fmt(s.coldLimit), W * .60, 32, 14, width * .34, P.amber, { font: 'bold', align: 'center' });
+    else if (!hasNotice && wide) label(cv, layout.toUpperCase(), W * .59, 32, 'center');
+    if (layout === 'phantom') {
+        const split = W * (large ? .53 : .56), right = split + 15;
+        panel(cv, x, 49, split - x - 9, bottom - 49);
+        widgetSpeed(cv, s, x + (split - x) * .39, large ? 183 : 202, (split - x) * .67, wide ? 104 : 90);
+        widgetGear(cv, s, x + (split - x) * .80, large ? 175 : 194, (split - x) * .28, wide ? 65 : 56);
+        if (large) {
+            label(cv, 'THROTTLE INPUT', x + 14, bottom - 38);
+            meter(cv, x + 14, bottom - 29, split - x - 37, 8, s.throttle, 100, P.blue);
+        }
+        widgetRpm(cv, s, right, 79, W - pad - right, 23, true);
+        boostBox(cv, s, right, 159, W - pad - right, bottom - 164);
+    } else if (layout === 'apex') {
+        const cx = W * (large ? .30 : wide ? .35 : .33), cy = 191, r = wide ? 139 : 123;
+        tachometer(cv, cx, cy, r, s.rpm, s.red, s.red, true);
+        shiftLights(cv, cx - 70, cy - 66, 140, s.rpm, s.red, s.shiftIndicator);
+        widgetSpeed(cv, s, cx, cy + 13, r * 1.25, wide ? 71 : 60);
+        widgetGear(cv, s, cx, cy + 85, r * .9, 48);
+        const bx = W * (large ? .54 : .61), bw = W - pad - bx;
+        label(cv, 'RPM', bx, 80);
+        fit(cv, held('rpm', s.rpm, 0, rpmColor(s.rpm, s.red)), bx + bw, 85, 34, bw * .85, rpmColor(s.rpm, s.red), { font: 'num', align: 'right' });
+        boostBox(cv, s, bx, 122, bw, bottom - 135);
+    } else if (layout === 'velocity') {
+        widgetRpm(cv, s, x, 68, width, wide ? 47 : 36);
+        const mid = large ? W * .60 : wide ? W * .56 : W * .54;
+        widgetSpeed(cv, s, x + (mid - x) * .35, 269, (mid - x) * .65, wide ? 106 : 86);
+        widgetGear(cv, s, x + (mid - x) * .81, 260, (mid - x) * .29, wide ? 83 : 65);
+        cv.fillRect(mid, 161, 1, bottom - 165, P.line);
+        boostBox(cv, s, mid + 19, 159, W - pad - mid - 19, bottom - 164);
+    } else if (layout === 'stealth') {
+        const cx = W * (large ? .51 : .55);
+        widgetSpeed(cv, s, cx, 203, width * .60, wide ? 135 : 101);
+        widgetGear(cv, s, W * .86, 200, W * .16, wide ? 77 : 60);
+        label(cv, 'RPM', x, 94);
+        fit(cv, held('rpm', s.rpm, 0, rpmColor(s.rpm, s.red)), x, 125, 35, W * .23, rpmColor(s.rpm, s.red));
+        meter(cv, x, 141, W * .22, 4, s.rpm, s.red, rpmColor(s.rpm, s.red));
+        shiftLights(cv, x, 154, W * .22, s.rpm, s.red, s.shiftIndicator);
+        boostBox(cv, s, x, 207, W * .30, bottom - 210);
+        const tx = W * .44;
+        label(cv, 'THROTTLE INPUT', tx, 287);
+        meter(cv, tx, 300, W - pad - tx, 5, s.throttle, 100, P.blue);
+    } else {
+        const cell = W * (large ? .28 : .33), right = cell + 12, mid = (W - pad - right) / 2;
+        widgetGear(cv, s, cell * .52, 131, cell * .72, 72);
+        widgetSpeed(cv, s, cell * .52, 271, cell * .84, wide ? 91 : 74);
+        cv.fillRect(cell, 52, 1, bottom - 55, P.line);
+        verticalGauge(cv, right, 53, mid - 8, bottom - 59, 'BOOST', s.boost, s.boostMax, s.peak, s.boostTarget, s.pUnit, 1, P.ice);
+        verticalGauge(cv, right + mid, 53, mid - 8, bottom - 76, 'RPM', s.rpm, s.red, null, s.coldLimit, 'RPM', 0, rpmColor(s.rpm, s.red));
+        shiftLights(cv, right + mid + 12, bottom - 12, mid - 32, s.rpm, s.red, s.shiftIndicator);
+    }
+    widgetFooter(cv, s, pad, W, H);
 }
 
-// Three modest-sized bitmap layers for the optional iDrive 7 full cluster.
-// The existing cluster-render panel target retains ownership of warning priority.
+// The original cluster-render panel is built in three bitmap layers and retains
+// the original target bounds. No selection adds a layer to a factory warning surface.
 function drawPanel7(cv, s, part) {
-    const W = cv.w, H = cv.h, pad = 20, inner = W - pad * 2, cx = W / 2;
-    const layout = LAYOUTS.includes(s.playLayout) ? s.playLayout : 'phantom';
-    cv.clear(P.bg);
-    if (layout === 'stealth') cv.line(W - 1, 24, W - 1, H - 24, 1, P.line);
-    else if (layout === 'velocity' || layout === 'circuit') { cv.fillRect(9, 24, W - 18, H - 48, P.panel); cv.strokeRoundRect(9, 24, W - 18, H - 48, 2, 1, P.line); }
-    else panel(cv, 9, 24, W - 18, H - 48);
-    const red = s.red || 7000;
+    s = widgetState(s);
+    const W = cv.w, H = cv.h, pad = 30, inner = W - pad * 2, cx = W / 2;
+    const layout = normalizeLayout(s.playLayout);
+    scope('cluster.id7.' + part + '.', [layout, s.vUnit, s.tUnit, s.pUnit, s.demo]);
+    cv.clear(layout === 'stealth' ? '#05080c' : P.bg);
+    if (layout === 'phantom' || layout === 'apex') panel(cv, 10, 24, W - 20, H - 48);
+    if (layout === 'circuit') cv.strokeRoundRect(10, 24, W - 20, H - 48, 3, 1, P.line);
     if (part === 'left') {
-        mark(cv, pad + 10, 44, 32);
-        wordmark(cv, pad + 47, 68, 26);
-        label(cv, 'SPEED', cx, 153, 'center');
-        fit(cv, fmt(s.speed), cx, 308, 136, inner - 20, P.text, { font: 'num', align: 'center' });
-        label(cv, (s.vUnit || 'km/h').toUpperCase(), cx, 344, 'center');
-        pedal(cv, pad + 10, H - 120, inner - 20, 'THROTTLE', s.throttle, 100,
-            isNum(s.throttle) ? fmt(s.throttle) + '%' : '--', P.blue);
-        if (s.demo) text(cv, 'DEMO', cx, H - 46, 17, P.amber, { align: 'center', font: 'bold' });
+        mark(cv, pad, 45, 29); wordmark(cv, pad + 36, 68, 25);
+        if (s.demo) text(cv, 'DEMO', W - pad, 68, 16, P.amber, { font: 'bold', align: 'right' });
+        if (layout === 'apex') {
+            const r = 152, cy = 269, limit = s.vUnit === 'mph' ? 180 : 300;
+            cv.arc(cx, cy, r - 10, r, -132, 132, P.track);
+            if (isNum(s.speed) && s.speed > 0) cv.arc(cx, cy, r - 10, r, -132, -132 + 264 * fraction(s.speed, limit), P.blue);
+            for (let v = 0; v <= limit; v += limit / 6) {
+                const a = (-132 + 264 * v / limit) * Math.PI / 180;
+                text(cv, Math.round(v), cx + Math.sin(a) * 127, cy - Math.cos(a) * 127 + 5, 16, P.dim, { font: 'num', align: 'center' });
+            }
+            widgetSpeed(cv, s, cx, 302, inner * .60, 88);
+        } else if (layout === 'velocity') {
+            label(cv, 'ROAD SPEED', pad, 131);
+            widgetSpeed(cv, s, cx, 267, inner, 155);
+            meter(cv, pad, 324, inner, 21, s.speed, s.vUnit === 'mph' ? 180 : 300, P.blue);
+        } else if (layout === 'circuit') {
+            label(cv, 'ROAD SPEED', pad, 128);
+            widgetSpeed(cv, s, cx, 253, inner, 132);
+            cv.line(pad, 301, W - pad, 301, 1, P.line);
+            label(cv, 'BRAKE', pad, 346);
+            text(cv, s.brake ? 'ACTIVE' : '--', W - pad, 347, 22, s.brake ? P.red : P.dim, { font: 'bold', align: 'right' });
+        } else {
+            label(cv, 'SPEED', cx, layout === 'stealth' ? 199 : 153, 'center');
+            widgetSpeed(cv, s, cx, 311, inner, layout === 'stealth' ? 162 : 136);
+        }
+        pedal(cv, pad, H - 120, inner, 'THROTTLE', s.throttle, 100, held('throttle', s.throttle) + (isNum(s.throttle) ? '%' : ''), P.blue);
     } else if (part === 'centre') {
-        label(cv, 'REVOLUTIONS / MIN', cx, 69, 'center');
-        if (layout === 'velocity') meter(cv, pad + 10, 85, inner - 20, 34, s.rpm, red, P.blue);
-        else if (layout === 'stealth') meter(cv, pad + 10, 90, inner - 20, 5, s.rpm, red, P.ice);
-        else revBand(cv, pad + 10, 85, inner - 20, 22, s.rpm, red, red, 20);
-        text(cv, fmt(s.rpm), cx, 164, 56, rpmColor(s.rpm, red), { align: 'center', font: 'num' });
-        shiftLights(cv, pad + 35, 182, inner - 70, s.rpm, red);
-        label(cv, 'GEAR', cx, layout === 'apex' ? 286 : 230, 'center');
-        if (layout === 'apex') tachometer(cv, cx, 323, 120, s.rpm, red, red);
-        fit(cv, s.gear || '--', cx, 385, layout === 'apex' ? 104 : 150, inner - 30, rpmColor(s.rpm, red), { align: 'center', font: 'gear' });
-        label(cv, 'LAMBDA', pad + 12, H - 68);
-        text(cv, fmt(s.lambda, 2), W - pad - 12, H - 64, 30, P.text, { font: 'num', align: 'right' });
+        if (isNum(s.coldLimit)) text(cv, 'COLD LIMIT ' + fmt(s.coldLimit), cx, 58, 15, P.amber, { font: 'bold', align: 'center' });
+        if (layout === 'apex') {
+            tachometer(cv, cx, 261, 173, s.rpm, s.red, s.red, true);
+            shiftLights(cv, cx - 95, 162, 190, s.rpm, s.red, s.shiftIndicator);
+            widgetGear(cv, s, cx, 318, 208, 125);
+            fit(cv, held('rpm', s.rpm, 0, rpmColor(s.rpm, s.red)) + ' RPM', cx, 400, 28, inner, rpmColor(s.rpm, s.red), { font: 'num', align: 'center' });
+        } else if (layout === 'velocity') {
+            widgetRpm(cv, s, pad, 113, inner, 67);
+            widgetGear(cv, s, cx, 381, inner, 158);
+        } else if (layout === 'stealth') {
+            widgetGear(cv, s, cx, 322, inner, 190);
+            widgetRpm(cv, s, pad + 39, 121, inner - 78, 4);
+        } else if (layout === 'circuit') {
+            verticalGauge(cv, pad, 105, 185, 284, 'RPM', s.rpm, s.red, null, s.coldLimit, 'RPM', 0, rpmColor(s.rpm, s.red));
+            widgetGear(cv, s, W * .73, 299, W * .40, 112);
+            shiftLights(cv, pad, 407, inner, s.rpm, s.red, s.shiftIndicator);
+        } else {
+            widgetRpm(cv, s, pad, 110, inner, 25, true);
+            widgetGear(cv, s, cx, 350, inner, 146);
+        }
+        if (!shiftNotice(cv, s, cx, 447, 19, inner) && s.ghost && isNum(s.ghost.delta)) {
+            label(cv, 'GHOST ' + fmt(s.ghost.delta, 2) + 's', cx, 447, 'center');
+        }
+        label(cv, 'LAMBDA', pad, H - 54);
+        const lambdaColor = isNum(s.lambda) && s.lambda > 1.05 && isNum(s.boost) && s.boost > (s.pUnit === 'psi' ? 7.25 : String(s.pUnit).toLowerCase() === 'kpa' ? 50 : .5) ? P.red : P.text;
+        text(cv, held('lambda', s.lambda, 2, lambdaColor), W - pad, H - 54, 30, lambdaColor, { font: 'num', align: 'right' });
     } else {
-        label(cv, 'BOOST', pad + 12, 69);
-        label(cv, (s.pUnit || 'psi').toUpperCase(), W - pad - 12, 69, 'right');
-        fit(cv, fmt(s.boost, 1), pad + 12, 168, 91, inner - 24, P.ice);
-        meter(cv, pad + 12, 194, inner - 24, 15, s.boost, s.boostMax, P.blue);
-        text(cv, 'PEAK ' + fmt(s.peak, 1), W - pad - 12, 235, 17, P.dim, { font: 'bold', align: 'right' });
-        const convert = (v) => isNum(v) ? s.T(v) : null;
-        [['OIL', s.oil, 120, true], ['COOLANT', s.coolant, 110, true], ['GEARBOX', s.gearbox, 115, true], ['INTAKE', s.iat, 60, false]].forEach(([n, v, hot, cold], i) => {
-            tempRow(cv, pad + 12, 265 + 51 * i, inner - 24, n, v, convert(v), s.tUnit || '', hot, cold);
-        });
+        if (layout === 'apex') {
+            const cy = 183, r = 120;
+            cv.arc(cx, cy, r - 13, r, -125, 125, P.track);
+            if (isNum(s.boost) && s.boost > 0) cv.arc(cx, cy, r - 13, r, -125, -125 + 250 * fraction(s.boost, s.boostMax), P.ice);
+            label(cv, 'BOOST ' + (s.pUnit || 'psi'), cx, cy - 10, 'center');
+            fit(cv, held('boost', s.boost, 1), cx, cy + 55, 66, 180, P.ice, { font: 'num', align: 'center' });
+            fit(cv, 'TARGET ' + held('boostTarget', s.boostTarget, 1) + '   PEAK ' + held('peakBoost', s.peak, 1), cx, 269, 15, inner, P.dim, { font: 'bold', align: 'center' });
+        } else if (layout === 'circuit') {
+            verticalGauge(cv, pad, 52, 180, 224, 'BOOST', s.boost, s.boostMax, s.peak, s.boostTarget, s.pUnit, 1, P.ice);
+            label(cv, 'TARGET', 238, 110);
+            fit(cv, held('target', s.boostTarget, 1), 238, 162, 47, W - 268, P.ice);
+            label(cv, 'PEAK', 238, 199);
+            fit(cv, held('peak', s.peak, 1), 238, 243, 42, W - 268, P.dim);
+        } else {
+            boostBox(cv, s, pad, layout === 'stealth' ? 108 : 71, inner, layout === 'velocity' ? 176 : 179);
+        }
+        const entries = [['OIL', s.oil, 120], ['COOLANT', s.coolant, 110], ['GEARBOX', s.gearbox, 115], ['INTAKE', s.iat, 60]];
+        if (layout === 'circuit' || layout === 'stealth') {
+            entries.forEach(([name, raw, hot], i) => {
+                const col = i % 2, row = Math.floor(i / 2), x = pad + col * inner / 2, y = 307 + row * 94;
+                label(cv, name, x, y);
+                const color = tempColor(raw, hot, name !== 'INTAKE');
+                fit(cv, held('temp.' + name, isNum(raw) ? s.T(raw) : null, 0, color) + (isNum(raw) ? s.tUnit : ''), x, y + 44, 38, inner / 2 - 10, color);
+            });
+        } else {
+            entries.forEach(([name, raw, hot], i) => tempRow(cv, pad, 286 + i * 51, inner, name, raw, isNum(raw) ? s.T(raw) : null, s.tUnit || '', hot, name !== 'INTAKE'));
+        }
     }
 }
 
-module.exports = { P, mark, wordmark, drawBrand, drawQm, drawWidget, drawPanel7, toggleRight, rightIsXdrive, hitRight, normalizeLayout, setAccent };
+// HUD hardware scales this logical surface. All five arrangements retain the
+// user's independent boost, shift, temperature and logo visibility options.
+function drawHud(cv, state, opts, flash) {
+    const s = widgetState(state), W = cv.w, H = cv.h, layout = normalizeLayout(s.playLayout);
+    scope('cluster.hud.', [layout, W, H, s.vUnit, s.pUnit, s.tUnit, s.demo]);
+    cv.clear([0, 0, 0, 0]);
+    if (opts.splash) { wordmark(cv, W / 2, H / 2, Math.min(42, W / 8), 'center'); return; }
+    const shiftColor = rpmColor(s.rpm, s.red), activeRed = isNum(s.rpm) && s.rpm >= s.red;
+    const boostColor = isNum(s.boost) && s.boost >= s.boostMax * .9 ? P.red : P.ice;
+    function read(key, val, x, y, size, width, color, align = 'center', dec = 0) {
+        fit(cv, held(key, val, dec, color), x, y, size, width, color, { font: 'num', align });
+    }
+    function hLabel(value, x, y, align = 'center') { fit(cv, value, x, y, 12, W - 14, P.dim, { font: 'bold', align }); }
+    function speed(x, y, size, width) {
+        read('speed', s.speed, x, y, size, width, P.text);
+        hLabel((s.vUnit || 'km/h').toUpperCase(), x, y + 14);
+    }
+    function gear(x, y, size, width) {
+        fit(cv, s.gear || '--', x, y, size, width, shiftColor, { font: 'gear', align: 'center' });
+        hLabel('GEAR', x, y + 14);
+    }
+    function rpm(x, y, w) {
+        hLabel('RPM', x, y, 'left');
+        read('rpm', s.rpm, x + w, y, 23, w - 30, shiftColor, 'right');
+        if (opts.shift !== false) {
+            meter(cv, x, y + 5, w, layout === 'stealth' ? 3 : 7, activeRed && !flash ? null : s.rpm, s.red, shiftColor);
+            if (isNum(s.coldLimit)) cv.fillRect(x + w * fraction(s.coldLimit, s.red), y + 3, 2, 11, P.amber);
+            if (s.shiftIndicator !== 'segments' && w > 110) shiftLights(cv, x, y + 15, w, s.rpm, s.red, s.shiftIndicator);
+        }
+    }
+    function boost(x, y, w, align) {
+        if (!opts.boost) return;
+        hLabel('BOOST ' + (s.pUnit || 'psi'), x, y - 20, align);
+        read('boost', s.boost, x, y, 25, w, boostColor, align, 1);
+    }
+    if (layout === 'phantom') {
+        rpm(12, 24, W - 24);
+        speed(W * .43, 102, 60, W * .45);
+        gear(W * .80, 102, 55, W * .29);
+        boost(12, 102, W * .20, 'left');
+    } else if (layout === 'apex') {
+        const cx = W * .36, cy = 80, r = Math.min(60, W * .17);
+        if (opts.shift !== false) {
+            cv.arc(cx, cy, r - 5, r, -125, 125, P.track);
+            if (isNum(s.rpm) && s.rpm > 0 && (!activeRed || flash)) cv.arc(cx, cy, r - 5, r, -125, -125 + 250 * fraction(s.rpm, s.red), shiftColor);
+        }
+        speed(cx, 92, 52, r * 1.75);
+        gear(W * .78, 85, 50, W * .28);
+        read('rpm', s.rpm, cx, 129, 20, W * .40, shiftColor);
+        hLabel('RPM', cx, 143);
+        boost(W * .78, 131, W * .33, 'center');
+    } else if (layout === 'velocity') {
+        rpm(10, 27, W - 20);
+        speed(W * .28, 109, 65, W * .52);
+        gear(W * .62, 107, 55, W * .23);
+        boost(W - 10, 104, W * .24, 'right');
+    } else if (layout === 'stealth') {
+        rpm(12, 25, W * .40);
+        speed(W * .45, 115, 83, W * .62);
+        gear(W * .85, 109, 64, W * .23);
+        boost(W - 12, 36, W * .25, 'right');
+    } else {
+        speed(W * .25, 92, 59, W * .47);
+        gear(W * .52, 88, 48, W * .20);
+        const x = W * .70, bw = W - x - 10;
+        hLabel('RPM', x, 19, 'left');
+        read('rpm', s.rpm, x + bw, 42, 23, bw, shiftColor, 'right');
+        if (opts.shift !== false) meter(cv, x, 48, bw, 8, activeRed && !flash ? null : s.rpm, s.red, shiftColor);
+        boost(x + bw, 100, bw, 'right');
+    }
+    if (opts.temps) {
+        const values = [['OIL', s.oil, 120], ['COOL', s.coolant, 110], ['GEARBOX', s.gearbox, 115]];
+        values.forEach(([name, raw, hot], i) => {
+            const x = W * (i + .5) / 3, c = tempColor(raw, hot, true);
+            const v = held('temp.' + name, isNum(raw) ? s.T(raw) : null, 0, c);
+            fit(cv, name + ' ' + v + (isNum(raw) ? (s.tUnit || '') : ''), x, H - 42, 14, W / 3 - 7, c, { font: 'bold', align: 'center' });
+        });
+    }
+    let feedback = shiftNotice(cv, s, W / 2, H - 24, 14, W - 20);
+    if (!feedback && isNum(s.coldLimit)) {
+        fit(cv, 'COLD LIMIT ' + fmt(s.coldLimit), W / 2, H - 24, 14, W - 20, P.amber, { font: 'bold', align: 'center' });
+        feedback = true;
+    } else if (!feedback && s.ghost && isNum(s.ghost.delta)) {
+        fit(cv, 'GHOST ' + fmt(s.ghost.delta, 2) + 's', W / 2, H - 24, 14, W - 20, s.ghost.delta <= 0 ? P.green : P.amber, { font: 'bold', align: 'center' });
+        feedback = true;
+    }
+    if (opts.logo) wordmark(cv, W / 2, H - 5, Math.min(feedback ? 15 : 22, opts.logoSize || 15), 'center');
+}
+
+module.exports = { P, mark, wordmark, drawBrand, drawQm, drawWidget, drawPanel7, drawHud, shiftTone, toggleRight, rightIsXdrive, hitRight, normalizeLayout, setAccent };

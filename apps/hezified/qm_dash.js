@@ -22,9 +22,9 @@ const QM_MSPORT = {
     name: 'HEZIFIED Phantom Blue',
     bg: '#080d16', panelTop: '#101b29', panelBottom: '#101b29', panelEdge: '#26394d',
     tab: '#eef4ff', track: '#122443', tick: '#4f6488', text: '#eef4ff', dim: '#8fa3c4',
-    accent: '#2c8dff', accent2: '#7cc0ff', ok: '#3ddc84', warn: '#ff7a1a', crit: '#ff1e3c', cold: '#41d6ff',
-    glow: '#2c8dff55', stripes: ['#0088ff'], oil: '#2c8dff', bar: '#2c8dff', sel: '#2c8dff', marker: '#eef4ff',
-    ramp: ['#0b3f86', '#2c8dff', '#7cc0ff'],
+    accent: '#0088ff', accent2: '#64b5ff', ok: '#3ddc84', warn: '#ff7a1a', crit: '#ff1e3c', cold: '#41d6ff',
+    glow: '#0088ff55', stripes: ['#0088ff'], oil: '#0088ff', bar: '#0088ff', sel: '#0088ff', marker: '#eef4ff',
+    ramp: ['#0b3f86', '#0088ff', '#64b5ff'],
     hotRamp: ['#eef4ff', '#2c8dff', '#2c8dff', '#ff7a1a', '#ff1e3c'],
 };
 function registerTheme(themes) { themes.THEMES.qm_gold = QM_GOLD; themes.THEMES.qm_msport = QM_MSPORT; }

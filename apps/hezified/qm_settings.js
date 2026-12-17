@@ -12,7 +12,7 @@
  *   drawSettings(cv, t, G, ui, lay)
  *     ui = { settings, state: { group, page }, logger, ambient, openKit() }, lay = { W, bottom, offX }
  */
-const GOLD = '#f5b814', CREAM = '#f4f0e6', DIM = '#9ea2a9', CARD = '#1a1d21';
+const GOLD = '#f5b814', CREAM = '#f4f0e6', DIM = '#9ea2a9', CARD = '#162434';
 
 /** Which group each setting is in (app.json's own "group", else this), in the order shown. */
 const ORDER = ['Display', 'Units', 'Engine & gauges', 'Exhaust & Tune', 'Steering wheel', 'Running on the car', 'Datalogger', 'Pull Report', 'Cluster & HUD', 'Ambient light', 'Cabin light', 'Tiles', 'Fuel mix', 'System'];
@@ -41,7 +41,7 @@ const SHOWN = ['Quick settings', 'Appearance', 'Screen & units', 'Exhaust & tune
 /** one line under each group's title: what is in it, in plain words */
 const DESC = {
     'Quick settings': 'Everyday switches in one place',
-    'Appearance': 'Choose your cockpit and keep your other settings',
+    'Appearance': 'Cockpit, gauge selection, profile and shift lights',
     'About HEZIFIED': 'Application identity and source attribution',
     'Screen & units': 'Look, start page, units, screen',
     'Exhaust & tune': 'Exhaust flap, MHD maps, Max Cooling',
@@ -68,7 +68,9 @@ const NEW_OF = {
     'Running on the car': 'Car & safety', 'System': 'System',
 };
 const NEW_OF_KEY = {
-    playLayout: 'Appearance',
+    playLayout: 'Appearance', appearanceAccent: 'Appearance', displayProfile: 'Appearance',
+    dashGaugePhantom: 'Appearance', dashGaugeApex: 'Appearance', dashGaugeVelocity: 'Appearance', dashGaugeStealth: 'Appearance', dashGaugeCircuit: 'Appearance',
+    shiftIndicator: 'Appearance',
     hud: 'HUD', hudShift: 'HUD', hudBoost: 'HUD', hudTemps: 'HUD', hudLogo: 'HUD', hudGrow: 'HUD',
     obdShare: 'Car & safety', obdStopOthers: 'Car & safety', statsShare: 'Car & safety',
     lightsEnable: 'Light show', lightsRest: 'Light show', lightsBudget: 'Light show',
@@ -82,6 +84,8 @@ const EXPERT = ['renderer', 'speedRate', 'layout', 'logoSweep', 'programSteady',
 
 let OFFX = 0;
 const oldGroupOf = (s) => GROUP_OF[s.key] || GROUP_OF[s.group] || s.group || 'System';
+const PRESENTATION = new Set(['displayProfile', 'dashGaugePhantom', 'dashGaugeApex', 'dashGaugeVelocity', 'dashGaugeStealth', 'dashGaugeCircuit', 'shiftIndicator']);
+const canEditPresentation = (ui) => typeof ui.presentationEdit === 'function' && ui.presentationEdit() === true;
 const groupOf = (s) => (s.key === 'clusterWidget' || /^cluster|^popup|^boostFx$/.test(s.key) ? (NEW_OF_KEY[s.key] || 'Cluster') : NEW_OF_KEY[s.key] || NEW_OF[oldGroupOf(s)] || 'System');
 const STATS_ON = !!require('./qm_checkin').STATS_URL;
 const expertHidden = (ui, s) => EXPERT.indexOf(s.key) >= 0 && ui.settings.get('advanced') !== true;
@@ -136,7 +140,8 @@ function cards(ui, groupShown) {
         }
         if (!quick && expertHidden(ui, s)) { hidden++; return; }
         const group = quick ? '' : oldGroupOf(s);
-        if (/Colour$/.test(s.key) && group === 'Ambient light') out.push({ kind: 'colour', s });
+        if (PRESENTATION.has(s.key) && !canEditPresentation(ui)) out.push({ kind: 'presentationLocked', s });
+        else if (/Colour$/.test(s.key) && group === 'Ambient light') out.push({ kind: 'colour', s });
         else if (group === 'Cabin light' && /^cabin(Colour|Colour2|Dash|Doors|Floor|Console)$/.test(s.key)) {
             // only the colours the mode uses (colour 1, colour 2 for the fade, the four zones for zones)
             const m = ui.settings.get('cabinMode') || 'off';
@@ -168,7 +173,7 @@ function cards(ui, groupShown) {
     }
     if (group === 'System' && ui.openKit) out.push({ kind: 'kit' });
     if (group === 'Appearance') {
-        out.push({ kind: 'layoutReset' });
+        out.splice(2, 0, { kind: 'layoutReset' }, { kind: 'presentationReset' });
         if (ui.previewDashboard) out.push({ kind: 'layoutPreview' });
     }
     if (group === 'About HEZIFIED') out.push({ kind: 'about' });
@@ -227,7 +232,7 @@ function drawSettings(cv, t, G, ui, lay) {
     const amb = ui.ambient && ui.ambient.state ? ui.ambient.state() : null;
     if (!S.pick) pages[S.page].forEach((p, i) => {
         const c = p.c, x = cx0 + p.col * (cw + 14), y = cy0 + p.row * (ch + gap), w = p.big ? rw - 48 : cw, h = c.kind === 'colour' ? ch * 2 + gap : ch;
-        cv.fillRect(x, y, w, h, CARD);
+        cv.roundRect(x, y, w, h, 5, CARD);
         if (c.kind === 'status') {      // the boost light's state: does the car's light answer, do colours go through
             const st2 = amb ? amb.status : '', ok = /^Connected/.test(st2);
             cv.fillRect(x, y, 3, h, ok ? '#3ddc84' : /refuses|doesn/.test(st2) ? '#ff7a1a' : DIM);
@@ -312,9 +317,23 @@ function drawSettings(cv, t, G, ui, lay) {
             target(cv, x, y, w, h, () => ui.openKit(), 'set.kit');
             return;
         }
+        if (c.kind === 'presentationLocked') {
+            cv.text(fit(cv, c.s.label, 16, w - 36, { font: 'bold' }), x + 18, y + 27, 16, DIM, { font: 'bold' });
+            cv.text('Park or enter demo to edit', x + 18, y + 48, 14, DIM);
+            return;
+        }
+        if (c.kind === 'presentationReset') {
+            cv.text('Restore presentation defaults', x + 18, y + 27, 18, CREAM, { font: 'bold' });
+            cv.text(canEditPresentation(ui) ? 'Gauge selection, profile and shift lights' : 'Park or enter demo to edit', x + 18, y + 49, 14, DIM);
+            if (canEditPresentation(ui)) target(cv, x, y, w, h, () => {
+                if (!canEditPresentation(ui)) return;
+                (st.schema || []).filter((setting) => PRESENTATION.has(setting.key)).forEach((setting) => st.set(setting.key, setting.default, 'user'));
+            }, 'set.presentationReset');
+            return;
+        }
         if (c.kind === 'layoutReset' || c.kind === 'layoutPreview' || c.kind === 'about') {
             const about = c.kind === 'about', reset = c.kind === 'layoutReset';
-            cv.text(about ? 'HEZIFIED 0.1.0-beta' : reset ? 'Restore PHANTOM layout' : 'Preview dashboard', x + 18, y + 27, 18, CREAM, { font: 'bold' });
+            cv.text(about ? 'HEZIFIED 0.2.0-beta' : reset ? 'Restore PHANTOM layout' : 'Preview dashboard', x + 18, y + 27, 18, CREAM, { font: 'bold' });
             cv.text(about ? 'Based on Queensland Motorsport and MGU App Kit' : reset ? 'Your vehicle and logging settings are preserved' : 'Open the selected cockpit', x + 18, y + 49, 14, DIM);
             if (!about) target(cv, x, y, w, h, () => reset ? st.set('playLayout', 'phantom', 'user') : ui.previewDashboard(), 'set.' + c.kind);
             return;
@@ -385,12 +404,18 @@ function drawSettings(cv, t, G, ui, lay) {
             return;
         }
         // a choice / number: label above, value below; one tap (or controller press) opens its values to pick from
-        const val = typeof st.display === 'function' ? String(st.display(s.key)) : String(st.get(s.key));
+        let val = typeof st.display === 'function' ? String(st.display(s.key)) : String(st.get(s.key));
+        if ((/^dashGauge/.test(s.key) || s.key === 'shiftIndicator') && st.get('displayProfile') && st.get('displayProfile') !== 'custom') val += ' · Custom';
+        if (s.key === 'displayProfile') {
+            const summaries = { daily: 'Gearbox / dots', performance: 'Boost target / split', track: 'Intake / segments', diagnostics: 'Lambda / segments' };
+            const profile = st.get(s.key);
+            if (Object.prototype.hasOwnProperty.call(summaries, profile)) val += ' · ' + summaries[profile];
+        }
         cv.text(fit(cv, s.label, 14, w - 60, { font: 'bold', spacing: 0.1 }), x + 18, y + 22, 14, DIM, { font: 'bold', spacing: 0.1 });
         cv.text(fit(cv, val, 20, w - 60, { font: 'bold' }), x + 18, y + 50, 20, GOLD, { font: 'bold' });
         const ay = y + h / 2;
         cv.polyline([[x + w - 32, ay - 9], [x + w - 22, ay], [x + w - 32, ay + 9]], 3, CREAM);
-        target(cv, x, y, w, h, () => { S.pick = s.key; S.pickPage = 0; }, 'set.' + s.key);
+        target(cv, x, y, w, h, () => { if (!PRESENTATION.has(s.key) || canEditPresentation(ui)) { S.pick = s.key; S.pickPage = 0; } }, 'set.' + s.key);
     });
     if (S.pick) drawPicker(cv, ui, rx, top, rw, bot);
 }
@@ -424,7 +449,7 @@ function layoutThumbnail(cv, name, x, y) {
 
 function drawPicker(cv, ui, rx, top, rw, bot) {
     const st = ui.settings, S = ui.state, s = (st.schema || []).find((q) => q.key === S.pick);
-    if (!s) { S.pick = null; return; }
+    if (!s || PRESENTATION.has(s.key) && !canEditPresentation(ui)) { S.pick = null; return; }
     // cover the cards (their targets were added under it: the picker's come last and the page is redrawn each frame,
     // so the picker is all that shows; taps on the cards below are kept off by drawing nothing else after)
     if (!require('./qm_mglass').glass(cv, rx, top, rw, bot - top, 22)) {
@@ -443,12 +468,12 @@ function drawPicker(cv, ui, rx, top, rw, bot) {
     S.pickPage = Math.max(0, Math.min(pages - 1, S.pickPage || 0));
     vals.slice(S.pickPage * per, S.pickPage * per + per).forEach((v, i) => {
         const x = rx + 24 + (i % cols) * (bw + 12), y = y0 + Math.floor(i / cols) * (bh + 10), on = v[0] === cur;
-        cv.fillRect(x, y, bw, bh, on ? '#2e2509' : CARD);
+        cv.roundRect(x, y, bw, bh, 5, on ? '#0c2947' : CARD);
         cv.fillRect(x, y, 4, bh, on ? GOLD : '#30343b');
         cv.text(fit(cv, String(v[1]), 18, bw - 60, { font: 'bold' }), x + 20, y + bh / 2 + 7, 18, on ? GOLD : CREAM, { font: 'bold' });
         if (s.key === 'playLayout') layoutThumbnail(cv, v[0], x + bw - 140, y + 9);
         if (on) cv.polyline([[x + bw - 34, y + bh / 2], [x + bw - 26, y + bh / 2 + 8], [x + bw - 14, y + bh / 2 - 8]], 3, GOLD);
-        target(cv, x, y, bw, bh, () => { st.set(s.key, v[0], 'user'); S.pick = null; }, 'set.v.' + i, null, 0, null, on);
+        target(cv, x, y, bw, bh, () => { if (!PRESENTATION.has(s.key) || canEditPresentation(ui)) st.set(s.key, v[0], 'user'); S.pick = null; }, 'set.v.' + i, null, 0, null, on);
     });
     if (pages > 1) {
         cv.text((S.pickPage + 1) + ' / ' + pages, bx - 120, top + 40, 16, DIM, { align: 'right', font: 'bold' });

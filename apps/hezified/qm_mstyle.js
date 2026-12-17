@@ -22,20 +22,19 @@ const C = require('./kit/canvas');
 
 const MAP = {
     // QM gold -> M blue
-    f5b814: '2c8dff', ffd24d: '7cc0ff', ffc21a: '4aa3ff', ffd21e: '4aa3ff', '2e2509': '0b1d3d', '2a230b': '0a1a37', fff3cf: 'd8ebff',
+    f5b814: '0088ff', ffd24d: '64b5ff', ffc21a: '64b5ff', ffd21e: '64b5ff', '2e2509': '0b1d3d', '2a230b': '0a1a37', fff3cf: 'd8ebff',
     // warm cream / greys of the text -> cool white / blue greys
     f4f0e6: 'eef4ff', cfcbc2: 'c6d2e6', d9d5cc: 'd3dcec', '9ea2a9': '8fa3c4', '9aa2ab': '8aa0c2', '6b6f76': '5f7394', '5a5e66': '4f6488', '4a4e55': '3f5378',
     // neutral panels and backgrounds -> navy, same lightness steps
     // (cards, buttons and cells - the 17..26 greys - sit a clear step above the glass: lighter navy, and CARD_SRC below
     // gives them a fine edge, so a card never melts into its panel)
-    '0b0c0e': '03060c', '0f1114': '060c18', 111111: '081224', '15171b': '0a1630', '17191c': '172a52', '191b1f': '182c55', '1a1d21': '192e58',
-    '1a1c20': '192d57', '1b1e23': '1a2f5a', '1e2126': '1b315e', '1f2226': '1c3260', 121417: '08122a', '22252a': '1d3463', '24272c': '1e3665',
-    '26292f': '20396b', '2a2d33': '24417a', '30343b': '284886', '3a3d44': '2d5092',
+    '0b0c0e': '03060c', '0f1114': '060c18', 111111: '081224', '15171b': '0a1630', '17191c': '142131', '191b1f': '162435', '1a1d21': '18283a',
+    '1a1c20': '18283a', '1b1e23': '1a2a3b', '1e2126': '1e2d40', '1f2226': '203247', 121417: '08122a', '22252a': '203249', '24272c': '26394d',
+    '26292f': '26394d', '2a2d33': '2b4057', '30343b': '334a60', '3a3d44': '435b73',
     // the cold-temperature blue would sit too close to the accent: cyan; red: the M cluster's
     '5aa9ff': '41d6ff', e5172f: 'ff1e3c',
-    // the cluster widget / HUD: warm label greys, the warm glow, the bright reds; orange (the warm LED step) -> M violet,
-    // so the LED ramps run white, blue, violet, red as the M tricolour
-    bdb9b0: 'b9c6da', 121418: '08122a', '8a7a4a': '6f81a3', '8c9097': '8597b4', '2a2208': '0a1a3c', '1b1d21': '1a2f5a', ff5a4e: 'ff3b4e', ff7a1a: 'a04ad8', ff9a4a: 'b77ae6',
+    // Cluster and HUD: cool-neutral labels, bright red warnings and amber warm LEDs.
+    bdb9b0: 'b9c6da', 121418: '08122a', '8a7a4a': '6f81a3', '8c9097': '8597b4', '2a2208': '0a1a3c', '1b1d21': '1a2f5a', ff5a4e: 'ff3b4e', ff7a1a: 'ffad45', ff9a4a: 'ffc079',
 };
 
 let enabled = true, installed = false;     // M Sport is the app's one look (main.js holds it on)
@@ -56,7 +55,6 @@ function remap(c) {
     if (typeof c === 'string') {
         if (c[0] !== '#' || (c.length !== 7 && c.length !== 9)) return c;
         const k = c.slice(1, 7).toLowerCase();
-        if (k === 'ff7a1a' && c.length === 9 && parseInt(c.slice(7), 16) < 128) return '#ff2b3d' + c.slice(7);   // an orange tint: red
         const m = MAP[k];
         if (m) return '#' + m + c.slice(7);
         const g = cool(parseInt(k.slice(0, 2), 16), parseInt(k.slice(2, 4), 16), parseInt(k.slice(4, 6), 16));
@@ -64,8 +62,6 @@ function remap(c) {
     }
     if (Array.isArray(c) && c.length >= 3 && typeof c[0] === 'number' && typeof c[1] === 'number') {
         const k = hx(c[0]) + hx(c[1]) + hx(c[2]);
-        // orange: an LED step turns M violet, but a see-through orange tint (a warning chip's ground) turns red
-        if (k === 'ff7a1a' && c.length > 3 && c[3] < 128) return [255, 43, 61, c[3]];
         const m = MAP[k];
         if (!m) { const g = cool(c[0], c[1], c[2]); return g ? [g[0], g[1], g[2], c.length > 3 ? c[3] : 255] : c; }
         const v = parseInt(m, 16);
@@ -75,8 +71,7 @@ function remap(c) {
 }
 // text: the gold family (and the M blue it becomes) is hard to read as text on navy, so text in it is white;
 // other colours go through the map as for shapes
-const TEXT_RED = new Set(['ff7a1a', 'ff9a4a', 'ffb27a']);     // warnings (orange): a light M red, readable on navy
-const TEXT_WHITE = new Set(['111111', 'f5b814', 'ffd24d', 'ffc21a', 'ffd21e', '2c8dff', '2f74ff', '4aa3ff', '1f6fe0', '3b82e8', '2460e8']);
+const TEXT_WHITE = new Set(['111111', 'f5b814', 'ffd24d', 'ffc21a', 'ffd21e', '0088ff', '2c8dff', '2f74ff', '4aa3ff', '1f6fe0', '3b82e8', '2460e8']);
 /**
  * Dim text a step lighter: the blue-greys (labels, captions, units, a control that can't be used now) were hard to
  * read on the navy glass. Lifted a fifth of the way to white, so the order (white > labels > captions > off) stays
@@ -103,7 +98,6 @@ function textColour0(c) {
     if (typeof c === 'string' && c[0] === '#' && (c.length === 7 || c.length === 9)) { h = c.slice(1, 7).toLowerCase(); a = c.length === 9 ? c.slice(7) : ''; }
     else if (Array.isArray(c) && c.length >= 3 && typeof c[0] === 'number') h = hx(c[0]) + hx(c[1]) + hx(c[2]);
     if (h && TEXT_WHITE.has(h)) return typeof c === 'string' ? '#ffffff' + a : [255, 255, 255, c.length > 3 ? c[3] : 255];
-    if (h && TEXT_RED.has(h)) return typeof c === 'string' ? '#ff6b78' + a : [255, 107, 120, c.length > 3 ? c[3] : 255];
     return remap(c);
 }
 // gradient stops ([[pos, colour], ...]) or a ramp (a list of colours)
