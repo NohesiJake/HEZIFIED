@@ -10,10 +10,15 @@
   "cold": {"rpm": 1800, "speedMph": 23, "gear": 2, "boostPsi": 1.5, "oilF": 91, "coolantF": 101, "intakeF": 64, "throttle": 19, "powerHp": 40, "torqueLbFt": 88},
   "normal": {"rpm": 2600, "speedMph": 55, "gear": 6, "boostPsi": 3, "throttle": 24, "powerHp": 92, "torqueLbFt": 186, "lambda": 1},
   "redline": {"rpm": 7350, "speedMph": 100, "gear": 4, "boostPsi": 30, "throttle": 100},
+  "shift": {"rpm": 4860, "speedMph": 96, "gear": 4, "gearMode": "M", "throttle": 100, "shiftCall": {"word":"SPOT ON","tone":"green","rpm":6900,"from":3,"to":4}},
   "warning": {"rpm": 5850, "speedMph": 92, "gear": 4, "oilF": 257, "coolantF": 239, "intakeF": 151, "boostPsi": 36, "peakPsi": 36, "lambda": 1.12},
+  "warning-shift": {"extends":"warning","shiftCall":{"word":"LATE","tone":"amber","rpm":7250,"from":3,"to":4}},
   "braking": {"rpm": 2800, "speedMph": 49, "gear": 3, "throttle": 0, "brakeOn": true, "gLat": -0.22, "gLong": -0.85, "boostPsi": 0},
   "missing": {"rpm": null, "speedMph": null, "gear": null, "gearMode": null, "boostPsi": null, "targetPsi": null, "oilF": null, "coolantF": null, "intakeF": null, "gearboxF": null, "throttle": null, "gLat": null, "gLong": null, "lambda": null, "powerHp": null, "torqueLbFt": null, "peakPsi": null, "peakPowerHp": null, "peakTorqueLbFt": null, "peakG": null},
   "disconnected": {"extends": "missing"},
   "stale": {"extends": "missing", "speedMph": 35, "gear": 3, "gearMode": "D"},
-  "negative": {"rpm": 850, "speedMph": 0, "gear": null, "gearMode": "P", "boostPsi": -3.2, "targetPsi": -1.0, "gLat": -0.45, "gLong": -0.25, "throttle": 0}
+  "negative": {"rpm": 850, "speedMph": 0, "gear": null, "gearMode": "P", "boostPsi": -3.2, "targetPsi": -1.0, "gLat": -0.45, "gLong": -0.25, "throttle": 0},
+  "low": {"rpm": 650, "speedMph": 1, "gear": 1, "boostPsi": 0, "targetPsi": 0, "torqueLbFt": 0, "powerHp": 0, "throttle": 0, "lambda": 1.0},
+  "high": {"rpm": 8000, "speedMph": 180, "gear": 6, "boostPsi": 37, "targetPsi": 36.5, "torqueLbFt": 665, "powerHp": 600, "peakPsi": 37, "peakPowerHp": 600, "peakTorqueLbFt": 665, "throttle": 100},
+  "invalid": {"extends":"missing","rpm":"bad","speedMph":-100,"boostPsi":999,"lambda":-4,"oilF":9999,"gear":null,"throttle":500}
 }

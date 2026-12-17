@@ -97,7 +97,7 @@ def validate_source():
         require(key in settings, f'missing setting {key}')
     print(f'Parity contract passed: {len(upstream["settings"])} original settings, {sum(len(s.get("options", [])) for s in upstream["settings"])} option IDs, {len(spec["signals"])} interfaces, updated 1.1.8 config and original guarded code.', flush=True)
 
-def validate_build(package):
+def validate_build(package, full_gallery=False):
     for path in sorted(APP.glob('*.js')):
         run('node', '--check', path)
     run(sys.executable, 'kit/tools/build.py', '--preview-only', APP_ID)
@@ -110,6 +110,12 @@ def validate_build(package):
     run(sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_*.py')
     for test in sorted((ROOT / 'tests').glob('test_*.js')):
         run('node', test, STAGE)
+    run(sys.executable, 'tools/offline_preview.py')
+    if full_gallery:
+        fixtures = load(ROOT / 'tests/telemetry-fixtures.json')
+        for scenario in fixtures:
+            if scenario != 'comparison':
+                run('node', 'tools/preview_layouts.js', STAGE, 'preview/scenarios/' + scenario, scenario)
     for name in ('phantom', 'apex', 'velocity', 'stealth', 'circuit', 'compare'):
         require((ROOT / 'preview' / 'layouts' / (name + '.png')).stat().st_size > 1000, f'missing dashboard render {name}')
     if package:
@@ -123,7 +129,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--package', action='store_true', help='also build an installable package with a locally provided SDK')
     parser.add_argument('--source-only', action='store_true', help='validate pinned static contracts only')
+    parser.add_argument('--full-gallery', action='store_true', help='render every deterministic dashboard scenario')
     args = parser.parse_args()
     validate_source()
     if not args.source_only:
-        validate_build(args.package)
+        validate_build(args.package,args.full_gallery)

@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: '22'
       - name: Validate source, build and simulate
-        run: python3 tools/validate.py
+        run: python3 tools/validate.py --full-gallery
       - name: Check tracked files for local artifacts and credentials
         run: python3 tools/privacy_check.py
       - name: Archive non-vehicle layout previews
@@ -31,3 +31,6 @@ jobs:
             preview/layouts/*.png
             preview/clusters/*.png
             preview/validation/*.png
+            preview/scenarios/**/*.png
+            preview/replay/**
+            preview/comparison.html

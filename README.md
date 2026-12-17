@@ -6,7 +6,7 @@
 
 Performance cockpit for BMW MGU head units running iDrive 7 or iDrive 8. HEZIFIED combines a configurable instrument display, engine monitoring, recording and the optional vehicle features inherited from Queensland Motorsport.
 
-**0.1.0-beta · release candidate · December 18, 2026 target**
+**0.2.0-beta · private development candidate**
 
 The current evidence comes from offline builds and simulated vehicle data. Live MGU installation, vehicle communications, instrument-cluster overlays and diagnostic control commands still require vehicle qualification.
 
@@ -15,6 +15,8 @@ The current evidence comes from offline builds and simulated vehicle data. Live 
 ## Choose your cockpit
 
 Open **Settings → Quick settings → Dashboard layout**. The layout is saved with the app's other settings and restored on restart.
+
+Appearance also supports five display profiles, separate layout gauge choices and configurable shift indicators. Edit these presentation settings while stationary or in demo mode.
 
 | Layout | Design |
 | --- | --- |
@@ -29,9 +31,9 @@ Open **Settings → Quick settings → Dashboard layout**. The layout is saved w
 ## Features
 
 - Race dashboard with speed, RPM, gear, shift lights, boost, power, torque, lambda, temperatures, throttle, braking and a switchable G-force/xDrive card.
-- Turbo and port-injection live views, thermal trends, fuel pressure, ignition timing, target/actual comparisons and misfire counts.
+- Turbo and port-injection information, thermal trends, fuel pressure, ignition timing, target/actual comparisons and misfire counts. Compatible B58 engine-reported fuel data has verified read-only definitions. The Sensors page shows reported availability, provenance and age.
 - Exhaust and supported tuning functions, including MHD map selection, Max Cooling and an optional cruise-cancel shortcut. Vehicle controls start disarmed or off on a fresh installation.
-- Twenty-channel datalogger, CSV export, pull reports, best-run ghost and tune analysis.
+- Twenty original logger channels, optional source-qualified engine ethanol, CSV export, pull reports with data coverage, best-run ghost and manual upshift assessment. Stale or invalid values are excluded.
 - Fault-code reading and the original explicitly confirmed clearing workflow.
 - Optional iDrive 7 full instrument-cluster face, iDrive 8 cluster widget, HUD, shift indicators and popups.
 - Ambient and boost-reactive lighting, zone colors, parked light shows and Light Music.
@@ -41,14 +43,14 @@ The [feature parity checklist](docs/PARITY.md) documents retained upstream capab
 
 ## Installation through MGU Store
 
-Once this private candidate has been pushed and qualified for your vehicle:
+After the private candidate has been qualified for your vehicle:
 
 1. Use an MGU-compatible iDrive 7 or iDrive 8 head unit that already has root access and [MGU Store](https://github.com/robertnisipeanu/mgu-store) working.
-2. In Store, configure private-source access in **Settings → Accounts** using the documented private-repository workflow, then open **Settings → Add source**. Enter `NohesiJake/HEZIFIED` and select its `main` branch. The repository is private; source content is pending a verified push.
+2. In Store, configure private-source access in **Settings → Accounts** using the documented private-repository workflow, then open **Settings → Add source**. Enter `NohesiJake/HEZIFIED` and select the owner-approved version branch. `overnight/v0.1.0-beta` is the historical verified private beta. `development/v0.2.0` is this development candidate.
 3. Open the HEZIFIED listing, review the dependencies and select **Install**. Store builds the application on the head unit from `mgu-repo.json` and the SDK available on that unit.
 4. Follow Store's restart prompt, then open HEZIFIED under Apps. Begin with demo mode and the control settings disarmed.
 
-This release is intentionally distributed as source for Store's repository-tree build. The Store source validator requires a numeric `x.y.z` version, so the manifest is `0.1.0` and the development release is `0.1.0-beta`. The beta label is also in the manifest description. Use the branch source for installation. Actual Store discovery and installation are pending.
+This candidate uses Store's repository-tree source build. Its source validator requires a numeric `x.y.z` version, so the manifest version is `0.2.0` and the development release is `0.2.0-beta`. Actual Store discovery and installation await authorized hardware qualification.
 
 ### Dependencies and optional components
 
@@ -72,7 +74,7 @@ While parked, stop recording, return the exhaust to the car's control, use **Sto
 Requires Python 3 and Node.js. No car, network connection or BMW SDK is needed for the preview build.
 
 ```sh
-python3 tools/validate.py
+python3 tools/validate.py --full-gallery
 ```
 
 Or render the dashboards and cluster separately:
@@ -90,7 +92,9 @@ Use `python` instead of `python3` on Windows if appropriate. A preview build sta
 python3 tools/validate.py --package
 ```
 
-The optional package check writes `dist/hezified@0.1.0.tgz` with a locally supplied SDK. Keep that SDK and any SDK-containing package private. Store obtains its own SDK from the head unit when using the repository-tree installation.
+The optional package check writes `dist/hezified@0.2.0.tgz` with a locally supplied SDK. Keep that SDK and any SDK-containing package private. Store obtains its own SDK from the head unit when using the repository-tree installation.
+
+Desktop-only log analysis, overlay comparison and native-render replay are documented in [Offline log tools](docs/OFFLINE_LOGS.md). All operate on prerecorded or synthetic data.
 
 ## Testing, data and licensing
 

@@ -10,6 +10,7 @@ if (!fixtures[scenario]) throw new Error('Unknown fixture: ' + scenario);
 const resolveFixture = (name) => Object.assign({}, fixtures.comparison, fixtures[name].extends ? resolveFixture(fixtures[name].extends) : {}, fixtures[name]);
 const f = Object.assign(resolveFixture(scenario), process.argv[5] ? JSON.parse(process.argv[5]) : {});
 const map = (v, conversion) => typeof v === 'number' && isFinite(v) ? conversion(v) : null;
+const bounded = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi ? v : null;
 const celsius = (v) => map(v, (n) => (n - 32) * 5 / 9);
 const bar = (v) => map(v, (n) => n / 14.5038);
 const load = (name) => require(path.join(stage, 'source', 'javascript', name));
@@ -24,9 +25,12 @@ const dash = load('qm_dash');
 dash.registerTheme(load('kit/themes'));
 const theme = load('kit/themes').theme('qm_msport');
 const d = {
-    rpm: f.rpm, speed: map(f.speedMph, (n) => n / .621371), gear: f.gear, gearMode: f.gearMode, boost: bar(f.boostPsi),
-    boostTarget: bar(f.targetPsi), oil: celsius(f.oilF), coolant: celsius(f.coolantF), iat: celsius(f.intakeF), gearbox: celsius(f.gearboxF),
-    lambda: f.lambda, throttle: f.throttle, gLat: f.gLat, gLong: f.gLong, brakeOn: f.brakeOn, awd: '_4WD_ALTERNATIV',
+    rpm: bounded(f.rpm, 0, 15000), speed: map(bounded(f.speedMph, 0, 300), (n) => n / .621371), gear: bounded(f.gear, 0, 20), gearMode: f.gearMode,
+    boost: bar(bounded(f.boostPsi, -20, 145)), boostTarget: bar(bounded(f.targetPsi, -20, 145)),
+    oil: celsius(bounded(f.oilF, -112, 428)), coolant: celsius(bounded(f.coolantF, -112, 428)),
+    iat: celsius(bounded(f.intakeF, -112, 356)), gearbox: celsius(bounded(f.gearboxF, -112, 428)),
+    lambda: bounded(f.lambda, .1, 3), throttle: bounded(f.throttle, 0, 100), gLat: bounded(f.gLat, -10, 10),
+    gLong: bounded(f.gLong, -10, 10), brakeOn: f.brakeOn, awd: '_4WD_ALTERNATIV',
 };
 const o = {
     G, P: (n) => n == null ? null : n * 14.5038, pU: 'psi', pDec: 1,
@@ -36,14 +40,20 @@ const o = {
     torque: f.torqueLbFt, torqueU: 'lb-ft', torqueMax: 665, peakTorque: f.peakTorqueLbFt,
     power: f.powerHp, powerU: 'hp', powerMax: 600, peakPower: f.peakPowerHp,
     peakG: f.peakG, full: false,
+    shiftCall: f.shiftCall || null, shiftIndicator: 'segments', displayProfile: 'custom', gaugeChoice: 'gearbox',
 };
 const upstream = JSON.parse(fs.readFileSync(path.join(stage, 'source', 'javascript', 'kit', 'app-spec.json'), 'utf8')).id === 'qm_motorsport';
+try { load('qm_hold').setOn(false); } catch (error) { if (!upstream) throw error; }
+const fixtureKeys = Object.keys(d);
+d.freshness = Object.fromEntries(fixtureKeys.map(key => [key, {status: d[key] == null ? (scenario==='invalid'?'INVALID':scenario==='stale'?'STALE':'UNAVAILABLE') : 'SIMULATED', ageMs: d[key] == null ? null : 0, source:'Synthetic fixture'}]));
 const layouts = upstream ? ['upstream'] : ['phantom', 'apex', 'velocity', 'stealth', 'circuit'];
 const tabs = ['Dash', 'Exhaust & Tune', 'Live view', 'Thermals', 'Fuel & ignition', 'Datalogger', 'Tune Analyser', 'Fault codes'];
 fs.mkdirSync(output, { recursive: true });
 const sheet = new Canvas(3240, 1660);
 sheet.clear('#080d16');
 const benchmarkRuns = Math.max(0, Number(process.env.HEZIFIED_BENCHMARK) || 0), measurements = {};
+const memoryBefore = process.memoryUsage();
+const seen = new Set();
 layouts.forEach((layout, i) => {
     const rec = new Recorder(1600, 520);
     rec.clear(theme.bg);
@@ -52,7 +62,18 @@ layouts.forEach((layout, i) => {
     dash.drawBrand(rec, theme, 1470, G, true);
     const cv = new Canvas(1600, 520);
     play(rec.words(), cv);
-    fs.writeFileSync(path.join(output, layout + '.png'), cv.png());
+    const png = cv.png();
+    const signature = require('crypto').createHash('sha256').update(png).digest('hex');
+    if (png.length < 2000 || seen.has(signature)) throw new Error('Missing/distinct layout image: '+layout);
+    seen.add(signature);
+    let contrast = 0;
+    for(let p=0;p<cv.d.length;p+=64) if(Math.max(cv.d[p],cv.d[p+1],cv.d[p+2])>100) contrast++;
+    if (contrast < 100) throw new Error('Layout appears unreadable: '+layout);
+    for (const target of rec.targets) {
+        if (![target.x,target.y,target.w,target.h].every(Number.isFinite) || target.w <= 0 || target.h <= 0)
+            throw new Error('Invalid target in '+layout);
+    }
+    fs.writeFileSync(path.join(output, layout + '.png'), png);
     if (!upstream) sheet.blit(cv, 10 + (i % 2) * 1620, 15 + Math.floor(i / 2) * 550);
     if (benchmarkRuns) {
         const times = { record: [], replay: [] };
@@ -65,7 +86,7 @@ layouts.forEach((layout, i) => {
         }
         const stats = (values) => {
             const sorted = values.slice().sort((a, b) => a - b);
-            return { medianMs: +sorted[Math.floor(sorted.length / 2)].toFixed(2), maxMs: +sorted[sorted.length - 1].toFixed(2) };
+            return { medianMs: +sorted[Math.floor(sorted.length / 2)].toFixed(2), p95Ms: +sorted[Math.ceil(sorted.length*.95)-1].toFixed(2), maxMs: +sorted[sorted.length - 1].toFixed(2) };
         };
         measurements[layout] = { recording: stats(times.record), softwareReplay: stats(times.replay) };
     }
@@ -78,4 +99,4 @@ if (!upstream) {
     sheet.text(`${f.boostPsi ?? '--'} psi  ·  oil ${f.oilF ?? '--'}°F  ·  coolant ${f.coolantF ?? '--'}°F  ·  intake ${f.intakeF ?? '--'}°F`, x, y + 135, 25, '#9eb4c7');
     fs.writeFileSync(path.join(output, 'compare.png'), sheet.png());
 }
-if (benchmarkRuns) fs.writeFileSync(path.join(output, 'performance.json'), JSON.stringify({ framesPerLayout: benchmarkRuns, node: process.version, memory: process.memoryUsage(), measurements }, null, 2));
+if (benchmarkRuns) fs.writeFileSync(path.join(output, 'performance.json'), JSON.stringify({ framesPerLayout: benchmarkRuns, node: process.version, memoryBefore, memory: process.memoryUsage(), measurements }, null, 2));
