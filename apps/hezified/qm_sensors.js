@@ -16,25 +16,25 @@ const rows = [
     ['oilPressure', 'Oil pressure', 'pressure'], ['batteryVoltage', 'Battery voltage', 'V'], ['portDuty', 'Port injection duty', '%'], ['cylinderCorrections', 'Cylinder timing corrections', '°'],
 ];
 const PAGE_ROWS = 8;
-function fit(cv, text, x, y, size, color, width, opts = {}) {
-    const scale = Math.max(10, Math.min(size, Math.floor(size * width / Math.max(1, cv.textWidth(text, size, opts)))));
-    cv.text(text, x, y, scale, color, opts);
-}
+const Secondary = require('./qm_secondary');
+const { C, fit } = Secondary;
 function draw(cv, t, G, data, st, layout, o) {
     const W = layout ? layout.W : 1600, bottom = layout ? layout.bottom : G.BOTTOM;
     const x = 28, y = G.TOP + 14, w = W - 56, pages = Math.ceil(rows.length / PAGE_ROWS);
     st.page = Math.max(0, Math.min(pages - 1, st.page || 0));
-    G.panel(cv, t, x, y, w, bottom - y - 12, 'Sensor availability');
-    cv.text('Current data and existing sources', x + 20, y + 67, 23, t.dim);
-    const start = st.page * PAGE_ROWS, top = y + 112, h = (bottom - top - 64) / PAGE_ROWS;
-    const columns = [0, 0.27, 0.44, 0.64, 0.78, 0.89].map((fraction) => x + 20 + fraction * (w - 40));
+    Secondary.panel(cv, x, y, w, bottom - y - 12);
+    Secondary.heading(cv, 'Sensor availability', x + 20, y + 36, w * .55);
+    const allStates = rows.map(([key]) => (data.freshness || {})[key] || {}), valid = allStates.filter(s => s.status === 'VALID').length, sim = allStates.filter(s => s.status === 'SIMULATED').length;
+    Secondary.fit(cv, valid + ' valid · ' + sim + ' simulated · ' + (rows.length - valid - sim) + ' unavailable or expired', x + w - 20, y + 36, 20, C.muted, w * .47, { align: 'right' });
+    const start = st.page * PAGE_ROWS, top = y + 84, h = (bottom - top - 70) / PAGE_ROWS;
+    const columns = [0, 0.24, 0.40, 0.64, 0.78, 0.89].map((fraction) => x + 20 + fraction * (w - 40));
     const labels = ['SENSOR', 'VALUE', 'SOURCE', 'STATUS', 'AGE', 'LOG'];
     const widths = columns.map((v, i) => (i + 1 === columns.length ? x + w - 16 : columns[i + 1]) - v - 10);
     labels.forEach((label, i) => fit(cv, label, columns[i], top - 12, 18, t.dim, widths[i], { font: 'bold' }));
     rows.slice(start, start + PAGE_ROWS).forEach(([key, title, unit, logKey], i) => {
         const meta = (data.freshness || {})[key] || { status: 'UNAVAILABLE', ageMs: null, source: null };
         const value = data[key], yy = top + i * h;
-        if (i % 2 === 0) cv.fillRect(x + 12, yy, w - 24, h - 1, t.track || t.bg);
+        if (i % 2 === 0) cv.roundRect(x + 12, yy + 1, w - 24, h - 2, 4, C.raised);
         let v = value, u = unit;
         if (unit === 'pressure') { v = o.P(v); u = o.pU; }
         else if (unit === 'temp') { v = o.T(v); u = o.tU; }
@@ -44,11 +44,14 @@ function draw(cv, t, G, data, st, layout, o) {
         const channel = logKey || key;
         const log = Array.isArray(o.channels) && o.channels.includes(channel) ? 'Selected' : Array.isArray(o.loggingChannels) && o.loggingChannels.includes(channel) ? 'Available' : '--';
         const values = [title, text, meta.source || '--', meta.status, age, log];
-        const col = meta.status === 'VALID' ? t.text : meta.status === 'SIMULATED' ? t.accent : meta.status === 'INVALID' || meta.status === 'STALE' ? t.warn : t.dim;
-        values.forEach((str, j) => fit(cv, str, columns[j], yy + h * 0.68, 19, j === 1 || j === 3 ? col : j === 0 ? t.text : t.dim, widths[j]));
+        const col = meta.status === 'VALID' ? C.green : meta.status === 'SIMULATED' ? C.sky : meta.status === 'INVALID' || meta.status === 'STALE' ? C.amber : C.muted;
+        values.forEach((str, j) => {
+            if (j === 3) { Secondary.badge(cv, str, columns[j], yy + (h - 24) / 2, widths[j] - 5, col); return; }
+            fit(cv, str, columns[j], yy + h * .7, j === 1 ? 23 : 19, j === 1 ? (G.isNum(v) ? t.text : C.muted) : j === 0 ? t.text : C.muted, widths[j], j === 1 ? { font: 'bold' } : {});
+        });
     });
-    cv.text((st.page + 1) + ' / ' + pages, x + w / 2, bottom - 26, 20, t.dim, { align: 'center' });
-    if (st.page > 0) G.button(cv, t, x + 18, bottom - 54, 158, 32, 'Previous', () => { st.page--; return o.render(); }, { key: 'sensors.prev' });
-    if (st.page + 1 < pages) G.button(cv, t, x + w - 176, bottom - 54, 158, 32, 'Next', () => { st.page++; return o.render(); }, { key: 'sensors.next' });
+    cv.text((st.page + 1) + ' / ' + pages, x + w / 2, bottom - 33, 20, C.muted, { align: 'center' });
+    if (st.page > 0) Secondary.button(cv, G, t, x + 18, bottom - 59, 158, 39, 'Previous', () => { st.page--; return o.render(); }, { key: 'sensors.prev' });
+    if (st.page + 1 < pages) Secondary.button(cv, G, t, x + w - 176, bottom - 59, 158, 39, 'Next', () => { st.page++; return o.render(); }, { key: 'sensors.next' });
 }
 module.exports = { draw, rows };

@@ -29,6 +29,7 @@ const QM = require('./qm_dash');
 const Hold = require('./qm_hold');
 const { Freshness, readReportedEthanol, coherent } = require('./qm_freshness');
 const Sensors = require('./qm_sensors');
+const Secondary = require('./qm_secondary');
 const QMCluster = require('./qm_cluster');
 const QMStrip = require('./qm_strip');
 const QMXmas = require('./qm_xmas');
@@ -1390,39 +1391,41 @@ mgu.run({
          * Boxes for n tiles: 2 per row up to 4 tiles, 3 per row from 5; the last row's tiles share its
          * width. From 7 tiles there are three rows - too low for a graph, so stat() leaves it out.
          */
-        function grid(n) {
-            const per = n <= 2 ? Math.max(1, n) : n <= 4 ? 2 : n <= 6 ? 3 : 4, rows = Math.ceil(n / per), gap = 16;
+        function grid(n, primary = 0) {
+            const per = n <= 2 ? Math.max(1, n) : n <= 4 ? 2 : n <= 6 ? 3 : 4;
+            const rowCounts = primary && n > primary ? [primary, n - primary] : Array.from({ length: Math.ceil(n / per) }, (_, row) => Math.min(per, n - row * per));
+            const rows = rowCounts.length, gap = 14;
             const h = (G.BOTTOM - G.TOP - gap * (rows - 1)) / rows, out = [];
             for (let r = 0; r < rows; r++) {
-                const k = Math.min(per, n - r * per), w = (1552 - 24 * (k - 1)) / k;
-                for (let c = 0; c < k; c++) out.push({ x: 24 + c * (w + 24), y: G.TOP + r * (h + gap), w, h });
+                const k = rowCounts[r], w = (1552 - 16 * (k - 1)) / k;
+                for (let c = 0; c < k; c++) out.push({ x: 24 + c * (w + 16), y: G.TOP + r * (h + gap), w, h });
             }
             return out;
         }
         /** min / max of a history for a tile's last line. */
         const mm = (h, f, dec, what) => {
             const v = h.filter(G.isNum);
-            return v.length ? (what || 'last 5 min') + '  ·  min ' + G.fmt(f(Math.min.apply(null, v)), dec) + '  max ' + G.fmt(f(Math.max.apply(null, v)), dec) : (what || 'last 5 min');
+            return v.length ? (what || 'last 5 min') + '  ·  min ' + G.fmt(f(Math.min.apply(null, v)), dec) + '  max ' + G.fmt(f(Math.max.apply(null, v)), dec) : 'Collecting history';
         };
         /** Draw the tiles of a page; a page with nothing to show says so. */
-        function drawTiles(cv, t, tiles) {
+        function drawTiles(cv, t, tiles, primary) {
             if (!tiles.length) {
                 const p = G.panel(cv, t, 24, G.TOP, 1552, G.BOTTOM - G.TOP, null), dy = Math.round((p.h - (G.BOTTOM - G.TOP)) / 2);
                 cv.text('No data from the engine unit yet', 800, 260 + dy, 32, t.dim, { align: 'center', font: 'bold' });
                 cv.text('Values show up here once the car answers. Settings: set one to Show to keep it on screen.', 800, 304 + dy, 24, t.dim, { align: 'center' });
                 return;
             }
-            grid(tiles.length).forEach((b, i) => {
+            grid(tiles.length, primary).forEach((b, i) => {
                 const g = tiles[i];
                 if (g.draw) g.draw(cv, t, b.x, b.y, b.w, b.h);
-                else G.stat(cv, t, b.x, b.y, b.w, b.h, Object.assign({ size: b.h > 200 ? 100 : 64, text: Hold.txt('main.stat.' + g.label, G.fmt(g.value, g.decimals), undefined, g.unit) }, g));
+                else Secondary.stat(cv, t, G, b, Object.assign({ text: Hold.txt('main.stat.' + g.label, G.fmt(g.value, g.decimals), undefined, g.unit) }, g));
             });
         }
 
         function drawThermal(cv, t, d) {
             const oilWarn = settings.get('oilWarn'), unit = tU();
             const tile = (k, label, zones, color, valueColor) => ({
-                label, value: T(d[k]), unit, zones, color, valueColor, history: hist[k].map(T),
+                label, value: T(d[k]), unit, zones, color, valueColor, status: d.freshness[k].status, history: hist[k].map(T),
                 sub: d[k] == null ? (usingDemo() ? 'no data' : k === 'egs' && !G.isNum(live.egs) ? fuelWhy('egs') : why(k)) : mm(hist[k], T, 0),
             });
             drawTiles(cv, t, [
@@ -1430,40 +1433,37 @@ mgu.run({
                 tile('oil', 'Engine oil', [{ from: T(oilWarn), to: 999, color: 'crit' }, { from: -99, to: T(70), color: 'cold', tintOnly: true }], 'oil'),
                 shown('gearbox') && tile('gearbox', 'Gearbox oil', [{ from: T(120), to: 999, color: 'warn' }, { from: -99, to: T(50), color: 'cold' }]),
                 shown('egs') && tile('egs', 'Gearbox (EGS)', [{ from: T(120), to: 999, color: 'warn' }, { from: -99, to: T(50), color: 'cold' }]),
-                tile('ambient', 'Ambient', [{ from: -99, to: T(3), color: 'cold' }], '#2fd27a', '#2fd27a'),
-            ].filter(Boolean));
+                tile('ambient', 'Ambient', [{ from: -99, to: T(3), color: 'cold' }]),
+            ].filter(Boolean), 2);
         }
 
         /** Misfires this driving cycle, or since Reset: the total big, each cylinder below (from OBD service 06). */
         function misfireTile(cv, t, x, y, w, h, raw) {
-            const p = G.panel(cv, t, x, y, w, h, 'Misfires'), yb = p.y + p.h;       // (a bottom tile's panel goes on down)
             const { counts, since } = misShown(raw);
-            const ok = Array.isArray(counts) && counts.length, big = h > 200 ? 100 : 64;
-            const total = ok ? counts.reduce((a, c) => a + (c || 0), 0) : null;
-            // a healthy engine counts a few each drive; the engine unit only flags misfires at ~1-2 % of revolutions,
-            // so small counts are shown as normal (issue #191)
-            const col = !ok ? t.dim : total === 0 ? GO : total < MIS_WARN ? t.text : total < MIS_CRIT ? t.warn : t.crit;
-            const tw = cv.text(ok ? String(total) : '--', x + 18, y + 52 + big * 0.78, big, col, { font: 'num' });
+            const ok = Array.isArray(counts) && counts.length, total = ok ? counts.reduce((a, c) => a + (c || 0), 0) : null;
+            const C = Secondary.C, col = !ok ? C.muted : total >= MIS_CRIT ? C.red : total >= MIS_WARN ? C.amber : t.text;
+            Secondary.panel(cv, x, y, w, h, ok && total >= MIS_WARN ? col : C.blue);
+            Secondary.heading(cv, 'Misfires', x + 18, y + 36, w - 150);
             const at = since ? new Date(since) : null, pad = (n) => (n < 10 ? '0' : '') + n;
-            cv.text(!ok ? '' : at ? translate('since reset') + ' ' + pad(at.getHours()) + ':' + pad(at.getMinutes()) : 'this drive',
-                x + 28 + tw, y + 52 + big * 0.78, 24, t.dim);
-            // Reset: the counts from now on (asks once more: Confirm); only while there are counts to reset
             if (ok) {
-                G.button(cv, t, x + w - 18 - 132, y + 14, 132, 40, 'Reset', () => {
+                Secondary.button(cv, G, t, x + w - 112, y + 13, 94, 30, 'Reset', () => {
                     saveMisBase({ counts: raw.slice(), t: Date.now() });
                     log.info('misfire counter reset at ' + raw.join(', '));
                     return render();
                 }, { key: 'misfire', confirm: true });
             }
-            if (!ok) { cv.text(usingDemo() ? 'no data' : fuelWhy('misfire'), x + 18, yb - G.MARGIN, 22, t.dim); return; }
-            // per cylinder: a cell each along the bottom, "Cyl n" over its count; with room below the page (the
-            // panel stretched) up to 16 higher, nearer the other tiles' graphs and lines
-            const n = counts.length, gap = 8, cw = (w - 36 - gap * (n - 1)) / n, ch = 74, cy = yb - 12 - ch - G.clamp(yb - Math.round(y + h), 0, 16);
+            const sub = !ok ? (usingDemo() ? 'No data' : fuelWhy('misfire')) : at ? translate('since reset') + ' ' + pad(at.getHours()) + ':' + pad(at.getMinutes()) : 'This drive';
+            Secondary.value(cv, ok ? String(total) : '--', '', x + 18, y + 86, w - 150, 44, col);
+            Secondary.fit(cv, sub, x + w - 18, y + 84, 17, C.muted, w * .5, { align: 'right' });
+            if (!ok) return;
+            const n = counts.length, perRow = Math.min(6, n), rows = Math.ceil(n / perRow), gap = 5;
+            const cw = (w - 36 - gap * (perRow - 1)) / perRow, ch = Math.min(74, (h - 105 - gap * (rows - 1)) / rows);
             counts.forEach((c, i) => {
-                const cx = x + 18 + i * (cw + gap), hit = G.isNum(c) && c >= MIS_CYL_WARN;
-                cv.roundRect(cx, cy, cw, ch, 8, withAlpha(hit ? t.warn : t.track, hit ? 0.18 : 0.9));
-                cv.text((cw > 84 ? 'Cyl ' : '') + (i + 1), cx + cw / 2, cy + 26, 22, t.dim, { align: 'center', font: 'bold' });
-                cv.text(G.isNum(c) ? String(c) : '-', cx + cw / 2, cy + ch - 10, 34, !G.isNum(c) ? t.dim : hit ? t.warn : t.text, { align: 'center', font: 'num' });
+                const cx = x + 18 + (i % perRow) * (cw + gap), cy = y + h - 14 - rows * ch - (rows - 1) * gap + Math.floor(i / perRow) * (ch + gap);
+                const hit = G.isNum(c) && c >= MIS_CYL_WARN;
+                cv.roundRect(cx, cy, cw, ch, 5, C.raised);
+                Secondary.fit(cv, String(i + 1), cx + cw / 2, cy + Math.min(20, ch * .34), 17, C.muted, cw - 5, { align: 'center' });
+                Secondary.fit(cv, G.isNum(c) ? String(c) : '--', cx + cw / 2, cy + ch - 7, ch > 52 ? 29 : 20, !G.isNum(c) ? t.dim : hit ? C.amber : t.text, cw - 5, { align: 'center', font: 'num' });
             });
         }
 
@@ -1473,37 +1473,26 @@ mgu.run({
          * the target asks for something (above 'idle'): at idle a gap means nothing.
          */
         function pairTile(cv, t, x, y, w, h, g) {
-            const p = G.panel(cv, t, x, y, w, h, g.label), yb = p.y + p.h;          // (a bottom tile's panel goes on down)
-            const a = g.actual, tg = g.target, has = G.isNum(a), big0 = h > 200 ? 84 : 56;
+            const a = g.actual, tg = g.target, has = G.isNum(a), C = Secondary.C;
             const gap = has && G.isNum(tg) && g.comparable !== false ? a - tg : null, judged = G.isNum(gap) && tg > g.idle;
-            const col = !has ? t.dim : !judged || Math.abs(gap) < g.tol ? t.text : gap > 0 ? t.crit : t.warn;
-            // target, top right; the big value (and its unit) keeps clear of it, smaller when it would run in
-            const r = x + w - 18, ts = h > 200 ? 40 : 30, tStr = Hold.txt('main.target.' + g.label, G.isNum(tg) ? G.fmt(tg, g.decimals) : '--', undefined, g.unit), aStr = Hold.txt('main.actual.' + g.label, has ? G.fmt(a, g.decimals) : '--', undefined, g.unit);
-            const tw = Math.max(cv.textWidth(tStr, ts, { font: 'num' }), cv.textWidth(g.targetLabel, 18, { font: 'bold', spacing: 0.3 }));
-            const avail = r - tw - 20 - (x + 18), need = cv.textWidth(aStr, big0, { font: 'num' }) + (has ? 8 + cv.textWidth(g.unit, 26) : 0);
-            const big = need > avail ? Math.max(28, Math.floor(big0 * avail / need)) : big0;
-            const base = y + 52 + big0 * 0.78;
-            const vw = cv.text(aStr, x + 18, base, big, col, { font: 'num' });
-            if (has) cv.text(g.unit, x + 26 + vw, base, 26, t.dim);
-            cv.text(g.targetLabel, r, y + 76, 18, t.dim, { font: 'bold', spacing: 0.3, align: 'right' });
-            cv.text(tStr, r, y + 76 + (h > 200 ? 46 : 36), ts, G.isNum(tg) ? t.text : t.dim, { font: 'num', align: 'right' });
-            if (h > 200) {
-                // both over the last 5 minutes, on one scale
-                const ha = g.histA || [], ht = g.histT || [], all = ha.concat(ht).filter(G.isNum);
-                if (all.length > 2) {
-                    const hx = x + 18, hw = w - 36, hy = yb - G.MARGIN - 28, hh = Math.min(56, h * 0.24, hy - (y + 122) - 8);   // (under the target's value)
-                    let lo = Math.min.apply(null, all), hi = Math.max.apply(null, all);
-                    if (hi - lo < 1e-6) { lo -= 1; hi += 1; }
-                    const pts = (hs) => hs.map((p, i) => [hx + (i / Math.max(1, hs.length - 1)) * hw, G.isNum(p) ? hy - ((p - lo) / (hi - lo)) * hh : hy]);
-                    if (ha.filter(G.isNum).length > 2) { const pa = pts(ha); cv.fillUnder(pa, hy, withAlpha(t.accent, 0.16)); cv.polyline(pa, 2.5, withAlpha(t.accent, 0.85)); }
-                    if (ht.filter(G.isNum).length > 2) cv.polyline(pts(ht), 1.5, withAlpha(t.text, 0.55));
-                }
+            const col = judged && Math.abs(gap) >= g.tol ? gap > 0 ? C.red : C.amber : has ? t.text : C.muted;
+            Secondary.panel(cv, x, y, w, h, col === C.red || col === C.amber ? col : C.blue);
+            Secondary.heading(cv, g.label, x + 18, y + 36, w - 36);
+            const span = (w - 54) / 2, right = x + 36 + span, base = y + (h > 180 ? 116 : 86);
+            Secondary.fit(cv, 'Actual', x + 18, y + 62, 17, C.muted, span);
+            Secondary.fit(cv, g.targetLabel, right, y + 62, 17, C.muted, span);
+            Secondary.value(cv, Hold.txt('main.actual.' + g.label, has ? G.fmt(a, g.decimals) : '--', undefined, g.unit), g.unit, x + 18, base, span, 43, col);
+            Secondary.value(cv, Hold.txt('main.target.' + g.label, G.fmt(tg, g.decimals), undefined, g.unit), g.unit, right, base, span, 38, G.isNum(tg) ? t.text : C.muted);
+            const ha = g.histA || [], ht = g.histT || [], all = ha.concat(ht).filter(G.isNum), th = h - (base - y) - 42;
+            if (all.length > 2 && th >= 18) {
+                const range = [Math.min(...all), Math.max(...all)];
+                Secondary.trace(cv, ha, C.blue, x + 18, base + 8, w - 36, th - 8, range);
+                Secondary.trace(cv, ht, C.muted, x + 18, base + 8, w - 36, th - 8, range);
             }
-            const sub = !G.isNum(tg) ? g.why : !has ? 'target only: the actual value does not answer'
-                : !judged ? 'Target/actual idle or not comparable'
-                    : Math.abs(gap) < g.tol ? 'on target  ·  ' + (gap >= 0 ? '+' : '') + G.fmt(gap, g.decimals) + ' ' + g.unit
-                        : (gap > 0 ? '+' : '') + G.fmt(gap, g.decimals) + ' ' + g.unit + (gap > 0 ? ' over target' : ' under target');
-            cv.text(sub, x + 18, yb - G.MARGIN, 22, judged && Math.abs(gap) >= g.tol ? col : t.dim, { spacing: 0.3 });
+            const sub = !G.isNum(tg) ? g.why : !has ? 'Target available · actual unavailable' : !judged ? 'Idle or different sample times'
+                : Math.abs(gap) < g.tol ? 'Within tolerance · ' + (gap >= 0 ? '+' : '') + G.fmt(gap, g.decimals) + ' ' + g.unit
+                : (gap > 0 ? '+' : '') + G.fmt(gap, g.decimals) + ' ' + g.unit + (gap > 0 ? ' above target' : ' below target');
+            Secondary.fit(cv, sub, x + 18, y + h - 16, 19, judged && Math.abs(gap) >= g.tol ? col : C.muted, w - 36);
         }
 
         function drawFuel(cv, t, d) {
@@ -1515,19 +1504,19 @@ mgu.run({
             const iatRise = G.isNum(val('iat')) && G.isNum(d.ambient) ? d.iat - d.ambient : null;
             const off = running ? '' : '  ·  engine off';
             drawTiles(cv, t, [
-                shown('iat') && { label: 'Intake air (IAT)', value: T(val('iat')), unit: tU(), decimals: 0, history: hist.iat.map(T),
-                    zones: [{ from: T(50), to: T(65), color: 'warn' }, { from: T(65), to: 999, color: 'crit' }],
-                    sub: G.isNum(val('iat')) ? mm(hist.iat, T, 0) : fuelWhy('iat') },
-                shown('hpfp') && { label: 'High pressure fuel', value: P(val('hpfp')), unit: pu, decimals: 0, history: hist.hpfp.map(P),
+                shown('hpfp') && { label: 'High pressure fuel', status: d.freshness.hpfp.status, value: P(val('hpfp')), unit: pu, decimals: 0, history: hist.hpfp.map(P),
                     zones: running ? [{ from: -99, to: P(20), color: 'crit' }] : [],
                     sub: G.isNum(val('hpfp')) ? mm(hist.hpfp, P, 0) + off : fuelWhy('hpfp') },
-                shown('lpfp') && { label: 'Low pressure fuel', value: P(val('lpfp')), unit: pu, decimals: pd[3], history: hist.lpfp.map(P),
+                shown('lpfp') && { label: 'Low pressure fuel', status: d.freshness.lpfp.status, value: P(val('lpfp')), unit: pu, decimals: pd[3], history: hist.lpfp.map(P),
                     zones: running ? [{ from: -99, to: P(3), color: 'crit' }, { from: P(3), to: P(4), color: 'warn' }] : [],
                     sub: G.isNum(val('lpfp')) ? mm(hist.lpfp, P, pu === 'kPa' ? 0 : 1) + off : fuelWhy('lpfp') },
-                shown('iat') && { label: 'Intake air above outside', value: dT(iatRise), unit: tU(), decimals: 0, history: hist.iatRise.map(dT),
+                shown('iat') && { label: 'Intake air (IAT)', status: d.freshness.iat.status, value: T(val('iat')), unit: tU(), decimals: 0, history: hist.iat.map(T),
+                    zones: [{ from: T(50), to: T(65), color: 'warn' }, { from: T(65), to: 999, color: 'crit' }],
+                    sub: G.isNum(val('iat')) ? mm(hist.iat, T, 0) : fuelWhy('iat') },
+                shown('iat') && { label: 'Intake air above outside', status: d.freshness.iat.status === 'SIMULATED' ? 'SIMULATED' : undefined, value: dT(iatRise), unit: tU(), decimals: 0, history: hist.iatRise.map(dT),
                     zones: [{ from: dT(25), to: dT(40), color: 'warn' }, { from: dT(40), to: 999, color: 'crit' }],
                     sub: G.isNum(iatRise) ? mm(hist.iatRise, dT, 0, 'heat soak') : 'needs IAT + outside temperature' },
-                shown('timing') && { label: 'Ignition timing (before TDC)', value: val('timing'), unit: '°', decimals: 1, history: hist.timing,
+                shown('timing') && { label: 'Ignition timing (before TDC)', status: d.freshness.timing.status, value: val('timing'), unit: '°', decimals: 1, history: hist.timing,
                     sub: G.isNum(val('timing')) ? mm(hist.timing, (x) => x, 1) : fuelWhy('timing') },
                 shown('boostCtl') && { draw: (c, th, x, y, w, h) => pairTile(c, th, x, y, w, h, {
                     label: 'Boost: target vs actual', targetLabel: 'Target', comparable: coherent(d, ['boostTarget', 'boostActual']), actual: P(val('boostActual')), target: P(val('boostTarget')),
@@ -1555,39 +1544,47 @@ mgu.run({
             const nowE = num('mixNow', 10), target = num('mixTarget', 30), e85 = num('e85Share', 85), pump = num('pumpShare', 10);
             const r = blend({ tank, now: nowL, nowE, target, e85, pump });
             const step = (k, by, lo, hi, d) => () => { settings.set(k, Math.max(lo, Math.min(hi, num(k, d) + by))); return render(); };
-            // (the number font has digits only: the unit beside it in the text font)
-            const row = (y, label, value, unit, sub, minus, plus, key) => {
-                cv.text(label, 44, y + 30, 24, t.text, { font: 'bold' });
-                if (sub) cv.text(sub, 44, y + 58, 18, t.dim);
-                cv.text(unit, 572, y + 38, 26, t.dim, { align: 'right' });
-                cv.text(String(value), 536, y + 38, 40, t.text, { font: 'num', align: 'right' });
-                if (minus) G.button(cv, t, 590, y + 4, 64, 52, '-', minus, { key: key + '-' });
-                if (plus) G.button(cv, t, 666, y + 4, 64, 52, '+', plus, { key: key + '+' });
+            const C = Secondary.C, top = G.TOP, h = G.BOTTOM - G.TOP, left = 24, right = 784;
+            Secondary.panel(cv, left, top, 744, h); Secondary.panel(cv, right, top, 792, h);
+            Secondary.heading(cv, 'Blend inputs', left + 20, top + 36, 405);
+            Secondary.badge(cv, liveL !== null ? 'TANK REPORTED' : 'MANUAL TANK', left + 560, top + 16, 164, liveL !== null ? C.blue : C.muted);
+            const row = (y, label, amount, unit, sub, minus, plus, key) => {
+                cv.roundRect(left + 18, y, 708, 96, 7, C.raised);
+                Secondary.fit(cv, label, left + 36, y + 29, 22, t.text, 290, { font: 'bold' });
+                Secondary.fit(cv, sub, left + 36, y + 61, 18, C.muted, 295);
+                Secondary.value(cv, String(amount), unit, left + 365, y + 61, 167, 45, t.text);
+                if (minus) Secondary.button(cv, G, t, left + 551, y + 21, 66, 54, '-', minus, { key: key + '-' });
+                if (plus) Secondary.button(cv, G, t, left + 629, y + 21, 66, 54, '+', plus, { key: key + '+' });
             };
-            G.panel(cv, t, 24, G.TOP, 744, 468, 'The tank now');
-            row(G.TOP + 56, 'Fuel in the tank', Math.round(nowL), 'l', liveL !== null ? 'from the car, of ' + tank + ' l' : 'set by hand (the car sent none), of ' + tank + ' l',
+            row(top + 52, 'Fuel in the tank', Math.round(nowL), 'l', (liveL !== null ? 'Reported by car' : 'Entered by hand') + ' · capacity ' + tank + ' l',
                 liveL === null ? () => { handL = Math.max(0, nowL - 5); return render(); } : null,
                 liveL === null ? () => { handL = Math.min(tank, nowL + 5); return render(); } : null, 'mix-l');
-            row(G.TOP + 156, 'Ethanol in it now', nowE, '%', 'the mix you last filled', step('mixNow', -5, 0, 100, 10), step('mixNow', 5, 0, 100, 10), 'mix-now');
-            row(G.TOP + 256, 'Target', target, '%', 'E30 = 30 %', step('mixTarget', -5, 0, 100, 30), step('mixTarget', 5, 0, 100, 30), 'mix-target');
-            cv.text('E85 at the pump: ' + e85 + ' % ethanol, pump fuel: ' + pump + ' %, tank ' + tank + ' l (Settings)', 44, G.TOP + 392, 18, t.dim);
-            cv.text('E85 is often 70 - 85 % (less in winter): check the station\'s label.', 44, G.TOP + 420, 18, t.dim);
-            G.panel(cv, t, 784, G.TOP, 792, 468, 'To fill up' + (r.fill > 0 ? ' (' + Math.round(r.fill) + ' l)' : ''));
-            if (r.fill <= 0) cv.text(r.why || 'the tank is full', 808, G.TOP + 120, 28, t.dim, { font: 'bold' });
+            row(top + 158, 'Current ethanol', nowE, '%', 'Blend from previous fill', step('mixNow', -5, 0, 100, 10), step('mixNow', 5, 0, 100, 10), 'mix-now');
+            row(top + 264, 'Target ethanol', target, '%', 'Desired blend', step('mixTarget', -5, 0, 100, 30), step('mixTarget', 5, 0, 100, 30), 'mix-target');
+            Secondary.fit(cv, 'E85 pump: ' + e85 + '% · pump fuel: ' + pump + '% · tank ' + tank + ' l (Settings)', left + 24, top + 392, 18, C.muted, 696);
+            Secondary.fit(cv, 'E85 often varies from 70–85%; check the station label.', left + 24, top + 423, 18, C.muted, 696);
+            Secondary.heading(cv, 'Fuel to add' + (r.fill > 0 ? ' · ' + Math.round(r.fill) + ' l total' : ''), right + 22, top + 36, 570);
+            Secondary.badge(cv, 'CALCULATED', right + 636, top + 16, 134, C.blue);
+            if (r.fill <= 0) Secondary.fit(cv, r.why || 'Tank is full', right + 24, top + 120, 28, t.dim, 738, { font: 'bold' });
             else {
-                cv.text('E85', 808, G.TOP + 110, 26, t.dim, { font: 'bold', spacing: 0.3 });
-                const w1 = cv.text(String(r.e85L.toFixed(1)), 808, G.TOP + 196, 84, t.text, { font: 'num' });
-                cv.text('l', 818 + w1, G.TOP + 196, 32, t.dim);
-                cv.text('Pump fuel', 1180, G.TOP + 110, 26, t.dim, { font: 'bold', spacing: 0.3 });
-                const w2 = cv.text(String(r.pumpL.toFixed(1)), 1180, G.TOP + 196, 84, t.text, { font: 'num' });
-                cv.text('l', 1190 + w2, G.TOP + 196, 32, t.dim);
-                cv.text('Ends at ' + r.result + ' % ethanol', 808, G.TOP + 262, 28, r.ok ? t.text : t.warn, { font: 'bold' });
-                if (!r.ok) cv.text(r.why, 808, G.TOP + 296, 20, t.warn);
-                cv.text('Put the E85 in first, it mixes as you fill the rest.', 808, G.TOP + 340, 18, t.dim);
+                const resultCards = [{ lab: 'E85', amount: r.e85L, color: C.blue }, { lab: 'PUMP FUEL', amount: r.pumpL, color: C.cold }];
+                resultCards.forEach((m, i) => {
+                    const xx = right + 22 + i * 376;
+                    cv.roundRect(xx, top + 54, 370, 152, 8, C.raised);
+                    Secondary.heading(cv, m.lab, xx + 18, top + 90, 330, m.color);
+                    Secondary.value(cv, m.amount.toFixed(1), 'l', xx + 18, top + 173, 334, 74, t.text);
+                });
+                const fraction = Math.max(0, Math.min(1, r.e85L / r.fill));
+                cv.roundRect(right + 22, top + 222, 746, 14, 5, C.cold);
+                if (fraction > 0) cv.roundRect(right + 22, top + 222, 746 * fraction, 14, 5, C.blue);
+                Secondary.fit(cv, 'Predicted blend', right + 24, top + 271, 20, C.muted, 430);
+                Secondary.value(cv, String(r.result), '%', right + 24, top + 325, 330, 52, r.ok ? t.text : C.amber);
+                Secondary.fit(cv, r.ok ? 'Matches your target' : r.why, right + 375, top + 321, 20, r.ok ? C.muted : C.amber, 380);
+                Secondary.fit(cv, 'Add E85 first, then the remaining pump fuel.', right + 24, top + 365, 19, C.muted, 734);
             }
-            G.button(cv, t, 808, G.TOP + 380, 340, 60, 'Filled in', () => { settings.set('mixNow', Math.round(r.result)); handL = null; return render(); },
+            Secondary.button(cv, G, t, right + 24, top + 382, 320, 56, 'Filled in', () => { settings.set('mixNow', Math.round(r.result)); handL = null; return render(); },
                 { primary: true, key: 'mix-filled', busy: r.fill <= 0 });
-            cv.text('sets "in it now" to ' + Math.round(r.result) + ' %', 1164, G.TOP + 418, 18, t.dim);
+            Secondary.fit(cv, 'Updates current blend to ' + Math.round(r.result) + '%', right + 365, top + 415, 18, C.muted, 402);
         }
 
         function drawChassis(cv, t, d) {

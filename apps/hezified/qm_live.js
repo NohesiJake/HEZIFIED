@@ -33,6 +33,7 @@ const isNum = (v) => typeof v === 'number' && isFinite(v);
 // bars glide to a new value instead of jumping (the kit's spring, quick)
 const SM = (k, v) => require('./kit/gauges').smooth(k, v, 12);
 const Hold = require('./qm_hold');
+const Secondary = require('./qm_secondary');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const fmt = (v, d) => (isNum(v) ? v.toFixed(d) : '--');
 
@@ -44,51 +45,33 @@ function panel(cv, x, y, w, h) {
 }
 function label(cv, s, x, y, c) { return cv.text(s, x, y, 17, c || DIM, { font: 'bold', spacing: 0.3 }); }
 function chip(cv, text, x, y, c) {
-    const w = cv.textWidth(text, 13, { font: 'bold', spacing: 0.2 }) + 20;
-    cv.quad([[x - w + 5, y], [x, y], [x - 5, y + 22], [x - w, y + 22]], c === GOLD ? [245, 184, 20, 40] : c === CYAN ? [34, 211, 238, 36] : [255, 122, 26, 40]);
-    cv.text(text, x - w / 2, y + 16, 13, c, { align: 'center', font: 'bold', spacing: 0.2 });
+    const w = cv.textWidth(text, 13, { font: 'bold', spacing: 0.2 }) + 24;
+    Secondary.badge(cv, text, x - w, y, w, c === GOLD ? Secondary.C.sky : c === ORANGE ? Secondary.C.amber : c);
 }
 /** A value card: label, the value big with its unit, a line under it; bar = 0..1 (or null) under the value. */
 function card(cv, x, y, w, h, o) {
-    panel(cv, x, y, w, h);
-    const hasBar = o.bar != null || o.center != null;
-    let lw = label(cv, o.label, x + 20, y + (h < 125 ? 28 : 32));
-    if (o.tag) { const tw = cv.textWidth(o.tag, 13, { font: 'bold', spacing: 0.2 }) + 20; chip(cv, o.tag, x + 20 + lw + 10 + tw, y + (h < 125 ? 11 : 15), o.tagColor || GOLD); lw += tw + 10; }
-    let vy, by, vs;
-    if (h < 125) {
-        // compact (four to a column): the line under it goes right of the label
-        by = y + h - 14; vy = hasBar ? by - 9 : y + h - 16; vs = Math.max(30, Math.min(46, vy - y - 40));
-        if (o.sub) {
-            const room = w - 40 - lw - 14;
-            let sub = o.sub;
-            while (sub.length > 4 && cv.textWidth(sub, 14) > room) sub = sub.slice(0, -2);
-            if (sub !== o.sub) sub = sub.replace(/\s*\S?$/, '') + '…';
-            if (room > 40) cv.text(sub, x + w - 20, y + 28, 14, o.subColor || DIM, { align: 'right' });
-        }
-    } else {
-        // from the bottom up: the line under it, the bar, the value (as big as the room between label and bar allows)
-        const subY = y + h - 13;
-        by = subY - (o.sub ? 24 : 4) - 6; vy = hasBar ? by - 12 : subY - (o.sub ? 26 : 6);
-        vs = Math.max(34, Math.min(62, vy - (y + 40)));
-        if (o.sub) {
-            const subSize = Math.min(15, Math.max(10, Math.floor(15 * (w - 40) / Math.max(1, cv.textWidth(o.sub, 15)))));
-            cv.text(o.sub, x + 20, subY, subSize, o.subColor || DIM);
-        }
-    }
-    const value = Hold.txt('live.card.' + o.label, o.value, undefined, o.unit || '');
-    const opts = { font: 'num' }, room = w - 46 - (o.unit ? cv.textWidth(o.unit, 20) + 6 : 0) - (o.side ? cv.textWidth(o.side, 26) + 8 : 0);
-    vs = Math.min(vs, Math.max(12, Math.floor(vs * room / Math.max(1, cv.textWidth(value, vs, opts)))));
-    const vw = cv.text(value, x + 20, vy, vs, o.color || CREAM, opts);
-    if (o.unit) cv.text(o.unit, x + 26 + vw, vy, Math.min(20, vs * 0.42), DIM, { font: 'bold' });
-    if (o.side) cv.text(o.side, x + w - 20, vy, Math.min(26, vs * 0.6), o.sideColor || CREAM, { align: 'right', font: 'num' });
+    const C = Secondary.C, compact = h < 125, pad = 16, hasBar = o.bar != null || o.center != null;
+    const valueColor = o.color || CREAM, has = o.value !== '--' && o.value !== '';
+    Secondary.panel(cv, x, y, w, h, has ? (o.barColor || C.blue) : C.muted);
+    const tagW = o.tag ? 57 : 0;
+    Secondary.fit(cv, o.label, x + pad, y + 26, 17, C.muted, w - pad * 2 - tagW, { font: 'bold', spacing: .3 });
+    if (o.tag) Secondary.badge(cv, o.tag, x + w - pad - 52, y + 11, 52, o.tagColor || C.blue);
+    const displayed = Hold.txt('live.card.' + o.label, o.value, undefined, o.unit || '');
+    const valueY = y + (compact ? 61 : Math.min(h - 48, 88));
+    Secondary.value(cv, displayed, o.unit, x + pad, valueY, w - pad * 2, compact ? 38 : 52, has ? valueColor : C.muted);
+    if (o.side) Secondary.fit(cv, o.side, x + w - pad, valueY, 22, o.sideColor || CREAM, w * .36, { font: 'num', align: 'right' });
+    if (o.sub) Secondary.fit(cv, o.sub, x + pad, y + h - (hasBar ? 19 : 13), compact ? 14 : 16, o.subColor || C.muted, w - pad * 2);
     if (hasBar) {
-        const bx = x + 20, bw = w - 40, bh = h < 125 ? 5 : 6;
-        cv.fillRect(bx, by, bw, bh, TRACK);
-        if (o.center != null) {     // centred bar: -1..1 from the middle
+        const bx = x + pad, bw = w - 2 * pad, bh = 4, by = y + h - 9;
+        cv.roundRect(bx, by, bw, bh, 2, C.edge);
+        if (o.center != null) {
             const m = bx + bw / 2, e = SM('live.c.' + o.label, clamp(o.center, -1, 1)) * bw / 2;
-            cv.fillRect(Math.min(m, m + e), by, Math.max(2, Math.abs(e)), bh, o.barColor || GOLD);
-            cv.fillRect(m - 1, by - 4, 2, bh + 8, CREAM);
-        } else if (isNum(o.bar)) cv.fillRect(bx, by, Math.max(2, SM('live.b.' + o.label, clamp(o.bar, 0, 1)) * bw), bh, o.barColor || GOLD);
+            if (Math.abs(e) > 1) cv.roundRect(Math.min(m, m + e), by, Math.abs(e), bh, 2, o.barColor || C.blue);
+            cv.fillRect(m - 1, by - 3, 2, bh + 6, CREAM);
+        } else if (isNum(o.bar)) {
+            const width = SM('live.b.' + o.label, clamp(o.bar, 0, 1)) * bw;
+            if (width > 1) cv.roundRect(bx, by, width, bh, 2, o.barColor || C.blue);
+        }
     }
 }
 
@@ -126,9 +109,10 @@ function tabs(cv, st, x, y) {
     const items = [['TURBO', 'turbo'], ['PORT', 'port']], bw = 112, h = 32;
     items.forEach((it, i) => {
         const on = st.tab === it[1], xx = x + i * (bw + 12);
-        cv.quad([[xx + 8, y], [xx + bw + 8, y], [xx + bw, y + h], [xx, y + h]], on ? GOLD : TRACK);
-        cv.text(it[0], xx + bw / 2 + 4, y + 22, 15, on ? '#111111' : CREAM, { align: 'center', font: 'bold', spacing: 0.25 });
-        if (typeof cv.target === 'function') cv.target(xx + OFFX, y, bw + 8, h, () => { st.tab = it[1]; }, 'live.tab.' + it[1], 6, 8, null, on);
+        cv.roundRect(xx, y, bw, h, 6, on ? Secondary.C.blue : Secondary.C.raised);
+        cv.strokeRoundRect(xx, y, bw, h, 6, 1, on ? '#64b5ff' : Secondary.C.edge);
+        cv.text(it[0], xx + bw / 2, y + 22, 15, CREAM, { align: 'center', font: 'bold', spacing: 0.25 });
+        if (typeof cv.target === 'function') cv.target(xx + OFFX, y, bw, h, () => { st.tab = it[1]; }, 'live.tab.' + it[1], 6, 8, null, on);
     });
 }
 /** A leader: a small QM tag (the cards' cut corner and coloured strip) placed near its point on the picture,
@@ -159,7 +143,7 @@ function leader(cv, ax, ay, dx, dy, lab, val0, c, box, bend) {
     const pts = shape(0, 0);
     cv.fill(pts, [10, 17, 36, 248]);
     cv.fill([[x, y], [x + w - k, y], [x + w, y + k], [x + w, y + h * 0.48], [x, y + h * 0.48]], [24, 42, 82, 150]);
-    cv.stroke(pts.concat([pts[0]]), 1.5, [255, 43, 61, 220]);     // every card's outline in M red
+    cv.stroke(pts.concat([pts[0]]), 1.5, [64, 115, 158, 230]);
     const seg = (x0, len, col) => cv.quad([[x0 + 2, y], [x0 + len + 2, y], [x0 + len, y + 3], [x0, y + 3]], col);
     seg(x + 8, Math.min(30, w - k - 34), [47, 116, 255, 255]); seg(x + Math.min(30, w - k - 34) + 12, 7, [122, 72, 214, 255]); seg(x + Math.min(30, w - k - 34) + 21, 10, [255, 43, 61, 255]);
     // the label with a dot in the line's colour (which point it is), the value under it
@@ -359,8 +343,7 @@ function sensors(cv, d, o, box, F) {
     const tile = (i, lab, val0, u, st, stC, word, short) => {
         const val = word ? val0 : Hold.txt('live.sensor.' + lab, val0, undefined, u);
         const x = box.x + i * (w + gap);
-        cv.fill([[x, y], [x + w - 10, y], [x + w, y + 10], [x + w, y + h], [x, y + h]], '#1b1e23');
-        cv.fillRect(x, y, 36, 3, stC);
+        Secondary.panel(cv, x, y, w, h, stC);
         const room = w - 42 - cv.textWidth(st, 12, { font: 'bold', spacing: 0.15 });
         const tw = (str) => cv.textWidth(str, 12, { font: 'bold', spacing: 0.2 });
         const lt = tw(lab) > room && short ? short : lab, lz = Math.max(8, Math.min(12, Math.floor(12 * room / Math.max(1, tw(lt)))));
@@ -516,16 +499,13 @@ function drawPort(cv, t, d, st, o, box, cols) {
         const cyl = i + 1, gx = c2.x + 20 + (i % 3) * (gw + 8), gy = c2.y + 44 + Math.floor(i / 3) * (gh + 8);
         const bad = faults.indexOf(cyl) >= 0, on = fired[cyl];
         const col = bad ? RED : on && o.demo ? CYAN : faultData ? GREEN : DIM;
-        cv.fillRect(gx, gy, gw, gh, !pd ? '#1a1c20' : bad ? [229, 23, 47, 50] : on ? [34, 211, 238, 45] : '#1a1c20');
-        cv.fillRect(gx, gy, gw, 2, col);
+        cv.roundRect(gx, gy, gw, gh, 4, Secondary.C.raised);
+        cv.fillRect(gx + 4, gy + 3, Math.min(30, gw - 8), 2, col);
         cv.text(String(cyl), gx + 10, gy + gh / 2 + 9, 24, CREAM, { font: 'num' });
         cv.text(bad ? 'FAULT' : on && o.demo ? 'FIRE' : faultData ? 'CLEAR' : '--', gx + gw - 8, gy + gh / 2 + 6, 13, col, { align: 'right', font: 'bold' });
-        if (faultData && !bad && !on && o.demo) {     // a tick
-            const tx = gx + gw - 46, ty = gy + gh / 2;
-            cv.polyline([[tx - 6, ty], [tx - 2, ty + 4], [tx + 6, ty - 5]], 2.4, GREEN);
-        }
+
     }
-    cv.text(!pd ? portWhy : faults.length ? 'Injector ' + faults[0] + ': fault reported' : faultData ? 'No reported injector faults' : 'Fault status unavailable', c2.x + 20, c2.y + hk - 12, 14, !pd ? DIM : faults.length ? RED : GREEN);
+    Secondary.fit(cv, !pd ? portWhy : faults.length ? 'Injector ' + faults[0] + ': fault reported' : faultData ? 'No reported injector faults' : 'Fault status unavailable', c2.x + 20, c2.y + hk - 12, 16, !pd ? DIM : faults.length ? RED : faultData ? GREEN : DIM, c2.w - 40);
     card(cv, c2.x, c2.y + hk + gap, c2.w, rh, { label: 'PORT DUTY', value: isNum(duty) ? String(Math.round(duty)) : '--', unit: '%', bar: isNum(duty) ? duty / 100 : null, barColor: CYAN, color: isNum(duty) && duty > 85 ? ORANGE : CREAM });
     const et = o.demo && pd ? pd.ethanol : d.ethanol;
     card(cv, c2.x, c2.y + hk + rh + 2 * gap, c2.w, rh, { label: 'ETHANOL', value: fmt(et, 0), unit: '% E', bar: isNum(et) ? et / 100 : null, barColor: GREEN,
