@@ -9,7 +9,7 @@ const {Canvas}=require(path.join(root,'kit/canvas'));
 const freshness=require(path.join(root,'qm_freshness'));
 const spec=require('../apps/hezified/app.json');
 const base={
-    version:spec.version,build:spec.buildRevision,platform:'ID8',screen:{w:2880,h:764},surface:{w:2220,h:610},
+    version:spec.version,build:require(path.join(root,'hz_build')).label(spec),platform:'ID8',screen:{w:2880,h:764},surface:{w:2220,h:610},
     initializedAt:1685201000000,uptime:452310,recovery:1685201400000,timers:6,status:'Partially available',
     cluster:{connected:true,requestedTarget:'widget',targets:{widget:{w:2240,h:896,state:'parked',owner:'free'},
         hud:{w:353,h:203,state:'waiting',owner:'factory'}},phase:'menu',hudPhase:'priority',retries:1},
@@ -73,6 +73,7 @@ function exercise(W,bottom,offX,model) {
         }
     };
     draw();assert(strings.includes('CLUSTER RENDERER'));
+    if(model===base)assert(strings.some(line=>line.includes('0.4.2-R02')));
     const tap=k=>{const fn=hits['health.'+k];assert(fn,k);fn();draw();};
     tap('signal'); const signalLabels=new Set();
     for(let i=0;i<20;i++) {

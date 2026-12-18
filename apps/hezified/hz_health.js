@@ -127,10 +127,11 @@ function system(m) {
             errors||counts.WARNING?'See Developer & Support':'Current session',errors>0?'error':counts.WARNING>0?'limited':'unknown'],
         ['Settings',m.settingsIssue?'Review settings':m.settingsIssue===false?'No issue reported':'Unknown',
             m.settingsIssue?'Check saved choices in System':'See Help for restoration',m.settingsIssue?'limited':'unknown'],
-        ['Cluster renderer',status==='Inactive'?'Inactive':d.connected?'Connected':d.phase==='failed'?'Unavailable':
+        ['Cluster renderer',status==='Inactive'?'Inactive':d.connected?'Connected':d.phase==='missing'?'Client missing':d.phase==='failed'?'Unavailable':
             d.phase==='off'?'Off':d.client?'No connection':'Unknown',
-            targets.length?quantity(targets.length,'target')+'   /   Cluster Diagnostics':'See Settings > Cluster > Diagnostics',
-            status==='Inactive'?'unknown':d.connected?'normal':d.phase==='failed'?'error':'unknown'],
+            !d.connected && status!=='Inactive' && d.phase!=='off'?'Check cluster-render 0.9.11 in Store':
+                targets.length?quantity(targets.length,'target')+'   /   Cluster Diagnostics':'See Settings > Cluster > Diagnostics',
+            status==='Inactive'?'unknown':d.connected?'normal':(d.phase==='failed'||d.phase==='missing')?'error':'unknown'],
         ['Cluster',...(d.requestedTarget==='hud'?['Off','Only the HUD was requested']:phasesFor(d.phase))],
         ['Head-up display',...phasesFor(d.hudPhase)],
         ['Display priority',conflict?'Other owner detected':blocked?'Factory priority':targets.length?'No conflict reported':'Unknown',
@@ -139,12 +140,20 @@ function system(m) {
     ];
 }
 // Static guidance avoids reading the settings store or inspecting other apps.
+function setup(model) {
+    const d=Cluster.clean(model.cluster);
+    if (!model.cluster || model.status==='Inactive' || d.phase==='off' || d.held)
+        return 'Cluster and HUD need cluster-render 0.9.11 in Store.';
+    if (d.connected) return 'Connected. Verify cluster-render 0.9.11 in Store.';
+    if (d.phase==='missing') return 'Renderer client missing. Check the HEZIFIED package.';
+    return 'No renderer link yet. Check cluster-render 0.9.11 in Store.';
+}
 const help=[
     ['Getting started','While parked, check Settings > System > HEZIFIED active.',
         'Dashes mean no reading. See Signal Health for details.'],
     ['Dashboard customization','Choose a layout in Settings > Appearance.',
         'Use Driver profiles to save your layout and colors.'],
-    ['Selecting a cluster design','The cluster and HUD need cluster-render 0.9.11.',
+    ['Selecting a cluster design',setup,
         'In Settings > Cluster, enable the widget and pick a design.'],
     ['iDrive 7','Try the compact map widget first. The panel is experimental.',
         'The 1920 × 720 panel needs speed, RPM and a known gear.'],
@@ -154,7 +163,7 @@ const help=[
         'BMW content has priority. Wait for calls and navigation to clear.'],
     ['Missing measurements','Open Signal Health. Look for stale or unavailable fields.',
         'A connected service can still be waiting for data.'],
-    ['Renderer unavailable','While parked, open Settings > Cluster > Diagnostics.',
+    ['Widget missing?','Settings > Cluster > Diagnostics > Why no widget?',
         'Check Stop All and display priority before choosing Retry.'],
     ['Other display apps','Turn off HEZIFIED active in Settings > System to pause only this app.',
         'If another app is using the display, wait for it to finish.'],
@@ -188,7 +197,7 @@ function draw(cv,state,lay,model,render,close) {
     }
     const bw=Math.min(185,(width-470)/4),titleWidth=width-bw*4-42;
     const version=/^\d+\.\d+\.\d+$/.test(model.version)?model.version:'';
-    const build=/^\d{1,2}\.\d{1,2}\.\d{1,2}(?:-beta\.\d{1,4})?$/.test(model.build)?model.build:'unknown';
+    const build=/^\d{1,2}\.\d{1,2}\.\d{1,2}(?:-beta\.\d{1,4}|-R\d{2})?$/.test(model.build)?model.build:'unknown';
     text('HEZIFIED  '+version+'   /   BUILD  '+build,left,top+28,19,blue,titleWidth,true);
     tabs.forEach(([key,name],i)=>button(key,name,right-(4-i)*(bw+10)+10,top,bw,()=>{
         state.tab=key;state.offset=0;return render();
@@ -212,7 +221,7 @@ function draw(cv,state,lay,model,render,close) {
         text('See Help for setup and recovery steps.',right-380,foot+27,16,dim,380);
         return;
     }
-    const isHelp=tab==='help', list=isHelp?help:signals(model);
+    const isHelp=tab==='help', list=isHelp?help.map(item=>item[1]===setup?[item[0],setup(model),item[2]]:item):signals(model);
     const per=isHelp?4:Math.max(4,Math.min(10,Math.floor((h-32)/33)));
     const pages=Math.ceil(list.length/per);
     const page=Number.isInteger(state.offset)?Math.max(0,Math.min(pages-1,state.offset)):0;

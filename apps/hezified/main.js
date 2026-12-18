@@ -214,6 +214,7 @@ async function startApplication(ctx,debug) {
             if(wheel)wheel.stop();
             if(ambient)ambient.stop();
             if(cabin)cabin.stop();
+            QMSafe.setLog({error:()=>log.error('Timer after shutdown')});
             debug.shutdown();
             // The native app process owns the remaining SDK handles.
         });
@@ -1286,7 +1287,7 @@ async function startApplication(ctx,debug) {
             const now = Date.now();
             if (!healthCache || now < healthCache.at || now - healthCache.at >= 500) {
                 const gpu = ctx.display && ctx.display.gpu;
-                healthCache = {at:now, build:ctx.spec.buildRevision, version:ctx.spec.version, platform:platform(),
+                healthCache = {at:now, build:require('./hz_build').label(ctx.spec), version:ctx.spec.version, platform:platform(),
                     screen:gpu && gpu.ready ? gpu.screen : null, surface:cv.place || {w:W,h:H},
                     uptime:telemetry.clock()-started, initializedAt, recovery:Math.max(recoveredAt, subscriptions.lastRecovery()),
                     timers:timers.size(), status:deviceStatus(), cluster:clusterDiagnostics(), debug:debug.checkpoint(true),

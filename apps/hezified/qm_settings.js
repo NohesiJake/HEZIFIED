@@ -266,7 +266,7 @@ function drawSettings(cv, t, G, ui, lay) {
         cv.text(fit(cv,g.toUpperCase(),labelSize,gw-40,{font:'bold',spacing:0.2}), gx + 24, y + gh / 2 + labelSize*0.36, labelSize, on ? '#ffffff' : '#9fb0cc', { font: 'bold', spacing: 0.2 });
         target(cv, gx + 4, y, gw - 16, gh, () => {
             if (g==='System Health') return ui.openHealth('system');
-            S.clusterDetails=false; S.clusterAction='';
+            S.clusterHelp=false; S.clusterDetails=false; S.clusterAction='';
             S.group = g; S.page = 0; S.pick = null; S.debugLines=null; S.clearUntil=0;
         }, g==='System Health'?'set.health':g==='Developer & Support'?'set.developer':'set.g.' + i, 6, 0, null, on);
     });
@@ -363,8 +363,8 @@ function drawSettings(cv, t, G, ui, lay) {
             cv.text(fit(cv,c.value,15,w-48,{}),x+18,y+48,15,DIM);
             cv.polyline([[x+w-26,y+23],[x+w-19,y+30],[x+w-26,y+37]],2,GOLD);
             target(cv,x,y,w,h,()=>{
-                if (c.key==='clusterDetails') { S.clusterDetails=true; S.clusterAction=''; }
-                else if (c.key==='factory') { S.clusterAction=ui.restoreCluster && ui.restoreCluster(); S.clusterActionUntil=Date.now()+5000; S.clusterDetails=true; }
+                if (c.key==='clusterDetails') { S.clusterHelp=false; S.clusterDetails=true; S.clusterAction=''; }
+                else if (c.key==='factory') { S.clusterAction=ui.restoreCluster && ui.restoreCluster(); S.clusterActionUntil=Date.now()+5000; S.clusterHelp=false; S.clusterDetails=true; }
                 else if (c.key==='profiles') ui.openProfiles();
                 else ui.openHealth(c.key);
             },'set.'+c.key);
@@ -443,7 +443,7 @@ function drawSettings(cv, t, G, ui, lay) {
         }
         if (c.kind === 'layoutReset' || c.kind === 'layoutPreview' || c.kind === 'about') {
             const about = c.kind === 'about', reset = c.kind === 'layoutReset';
-            cv.text(about ? 'HEZIFIED '+(ui.support?ui.support().version:'') : reset ? 'Restore PHANTOM layout' : 'Preview dashboard', x + 18, y + 27, 18, CREAM, { font: 'bold' });
+            cv.text(about ? 'HEZIFIED '+(ui.support?(ui.support().build || ui.support().version):'') : reset ? 'Restore PHANTOM layout' : 'Preview dashboard', x + 18, y + 27, 18, CREAM, { font: 'bold' });
             cv.text(about ? 'Based on Queensland Motorsport and MGU App Kit' : reset ? 'Your vehicle and logging settings are preserved' : 'Open the selected cockpit', x + 18, y + 49, 14, DIM);
             if (!about) target(cv, x, y, w, h, () => reset ? st.set('playLayout', 'phantom', 'user') : ui.previewDashboard(), 'set.' + c.kind);
             return;

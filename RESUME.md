@@ -1,3 +1,7 @@
+# HEZIFIED 0.4.2 testing candidate
+
+Reserve 0.4.2-R02 for the tree described in [the tester guide](docs/RELEASE-042.md). Retain f4d222e and 8b1e45f as possible prior installations. Confirm build identity, all offline gates and both parked qualifications before requesting stable approval. Never reuse a distributed numeric version. No stable promotion has been authorized.
+
 # HEZIFIED 0.4.1 hardening candidate
 
 The 0.4.0 candidate at 4cab3cb is the comparison and recovery point. See [current release notes](docs/RELEASE-041.md). Keep the draft under review. Verify the latest revision, both parked platforms, migration and separate owner approval before any stable promotion. A paired offline benchmark found slower clears with word fills on this Windows host. Keep the doubling copy path and the tested polygon and alpha improvements. The earlier record follows.

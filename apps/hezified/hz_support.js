@@ -40,7 +40,7 @@ function create(spec, dir, clock) {
         });
         return {
             format: 1, product: 'HEZIFIED', version: spec.version,
-            build: spec.buildRevision || 'unavailable',
+            build: require('./hz_build').label(spec) || 'unavailable',
             layout: LAYOUTS.includes(input.layout) ? input.layout : 'unknown',
             profile: PROFILES.includes(input.profile) ? input.profile : 'unknown',
             session: input.active === false ? 'inactive' : 'vehicle',
@@ -140,7 +140,13 @@ function attach(ctx){
     };
     log.error=function(message,error){
         const timer=Debug.caught(message);
-        if(timer)d.event('exception',timer.error,timer.operation);
+        if(timer){
+            d.event('exception',timer.error,timer.operation);
+            // Do not forward the flattened raw stack to the general log.
+            return originalError.call(this,'HEZIFIED timer '+timer.operation+' '+Debug.sanitize(timer.error).code);
+        }
+        if(typeof message==='string' && message.indexOf('caught in ')===0)
+            return originalError.call(this,'HEZIFIED callback error');
         else if(message==='unhandled')d.event('rejection',error,'unhandled');
         else if(message!=='app start'){
             const op=typeof message==='string'&&/^loop /.test(message)?'loop':

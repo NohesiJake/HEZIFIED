@@ -24,7 +24,7 @@ function check(platform,W,H) {
         state:{group:'Cluster'},platform:()=>platform,cluster:()=>({text:'Waiting',warn:true}),
         clusterDiagnostics:()=>diag,deviceStatus:()=>platform+' / connected',retryCluster:()=>{retries++;return 'Retrying';},
         restoreCluster:()=>{restores++;return 'Factory requested';},presentationEdit:()=>edit,
-        support:()=>({version:spec.version,freshness:{},performance:{},recent:[]}),openHealth:k=>{opened=k;},
+        support:()=>({version:spec.version,build:load('hz_build').label(spec),freshness:{},performance:{},recent:[]}),openHealth:k=>{opened=k;},
         running:()=>{throw new Error('Do not scan processes to enumerate settings groups');}};
     const draw=(imageName)=>{
         frames++;taps={};strings=[];
@@ -56,6 +56,11 @@ function check(platform,W,H) {
     taps['set.clusterDetails']();draw('cluster-details');
     assert(has('CLUSTER DIAGNOSTICS'));assert(has(platform==='ID8'?'widget menu':'Waiting for valid data'));
     assert(has(platform==='ID7'?'1920 x 720':'2240 x 896'));assert(has('Factory display has priority'));
+    taps['set.cluster.help']();draw('widget-help');
+    assert(has('0.4.2-R02'));assert(has('WHY NO WIDGET?') && has('no owner reported') && has('Visibility unconfirmed'));
+    assert(has(platform==='ID7'?'gear':'widget menu'));
+    assert(!taps['set.cluster.retry'] && !taps['set.cluster.restore']);
+    taps['set.cluster.details']();draw();
     taps['set.cluster.retry']();assert.equal(retries,0);edit=true;taps['set.cluster.retry']();assert.equal(retries,1);
     taps['set.cluster.restore']();assert.equal(restores,1);
     taps['set.cluster.back']();draw();assert(taps['set.clusterDetails']);
@@ -67,6 +72,7 @@ function check(platform,W,H) {
     taps['set.hezifiedActive']();assert.strictEqual(prefs.hezifiedActive,true);
     taps['set.signal']();assert.equal(opened,'signal');taps['set.help']();assert.equal(opened,'help');
     ui.state.group='Quick settings';draw();assert(has('DEVICE STATUS'));
+    ui.state.group='About HEZIFIED';draw('about');assert(has('0.4.2-R02'));
     assert.equal(prefs.clusterTheme7,'hez_twinpro','filtering must preserve saved ID7 design');
 }
 for(const platform of ['ID7','ID8']) for(const [w,h] of [[1600,600],[1300,450]]) check(platform,w,h);

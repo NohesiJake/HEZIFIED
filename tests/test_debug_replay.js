@@ -82,11 +82,32 @@ async function run(){
         assert.strictEqual(e.error.fn,'onData');assert.strictEqual(e.error.stack[0],'qm_faults.js:77:4');
         assert.strictEqual(e.error.code,'PROPERTY_READ');
         assert(!JSON.stringify(d.files()).includes('PRIVATE_REPLAY_VALUE'));
+        // A plausible loss of evidence in the historical timer bridge.
+        // Put the first approved site below three native frames and use
+        // an error whose classification depends on its structured code.
+        const deep=new Error('PRIVATE_REPLAY_VALUE');
+        deep.code='ERR_OUT_OF_RANGE';
+        deep.stack='Error: PRIVATE_REPLAY_VALUE'+
+            '\n    at internal (node:internal/timers:1:2)'.repeat(6)+
+            '\n    at onData (/PRIVATE_REPLAY_VALUE/qm_sensors.js:121:7)';
+        guard('setImmediate',()=>{throw deep;})();
+        const later=d.info().session.lastError;
+        assert.equal(later.operation,'setImmediate');
+        assert.equal(later.error.code,'UNCLASSIFIED');
+        assert.equal(later.error.excerpt,true);
+        assert.deepEqual(later.error.stack,[]);
+        assert(load('hz_debug').quick(d.info().session).lines.some(l=>l.includes('Timer excerpt only')));
+        d.event('rejection',deep,'unhandled');
+        const full=d.info().session.lastError;
+        assert.equal(full.error.code,'OUT_OF_RANGE');
+        assert.deepEqual(full.error.stack,['qm_sensors.js:121:7']);
+        assert(!full.error.excerpt);
+        assert(!JSON.stringify(d.files()).includes('PRIVATE_REPLAY_VALUE'));
         assert(!app.display.gpu);
         d.event('connect');d.event('connected');d.event('disconnect');d.event('recovery');
         assert.strictEqual(d.info().session.recovery,'reconnected');
         for(const [when,n] of [[326580,1],[326947,0],[392573,7],[448119,1],[448402,0]])await nav(n,when);
-        assert.strictEqual(counters().errors,1,'only the injected delayed error was expected');
+        assert.strictEqual(counters().errors,2,'only the two injected errors were expected');
         assert.strictEqual(counters().attempts,0);
         app.shutdown();assert.strictEqual(app.ctx.lifecycle.timers(),0);
         const stopped=counters().submissions;
@@ -94,7 +115,7 @@ async function run(){
         assert.equal(counters().submissions,stopped);
         assert.equal(counters().attempts,0);
         console.log('ID7 virtual-wall-clock replay at +290606 ms passed. '+route.length+
-            ' original pages, five extra data fixtures and 20 rapid transitions. No spontaneous exception. One separate delayed rejection correctly attributed. Zero transport attempts and zero main timers after shutdown.');
+            ' original pages, five extra data fixtures and 20 rapid transitions. No spontaneous exception. Timer excerpt loss reproduced and distinguished from an intact deep stack. Zero transport attempts and zero main timers after shutdown.');
     }finally{Date.now=originalNow;sensors.draw=originalDraw;h.cleanup();}
 }
 run().then(()=>process.exit(0),e=>{console.error(e.stack);process.exit(1);});

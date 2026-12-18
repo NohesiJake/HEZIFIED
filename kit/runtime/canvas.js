@@ -88,6 +88,21 @@ class Canvas {
         x = Math.round(x); y = Math.round(y);
         const sw = src.w, d = this.d, s = src.d;
         const x0 = Math.max(0, x), y0 = Math.max(0, y), x1 = Math.min(this.w, x + sw), y1 = Math.min(this.h, y + src.h);
+        // Large, flat software panels (notably an empty Fuel page) repeat
+        // identical translucent-over-opaque pairs across most of each row.
+        // Only compare packed words for equality, independent of byte order.
+        if (x1 - x0 >= 1024 && y1 - y0 >= 320 && s.buffer !== d.buffer &&
+            s instanceof Uint8Array && !(s.byteOffset % 4) && !(d.byteOffset % 4)) {
+            const mid = ((Math.floor((y0 + y1) / 2) - y) * sw + Math.floor((x0 + x1) / 2) - x) * 4;
+            const at = (Math.floor((y0 + y1) / 2) * this.w + Math.floor((x0 + x1) / 2)) * 4;
+            // Leave detailed full-screen artwork on the ordinary path.
+            const flat = (bytes, start) => {
+                for (let k = 0; k < 32; k++) if (bytes[start + k] !== bytes[start + k + 4]) return false;
+                return true;
+            };
+            if (s[mid + 3] > 0 && s[mid + 3] < 255 && flat(s, mid) && flat(d, at))
+                return this._flatBlit(src, x, y, x0, y0, x1, y1);
+        }
         const px = [0, 0, 0, 255];
         for (let py = y0; py < y1; py++) {
             let si = ((py - y) * sw + (x0 - x)) * 4, di = (py * this.w + x0) * 4;
@@ -104,6 +119,32 @@ class Canvas {
                 }
                 px[0] = s[si]; px[1] = s[si + 1]; px[2] = s[si + 2]; px[3] = a;
                 this._blend(qx, py, px, 1);
+            }
+        }
+        return this;
+    }
+
+    _flatBlit(src, x, y, x0, y0, x1, y1) {
+        const d = this.d, s = src.d;
+        const from = new Uint32Array(s.buffer, s.byteOffset, src.w * src.h);
+        const to = new Uint32Array(d.buffer, d.byteOffset, this.w * this.h);
+        const px = [0, 0, 0, 0];
+        for (let py = y0; py < y1; py++) {
+            let i = (py - y) * src.w + x0 - x, j = py * this.w + x0;
+            const end = j + x1 - x0;
+            while (j < end) {
+                const a = s[4 * i + 3];
+                if (a === 255) to[j] = from[i];
+                else if (a) {
+                    const fg = from[i], bg = to[j];
+                    px[0] = s[4 * i]; px[1] = s[4 * i + 1]; px[2] = s[4 * i + 2]; px[3] = a;
+                    this._blend(j - py * this.w, py, px, 1);
+                    const result = to[j];
+                    while (j + 1 < end && from[i + 1] === fg && to[j + 1] === bg) {
+                        i++; j++; to[j] = result;
+                    }
+                }
+                i++; j++;
             }
         }
         return this;

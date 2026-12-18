@@ -36,6 +36,41 @@ function current(d,name,phase,held,inactive,conflict) {
     if (name===d.output && (!d.targetShown || !d.expected || d.shown!==d.expected || d.created!==d.expected)) return 'waiting';
     return 'shown';
 }
+// Explain the current request only. A rejection or frame timestamp can
+// belong to an older target, so neither is used as a current diagnosis.
+function explain(d,phase,held,inactive,conflict,available) {
+    const t=d.targets[d.requestedTarget];
+    const retry='While parked, check Diagnostics and try Retry once.';
+    const menu='Select HEZIFIED in the BMW cluster widget menu.';
+    const map='Try the compact map widget with the panel off.';
+    if (held) return ['Display stopped','Check Stop All before changing display settings.'];
+    if (inactive) return ['HEZIFIED is off','Check HEZIFIED active in Settings > System.'];
+    if (!available) return ['Display status unavailable','Check Cluster settings and reopen Diagnostics.'];
+    if (conflict) return ['iDrive versions disagree','Check the renderer for your iDrive version.'];
+    if (phase==='stopped') return ['Display stopped','Check Cluster settings before retrying.'];
+    if (d.mode==='off' || phase==='off') return ['Widget is off','In Settings > Cluster, enable the widget and choose a design.'];
+    if (phase==='missing') return ['Renderer client missing','Check the HEZIFIED package and Store dependencies.'];
+    if (phase==='connecting') return ['Waiting for cluster-render','Check cluster-render in Store if this continues.'];
+    if (!d.connected) return [label(phase==='recovery'||phase==='failed'?phase:'disconnected'),'Check cluster-render in Store, then retry while parked.'];
+    if (phase==='discovering') return ['Waiting for display details','Wait for the renderer to list supported displays.'];
+    if (phase==='unsupported') return ['Display not offered',d.mode==='panel'?map:'Choose a display listed in Diagnostics.'];
+    if (phase==='priority' || (t && t.owner==='factory')) return ['BMW has display priority','Wait for BMW to release the display.'];
+    if (phase==='occupied' || (t && t.owner==='competing')) return ['Another display is using this space','Wait or pause the other display while parked.'];
+    if (t && t.disabled) return ['Display disabled','Check the display options in cluster-render.'];
+    if (phase==='invalid' || (t && (!t.w || !t.h))) return ['Display size or position is invalid','Check the offered sizes in Diagnostics.'];
+    if (phase==='failed' || phase==='recovery' || phase==='suspended' || phase==='unavailable') return [label(phase),retry];
+    if (phase==='signals') {
+        const missing=['speed','rpm','gear'].filter(k=>!d.core[k]).join(', ');
+        return ['Waiting for valid data'+(missing?' / '+missing:''),d.mode==='panel'?map:'Check Signal Health for missing readings.'];
+    }
+    if (phase==='blocked' || !t || t.owner==='unknown') return ['Display access unconfirmed',retry];
+    if (phase==='menu') return ['Waiting for BMW widget selection',menu];
+    if (t.rendering==='checking') return ['Waiting for display subscription','The renderer is checking whether BMW accepts this display.'];
+    if (phase==='shown') return ['Renderer reports shown','Check the instruments. Software cannot verify visible pixels.'];
+    if (phase==='registered' || phase==='available') return ['Waiting for the first complete frame',retry];
+    if (phase==='submitted') return ['Frame sent, display unconfirmed',d.requestedTarget==='widget'?menu:retry];
+    return ['Waiting for display confirmation',d.requestedTarget==='widget'?menu:retry];
+}
 function draw(cv,ui,x,y,w,h,target,fit) {
     const s=ui.state, raw=ui.clusterDiagnostics && ui.clusterDiagnostics(),d=CD.clean(raw);
     const support=ui.support && ui.support(), t=d.targets[d.requestedTarget];
@@ -61,8 +96,36 @@ function draw(cv,ui,x,y,w,h,target,fit) {
     const checking=phase==='waiting' && t && t.rendering==='checking';
     const banner=conflict?labels.conflict:held?labels.stopped:inactive?'HEZIFIED inactive':
         checking?'Waiting for the cluster to accept the display':blocked?label(phase):s.clusterAction || label(phase);
+    const bw=(w-80)/4;
+    function button(i,key,name,action) {
+        const bx=l+i*(bw+12);
+        cv.roundRect(bx,bottom,bw,44,5,'#183456');
+        text(name,bx+14,bottom+28,16,title,bw-26,true);
+        target(cv,bx,bottom,bw,44,action,'set.cluster.'+key);
+    }
+    if (s.clusterHelp) {
+        const answer=explain(d,phase,held,inactive,conflict,!!raw);
+        const owner=t && t.owner==='free'?'no owner reported':t?t.owner:'unknown';
+        const link=d.connected?'connected':!raw?'unknown':!d.client?'client unavailable':'no link confirmed';
+        const rows=[
+            ['WHY NO WIDGET?',answer[0],answer[1]],
+            ['RENDERER','cluster-render 0.9.11 required / '+link,'Check the version in Store. The connection does not report it.'],
+            ['DISPLAY',generation+' / '+d.requestedTarget+' / '+owner,
+                'Visibility unconfirmed. While parked, photograph this page and Quick Report.']
+        ];
+        const step=(bottom-y-12)/3;
+        rows.forEach((row,i)=>{
+            const top=y+i*step;
+            text(row[0],l,top+step*.23,16,blue,col,true);
+            if (!i) text('HEZIFIED '+(support?(support.build || support.version):''),r,top+step*.23,16,blue,col,true);
+            text(row[1],l,top+step*.54,Math.min(24,Math.floor(step*.24)),i?title:amber,w-44,true);
+            text(row[2],l,top+step*.83,Math.min(19,Math.floor(step*.20)),dim,w-44);
+        });
+        button(0,'details','Diagnostics',()=>{s.clusterHelp=false;});
+        return;
+    }
     text('CLUSTER DIAGNOSTICS',l,y+31,22,title,col,true);
-    text('HEZIFIED '+(support?support.version:'')+'    /    '+generation,r,y+30,17,conflict?amber:blue,col,true);
+    text('HEZIFIED '+(support?(support.build || support.version):'')+'    /    '+generation,r,y+30,17,conflict?amber:blue,col,true);
     text(banner,l,y+60,19,banner===labels.shown?blue:amber,w-44,true);
     const names=Object.keys(d.targets), rows=Math.max(9,names.length+5);
     const step=Math.min(37,(bottom-y-79)/rows), size=Math.max(12,Math.min(17,Math.floor(step*0.74)));
@@ -103,22 +166,16 @@ function draw(cv,ui,x,y,w,h,target,fit) {
     line(ownership+'   /   Visibility unconfirmed',r,rows-4,denied?amber:title);
     line((d.lastFrame?'Frame submitted':'No submitted frame')+'   /   Last ack is layer status only',r,rows-3,dim);
     line(hint,r,rows-1,dim);
-    const bw=(w-68)/3;
-    function button(i,key,name,action) {
-        const bx=l+i*(bw+12);
-        cv.roundRect(bx,bottom,bw,44,5,'#183456');
-        text(name,bx+14,bottom+28,16,title,bw-26,true);
-        target(cv,bx,bottom,bw,44,action,'set.cluster.'+key);
-    }
     button(0,'back','Back',()=>{s.clusterDetails=false; s.clusterAction='';});
-    button(1,'retry','Retry',()=>{
+    button(1,'help','Why no widget?',()=>{s.clusterHelp=true;});
+    button(2,'retry','Retry',()=>{
         s.clusterAction=ui.presentationEdit && ui.presentationEdit() && ui.retryCluster ?
             ui.retryCluster():'Park before retrying';
         s.clusterActionUntil=Date.now()+5000;
     });
-    button(2,'restore','Restore factory display',()=>{
+    button(3,'restore','Restore factory',()=>{
         s.clusterAction=ui.restoreCluster && ui.restoreCluster();
         s.clusterActionUntil=Date.now()+5000;
     });
 }
-module.exports={platform,draw};
+module.exports={platform,draw,explain};

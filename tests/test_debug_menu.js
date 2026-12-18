@@ -7,9 +7,10 @@ const dataDir=fs.mkdtempSync(path.join(os.tmpdir(),'hezified-support-'));
 const load=k=>require(path.join(stage,'source/javascript',k));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let last,errors=0;
+const logged=[];
 fs.writeFileSync(path.join(dataDir,'settings.json'),'{invalid');
 const app=headUnit(stage,{dataDir,fresh:true,isolated:true,sets:{hezifiedActive:false,playLayout:'racepro'},
-    log:{info(){},debug(){},warn(){},error(){errors++;}},image:(_,cv)=>{last=cv;}});
+    log:{info(){},debug(){},warn(){},error(message){errors++;logged.push(message);}},image:(_,cv)=>{last=cv;}});
 async function test(){
     const before=process.listenerCount('uncaughtException');
     app.ui.id8=false;
@@ -68,6 +69,10 @@ async function test(){
         throw error;
     });
     fail();
+    assert(logged.includes('HEZIFIED timer setTimeout PROPERTY_READ'));
+    assert(!logged.some(message=>String(message).includes('untrusted-probe')));
+    assert.equal(state().build,'0.4.2-R02');
+    assert(JSON.stringify(d.files()).includes('0.4.2-R02'));
     const event=state().lastError;
     assert.equal(event.operation,'setTimeout');assert.equal(event.page,'sensors');
     assert.equal(event.error.stack[0],'qm_sensors.js:25:11');
