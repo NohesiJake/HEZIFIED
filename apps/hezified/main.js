@@ -990,7 +990,7 @@ async function startApplication(ctx,debug) {
         /** G20-style frame: tab bar with the page names along the top. */
         const TAB_NAMES = () => ['Dash', 'Exhaust & Tune', 'Live view', 'Thermals', 'Fuel & ignition', 'Datalogger', 'Tune Analyser', 'Fault codes', 'Sensors'].concat(mixOn() ? ['Fuel mix'] : []).concat(['Support']);
         const SIDE_ITEMS = () => [['DASH', 'dash'], ['EXHAUST', 'exhaust'], ['LIVE', 'turbo'], ['THERMALS', 'thermal'], ['FUEL', 'fuel'], ['LOGGER', 'logger'], ['TUNE', 'tune'], ['FAULTS', 'faults'], ['SENSORS', 'engine']]
-            .concat(mixOn() ? [['MIX', 'mix']] : []).concat([['SUPPORT', 'settings'],['SETTINGS', 'settings']]).map((a) => ({ name: a[0], icon: a[1] }));
+            .concat(mixOn() ? [['MIX', 'mix']] : []).concat([['SUPPORT', 'support'],['SETTINGS', 'settings']]).map((a) => ({ name: a[0], icon: a[1] }));
         /*
          * The design's page rail on the left (qm_side.js), in the room iDrive 8 leaves left of the centred page;
          * null where there is no such room (or setting sideNav off): the tabs along the top then.
@@ -1319,6 +1319,8 @@ async function startApplication(ctx,debug) {
                 faults.msg = 'Vehicle diagnostics paused'; return null;
             };
         }
+        // Mirror the existing action guard without opening the diagnostic link.
+        faults.paused = () => !isActive() || !!stopAllOn;
         const faultState = { page: 0 };
         function drawFaultsPage(cv, t) {
             if (side) {

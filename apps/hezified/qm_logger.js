@@ -77,7 +77,11 @@ class Logger {
     preset(name) { if (!this.rec && PRESETS[name]) this.settings.set('logChannels', PRESETS[name].join(',')); }
     preset_on(name) { const a = this.channels(), b = PRESETS[name]; return a.length === b.length && b.every((k) => a.indexOf(k) >= 0); }
 
+    available() {
+        try { return this.active() === true; } catch (ignore) { return false; }
+    }
     start(auto) {
+        if (!this.available()) return;
         if (this.rec) return;
         const ch = this.channels(), at = new Date(), quality = this.settings.get('logQuality') === 'on';
         let file = path.join(this.dir, stamp(at) + '.csv'), fd;
@@ -95,7 +99,7 @@ class Logger {
             this.markNext = false;
             this.rec = { fd, file, ch, quality, t0: Date.now(), rows: 0, buf: [], auto: !!auto, marks: 0 };
             this.log.info('logger: recording ' + path.basename(file) + (auto ? ' (auto)' : ''));
-        } catch (e) { if (fd != null) { try { fs.closeSync(fd); } catch (_) {} } this.log.warn('logger: ' + e.message); this.usb.note = 'Could not start: ' + e.message; }
+        } catch (e) { if (fd != null) { try { fs.closeSync(fd); } catch (_) {} } this.log.warn('logger: recording unavailable'); this.usb.note = 'Recording unavailable. Check storage.'; }
     }
     stop() {
         const r = this.rec;
@@ -185,23 +189,26 @@ class Logger {
     usbStatus() { if (this.usbDisabled) return null; try { return JSON.parse(fs.readFileSync(path.join(this.usbRoot, 'status'), 'utf8')); } catch (e) { return null; } }
     /** Copy every finished log to <stick>/HEZIFIED_logs/ (same size there: skipped), the stick writable only meanwhile. */
     async exportUsb() {
+        if (!this.available()) { this.usb.note = 'Export paused'; return; }
         if (this.usbDisabled) { this.usb.note = 'USB unavailable'; return; }
         if (this.usb.busy) return;
         const st0 = this.usbStatus();
         if (!st0) { this.usb.note = 'Needs the mdev-usb tool from the MGU Store'; return; }
         if (!st0.mount) { this.usb.note = 'Plug in a USB stick (FAT32 / exFAT)'; return; }
         this.usb = { busy: true, note: 'Getting the stick ready...' };
-        const ask = () => { try { fs.writeFileSync(path.join(this.usbRoot, 'request'), String(Math.floor(Date.now() / 1000))); } catch (e) {} };
+        const ask = () => { if (!this.available()) return; try { fs.writeFileSync(path.join(this.usbRoot, 'request'), String(Math.floor(Date.now() / 1000))); } catch (e) {} };
         const keep = setInterval(ask, 1000); ask();
         try {
             let st = st0;
-            for (let i = 0; i < 12 && !(st && st.rw); i++) { await new Promise((r) => setTimeout(r, 1000)); st = this.usbStatus(); }
+            for (let i = 0; i < 12 && !(st && st.rw); i++) { await new Promise((r) => setTimeout(r, 1000)); if (!this.available()) throw new Error('Export paused'); st = this.usbStatus(); }
+            if (!this.available()) throw new Error('Export paused');
             if (!st || !st.rw) throw new Error('the stick stayed read-only');
             const out = path.join(st.mount, 'HEZIFIED_logs');
             try { fs.mkdirSync(out); } catch (e) {}
             const live = this.rec && path.basename(this.rec.file);
             let n = 0;
             for (const f of this.list()) {
+                if (!this.available()) throw new Error('Export paused');
                 if (f.name === live) continue;
                 const dst = path.join(out, f.name);
                 try { if (fs.statSync(dst).size === f.size) continue; } catch (e) {}
@@ -211,7 +218,7 @@ class Logger {
             }
             this.usb = { busy: false, note: n ? n + ' log' + (n > 1 ? 's' : '') + ' copied to HEZIFIED_logs on ' + (st.label || 'the stick') : 'All logs already on the stick' };
         } catch (e) {
-            this.usb = { busy: false, note: 'USB: ' + e.message };
+            this.usb = { busy: false, note: this.available() ? 'USB export failed. Check the stick.' : 'Export paused' };
         } finally { clearInterval(keep); }
     }
 }
@@ -343,7 +350,9 @@ function drawLogger(cv, t, L, G, lay) {
     if (!any) cv.text('Waiting for data', px + pw / 2, py + ph / 2 + 6, 18, U.dim, { align: 'center' });
     // START / STOP, MARK EVENT
     const by = top + rh - 66, bw = (rw - 48 - 16 - 13) / 2;
-    button(cv, rx + 24, by, bw, 52, rec ? 'STOP' : 'START', rec ? RED : GOLD, U.text, () => (L.rec ? L.stop() : L.start(false)), 'log.rec');
+    const enabled = !L.available || L.available();
+    const action = rec ? () => { if (L.rec === rec) L.stop(); } : enabled ? () => L.start(false) : null;
+    button(cv, rx + 24, by, bw, 52, rec ? 'STOP' : enabled ? 'START' : 'PAUSED', rec ? RED : enabled ? GOLD : U.inset, U.text, action, 'log.rec');
     button(cv, rx + 24 + bw + 16, by, bw, 52, 'MARK EVENT', U.card, U.text, rec ? () => L.mark() : null, 'log.mark');
 
     /* ---- saved logs + export ---- */
@@ -358,9 +367,11 @@ function drawLogger(cv, t, L, G, lay) {
         cv.fillRect(rx + 24, y + 32, rw - ew - 84, 1, U.border);
         void d;
     });
-    if (!files.length) cv.text('No logs yet · press START', rx + 24, ry2 + 72, 16, DIM);
+    if (!files.length) cv.text(enabled ? 'No logs yet · press START' : 'Recording paused · HEZIFIED inactive', rx + 24, ry2 + 72, 16, DIM);
     const ex = rx + rw - ew - 34;
-    button(cv, ex, ry2 + 22, ew - 20, 66, L.usb.busy ? 'EXPORTING...' : 'EXPORT TO USB', GOLD, '#111111', () => { L.exportUsb().catch(() => {}); }, 'log.usb', 18);
+    const canExport = enabled && !L.usbDisabled && !L.usb.busy;
+    button(cv, ex, ry2 + 22, ew - 20, 66, L.usb.busy ? 'EXPORTING...' : canExport ? 'EXPORT TO USB' : 'USB UNAVAILABLE',
+        canExport ? GOLD : U.inset, '#111111', canExport ? () => { L.exportUsb().catch(() => {}); } : null, 'log.usb', 18);
     const note = L.usb.note || 'CSV · opens in Datazap / Excel', nc = L.usb.note && /USB:|Needs|Plug/.test(L.usb.note) ? U.amber : U.dim;
     cv.text(UI.trim(cv, note, 13, ew - 4), ex + ew / 2, ry2 + 110, 13, nc, { align: 'center' });
 }

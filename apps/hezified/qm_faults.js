@@ -248,10 +248,11 @@ function drawFaults(cv, t, G, F, lay, state) {
             cv.text(replied ? (refused ? refused + ' control units refused/unsupported' : 'No codes reported by readable units') : 'Scan data unavailable', lx + 26, top + 203, 17, color);
         }
     } else cv.text('Not scanned yet', lx + 26, top + 140, 26, DIM, { font: 'bold' });
+    const paused = !!(F.paused && F.paused());
     const bw = lw - 52 - 14;
-    button(cv, lx + 26, bot - 150, bw, 58, F.busy ? (F.phase === 'clearing' ? 'CLEARING' : 'SCANNING') : S ? 'SCAN AGAIN' : 'SCAN', F.busy ? '#17191c' : GOLD, F.busy ? '#4a4e55' : '#111111', F.busy ? null : () => { F.scan(); }, 'flt.scan');
-    const armed = F.armed && Date.now() - F.armed < 5000;
-    button(cv, lx + 26, bot - 80, bw, 58, armed ? 'TAP AGAIN TO CLEAR' : 'CLEAR ALL', armed ? RED : '#1e2126', armed ? '#ffffff' : n ? CREAM : '#4a4e55', F.busy || !n ? null : () => { F.clearAll(); }, 'flt.clear');
+    button(cv, lx + 26, bot - 150, bw, 58, F.busy ? (F.phase === 'clearing' ? 'CLEARING' : 'SCANNING') : paused ? 'DIAGNOSTICS PAUSED' : S ? 'SCAN AGAIN' : 'SCAN', F.busy || paused ? '#17191c' : GOLD, F.busy || paused ? '#4a4e55' : '#111111', F.busy || paused ? null : () => { F.scan(); }, 'flt.scan');
+    const armed = !paused && F.armed && Date.now() - F.armed < 5000;
+    button(cv, lx + 26, bot - 80, bw, 58, armed ? 'TAP AGAIN TO CLEAR' : 'CLEAR ALL', armed ? RED : '#1e2126', armed ? '#ffffff' : n && !paused ? CREAM : '#4a4e55', F.busy || paused || !n ? null : () => { F.clearAll(); }, 'flt.clear');
     if (F.msg) {
         const lines = [], words = F.msg.split(' ');
         let cur = '';
