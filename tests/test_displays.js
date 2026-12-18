@@ -1,0 +1,737 @@
+'use strict';
+// Tests the real cluster frame loop and drawing modules with an isolated in-memory renderer.
+const assert = require('assert');
+const path = require('path');
+const EventEmitter = require('events');
+const fs = require('fs');
+const stage = path.resolve(process.argv[2] || 'dist/hezified');
+const output = process.argv[3] && path.resolve(process.argv[3]);
+const modulePath = (name) => path.join(stage, 'source', 'javascript', name);
+const load = (name) => require(modulePath(name));
+const { Canvas } = load('kit/canvas');
+const Hold = load('qm_hold');
+const STYLE = load('qm_mstyle');
+STYLE.install(load('kit/gauges'));
+STYLE.enable(true);
+const fonts = load('qm_fontswap'); fonts.install(); fonts.enable(true);
+let instances = [], mockTarget = 'widget:2240x896 popup:2240x896 hud:353x203 guide:702x213';
+let peer=false;
+let holder = null, ack = true, uploads = true, activeCallbacks = [];
+const claims = [];
+
+// Exercise the pinned client decoder with real length-prefixed JSON records.
+// No socket is ever opened. Only layer creation and the service are emulated.
+const Native = load('cluster_render_client').ClusterRender;
+class MockRenderer extends EventEmitter {
+    constructor(id) {
+        super();
+        assert.strictEqual(id, 'hezified');
+        this.targets = mockTarget; this.backend = 'mock';
+        this.frames = []; this.layers = new Map(); this.created = [];
+        this.closed = false;
+        instances.push(this);
+    }
+    connect() {
+        this.wire = new (load('hz_cluster_diag').withSubscriptions(Native))('hezified');
+        this.wire.on('ready',()=>{
+            this.backend=this.wire.backend; this.targets=this.wire.targets; this.emit('ready');
+        });
+        for(const name of ['target','layer','refused'])this.wire.on(name,(...args)=>this.emit(name,...args,this.wire.targetRendering));
+        this.readyNative();
+        if (holder) this.emit('target', 'popup', 'suspended', holder, 'factory priority');
+    }
+    event(ev) {
+        const data=Buffer.from(JSON.stringify(ev)), frame=Buffer.alloc(5+data.length);
+        frame.writeUInt32LE(data.length+1,0); frame[4]=0x4a; data.copy(frame,5);
+        this.wire._data(frame.slice(0,3));this.wire._data(frame.slice(3));
+    }
+    target(target,state='idle',holder='none',extra={}) {
+        this.event(Object.assign({ev:'target',target,state,holder,reason:'',disabled:0,guide_disabled:0},extra));
+    }
+    effect(opts) { return this.image(opts,true); }
+    uniform(ref) { assert(this.layers.has(ref)); }
+    animate(ref) { assert(this.layers.has(ref));return 1; }
+    image(opts,effect=false) {
+        const ref = effect?this.wire.effect(opts):this.wire.image(opts);
+        assert(ref>0,'native layer creation');
+        this.layers.set(ref, opts); this.created.push({ ref, opts });
+        return ref;
+    }
+    pixels(ref,rects,bytes) {
+        assert(this.layers.has(ref));
+        if (!uploads) return false;
+        if(!this.wire.pixels(ref,rects,bytes))return false;
+        this.frames.push(ref);
+        if (ack) this.event({ev:'layer',ref,state:'shown'});
+        return true;
+    }
+    set(ref, options) { assert(this.layers.has(ref), 'set on missing ref'); Object.assign(this.layers.get(ref),options); }
+    drop(ref) { this.wire.drop(ref); this.layers.delete(ref); }
+    close() { this.closed = true; this.layers.clear(); }
+    disconnectNative() { this.emit('disconnected'); }
+    readyNative(backend=/panel:|^map:/.test(this.targets)?'id7':'id8', announce=true) {
+        this.event({ev:'hello',backend,targets:this.targets});
+        if (announce) for(const item of this.targets.split(/[,\s]+/))this.target(item.split(':')[0]);
+    }
+    alerts() { return this.created.filter(({ opts }) => opts.klass === 'alert'); }
+}
+
+const replace = (name, exports) => {
+    const filename = require.resolve(modulePath(name));
+    require.cache[filename] = { id: filename, filename, loaded: true, exports };
+};
+replace('cluster_render_client', { ClusterRender: MockRenderer });
+replace('kit/hud_claim', { HudClaim: class {
+    constructor(id) { assert.strictEqual(id, 'hezified'); this.held = false; }
+    static others() { return peer?['qm']:[]; }
+    hold(v) { if (v !== this.held) { claims.push(v); this.held = v; } }
+} });
+const cluster = load('qm_cluster');
+const HZ = load('hezified_layout');
+const original = { now: Date.now, setInterval: global.setInterval, clearInterval: global.clearInterval };
+let time = 1000000;
+Date.now = () => time;
+global.setInterval = (fn) => {
+    const id = { fn, active: true, unref() {} }; activeCallbacks.push(id); return id;
+};
+global.clearInterval = (id) => { if (id) id.active = false; };
+const layouts = ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace'];
+const sample = {
+    design: 'hezified', playLayout: 'phantom', rpm: 5800, red: 7200, speed: 123, gear: '4', vUnit: 'mph',
+    boost: 22.3, peak: 27, boostTarget: 23.1, boostMax: 37, pUnit: 'psi',
+    oil: 95, coolant: 101, gearbox: 89, iat: 37, T: (v) => v == null ? null : v * 1.8 + 32, tUnit: '\u00b0F',
+    lambda: .81, throttle: 81, demo: false, shiftCall: { word: 'SPOT ON', tone: 'green', rpm: 6850, from: 3, to: 4 },
+};
+const report = (delta = 0) => ({
+    id: time + delta, at: time + delta - 3000, endedAt: time + delta, secs: 3,
+    gear: 3, rpm0: 2500, rpm1: 5500, grade: null, score: null, coverage: { label: 'INSUFFICIENT DATA', status: 'insufficient' },
+    notes: [], timingBest: false, best: false, shift: sample.shiftCall,
+});
+function harness(config = {}, target = null) {
+    peer=false; instances = []; claims.length = 0; activeCallbacks = []; holder = null; ack = true; uploads = true;
+    mockTarget = target || 'widget:2240x896 popup:2240x896 hud:353x203 guide:702x213';
+    Hold.reset(); time = 1000000;
+    const prefs = Object.assign({ clusterWidget: 'off', hud: 'off', clusterGuide: 'off', clusterTheme7: 'car',
+        popupStart: false, popups: false, pullCoach: true, pullPopup: true, boostFx: false }, config);
+    const settings = { get: (k) => prefs[k], onChange() {} };
+    const logs = [], calls = [];
+    const data = Object.assign({}, sample, { report: null });
+    const ctx = { spec: { id: 'hezified' }, settings, panic: { on: false }, log: {
+        info: (m) => logs.push(m), warn: (m) => logs.push(m)
+    } };
+    const app = cluster.start(ctx, { data(fast) { calls.push(fast); return Object.assign({}, data); } });
+    return {
+        prefs, data, ctx, calls, logs, app,
+        get cr() { return instances[instances.length - 1]; },
+        step(ms = 100) { time += ms; activeCallbacks.filter((i) => i.active).forEach((i) => i.fn()); },
+        stop() { app.stop(); assert(!logs.some((m) => /cluster: frame: .*(Error|TypeError|ReferenceError)/.test(m)), logs.join('\n')); },
+    };
+}
+
+function testDefault() {
+    const h = harness();
+    h.step(); assert.strictEqual(instances.length, 0, 'preference alone must not connect');
+    h.data.report = report(); h.step();
+    assert.strictEqual(h.cr.alerts().length, 1, 'default preferences must deliver pending report');
+    assert(h.calls.every((f) => f === false), 'popup-only connection must not request fast telemetry');
+    assert.deepStrictEqual(claims, [], 'report cannot claim HUD');
+    for (let n = 0; n < 4; n++) h.step();
+    assert.strictEqual(h.cr.alerts().length, 1);
+    h.step(7100); assert(h.cr.closed);
+    h.step(3000); assert.strictEqual(instances.length, 1, 'shown report repeated after expiry');
+    h.stop();
+}
+function testDisabled() {
+    for (const prefs of [{ pullCoach: false }, { pullPopup: false }]) {
+        const h = harness(prefs);
+        h.data.report = report(); h.step();
+        assert.strictEqual(instances.length, 0, 'disabled report preference must not connect');
+        h.stop();
+    }
+    for (const state of [{ inactive: true }, { stopped: true }]) {
+        const h = harness();
+        if (state.inactive) h.prefs.hezifiedActive=false;
+        Object.assign(h.data, state, { report: report() }); h.step();
+        assert.strictEqual(instances.length, 0);
+        h.stop();
+    }
+    let h = harness();
+    h.ctx.panic.on = true; h.data.report = report(); h.step();
+    assert.strictEqual(instances.length, 0); h.stop();
+    h = harness(); h.data.report = report(-31000); h.step();
+    assert.strictEqual(instances.length, 0, 'stale report must not wake renderer'); h.stop();
+}
+function testOwnershipAndRecovery() {
+    const paused = harness({clusterWidget:'on',hud:'on'});
+    paused.step();
+    const prior = paused.cr;
+    paused.ctx.panic.on = true;
+    for(let i=0;i<10;i++) paused.step();
+    assert(prior.closed && instances.length===1,'Stop all must disconnect and suppress retries');
+    paused.ctx.panic.on = false;
+    paused.step();
+    assert(paused.cr !== prior,'resuming should reconnect');
+    paused.stop();
+    let h = harness();
+    holder = 'factory'; h.data.report = report(); h.step();
+    assert.strictEqual(h.cr.alerts().length, 0, 'competing target must be left alone');
+    h.cr.emit('target', 'popup', 'shown', 'us', 'free');
+    h.step(); assert.strictEqual(h.cr.alerts().length, 1, 'pending report delivered when target becomes free');
+    let client = h.cr;
+    client.disconnectNative();
+    assert.strictEqual(client.layers.size, 0, 'acknowledged popup must be removed from replay registry');
+    client.readyNative();
+    h.step(); assert.strictEqual(client.alerts().length, 1, 'acknowledged popup must not replay after reconnect');
+    h.stop();
+
+    h = harness();
+    ack = false; h.data.report = report(); h.step();
+    assert.strictEqual(h.cr.alerts().length, 1);
+    client = h.cr;
+    client.disconnectNative(); client.readyNative(); ack = true; h.step(1200);
+    assert.strictEqual(client.alerts().length, 2, 'undelivered popup should retry after restart');
+    h.step(8000); assert(client.closed); h.stop();
+
+    h = harness(); ack = false; h.data.report = report(); h.step();
+    h.data.report = null; h.step();
+    assert(h.cr.closed, 'canceled undelivered report must release the connection');
+    h.stop();
+    h = harness({}, 'widget:2240x896 hud:353x203');
+    h.data.report = report(); h.step();
+    assert.strictEqual(h.cr.alerts().length, 0, 'missing target must not create an alert');
+    assert(h.cr.closed, 'missing target cannot retain report-only connection');
+    h.step(100); assert.strictEqual(instances.length, 1, 'unavailable targets must back off');
+    h.stop();
+    h = harness(); uploads = false; h.data.report = report(); h.step();
+    uploads = true; h.step(1200);
+    assert.strictEqual(h.cr.alerts().length, 2, 'rejected upload did not retry');
+    h.stop();
+}
+
+function testProtocol0911() {
+    const CD=load('hz_cluster_diag');
+    assert.equal(CD.selector({stage:'P',gear:0},null).gear,'P');
+    assert.equal(CD.selector({gearMode:'P'},null).gear,'P');
+    assert(!CD.selector({speed:0,gear:0},{letter:'N'}).gearValid);
+    assert.equal(CD.selector({speed:0,gear:0},{letter:'N'}).gear,'');
+    assert(!CD.core({gear:'P',gearValid:true,gearSource:'stage',freshness:{stage:{status:'STALE'}}}).gear);
+    assert(!CD.selector({speed:0},null).gearValid);
+    assert(!CD.selector({stage:'D'},{num:'4',est:true}).gearValid);
+    const targets = 'map:1088x480,panel:1920x720,hud:800x480';
+    const both = {clusterTheme7:'hez_twinpro',clusterWidget:'on',clusterDesign:'hez_twinpro',clusterSize:'compact'};
+    const make = (offer=targets,opts=both) => {
+        const h=harness(opts,offer);
+        Object.assign(h.data,{playLayout:'phantom',speed:0,rpm:0,gear:'P'});
+        h.frames=(n=4)=>{for(let j=0;j<n;j++)h.step();};
+        h.refs=name=>[...h.cr.layers].filter(([ref,o])=>o.target===name).map(([ref])=>ref);
+        h.diag=()=>h.app.diagnostics();
+        return h;
+    };
+    let h=make();
+    const drawn=new Set(), panelDraw=HZ.drawPanel7;
+    HZ.drawPanel7=function(cv,s,part){drawn.add(s.playLayout+'-'+part);return panelDraw(cv,s,part);};
+    const events=[];
+    h.ctx.debug={event:k=>events.push(k),display:()=>{}};
+    h.frames();
+    assert.equal(h.diag().generation,'ID7');
+    assert.equal(h.diag().backend,'id7');
+    assert.equal(h.diag().targets.panel.w,1920);
+    assert.equal(h.diag().targets.map.h,480);
+    assert.deepEqual(h.diag().core,{speed:true,rpm:true,gear:true});
+    assert.deepEqual(h.refs('panel'),[1,2,3]);
+    assert.equal(h.refs('map').length,0);
+    assert(!h.app.health().ok && !events.includes('panelAcquired'));
+    assert.equal(h.app.health().state,'waiting');
+    assert.equal(h.diag().reason,'awaiting target shown');
+    assert.deepEqual([...h.cr.layers.values()].map(o=>[o.x,o.y,o.w,o.h]),[[0,0,640,720],[640,0,640,720],[1280,0,640,720]]);
+    h.cr.target('panel','shown','us');h.step();
+    assert.equal(h.diag().reason,'acknowledged');assert(h.app.health().ok);
+    assert.equal(h.app.health().state,'acknowledged');
+    assert(events.includes('panelAcquired') && h.diag().lastFrame>0 && h.diag().layerAcks===3);
+    h.data.rpm=1234;h.step();assert(!h.diag().refusals);
+    const prev=h.cr.frames.length;
+    h.step(31000);h.step();
+    assert.equal(h.cr.frames.length,prev,'unchanged ID7 tiles must not be sent periodically');
+    h.prefs.clusterTheme7='hez_racepro';h.step();
+    assert.equal(h.diag().created,1);
+    assert(!h.app.health().ok);
+    assert(!h.cr.layers.has(1));
+    h.frames();
+    assert(h.app.health().ok);
+    HZ.drawPanel7=panelDraw;
+    for(const layout of ['twinpro','racepro'])for(const part of ['left','centre','right'])
+        assert(drawn.has(layout+'-'+part),layout+' '+part+' did not reach native panel drawing');
+    h.cr.target('panel','waiting','none',{reason:'slot locked'});
+    h.frames();assert.equal(h.cr.layers.size,0);assert.equal(h.diag().reason,'factory priority');
+    h.cr.target('panel');h.frames();h.cr.target('panel','shown','us');assert(h.app.health().ok);
+    h.cr.target('panel','parked','stock',{reason:'PRIVATE_TEXT'});
+    assert.equal(h.refs('panel').length,0);
+    h.frames();assert.equal(h.cr.layers.size,0);assert(!JSON.stringify(h.diag()).includes('PRIVATE_TEXT'));
+    assert.equal(h.diag().reason,'factory priority');
+    h.cr.target('panel','waiting','foreign');h.step();assert.equal(h.cr.layers.size,0);
+    assert.equal(h.diag().reason,'competing owner');
+    h.cr.target('panel','shown','untrusted');h.step();assert.equal(h.cr.layers.size,0);
+    h.cr.target('panel','idle','none',{disabled:1});h.step();assert.equal(h.cr.layers.size,0);
+    h.cr.target('panel');h.frames();h.cr.target('panel','shown','us');assert(h.app.health().ok);
+    h.cr.disconnectNative();
+    assert(!h.diag().connected && !h.diag().targetShown && !h.cr.layers.size);
+    h.cr.readyNative('id7',false);h.frames();assert.equal(h.cr.layers.size,0);
+    assert.equal(h.diag().reason,'awaiting target state');
+    h.cr.target('panel');h.frames();assert.equal(h.refs('panel').length,3);
+    h.cr.target('panel','shown','us');assert(h.app.health().ok);
+    h.cr.disconnectNative();h.cr.readyNative('id8');h.frames();
+    assert.equal(h.diag().generation,'conflict');assert.equal(h.cr.layers.size,0);h.stop();
+    for(const design of ['qm','ring','dials','hez_racepro','hez_twinpro']) {
+        h=make(targets,{clusterTheme7:design});h.frames();
+        h.cr.target('panel','shown','us');
+        for (const ref of h.refs('panel'))h.cr.event({ev:'layer',ref,state:'shown'});
+        h.step();assert.equal(h.diag().reason,'acknowledged',design+' '+JSON.stringify(h.diag()));
+        assert.equal(h.diag().shown,h.diag().expected);
+        h.prefs.clusterTheme7='car';h.step();assert(!h.cr.layers.size);h.stop();
+    }
+    for(const offer of ['map:1088x480','map:1088x480,panel:1600x520','map:1088x480,panel:0x720',
+        'map:1088x480,panel:1920x720,panel:1920x720']) {
+        h=make(offer);h.frames();assert.equal(h.refs('panel').length,0);
+        h.cr.target('map','shown','us');h.step();
+        assert.equal(h.diag().output,'map');assert(h.diag().targetShown);
+        assert(h.app.health().text.includes('Map shown'));
+        assert.equal(h.diag().reason,offer.includes('panel')?'invalid dimensions':'panel absent');h.stop();
+    }
+    for(const bad of [{speed:null},{rpm:null},{gear:''},{gear:'--'},{gearEstimated:true},
+        {freshness:{rpm:{status:'VALID'},speed:{status:'STALE'},stage:{status:'VALID'}}}]) {
+        h=make();h.frames(); Object.assign(h.data,bad);h.step();
+        assert.equal(h.diag().reason,'missing core');assert.deepEqual(h.refs('panel'),[]);
+        assert.equal(h.diag().output,'map');h.stop();
+    }
+    h=make();h.frames();h.cr.target('panel','unavailable','none');h.step();
+    assert.equal(h.diag().reason,'unavailable');assert.equal(h.diag().output,'map');h.stop();
+    h=make();ack=false;h.frames();h.cr.target('panel','shown','us');h.step();
+    assert.equal(h.diag().reason,'awaiting layer shown');assert(!h.app.health().ok);
+    const ids=h.refs('panel');
+    for (const ref of ids.slice(0,2))h.cr.event({ev:'layer',ref,state:'shown'});
+    assert(!h.app.health().ok);assert.equal(h.diag().shown,2);
+    h.step(8200);assert.equal(h.diag().reason,'ack timeout');
+    h.cr.event({ev:'layer',ref:ids[2],state:'shown'});h.step();
+    assert.equal(h.refs('panel').length,0);assert(!h.app.health().ok);
+    h.cr.disconnectNative();ack=true;h.cr.readyNative();h.frames();h.cr.target('panel','shown','us');
+    assert(h.app.health().ok);
+    h.cr.event({ev:'error',op:'layer',ref:h.refs('panel')[0],reason:'PRIVATE_TEXT'});
+    assert.equal(h.diag().reason,'renderer refused');assert.equal(h.diag().refusals,1);
+    assert(!JSON.stringify(h.diag()).includes('PRIVATE_TEXT'));assert(!h.refs('panel').length);h.stop();
+    h=make();uploads=false;h.step();assert.equal(h.diag().reason,'upload rejected');
+    assert(!h.diag().lastFrame && !h.refs('panel').length);h.stop();
+    const pl={w:1920,h:720,x:0,y:0,scale:1.164,ox:70,oy:57,full:true};
+    const frame=HZ.dashboardFrame(pl,true,0);
+    assert(frame.width===1600 && frame.touchX===0 && (frame.left+25)*pl.scale>84);
+    assert.equal(HZ.dashboardFrame(pl,false,0).left,0);
+    assert.equal(HZ.dashboardFrame(pl,true,150).left,150);
+    console.log('0.9.11 handshake, all ID7 panel paths, map fallback, warning release, ACKs and X3 inset passed');
+}
+
+function testMissingRenderer() {
+    const filename=require.resolve(modulePath('qm_cluster')),prior=require.cache[filename];
+    delete require.cache[filename];replace('cluster_render_client',{});
+    try {
+        const events=[],logs=[],ctx={spec:{id:'hezified'},settings:{get:k=>k==='clusterWidget'?'on':undefined,onChange(){}},
+            debug:{event:k=>events.push(k)},log:{info(){},warn:v=>logs.push(v)}};
+        const out=load('qm_cluster').start(ctx,{data(){throw Error('no telemetry needed');}});
+        for(let i=0;i<10;i++)activeCallbacks.filter(o=>o.active).forEach(o=>o.fn());
+        assert.equal(out.diagnostics().phase,'missing');assert.equal(out.health().state,'missing');
+        assert.equal(events.filter(k=>k==='unavailable').length,1);assert.equal(logs.length,1);
+        out.stop();
+    } finally {require.cache[filename]=prior;replace('cluster_render_client',{ClusterRender:MockRenderer});}
+}
+function testRestoreOpacity() {
+    for(const [name,targets] of [['map','map:1088x480'],['widget','widget:2240x896 popup:2240x896']]) {
+        const h=harness({clusterWidget:'on',clusterMode:'menu',clusterSize:'compact',clusterDesign:'hez_twinpro'},targets);
+        h.step();
+        const widget=()=>[...h.cr.layers].find(([k,o])=>o.target===name && o.klass!=='alert');
+        assert(widget() && h.cr.frames.includes(widget()[0]),name+' first submission');
+        assert(!h.app.health().ok,'connection and free target alone cannot prove display');
+        h.cr.target(name,'shown','us');h.step();
+        assert(h.app.health().ok,name+' layer plus ownership');
+        h.data.report=report();h.step();
+        assert.equal(widget()[1].opacity,0,name+' temporary cover');
+        const set=h.cr.set.bind(h.cr);
+        let rejected=0;
+        h.cr.set=(ref,opts)=>{
+            if(opts.opacity===1 && !rejected++) throw Error('layer lost');
+            return set(ref,opts);
+        };
+        h.data.report=null;h.step(9000);
+        assert(rejected,name+' failed restoration exercised');
+        assert(!h.app.health().ok,name+' failed restore must not be reported shown');
+        assert(!widget(),name+' stale transparent layer dropped');
+        h.cr.target(name,'waiting','foreign');h.step(16000);
+        assert(!widget(),'do not compete for the display on recovery');
+        h.cr.target(name);h.step(16000);
+        assert(widget() && widget()[1].opacity===1,name+' fresh opaque submission');
+        h.stop();
+    }
+}
+function testDeliveryEvidence() {
+    const CD=load('hz_cluster_diag');
+    assert.equal(CD.generation('',CD.parse('map:874x749')),'ID8');
+    assert.equal(CD.generation('',CD.parse('map:700x700')),'unknown');
+    assert.equal(CD.generation('id7',CD.parse('widget:2240x896')),'conflict');
+    assert.equal(CD.generation('id8',CD.parse('widget:2240x896'),{id8:false}),'conflict');
+    const prefs={clusterMode:'menu',clusterWidget:'on',hud:'on',clusterDesign:'hez_twinpro'};
+    let h=harness(prefs); h.step();
+    assert.equal(h.app.diagnostics().phase,'menu');
+    assert.deepStrictEqual(h.app.diagnostics().widgetSizes,{compact:true,wide:true,big:true,panorama:true});
+    assert(h.app.health().text.includes('HUD'));
+    assert.equal(h.app.diagnostics().hudPhase,'submitted');
+    assert(!/taken by none/i.test(h.app.health().text));
+    assert(!h.app.health().ok);
+    for(const name of ['widget','hud']) {
+        for(const value of [null,undefined,'','None','NONE',' us ','hezified','qm',{},0]) {
+            assert.equal(CD.target('idle',value).owner,'unknown');
+            h.cr.event({ev:'target',target:name,state:'idle',holder:value});
+            h.step(); const d=h.app.diagnostics();
+            assert.equal(d.targets[name].owner,'unknown');
+            assert(![...h.cr.layers.values()].some(o=>o.target===name));
+            assert(!h.app.health().ok && !/taken by/i.test(h.app.health().text));
+        }
+        h.cr.target(name,'idle','none');h.step();
+        assert.equal(h.app.diagnostics().targets[name].owner,'free');
+        h.cr.target(name,'shown','none');h.step();
+        assert(!h.app.health().ok,'free does not confirm visibility');
+        h.cr.target(name,'shown','us');h.step();
+    }
+    assert(h.app.health().ok);assert.equal(h.app.diagnostics().hudPhase,'shown');
+    h.cr.target('widget','parked','none');
+    const n=h.cr.created.length;
+    for(let j=0;j<5;j++)h.step(65000);
+    assert.equal(h.cr.created.length,n,'parked menu offer cannot churn');
+    h.cr.target('hud','parked','none');h.step();
+    assert.equal(h.calls[h.calls.length-1],false,'parked targets cannot request fast telemetry');
+    h.cr.target('hud','shown','us');h.step();
+    const ref=[...h.cr.layers].find(([k,o])=>o.target==='widget')[0];
+    h.cr.event({ev:'layer',ref,state:'suspended'});
+    h.step(65000);assert.equal(h.app.diagnostics().phase,'suspended');
+    assert(/priority/.test(h.app.retry()));assert.equal(h.cr.created.length,n);
+    h.cr.event({ev:'layer',ref,state:'shown'});h.cr.target('widget','shown','us');h.step();
+    assert(h.app.health().ok);
+    h.cr.target('widget','waiting','foreign');h.step();
+    assert.equal(h.app.diagnostics().phase,'occupied');
+    assert(/priority/.test(h.app.retry()));
+    h.cr.target('widget','idle','none');h.step();h.ctx.panic.on=true;
+    assert(/Stopped/.test(h.app.retry()));h.step();assert(h.cr.closed);
+    h.ctx.panic.on=false;h.step();assert(/Reconnecting/.test(h.app.retry()));h.step();
+    assert(/15 seconds/.test(h.app.retry())); h.stop();
+    h=harness({clusterWidget:'on',popupStart:true},'widget:2240x896');
+    h.step(); h.cr.target('widget','shown','us'); h.step(7100);
+    assert.equal([...h.cr.layers.values()][0].opacity,1,'missing welcome target cannot hide widget');
+    assert(h.app.health().ok);h.stop();
+    h=harness({clusterWidget:'on',clusterMode:'always'});
+    h.step();assert.equal(h.app.diagnostics().requestedTarget,'popup');
+    h.cr.target('widget','parked','stock');h.step();
+    assert.equal(h.cr.layers.size,0,'no automatic-mode bypass');
+    assert.equal(h.app.diagnostics().phase,'priority');
+    h.cr.target('widget');h.step();assert.equal([...h.cr.layers.values()][0].target,'popup');
+    h.cr.target('popup','shown','us');h.step();assert(h.app.health().ok);h.stop();
+    h=harness(prefs,'widget:2240x896');h.step();
+    assert.equal(h.app.diagnostics().hudPhase,'unsupported');h.stop();
+    h=harness(prefs,'widget:100x100 hud:40x23 guide:8192x8192');
+    h.prefs.clusterGuide='shift';h.step(); assert(!h.cr.layers.size);assert.equal(h.app.diagnostics().phase,'invalid');h.stop();
+    h=harness(prefs);peer=true;h.step();
+    assert.equal(h.app.diagnostics().hudPhase,'occupied'); assert(!claims.includes(true));
+    assert(![...h.cr.layers.values()].some(o=>o.target==='hud'));h.stop();
+    h=harness(prefs);h.step();h.cr.disconnectNative();h.cr.targets='';h.cr.readyNative('id8',false);h.step();
+    assert.equal(h.app.diagnostics().phase,'discovering');assert(!h.cr.layers.size);h.stop();
+    h=harness(prefs);h.step();
+    for(let i=0;i<100;i++){
+        const prior=h.cr;
+        prior.target('widget','waiting',i%2?'foreign':'stock');
+        assert(![...prior.layers.values()].some(o=>o.target==='widget'),'priority must release immediately');
+        prior.target('widget','idle','none'); h.step();
+        h.prefs.hezifiedActive=false;h.step();
+        assert(prior.closed && !prior.layers.size);
+        assert.strictEqual(h.app.diagnostics().allocations,h.app.diagnostics().releases);
+        assert.equal(h.app.diagnostics().phase,'stopped');
+        h.prefs.hezifiedActive=true;h.step();
+        assert(h.cr!==prior);assert.equal(h.cr.layers.size,2);
+    }
+    h.stop();assert.equal(h.app.diagnostics().allocations,h.app.diagnostics().releases);
+    console.log('ID8 ownership sentinels, menu/focus, HUD peer, 100 conflicts and 100 suspension/resume cycles passed');
+}
+function testRecoveryBounds() {
+    const real=process.hrtime;
+    try {
+        process.hrtime=()=>[Math.floor(time/1000),(time%1000)*1000000];
+        testRestoreOpacity();
+        const h=harness({clusterWidget:'on'});h.step();h.cr.disconnectNative();
+        assert.equal(h.app.diagnostics().phase,'recovery');
+        h.step(46000);assert(h.cr.closed);assert.equal(h.app.diagnostics().phase,'failed');
+        const n=instances.length;h.step(60000);assert.equal(instances.length,n);
+        for(let i=0;i<3;i++){assert(/Reconnecting/.test(h.app.retry()));h.step(16000);}
+        assert(/limit/.test(h.app.retry()));assert.equal(h.app.diagnostics().retries,3);
+        for(let i=0;i<3;i++){
+            const ref=[...h.cr.layers.keys()][0];
+            h.cr.event({ev:'layer',ref,state:'stalled'}); assert(!h.cr.layers.size);
+            h.step(10000);assert(!h.cr.layers.size);h.step(5100);
+        }
+        assert(!h.cr.layers.size);assert.equal(h.app.diagnostics().layerRetries,2);h.stop();
+    } finally {process.hrtime=real;}
+}
+function testSupport() {
+    const h = harness({clusterMode:'menu'});
+    assert.strictEqual(h.app.health(), null);
+    h.prefs.clusterWidget = 'on';
+    assert.equal(h.app.health().state, 'connecting');
+    h.step();
+    h.cr.target('widget','acquiring'); h.step();
+    assert.equal(h.app.health().state, 'waiting');
+    h.cr.target('widget'); h.step();
+    assert.equal(h.app.health().state, 'menu');
+    h.cr.target('widget','shown','us'); h.step();
+    assert.equal(h.app.health().state, 'acknowledged');
+    h.cr.target('widget','parked','stock'); h.step();
+    assert.equal(h.app.health().state, 'blocked');
+    h.ctx.panic.on = true;
+    assert.equal(h.app.health().state, 'stopped');
+    h.stop();
+    const support = load('hz_support').create({}, output);
+    for (const key of ['inactive','off','connecting','acknowledged','blocked','signals','menu']) {
+        const entry = support.snapshot({renderer:true, cluster:key});
+        assert.equal(entry.cluster,key);
+        assert.equal(entry.renderer,'available');
+    }
+    for (const key of ['__proto__','RAW INFO',true,{state:'off'}])
+        assert.equal(support.snapshot({cluster:key}).cluster, 'inactive-or-unavailable');
+}
+function testObservedTransitions() {
+    const h=harness({clusterWidget:'on',clusterMode:'menu',hud:'on'});
+    const events=[],displays=[];
+    h.ctx.debug={event:code=>events.push(code),display:which=>displays.push(which)};
+    for(let i=0;i<5;i++)h.step();
+    h.cr.emit('target','hud','shown','us','ready');h.step();
+    h.cr.emit('target','hud','suspended','other','private text');h.step();
+    h.cr.emit('target','hud','shown','us','ready');h.step();
+    h.cr.disconnectNative();h.cr.readyNative();
+    for(let i=0;i<4;i++)h.step();
+    h.stop();
+    for(const k of ['connect','connected','hudInit','hudAcquired','hudReleased','hudRestored','disconnect','recovery','clusterClosed'])
+        assert(events.includes(k),k+' absent from '+events.join(','));
+    assert(!events.join('').includes('private'));
+    assert(displays.length>0);
+}
+function testSubscriptionEvidence() {
+    for (const id7 of [true,false]) {
+        const name=id7?'panel':'widget';
+        const h=id7?harness({clusterTheme7:'hez_twinpro'},'map:1088x480 panel:1920x720'):
+            harness({clusterMode:'menu',clusterWidget:'on',clusterDesign:'hez_twinpro'},'widget:2240x896');
+        h.frames=()=>{for(let j=0;j<5;j++)h.step();};
+        h.frames();
+        h.cr.target(name,'shown','us',{rendering:'checking'});h.frames();
+        const before=h.cr.created.length;
+        assert.equal(h.app.diagnostics().phase,'waiting');
+        assert.equal(h.app.diagnostics().targets[name].rendering,'checking');
+        assert(!h.app.health().ok);
+        h.cr.target(name,'shown','us',{rendering:'verified'});h.frames();
+        assert.equal(h.app.diagnostics().phase,'shown');
+        assert.equal(h.app.diagnostics().targets[name].rendering,'verified');
+        assert.equal(h.cr.created.length,before,'subscription event must not reclaim a layer');
+        h.cr.target(name,'shown','us',{rendering:'unobservable'});
+        assert.equal(h.app.diagnostics().targets[name].rendering,'unobservable');
+        h.cr.target(name,'shown','us',{rendering:'private-future-value'});
+        assert.equal(h.app.diagnostics().targets[name].rendering,'unknown');
+        assert(!JSON.stringify(h.app.diagnostics()).includes('private-future-value'));
+        h.cr.target(name,'waiting','stock',{rendering:'verified'});h.step();
+        assert.equal(h.cr.layers.size,0);
+        h.cr.disconnectNative();assert.deepEqual(h.app.diagnostics().targets,{});
+        h.cr.readyNative();h.frames();assert.equal(h.app.diagnostics().targets[name].rendering,'unknown');
+        h.stop();
+    }
+}
+function testLifecycle() {
+    assert.equal(cluster.panoramaFor({driveName:'Sport'}).w,840);
+    assert.equal(cluster.panoramaFor({driveName:'Comfort'}).w,1140);
+    assert.equal(cluster.panoramaFor({}).w,840);
+    for (const layout of layouts.concat(['racepro','twinpro'])) {
+        const h=harness({clusterTheme7:'hez_'+layout,hud:'on'},'map:1088x480 panel:1920x720 hud:800x480');
+        h.data.playLayout=layout;
+        for(let j=0;j<6;j++)h.step();
+        const layers=name=>[...h.cr.layers.values()].filter(q=>q.target===name).length;
+        assert.equal(layers('panel'),3,layout+' panel');
+        h.cr.emit('target','panel','suspended','stock','priority');h.step();
+        assert.equal(layers('panel'),0);
+        h.cr.emit('target','panel','shown','us','ready');
+        for(let j=0;j<5;j++)h.step();
+        assert.equal(layers('panel'),3);
+        h.data.speed=null; h.step();assert.equal(layers('panel'),0);
+        assert(!claims.includes(true),'idle HUD cannot claim the kit slot');
+        h.cr.target('hud','shown','us');h.step();assert.strictEqual(claims[claims.length-1],true);
+        h.cr.emit('target','hud','suspended','stock','priority'); h.step();
+        assert.equal(layers('hud'),0);assert.equal(claims[claims.length-1],false);
+        h.data.speed=100;
+        h.cr.disconnectNative();h.cr.readyNative();for(let j=0;j<5;j++)h.step();
+        assert.equal(layers('panel'),3);
+        h.stop();assert(!activeCallbacks.some(t=>t.active));
+    }
+    const h=harness({clusterWidget:'on',clusterMode:'menu',clusterSize:'panorama'},'widget:2240x896');
+    const cycles=Number(process.env.HEZIFIED_RENDER_ENDURANCE)||250;
+    for(let i=0;i<cycles;i++){
+        h.data.driveName=i%2?'Comfort':'Sport';h.step();
+        assert.equal(h.cr.layers.size,1);
+        h.cr.disconnectNative(); h.cr.readyNative(); h.step();
+        assert.equal(h.cr.layers.size,1,'renderer recovery layer count');
+        assert.equal(activeCallbacks.filter(t=>t.active).length,1,'renderer timer accumulation');
+        h.prefs.clusterWidget='off';h.step();
+        assert(h.cr.closed);
+        h.prefs.clusterWidget='on';
+    }
+    h.stop();
+    console.log(cycles+' renderer enable/loss/recovery/release cycles passed');
+}
+function testPopupsAndSurfaces() {
+    for (const widget of ['off', 'on']) for (const hud of ['off', 'on']) {
+        const h = harness({ clusterWidget: widget, hud });
+        h.data.report = report(); h.step();
+        assert.strictEqual(h.cr.alerts().length, 1);
+        assert(h.calls.includes(widget === 'on' || hud === 'on'));
+        assert(!claims.includes(true),'creating HUD layer is not acknowledgement');
+        h.cr.target('hud','shown','us');h.step();
+        assert.strictEqual(claims.includes(true), hud === 'on');
+        h.stop();
+    }
+    let h = harness({ clusterTheme7: 'car' }, 'map:1088x480 panel:1920x720 hud:800x480');
+    h.data.report = report(); h.step();
+    assert.strictEqual(h.cr.alerts()[0].opts.target, 'map'); h.stop();
+    h = harness({ popups: true });
+    h.data.report = report(); h.data.oil = 135; h.step();
+    assert(h.logs.some((x) => x.includes('popup warn:OIL HOT')));
+    assert(!h.logs.some((x) => x.includes('popup pull')));
+    h.data.oil = 95; h.step(3600); assert(h.logs.some((x) => x.includes('popup pull')));
+    h.stop();
+    h = harness({ popupStart: true });
+    h.step(); h.data.report = report(); h.step(1600);
+    assert(h.logs.some((x) => x.includes('popup start')));
+    assert(!h.logs.some((x) => x.includes('popup pull')));
+    h.step(4100); assert(h.logs.some((x) => x.includes('popup pull'))); h.stop();
+}
+
+function picture(name, w, h, draw, expected, forbidden = []) {
+    Hold.reset(); const cv = new Canvas(w, h);
+    const strings = [], nativeText = cv.text;
+    cv.text = function (value, x, y, size, color, opts = {}) {
+        const valueText = String(value), measured = cv.textWidth(valueText, size, opts);
+        const left = opts.align === 'center' ? x - measured / 2 : opts.align === 'right' ? x - measured : x;
+        assert(left >= -1 && left + measured <= w + 1, name + ': clipped text ' + valueText + ' left=' + left + ' width=' + measured);
+        assert(y >= Math.min(9, size * .75) && y <= h, name + ': vertical text clipping ' + valueText + ' at ' + y);
+        strings.push(valueText);
+        return nativeText.call(this, value, x, y, size, color, opts);
+    };
+    draw(cv);
+    expected.forEach((value) => assert(strings.some((text) => text.includes(value)), name + ': missing ' + value));
+    forbidden.forEach((value) => assert(!strings.some((text) => text.includes(value)), name + ': unexpectedly contains ' + value));
+    if (output) {
+        fs.mkdirSync(output, { recursive: true });
+        fs.writeFileSync(path.join(output, name + '.png'), cv.png());
+    }
+    return cv.d;
+}
+function testDashboards() {
+    const G = load('kit/gauges');
+    const D = {
+        rpm: 5800, red: 7200, speed: 200, gear: 4, boost: 1.5, boostTarget: 1.7, oil: 95, coolant: 101,
+        iat: 37, gearbox: 89, lambda: .81, throttle: 81, gLat: .4, gLong: .25, brakeOn: false, awd: '_4WD_STANDARD',
+        ethanol: 52, freshness: { ethanol: { status: 'VALID' } },
+    };
+    const O = {
+        G, P: (v) => v == null ? null : v * 14.5, pU: 'psi', pDec: 1,
+        T: (v) => v == null ? null : v * 1.8 + 32, tU: '\u00b0F', V: (v) => v,
+        vU: 'km/h', red: 7200, max: 8000, boostMax: 37, gearText: (d) => d.gear == null ? null : { letter: 'M', num: String(d.gear) },
+        power: 470, peakPower: 520, powerMax: 600, powerU: 'hp', torque: 450, peakTorque: 480, torqueMax: 640, torqueU: 'lb-ft',
+        peakBoost: 1.9, peakG: .8, xd: { rear: 70, nm: 204 }, shiftCall: sample.shiftCall, full: false, demo: false,
+    };
+    // Apply the actual PRO draw transform before the kit masks the native Back column.
+    const { Recorder } = load('kit/record');
+    const { HMI7 } = load('kit/display');
+    for (const pl of [
+        {w:1920,h:720,x:0,y:0,scale:1.164,ox:70,oy:57,full:true},
+        {w:2880,h:764,x:0,y:76,scale:1.5,ox:240,oy:0,full:true}
+    ]) {
+        const cv = new Recorder(pl.w,pl.h);
+        const rail = pl.y ? 148 : 0, limit = pl.y ? rail * pl.scale : HMI7.left;
+        let tx = 0, scale = 1, title = false;
+        const xf = cv.xf.bind(cv), text = cv.text.bind(cv);
+        cv.place = pl;
+        cv.xf = (...args) => { scale = args[0] || 1; tx = args[1] || 0; return xf(...args); };
+        cv.text = (value,x,...rest) => {
+            if (value === 'TWIN PRO') {
+                assert(tx + x * scale >= limit + 8,'PRO header overlaps native navigation');
+                title = true;
+            }
+            return text(value,x,...rest);
+        };
+        HZ.drawQm(cv,{},D,Object.assign({},O,{playLayout:'twinpro',full:true,left:rail}));
+        assert(title,'TWIN PRO header missing');
+    }
+    for (const playLayout of layouts) {
+        const o = Object.assign({}, O, { playLayout, gaugeChoice: 'ethanol' });
+        if (HZ.rightIsXdrive()) HZ.toggleRight();
+        picture('dash-' + playLayout + '-g', 1600, 520, (cv) => HZ.drawQm(cv, {}, D, o), ['200', 'BOOST', 'LAMBDA', 'ETOH', '52', 'SPOT ON', 'G-FORCE']);
+        HZ.toggleRight();
+        picture('dash-' + playLayout + '-xdrive', 1600, 520, (cv) => HZ.drawQm(cv, {}, D, o), ['200', 'SPLIT', 'FRONT']);
+        HZ.toggleRight();
+        picture('dash-' + playLayout + '-warning', 1600, 520, (cv) => HZ.drawQm(cv, {}, Object.assign({}, D, { oil: 135, rpm: 7500 }), o), ['HOT', 'BOOST'], ['SPOT ON']);
+        picture('dash-' + playLayout + '-missing', 1600, 520, (cv) => HZ.drawQm(cv, {}, {}, Object.assign({},o,{power:null,torque:null,peakPower:null,peakTorque:null,peakBoost:null,peakG:null,xd:null,shiftCall:null})), ['--', 'NO DATA'], ['52 %','52.0 %','SPOT ON']);
+        picture('dash-' + playLayout + '-invalid-profile', 1600, 520, (cv) => HZ.drawQm(cv, {}, D, Object.assign({}, o, { displayProfile: '__proto__', gaugeChoice: 'constructor', shiftIndicator: 'invalid' })), ['GEARBOX'], ['ETOH']);
+        picture('dash-' + playLayout + '-track-profile', 1600, 520, (cv) => HZ.drawQm(cv, {}, D, Object.assign({}, o, { displayProfile: 'track' })), ['INTAKE', '99'], ['ETOH']);
+    }
+}
+function testSurfaceExtremes() {
+    const theme=load('qm_theme7'),fx={rush:0,psst:false,t:0};
+    assert.equal(theme.scale('speed',{mph:false}).label,40);
+    assert.equal(theme.scale('speed',{mph:true}).label,20);
+    assert.equal(theme.angle('speed',160,{mph:true}),theme.angle('speed',260,{mph:false}));
+    const cases=[
+        {speed:0,rpm:0,gear:'P',boost:-1.1,oil:-30,coolant:-30,gearbox:-35,iat:-39,throttle:0},
+        {speed:257,rpm:8900,gear:'10',boost:37,oil:135,coolant:119,gearbox:129,iat:101,throttle:100,vUnit:'km/h',tUnit:'°C',T:x=>x},
+        {speed:null,rpm:null,gear:'',boost:null,oil:null,coolant:null,gearbox:null,iat:null,throttle:null}
+    ];
+    let n=0;
+    for (const playLayout of layouts.concat(['twinpro','racepro'])) for(let i=0;i<cases.length;i++) {
+        const s=Object.assign({},sample,cases[i],{playLayout,shiftCall:null});
+        const id=playLayout+'-'+i;
+        for(const [w,h] of [[600,470],[780,480],[840,480],[1140,480]]) {
+            picture('limits-'+id+'-'+w,w,h,cv=>cluster.drawWidget(cv,s,fx),[],['NaN','Infinity']);n++;
+        }
+        for(const part of ['left','centre','right']) {
+            picture('limits-'+id+'-'+part,480,540,cv=>HZ.drawPanel7(cv,s,part),[],['NaN','Infinity']);n++;
+        }
+        picture('limits-'+id+'-hud',352,203,cv=>cluster.drawHud(cv,s,{shift:true,boost:true,temps:true,logo:true,logoSize:15},false),[],['NaN','Infinity']);n++;
+    }
+    console.log(n+' additional cluster/HUD numeric boundary and absence frames passed');
+}
+function testVisuals() {
+    const hud = { shift: true, boost: true, temps: true, logo: true, logoSize: 15 };
+    const fx = { rush: 0, psst: false, t: 0 };
+    for (const playLayout of layouts) {
+        const s = Object.assign({}, sample, { playLayout });
+        for (const [w, h] of [[600, 470], [780, 480], [840, 480], [1140, 480]]) {
+            picture('id8-' + playLayout + '-' + w, w, h, (cv) => cluster.drawWidget(cv, s, fx), ['123', '4', 'BOOST', 'LAMBDA', 'SPOT ON']);
+            picture('id8-no-data-' + playLayout + '-' + w, w, h, (cv) => cluster.drawWidget(cv, { playLayout, design: 'hezified', pUnit: 'psi' }, fx), ['--', 'NO DATA']);
+        }
+        picture('id7-' + playLayout + '-left', 480, 540, (cv) => HZ.drawPanel7(cv, s, 'left'), ['123', 'THROTTLE']);
+        picture('id7-' + playLayout + '-centre', 480, 540, (cv) => HZ.drawPanel7(cv, s, 'centre'), ['5800', 'LAMBDA', 'SPOT ON']);
+        picture('id7-' + playLayout + '-right', 480, 540, (cv) => HZ.drawPanel7(cv, s, 'right'), ['BOOST', 'OIL', 'GEARBOX']);
+        picture('hud-' + playLayout, 352, 203, (cv) => cluster.drawHud(cv, s, hud, false), ['123', 'BOOST', 'OIL', 'SPOT ON', 'HEZIFIED']);
+        picture('hud-hide-options-' + playLayout, 352, 203, (cv) => cluster.drawHud(cv, s, { shift: false, boost: false, temps: false, logo: false }, false), ['123'], ['BOOST', 'OIL', 'HEZIFIED']);
+        const danger = Object.assign({}, s, { oil: 135, rpm: 7300 });
+        picture('hud-warning-' + playLayout, 352, 203, (cv) => cluster.drawHud(cv, danger, hud, false), ['123', '7300'], ['SPOT ON']);
+        picture('id8-warning-' + playLayout, 600, 470, (cv) => cluster.drawWidget(cv, danger, fx), ['123', '7300'], ['SPOT ON']);
+    }
+    picture('partial-report', 600, 470, (cv) => cluster.drawPopup(cv, { kind: 'pull', r: report() }), ['INSUFFICIENT DATA', 'CHECK DATA COVERAGE', 'SPOT ON'], ['CLEAN PULL']);
+}
+try {
+    testMissingRenderer(); testProtocol0911(); testDeliveryEvidence(); testRecoveryBounds(); testSupport(); testObservedTransitions(); testSubscriptionEvidence(); testLifecycle(); testDefault(); testDisabled(); testOwnershipAndRecovery(); testPopupsAndSurfaces(); testDashboards(); testVisuals(); testSurfaceExtremes();
+    console.log('Cluster delivery, ownership, restart, popup priorities and extended display bounds checks passed');
+} finally {
+    Date.now = original.now;
+    global.setInterval = original.setInterval; global.clearInterval = original.clearInterval;
+}
+
+
+

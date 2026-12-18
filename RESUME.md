@@ -1,0 +1,29 @@
+# HEZIFIED 0.4.2 testing candidate
+
+Reserve 0.4.2-R02 for the tree described in [the tester guide](docs/RELEASE-042.md). Retain f4d222e and 8b1e45f as possible prior installations. Confirm build identity, all offline gates and both parked qualifications before requesting stable approval. Never reuse a distributed numeric version. No stable promotion has been authorized.
+
+# HEZIFIED 0.4.1 hardening candidate
+
+The 0.4.0 candidate at 4cab3cb is the comparison and recovery point. See [current release notes](docs/RELEASE-041.md). Keep the draft under review. Verify the latest revision, both parked platforms, migration and separate owner approval before any stable promotion. A paired offline benchmark found slower clears with word fills on this Windows host. Keep the doubling copy path and the tested polygon and alpha improvements. The earlier record follows.
+
+# HEZIFIED 0.4.0 candidate
+
+Cloud base 6a05373. Windows changes reviewed through b1a69db and 864c194. See docs/RELEASE-040.md for current scope. Review any subsequent commits separately before promotion. The settings regression covers safe mode when observed by session.active() or a gated settings read. Preserve Stop All. Check the signed-off test revision and avoid reusing 0.4.0 if another build has already been distributed. Require independent stationary verification of upgrades, display priority, restoration, and exact release approval. Earlier entries are historical.
+
+# HEZIFIED v0.3.3-beta.3
+
+Working on development/v0.3.3 from verified 2486b32. Use git log -1 for the current checkpoint. The first full offline gallery and 23 sleep checks passed. Final clean-source checks, entitlement-free packaging, recovery verification and the private coordination checklist remain in progress. Real-only startup, pause, cluster/HUD handling, health, local reports and simulator controls are integrated. No public push or hardware access for this round.
+
+The original delayed exception remains unexplained. Confirm visibility, restoration and timing separately using docs/HARDWARE-033.md. Continue with migration/retry tests, final offline tests and privacy audit, then package. Keep optional changes separate.
+
+# HEZIFIED 0.3.3-beta.2
+
+The runtime checkpoint for this build is `43a5223` on `development/v0.3.3`. It corrects dashboard and logger readouts, adds visible sensor refresh, separates engine ethanol from port injection and clarifies cluster status. The numeric Store version remains 0.3.3. See [offline evidence](TEST_RESULTS.md) and [qualification plan](BETA_TEST_PLAN.md). Physical widget and panel visibility, real ethanol source availability and in-car refresh still require observation.
+
+## Previous build 0.3.3-beta.1
+
+Branch `development/v0.3.3` starts at preserved `development/v0.3.2` commit `65a4976`. Validated runtime checkpoint `7c37f12` adds the ID7 holder fix, target and layer acknowledgements, panel handback, dashboard inset, Cluster Diagnostics and bounded timing reports. See [offline results](TEST_RESULTS.md).
+
+Use the branch head and its GitHub Actions run to verify the documentation checkpoint. No live operation was performed. The original Sensors exception and 1,049 ms frame remain unattributed. The ID7 root cause reproduces offline, with actual cluster output unverified.
+
+Next step after separate authorization is the [stationary retest](BETA_TEST_PLAN.md). Compare target availability, ownership and individual layer acknowledgements with visible instruments and factory restoration.

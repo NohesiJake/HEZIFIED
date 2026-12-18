@@ -1,0 +1,2048 @@
+[
+  {
+    "key": "page",
+    "type": "choice",
+    "default": "qm",
+    "aliases": {
+      "engine": "live"
+    },
+    "options": [
+      "qm",
+      "exhaust",
+      "live",
+      "thermal",
+      "fuel",
+      "logger",
+      "tune",
+      "faults",
+      "sensors"
+    ]
+  },
+  {
+    "key": "playLayout",
+    "type": "choice",
+    "default": "phantom",
+    "group": "Appearance",
+    "options": [
+      "phantom",
+      "apex",
+      "velocity",
+      "stealth",
+      "circuit",
+      "drag",
+      "twin",
+      "trace"
+    ]
+  },
+  {
+    "key": "appearanceAccent",
+    "type": "choice",
+    "default": "phantom",
+    "group": "Appearance",
+    "options": [
+      "phantom",
+      "ice",
+      "cobalt"
+    ]
+  },
+  {
+    "key": "displayProfile",
+    "type": "choice",
+    "default": "custom",
+    "group": "Appearance",
+    "options": [
+      "custom",
+      "daily",
+      "performance",
+      "track",
+      "diagnostics"
+    ]
+  },
+  {
+    "key": "dashGaugePhantom",
+    "type": "choice",
+    "default": "gearbox",
+    "group": "Appearance",
+    "options": [
+      "gearbox",
+      "oil",
+      "coolant",
+      "iat",
+      "lambda",
+      "ethanol",
+      "boostTarget",
+      "throttle",
+      "off",
+      "lpfp",
+      "hpfp"
+    ]
+  },
+  {
+    "key": "dashGaugeApex",
+    "type": "choice",
+    "default": "gearbox",
+    "group": "Appearance",
+    "options": [
+      "gearbox",
+      "oil",
+      "coolant",
+      "iat",
+      "lambda",
+      "ethanol",
+      "boostTarget",
+      "throttle",
+      "off",
+      "lpfp",
+      "hpfp"
+    ]
+  },
+  {
+    "key": "dashGaugeVelocity",
+    "type": "choice",
+    "default": "gearbox",
+    "group": "Appearance",
+    "options": [
+      "gearbox",
+      "oil",
+      "coolant",
+      "iat",
+      "lambda",
+      "ethanol",
+      "boostTarget",
+      "throttle",
+      "off",
+      "lpfp",
+      "hpfp"
+    ]
+  },
+  {
+    "key": "dashGaugeStealth",
+    "type": "choice",
+    "default": "gearbox",
+    "group": "Appearance",
+    "options": [
+      "gearbox",
+      "oil",
+      "coolant",
+      "iat",
+      "lambda",
+      "ethanol",
+      "boostTarget",
+      "throttle",
+      "off",
+      "lpfp",
+      "hpfp"
+    ]
+  },
+  {
+    "key": "dashGaugeCircuit",
+    "type": "choice",
+    "default": "gearbox",
+    "group": "Appearance",
+    "options": [
+      "gearbox",
+      "oil",
+      "coolant",
+      "iat",
+      "lambda",
+      "ethanol",
+      "boostTarget",
+      "throttle",
+      "off",
+      "lpfp",
+      "hpfp"
+    ]
+  },
+  {
+    "key": "shiftIndicator",
+    "type": "choice",
+    "default": "segments",
+    "group": "Appearance",
+    "options": [
+      "segments",
+      "split",
+      "dots"
+    ]
+  },
+  {
+    "key": "flexBlend",
+    "type": "bool",
+    "default": false
+  },
+  {
+    "key": "tankSize",
+    "type": "number",
+    "unit": "l",
+    "default": 60,
+    "steps": [
+      40,
+      42,
+      45,
+      50,
+      52,
+      55,
+      57,
+      59,
+      60,
+      63,
+      65,
+      68,
+      70,
+      74,
+      78,
+      80,
+      85,
+      90,
+      100
+    ],
+    "when": {
+      "flexBlend": [
+        true
+      ]
+    }
+  },
+  {
+    "key": "e85Share",
+    "type": "number",
+    "unit": "%",
+    "default": 85,
+    "steps": [
+      50,
+      55,
+      60,
+      65,
+      70,
+      75,
+      80,
+      85,
+      90,
+      95,
+      100
+    ],
+    "when": {
+      "flexBlend": [
+        true
+      ]
+    }
+  },
+  {
+    "key": "pumpShare",
+    "type": "choice",
+    "default": "10",
+    "when": {
+      "flexBlend": [
+        true
+      ]
+    },
+    "options": [
+      "0",
+      "5",
+      "10",
+      "15"
+    ]
+  },
+  {
+    "key": "mixNow",
+    "type": "number",
+    "unit": "%",
+    "default": 10,
+    "hidden": true
+  },
+  {
+    "key": "mixTarget",
+    "type": "number",
+    "unit": "%",
+    "default": 30,
+    "hidden": true
+  },
+  {
+    "key": "tempUnit",
+    "type": "choice",
+    "default": "c",
+    "aliases": {
+      "C": "c",
+      "F": "f"
+    },
+    "options": [
+      "c",
+      "f"
+    ]
+  },
+  {
+    "key": "pressUnit",
+    "type": "choice",
+    "default": "psi",
+    "options": [
+      "bar",
+      "psi",
+      "kpa"
+    ]
+  },
+  {
+    "key": "boostMax",
+    "type": "choice",
+    "default": "2.55",
+    "options": [
+      "2.55",
+      "2.0",
+      "2.5",
+      "3.0",
+      "3.5"
+    ]
+  },
+  {
+    "key": "coldZone",
+    "type": "bool",
+    "default": true
+  },
+  {
+    "key": "speedUnit",
+    "type": "choice",
+    "default": "kmh",
+    "options": [
+      "kmh",
+      "mph"
+    ]
+  },
+  {
+    "key": "engine",
+    "type": "choice",
+    "default": "auto",
+    "options": [
+      "auto",
+      "diesel",
+      "petrol"
+    ]
+  },
+  {
+    "key": "redline",
+    "type": "number",
+    "unit": "rpm",
+    "default": 0,
+    "labels": {
+      "0": "Auto"
+    },
+    "reset": 1,
+    "steps": [
+      0,
+      4000,
+      4500,
+      5000,
+      5500,
+      5800,
+      6000,
+      6200,
+      6500,
+      6800,
+      7000,
+      7200,
+      7500,
+      7800,
+      8000,
+      8500,
+      9000
+    ]
+  },
+  {
+    "key": "rpmScale",
+    "type": "number",
+    "unit": "rpm",
+    "default": 0,
+    "labels": {
+      "0": "Auto"
+    },
+    "steps": [
+      0,
+      5000,
+      6000,
+      7000,
+      8000,
+      9000,
+      10000
+    ]
+  },
+  {
+    "key": "maxPower",
+    "type": "number",
+    "unit": "kW",
+    "unitBy": "powerUnit",
+    "units": {
+      "hp": {
+        "unit": "hp",
+        "mul": 1.34102
+      },
+      "ps": {
+        "unit": "PS",
+        "mul": 1.35962
+      }
+    },
+    "default": 215,
+    "steps": [
+      100,
+      120,
+      135,
+      140,
+      150,
+      160,
+      170,
+      185,
+      190,
+      200,
+      215,
+      230,
+      240,
+      250,
+      260,
+      275,
+      285,
+      300,
+      320,
+      340,
+      360,
+      375,
+      390,
+      405,
+      420,
+      450,
+      460,
+      480,
+      500,
+      530,
+      550,
+      600
+    ]
+  },
+  {
+    "key": "maxTorqueKgm",
+    "type": "number",
+    "unit": "kgm",
+    "default": 100,
+    "steps": [
+      20,
+      25,
+      30,
+      40,
+      50,
+      60,
+      80,
+      100
+    ],
+    "when": {
+      "torqueUnit": "kgm"
+    }
+  },
+  {
+    "key": "powerUnit",
+    "type": "choice",
+    "default": "kw",
+    "options": [
+      "kw",
+      "hp",
+      "ps"
+    ]
+  },
+  {
+    "key": "torqueUnit",
+    "type": "choice",
+    "default": "nm",
+    "options": [
+      "nm",
+      "lbft",
+      "kgm"
+    ]
+  },
+  {
+    "key": "powerSource",
+    "type": "choice",
+    "default": "sport",
+    "options": [
+      "sport",
+      "calc"
+    ]
+  },
+  {
+    "key": "oilWarn",
+    "type": "number",
+    "unit": "°C",
+    "unitBy": "tempUnit",
+    "units": {
+      "f": {
+        "unit": "°F",
+        "mul": 1.8,
+        "add": 32
+      }
+    },
+    "default": 125,
+    "steps": [
+      110,
+      115,
+      120,
+      125,
+      130,
+      135
+    ]
+  },
+  {
+    "key": "flipLong",
+    "type": "bool",
+    "default": false
+  },
+  {
+    "key": "programSteady",
+    "type": "bool",
+    "default": false
+  },
+  {
+    "key": "peaks",
+    "type": "bool",
+    "default": true
+  },
+  {
+    "key": "peakHold",
+    "type": "number",
+    "unit": "s",
+    "default": 15,
+    "steps": [
+      5,
+      10,
+      15,
+      30,
+      60
+    ]
+  },
+  {
+    "key": "xdrive",
+    "type": "choice",
+    "default": "auto",
+    "options": [
+      "auto",
+      "on",
+      "off"
+    ]
+  },
+  {
+    "key": "showBoost",
+    "type": "choice",
+    "default": "auto",
+    "group": "Tiles",
+    "options": [
+      "auto",
+      "on",
+      "off"
+    ]
+  },
+  {
+    "key": "boostSource",
+    "type": "choice",
+    "default": "auto",
+    "options": [
+      "auto",
+      "fes",
+      "dme"
+    ]
+  },
+  {
+    "key": "showGearbox",
+    "type": "choice",
+    "default": "auto",
+    "group": "Tiles",
+    "options": [
+      "auto",
+      "on",
+      "off"
+    ]
+  },
+  {
+    "key": "showEgs",
+    "type": "choice",
+    "default": "auto",
+    "group": "Tiles",
+    "options": [
+      "auto",
+      "on",
+      "off"
+    ]
+  },
+  {
+    "key": "showIat",
+    "type": "choice",
+    "default": "auto",
+    "group": "Tiles",
+    "options": [
+      "auto",
+      "on",
+      "off"
+    ]
+  },
+  {
+    "key": "showHpfp",
+    "type": "choice",
+    "default": "auto",
+    "group": "Tiles",
+    "options": [
+      "auto",
+      "on",
+      "off"
+    ]
+  },
+  {
+    "key": "showLpfp",
+    "type": "choice",
+    "default": "auto",
+    "group": "Tiles",
+    "options": [
+      "auto",
+      "on",
+      "off"
+    ]
+  },
+  {
+    "key": "showTiming",
+    "type": "choice",
+    "default": "auto",
+    "group": "Tiles",
+    "options": [
+      "auto",
+      "on",
+      "off"
+    ]
+  },
+  {
+    "key": "showBoostCtl",
+    "type": "choice",
+    "default": "auto",
+    "group": "Tiles",
+    "options": [
+      "auto",
+      "on",
+      "off"
+    ]
+  },
+  {
+    "key": "showLoad",
+    "type": "choice",
+    "default": "auto",
+    "group": "Tiles",
+    "options": [
+      "auto",
+      "on",
+      "off"
+    ]
+  },
+  {
+    "key": "showMisfire",
+    "type": "choice",
+    "default": "auto",
+    "group": "Tiles",
+    "options": [
+      "auto",
+      "on",
+      "off"
+    ]
+  },
+  {
+    "key": "showTyres",
+    "type": "choice",
+    "default": "auto",
+    "group": "Tiles",
+    "options": [
+      "auto",
+      "on",
+      "off"
+    ]
+  },
+  {
+    "key": "showTyreTemp",
+    "type": "choice",
+    "default": "auto",
+    "group": "Tiles",
+    "options": [
+      "auto",
+      "on",
+      "off"
+    ]
+  },
+  {
+    "key": "advanced",
+    "type": "bool",
+    "default": false
+  },
+  {
+    "key": "dashFull",
+    "type": "bool",
+    "default": true,
+    "group": "Screen"
+  },
+  {
+    "key": "sideNav",
+    "type": "bool",
+    "default": true,
+    "group": "Screen"
+  },
+  {
+    "key": "logoSweep",
+    "type": "bool",
+    "default": true,
+    "group": "Screen"
+  },
+  {
+    "key": "arm",
+    "type": "choice",
+    "default": "off",
+    "group": "Exhaust & Tune",
+    "options": [
+      "off",
+      "on"
+    ]
+  },
+  {
+    "key": "platform",
+    "type": "choice",
+    "default": "auto",
+    "group": "Exhaust & Tune",
+    "options": [
+      "auto",
+      "mhd"
+    ]
+  },
+  {
+    "key": "obdShare",
+    "type": "choice",
+    "default": "auto",
+    "group": "Exhaust & Tune",
+    "options": [
+      "auto",
+      "on",
+      "off"
+    ]
+  },
+  {
+    "key": "obdStopOthers",
+    "type": "choice",
+    "default": "on",
+    "group": "Exhaust & Tune",
+    "when": {
+      "obdShare": [
+        "auto",
+        "on"
+      ]
+    },
+    "options": [
+      "on",
+      "off"
+    ]
+  },
+  {
+    "key": "stopAll",
+    "type": "bool",
+    "default": false,
+    "group": "Running on the car",
+    "action": true,
+    "button": "STOP ALL"
+  },
+  {
+    "key": "hold",
+    "type": "choice",
+    "default": "on",
+    "group": "Exhaust & Tune",
+    "when": {
+      "arm": [
+        "on"
+      ]
+    },
+    "options": [
+      "on",
+      "off"
+    ]
+  },
+  {
+    "key": "flapHandback",
+    "type": "choice",
+    "default": "on",
+    "group": "Exhaust & Tune",
+    "when": {
+      "arm": [
+        "on"
+      ]
+    },
+    "options": [
+      "on",
+      "off"
+    ]
+  },
+  {
+    "key": "closeLimit",
+    "type": "choice",
+    "default": "4000",
+    "group": "Exhaust & Tune",
+    "when": {
+      "arm": [
+        "on"
+      ]
+    },
+    "options": [
+      "2500",
+      "3000",
+      "3500",
+      "4000",
+      "4500",
+      "5000",
+      "5500",
+      "off"
+    ]
+  },
+  {
+    "key": "tuner",
+    "type": "choice",
+    "default": "off",
+    "group": "Exhaust & Tune",
+    "options": [
+      "off",
+      "mhd"
+    ]
+  },
+  {
+    "key": "wheelHold",
+    "type": "choice",
+    "default": "off",
+    "group": "Steering wheel",
+    "options": [
+      "off",
+      "on",
+      "learn"
+    ]
+  },
+  {
+    "key": "wheelAction",
+    "type": "choice",
+    "default": "flap",
+    "group": "Steering wheel",
+    "when": {
+      "wheelHold": [
+        "on",
+        "learn"
+      ]
+    },
+    "options": [
+      "flap",
+      "flapClose",
+      "flapCycle",
+      "map",
+      "sport",
+      "log",
+      "logMark",
+      "cooling",
+      "cabin",
+      "boostLight",
+      "clusterWidget",
+      "hud"
+    ]
+  },
+  {
+    "key": "wheelHoldMs",
+    "type": "choice",
+    "default": "2000",
+    "group": "Steering wheel",
+    "when": {
+      "wheelHold": [
+        "on",
+        "learn"
+      ]
+    },
+    "options": [
+      "2000",
+      "3000",
+      "4000"
+    ]
+  },
+  {
+    "key": "wheelMapA",
+    "type": "choice",
+    "default": "1",
+    "group": "Steering wheel",
+    "when": {
+      "wheelAction": [
+        "map"
+      ]
+    },
+    "options": [
+      "1",
+      "2",
+      "3",
+      "4"
+    ]
+  },
+  {
+    "key": "wheelMapB",
+    "type": "choice",
+    "default": "2",
+    "group": "Steering wheel",
+    "when": {
+      "wheelAction": [
+        "map"
+      ]
+    },
+    "options": [
+      "1",
+      "2",
+      "3",
+      "4"
+    ]
+  },
+  {
+    "key": "lightsEnable",
+    "type": "bool",
+    "default": false,
+    "group": "Exhaust & Tune"
+  },
+  {
+    "key": "lightsRest",
+    "type": "choice",
+    "default": "normal",
+    "group": "Exhaust & Tune",
+    "when": {
+      "lightsEnable": [
+        true
+      ]
+    },
+    "options": [
+      "normal",
+      "medium",
+      "short"
+    ]
+  },
+  {
+    "key": "lightsBudget",
+    "type": "choice",
+    "default": "2",
+    "group": "Exhaust & Tune",
+    "when": {
+      "lightsEnable": [
+        true
+      ]
+    },
+    "options": [
+      "2",
+      "3",
+      "4",
+      "5"
+    ]
+  },
+  {
+    "key": "logAuto",
+    "type": "bool",
+    "default": false,
+    "group": "Datalogger"
+  },
+  {
+    "key": "logAutoRpm",
+    "type": "choice",
+    "default": "4000",
+    "group": "Datalogger",
+    "when": {
+      "logAuto": [
+        true
+      ]
+    },
+    "options": [
+      "3000",
+      "3500",
+      "4000",
+      "4500",
+      "5000"
+    ]
+  },
+  {
+    "key": "pullCoach",
+    "type": "bool",
+    "default": true,
+    "group": "Pull Report"
+  },
+  {
+    "key": "pullPopup",
+    "type": "bool",
+    "default": true,
+    "group": "Pull Report",
+    "when": {
+      "pullCoach": [
+        true
+      ]
+    }
+  },
+  {
+    "key": "pullGhost",
+    "type": "bool",
+    "default": true,
+    "group": "Pull Report",
+    "when": {
+      "pullCoach": [
+        true
+      ]
+    }
+  },
+  {
+    "key": "pullReset",
+    "type": "bool",
+    "default": false,
+    "group": "Pull Report"
+  },
+  {
+    "key": "portInjection",
+    "type": "choice",
+    "default": "none",
+    "group": "Live view",
+    "options": [
+      "none",
+      "fitted"
+    ]
+  },
+  {
+    "key": "clusterWidget",
+    "type": "choice",
+    "default": "off",
+    "group": "Cluster & HUD",
+    "options": [
+      "off",
+      "on"
+    ]
+  },
+  {
+    "key": "clusterMode",
+    "type": "choice",
+    "default": "menu",
+    "group": "Cluster & HUD",
+    "when": {
+      "clusterWidget": [
+        "on"
+      ]
+    },
+    "options": [
+      "always",
+      "menu"
+    ]
+  },
+  {
+    "key": "clusterSize",
+    "type": "choice",
+    "default": "compact",
+    "group": "Cluster & HUD",
+    "when": {
+      "clusterWidget": [
+        "on"
+      ]
+    },
+    "options": [
+      "compact",
+      "wide",
+      "big",
+      "panorama"
+    ]
+  },
+  {
+    "key": "clusterLayout",
+    "type": "choice",
+    "default": "auto",
+    "group": "Cluster & HUD",
+    "when": {
+      "clusterSize": [
+        "big"
+      ]
+    },
+    "options": [
+      "auto",
+      "normal",
+      "sport"
+    ]
+  },
+  {
+    "key": "clusterBg",
+    "type": "choice",
+    "default": "default",
+    "group": "Cluster & HUD",
+    "when": {
+      "clusterWidget": [
+        "on"
+      ]
+    },
+    "options": [
+      "default",
+      "art",
+      "black1",
+      "black4",
+      "black5",
+      "black6"
+    ]
+  },
+  {
+    "key": "clusterTheme7",
+    "type": "choice",
+    "default": "car",
+    "group": "Cluster & HUD",
+    "options": [
+      "hezified",
+      "hez_phantom",
+      "hez_apex",
+      "hez_velocity",
+      "hez_stealth",
+      "hez_circuit",
+      "qm",
+      "ring",
+      "dials",
+      "car",
+      "hez_drag",
+      "hez_twin",
+      "hez_trace"
+    ]
+  },
+  {
+    "key": "clusterDesign",
+    "type": "choice",
+    "default": "hezified",
+    "group": "Cluster & HUD",
+    "when": {
+      "clusterWidget": [
+        "on"
+      ]
+    },
+    "options": [
+      "hezified",
+      "hez_phantom",
+      "hez_apex",
+      "hez_velocity",
+      "hez_stealth",
+      "hez_circuit",
+      "classic",
+      "gauge",
+      "digital",
+      "race",
+      "hez_drag",
+      "hez_twin",
+      "hez_trace"
+    ]
+  },
+  {
+    "key": "clusterGuide",
+    "type": "choice",
+    "default": "off",
+    "group": "Cluster & HUD",
+    "options": [
+      "off",
+      "shift",
+      "full"
+    ]
+  },
+  {
+    "key": "hud",
+    "type": "choice",
+    "default": "off",
+    "group": "Cluster & HUD",
+    "options": [
+      "off",
+      "on",
+      "test"
+    ]
+  },
+  {
+    "key": "hudShift",
+    "type": "bool",
+    "default": true,
+    "group": "Cluster & HUD",
+    "when": {
+      "hud": [
+        "on"
+      ]
+    }
+  },
+  {
+    "key": "hudBoost",
+    "type": "bool",
+    "default": true,
+    "group": "Cluster & HUD",
+    "when": {
+      "hud": [
+        "on"
+      ]
+    }
+  },
+  {
+    "key": "hudTemps",
+    "type": "bool",
+    "default": true,
+    "group": "Cluster & HUD",
+    "when": {
+      "hud": [
+        "on"
+      ]
+    }
+  },
+  {
+    "key": "hudLogo",
+    "type": "bool",
+    "default": true,
+    "group": "Cluster & HUD",
+    "when": {
+      "hud": [
+        "on"
+      ]
+    }
+  },
+  {
+    "key": "hudGrow",
+    "type": "bool",
+    "default": true,
+    "group": "Cluster & HUD",
+    "when": {
+      "hud": [
+        "on"
+      ]
+    }
+  },
+  {
+    "key": "boostFx",
+    "type": "bool",
+    "default": true,
+    "group": "Cluster & HUD",
+    "when": {
+      "clusterWidget": [
+        "on"
+      ]
+    }
+  },
+  {
+    "key": "popupStart",
+    "type": "bool",
+    "default": false,
+    "group": "Cluster & HUD"
+  },
+  {
+    "key": "popups",
+    "type": "bool",
+    "default": false,
+    "group": "Cluster & HUD"
+  },
+  {
+    "key": "popupBoost",
+    "type": "bool",
+    "default": true,
+    "group": "Cluster & HUD",
+    "when": {
+      "popups": [
+        true
+      ]
+    }
+  },
+  {
+    "key": "popupHot",
+    "type": "bool",
+    "default": true,
+    "group": "Cluster & HUD",
+    "when": {
+      "popups": [
+        true
+      ]
+    }
+  },
+  {
+    "key": "popupWarmup",
+    "type": "bool",
+    "default": true,
+    "group": "Cluster & HUD",
+    "when": {
+      "popups": [
+        true
+      ]
+    }
+  },
+  {
+    "key": "ambientBoost",
+    "type": "bool",
+    "default": false,
+    "group": "Ambient light"
+  },
+  {
+    "key": "ambientShift",
+    "type": "bool",
+    "default": true,
+    "group": "Ambient light",
+    "when": {
+      "ambientBoost": [
+        true
+      ]
+    }
+  },
+  {
+    "key": "ambientFrom",
+    "type": "choice",
+    "default": "50",
+    "group": "Ambient light",
+    "when": {
+      "ambientBoost": [
+        true
+      ]
+    },
+    "options": [
+      "15",
+      "25",
+      "35",
+      "50",
+      "65"
+    ]
+  },
+  {
+    "key": "ambientBoostColour",
+    "type": "choice",
+    "default": "2",
+    "group": "Ambient light",
+    "when": {
+      "ambientBoost": [
+        true
+      ]
+    },
+    "options": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12"
+    ]
+  },
+  {
+    "key": "ambientPeakColour",
+    "type": "choice",
+    "default": "3",
+    "group": "Ambient light",
+    "when": {
+      "ambientBoost": [
+        true
+      ]
+    },
+    "options": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12"
+    ]
+  },
+  {
+    "key": "theme",
+    "type": "choice",
+    "default": "qm_gold",
+    "hidden": true,
+    "options": [
+      "qm_gold",
+      "m_red",
+      "m_tricolour",
+      "ice",
+      "amber"
+    ]
+  },
+  {
+    "key": "speedRate",
+    "type": "number",
+    "unit": "fps",
+    "default": 10,
+    "reset": 1,
+    "markDefault": true,
+    "steps": [
+      3,
+      5,
+      10,
+      15,
+      30,
+      60
+    ],
+    "when": {
+      "advanced": true
+    }
+  },
+  {
+    "key": "layout",
+    "type": "choice",
+    "default": "full",
+    "options": [
+      "full",
+      "standard"
+    ]
+  },
+  {
+    "key": "renderer",
+    "type": "choice",
+    "default": "auto",
+    "options": [
+      "auto",
+      "software"
+    ]
+  },
+  {
+    "key": "demo",
+    "type": "choice",
+    "default": "auto",
+    "options": [
+      "auto",
+      "on",
+      "off"
+    ]
+  },
+  {
+    "key": "cabinMode",
+    "type": "choice",
+    "default": "off",
+    "group": "Cabin light",
+    "options": [
+      "off",
+      "solid",
+      "zones",
+      "breathing",
+      "rainbow",
+      "cycle",
+      "fade",
+      "wave",
+      "flash",
+      "police",
+      "boost"
+    ]
+  },
+  {
+    "key": "cabinBright",
+    "type": "choice",
+    "default": "100",
+    "group": "Cabin light",
+    "options": [
+      "25",
+      "50",
+      "75",
+      "100"
+    ]
+  },
+  {
+    "key": "cabinSpeed",
+    "type": "choice",
+    "default": "normal",
+    "group": "Cabin light",
+    "options": [
+      "slow",
+      "normal",
+      "fast"
+    ]
+  },
+  {
+    "key": "cabinShift",
+    "type": "bool",
+    "default": true,
+    "group": "Cabin light"
+  },
+  {
+    "key": "cabinXmas",
+    "type": "bool",
+    "default": true,
+    "group": "Cabin light"
+  },
+  {
+    "key": "cabinOrder",
+    "type": "choice",
+    "default": "rgb",
+    "group": "Cabin light",
+    "options": [
+      "rgb",
+      "bgr"
+    ]
+  },
+  {
+    "key": "cabinColour",
+    "type": "choice",
+    "default": "1",
+    "group": "Cabin light",
+    "options": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12"
+    ]
+  },
+  {
+    "key": "cabinColour2",
+    "type": "choice",
+    "default": "9",
+    "group": "Cabin light",
+    "options": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12"
+    ]
+  },
+  {
+    "key": "cabinDash",
+    "type": "choice",
+    "default": "1",
+    "group": "Cabin light",
+    "options": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12"
+    ]
+  },
+  {
+    "key": "cabinDoors",
+    "type": "choice",
+    "default": "9",
+    "group": "Cabin light",
+    "options": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12"
+    ]
+  },
+  {
+    "key": "cabinFloor",
+    "type": "choice",
+    "default": "2",
+    "group": "Cabin light",
+    "options": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12"
+    ]
+  },
+  {
+    "key": "cabinConsole",
+    "type": "choice",
+    "default": "7",
+    "group": "Cabin light",
+    "options": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12"
+    ]
+  },
+  {
+    "key": "statsShare",
+    "type": "choice",
+    "default": "off",
+    "group": "Running on the car",
+    "options": [
+      "on",
+      "off"
+    ]
+  },
+  {
+    "key": "dashTheme",
+    "type": "choice",
+    "default": "night",
+    "group": "Appearance",
+    "hidden": true,
+    "cockpitOnly": true,
+    "options": [
+      "night",
+      "day"
+    ]
+  },
+  {
+    "key": "dashIntro",
+    "type": "choice",
+    "default": "on",
+    "group": "Appearance",
+    "hidden": true,
+    "cockpitOnly": true,
+    "options": [
+      "on",
+      "off"
+    ]
+  },
+  {
+    "key": "traceChannel",
+    "type": "choice",
+    "default": "boost",
+    "group": "Appearance",
+    "hidden": true,
+    "cockpitOnly": true,
+    "options": [
+      "boost",
+      "rpm",
+      "lambda",
+      "throttle",
+      "iat",
+      "ethanol"
+    ]
+  },
+  {
+    "key": "traceWindow",
+    "type": "choice",
+    "default": "8",
+    "group": "Appearance",
+    "hidden": true,
+    "cockpitOnly": true,
+    "options": [
+      "4",
+      "8",
+      "12"
+    ]
+  },
+  {
+    "key": "logQuality",
+    "type": "choice",
+    "default": "off",
+    "group": "Datalogger",
+    "hidden": true,
+    "cockpitOnly": true,
+    "options": [
+      "off",
+      "on"
+    ]
+  },
+  {
+    "key": "coolantAlert",
+    "type": "choice",
+    "default": "110",
+    "group": "Appearance",
+    "hidden": true,
+    "cockpitOnly": true,
+    "options": [
+      "90",
+      "95",
+      "100",
+      "105",
+      "110"
+    ]
+  },
+  {
+    "key": "gearboxAlert",
+    "type": "choice",
+    "default": "115",
+    "group": "Appearance",
+    "hidden": true,
+    "cockpitOnly": true,
+    "options": [
+      "95",
+      "100",
+      "105",
+      "110",
+      "115"
+    ]
+  },
+  {
+    "key": "iatAlert",
+    "type": "choice",
+    "default": "60",
+    "group": "Appearance",
+    "hidden": true,
+    "cockpitOnly": true,
+    "options": [
+      "40",
+      "45",
+      "50",
+      "55",
+      "60"
+    ]
+  },
+  {
+    "key": "dashAuxPhantom",
+    "type": "choice",
+    "default": "off",
+    "group": "Appearance",
+    "hidden": true,
+    "cockpitOnly": true,
+    "options": [
+      "gearbox",
+      "oil",
+      "coolant",
+      "iat",
+      "lambda",
+      "ethanol",
+      "boostTarget",
+      "throttle",
+      "off",
+      "lpfp",
+      "hpfp"
+    ]
+  },
+  {
+    "key": "dashAccentPhantom",
+    "type": "choice",
+    "default": "inherit",
+    "group": "Appearance",
+    "hidden": true,
+    "cockpitOnly": true,
+    "options": [
+      "inherit",
+      "phantom",
+      "ice",
+      "cobalt"
+    ]
+  },
+  {
+    "key": "dashAuxApex",
+    "type": "choice",
+    "default": "off",
+    "group": "Appearance",
+    "hidden": true,
+    "cockpitOnly": true,
+    "options": [
+      "gearbox",
+      "oil",
+      "coolant",
+      "iat",
+      "lambda",
+      "ethanol",
+      "boostTarget",
+      "throttle",
+      "off",
+      "lpfp",
+      "hpfp"
+    ]
+  },
+  {
+    "key": "dashAccentApex",
+    "type": "choice",
+    "default": "inherit",
+    "group": "Appearance",
+    "hidden": true,
+    "cockpitOnly": true,
+    "options": [
+      "inherit",
+      "phantom",
+      "ice",
+      "cobalt"
+    ]
+  },
+  {
+    "key": "dashAuxVelocity",
+    "type": "choice",
+    "default": "off",
+    "group": "Appearance",
+    "hidden": true,
+    "cockpitOnly": true,
+    "options": [
+      "gearbox",
+      "oil",
+      "coolant",
+      "iat",
+      "lambda",
+      "ethanol",
+      "boostTarget",
+      "throttle",
+      "off",
+      "lpfp",
+      "hpfp"
+    ]
+  },
+  {
+    "key": "dashAccentVelocity",
+    "type": "choice",
+    "default": "inherit",
+    "group": "Appearance",
+    "hidden": true,
+    "cockpitOnly": true,
+    "options": [
+      "inherit",
+      "phantom",
+      "ice",
+      "cobalt"
+    ]
+  },
+  {
+    "key": "dashAuxStealth",
+    "type": "choice",
+    "default": "off",
+    "group": "Appearance",
+    "hidden": true,
+    "cockpitOnly": true,
+    "options": [
+      "gearbox",
+      "oil",
+      "coolant",
+      "iat",
+      "lambda",
+      "ethanol",
+      "boostTarget",
+      "throttle",
+      "off",
+      "lpfp",
+      "hpfp"
+    ]
+  },
+  {
+    "key": "dashAccentStealth",
+    "type": "choice",
+    "default": "inherit",
+    "group": "Appearance",
+    "hidden": true,
+    "cockpitOnly": true,
+    "options": [
+      "inherit",
+      "phantom",
+      "ice",
+      "cobalt"
+    ]
+  },
+  {
+    "key": "dashAuxCircuit",
+    "type": "choice",
+    "default": "off",
+    "group": "Appearance",
+    "hidden": true,
+    "cockpitOnly": true,
+    "options": [
+      "gearbox",
+      "oil",
+      "coolant",
+      "iat",
+      "lambda",
+      "ethanol",
+      "boostTarget",
+      "throttle",
+      "off",
+      "lpfp",
+      "hpfp"
+    ]
+  },
+  {
+    "key": "dashAccentCircuit",
+    "type": "choice",
+    "default": "inherit",
+    "group": "Appearance",
+    "hidden": true,
+    "cockpitOnly": true,
+    "options": [
+      "inherit",
+      "phantom",
+      "ice",
+      "cobalt"
+    ]
+  },
+  {
+    "key": "dashGaugeDrag",
+    "type": "choice",
+    "default": "gearbox",
+    "group": "Appearance",
+    "hidden": true,
+    "cockpitOnly": true,
+    "options": [
+      "gearbox",
+      "oil",
+      "coolant",
+      "iat",
+      "lambda",
+      "ethanol",
+      "boostTarget",
+      "throttle",
+      "off",
+      "lpfp",
+      "hpfp"
+    ]
+  },
+  {
+    "key": "dashAuxDrag",
+    "type": "choice",
+    "default": "off",
+    "group": "Appearance",
+    "hidden": true,
+    "cockpitOnly": true,
+    "options": [
+      "gearbox",
+      "oil",
+      "coolant",
+      "iat",
+      "lambda",
+      "ethanol",
+      "boostTarget",
+      "throttle",
+      "off",
+      "lpfp",
+      "hpfp"
+    ]
+  },
+  {
+    "key": "dashAccentDrag",
+    "type": "choice",
+    "default": "inherit",
+    "group": "Appearance",
+    "hidden": true,
+    "cockpitOnly": true,
+    "options": [
+      "inherit",
+      "phantom",
+      "ice",
+      "cobalt"
+    ]
+  },
+  {
+    "key": "dashGaugeTwin",
+    "type": "choice",
+    "default": "gearbox",
+    "group": "Appearance",
+    "hidden": true,
+    "cockpitOnly": true,
+    "options": [
+      "gearbox",
+      "oil",
+      "coolant",
+      "iat",
+      "lambda",
+      "ethanol",
+      "boostTarget",
+      "throttle",
+      "off",
+      "lpfp",
+      "hpfp"
+    ]
+  },
+  {
+    "key": "dashAuxTwin",
+    "type": "choice",
+    "default": "off",
+    "group": "Appearance",
+    "hidden": true,
+    "cockpitOnly": true,
+    "options": [
+      "gearbox",
+      "oil",
+      "coolant",
+      "iat",
+      "lambda",
+      "ethanol",
+      "boostTarget",
+      "throttle",
+      "off",
+      "lpfp",
+      "hpfp"
+    ]
+  },
+  {
+    "key": "dashAccentTwin",
+    "type": "choice",
+    "default": "inherit",
+    "group": "Appearance",
+    "hidden": true,
+    "cockpitOnly": true,
+    "options": [
+      "inherit",
+      "phantom",
+      "ice",
+      "cobalt"
+    ]
+  },
+  {
+    "key": "dashGaugeTrace",
+    "type": "choice",
+    "default": "gearbox",
+    "group": "Appearance",
+    "hidden": true,
+    "cockpitOnly": true,
+    "options": [
+      "gearbox",
+      "oil",
+      "coolant",
+      "iat",
+      "lambda",
+      "ethanol",
+      "boostTarget",
+      "throttle",
+      "off",
+      "lpfp",
+      "hpfp"
+    ]
+  },
+  {
+    "key": "dashAuxTrace",
+    "type": "choice",
+    "default": "off",
+    "group": "Appearance",
+    "hidden": true,
+    "cockpitOnly": true,
+    "options": [
+      "gearbox",
+      "oil",
+      "coolant",
+      "iat",
+      "lambda",
+      "ethanol",
+      "boostTarget",
+      "throttle",
+      "off",
+      "lpfp",
+      "hpfp"
+    ]
+  },
+  {
+    "key": "dashAccentTrace",
+    "type": "choice",
+    "default": "inherit",
+    "group": "Appearance",
+    "hidden": true,
+    "cockpitOnly": true,
+    "options": [
+      "inherit",
+      "phantom",
+      "ice",
+      "cobalt"
+    ]
+  }
+]
