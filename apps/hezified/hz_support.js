@@ -124,8 +124,10 @@ function attach(ctx){
         return originalWarn.apply(this,arguments);
     };
     log.error=function(message,error){
-        if(message==='unhandled')d.event('rejection',error);
-        else if(message!=='app start')d.event('exception',error instanceof Error?error:message instanceof Error?message:null);
+        const timer=Debug.caught(message);
+        if(timer)d.event('exception',timer.error,timer.operation);
+        else if(message==='unhandled')d.event('rejection',error,'unhandled');
+        else if(message!=='app start')d.event('exception',error instanceof Error?error:message instanceof Error?message:null,message);
         return originalError.apply(this,arguments);
     };
     const close=d.shutdown;
@@ -176,6 +178,8 @@ function developer(cv,ui,x,y,w,h,off){
     label('DEVELOPER & SUPPORT',24,37,26,white,cw*.55);
     label('S'+s.id+'  /  '+(info.offset?'HISTORY':'CURRENT')+'  /  '+s.status.toUpperCase(),w*.57,35,17,blue,w*.41);
     const foot=h-60;
+    if(state.debugLines && state.debugTitle==='CLUSTER DIAGNOSTICS' && !info.offset)
+        state.debugLines=Debug.clusterLines(s.clusterDetails);
     if(state.debugLines){
         const per=Math.max(1,Math.floor((foot-66)/27)), count=Math.max(1,Math.ceil(state.debugLines.length/per));
         const p=Math.min(count-1,Math.max(0,state.debugPage||0));
@@ -205,10 +209,13 @@ function developer(cv,ui,x,y,w,h,off){
     ];
     stats.forEach((row,i)=>row.forEach((v,j)=>label(v,24+j*(cw/2+5),79+i*30,17,
         i===3 && (s.counts.CRITICAL||s.counts.ERROR)?red:j?dim:white,cw/2-10)));
-    label(info.note,24,203,17,info.writable?blue:warn,cw);
+    label(info.note,24,203,17,info.writable?blue:warn,cw*.72);
     const live=canEdit(), lock=!live||info.busy;
-    label(live?'Software events only. Log pages show newest events first.':'Park or enter isolated demo to manage reports.',24,230,15,live?dim:warn,cw);
+    label(live?'Software events only. Log pages show newest events first.':'Park or enter isolated demo to manage reports.',24,230,15,live?dim:warn,cw*.72);
     const b=(cw-30)/4, xx=i=>24+(b+10)*i,first=foot-56;
+    button('cluster','CLUSTER DIAGNOSTICS',xx(3),188,b,()=>{
+        show('CLUSTER DIAGNOSTICS',Debug.clusterLines(s.clusterDetails));
+    },lock||!info.enabled);
     button('toggle',info.enabled?'DISABLE DEBUG LOGGING':'ENABLE DEBUG LOGGING',xx(0),first,b,()=>{if(canEdit())d.toggle();},lock);
     button('log','VIEW SOFTWARE LOG',xx(1),first,b,()=>show('SOFTWARE LOG',s.timeline.slice().reverse().map(Debug.line)),lock);
     button('mark','MARK SOFTWARE ISSUE',xx(2),first,b,()=>d.mark(),!info.enabled||info.busy);

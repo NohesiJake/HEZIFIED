@@ -11,8 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 APP_ID = 'hezified'
 APP = ROOT / 'apps' / APP_ID
 STAGE = ROOT / 'dist' / APP_ID
-VERSION = '0.3.2'
-RELEASE_VERSION = '0.3.2-beta'
+VERSION = '0.3.3'
+RELEASE_VERSION = '0.3.3-beta'
 
 def read(path):
     return path.read_text(encoding='utf-8-sig')

@@ -1,6 +1,7 @@
 'use strict';
 const Hold = require('./qm_hold');
 const Pro = require('./hz_pro');
+const { HMI7 } = require('./kit/display');
 
 // HEZIFIED Phantom Blue cockpit. This module draws telemetry supplied by the app;
 // it has no diagnostic transport or vehicle-control responsibilities.
@@ -254,96 +255,98 @@ function pedal(cv, x, y, w, name, value, max, display, colour) {
     meter(cv, x, y + 27, w, 9, value, max, colour);
 }
 
-function drawPhantom(cv, t, d, o) {
-    const G = o.G, pl = cv.place, left = Math.max(0, o.left || 0);
-    const full = o.full !== false && pl && pl.full && pl.scale > 0;
-    const extra = full ? Math.max(0, Math.min(200, cv.extra || 0)) : 0;
-    const W = full ? Math.max(1600, Math.floor(pl.w / pl.scale) - left) : 1600;
-    const y = G.TOP, bottom = G.BOTTOM + extra;
-    if (full) cv.xf(pl.scale, left * pl.scale, pl.oy + (o.dy || 0) * pl.scale);
-    try {
-        cv.fillRect(0, y, W, bottom - y, P.bg);
-        const edge = 25, gap = 14, width = W - edge * 2;
-        const rpm = d.rpm, max = isNum(o.max) && o.max > 0 ? o.max : 8000;
-        const red = isNum(o.red) && o.red > 0 ? o.red : 7000;
-        mark(cv, edge, y + 6, 34);
-        wordmark(cv, edge + 43, y + 28, 26);
-        label(cv, 'PHANTOM', W / 2, y + 27, 'center');
-        headerInfo(cv, W, y, d, o);
-        label(cv, 'RPM', W - edge - 159, y + 26, 'right');
-        text(cv, held('rpm', isNum(rpm) ? Math.round(rpm / 10) * 10 : rpm, 0, rpmColor(rpm, red)), W - edge, y + 29, 31, rpmColor(rpm, red), { font: 'num', align: 'right' });
-        revBand(cv, edge, y + 42, width, 23, rpm, max, red, 32);
-        if (isNum(o.coldLimit)) cv.fillRect(edge + width * fraction(o.coldLimit, max), y + 38, 3, 31, P.amber);
-        for (let n = 0; n <= max; n += 1000) {
-            const px = edge + width * n / max;
-            cv.fillRect(px - .5, y + 70, 1, 6, P.line);
-            text(cv, String(n / 1000), px, y + 93, 17, n >= red ? P.red : P.dim, { font: 'num', align: n === 0 ? 'left' : n === max ? 'right' : 'center' });
-        }
-
-        const cy = y + 109, ch = bottom - cy - 64;
-        const lw = Math.round(width * .255), rw = Math.round(width * .275);
-        const lx = edge, rx = W - edge - rw, mx = lx + lw + gap, mw = rx - gap - mx;
-        panel(cv, lx, cy, lw, ch); panel(cv, rx, cy, rw, ch);
-        cv.fill([[mx,cy],[mx+mw,cy],[mx+mw-16,cy+ch],[mx+16,cy+ch]],P.panel);
-        for (const dir of [-1,1]) {
-            const px=dir===1?mx:mx+mw;
-            cv.line(px+dir*2,cy+4,px+dir*15,cy+ch-6,3,P.blue);
-        }
-
-        // Engine data, with a measured boost value and a target marker if available.
-        const b = o.P(d.boost), target = o.P(d.boostTarget), peak = o.P(o.peakBoost);
-        const bx = lx + 20, bw = lw - 40;
-        label(cv, 'BOOST', bx, cy + 31);
-        label(cv, o.pU.toUpperCase(), lx + lw - 20, cy + 31, 'right');
-        fit(cv, held('boost', b, o.pDec, isNum(b) && b >= o.boostMax * .9), bx, cy + 108, 71, bw, isNum(b) && b >= o.boostMax * .9 ? P.red : P.ice);
-        meter(cv, bx, cy + 122, bw, 12, b, o.boostMax, P.blue);
-        if (isNum(target)) cv.fillRect(bx + bw * fraction(target, o.boostMax) - 1, cy + 117, 2, 22, P.text);
-        if (isNum(peak)) cv.fillRect(bx + bw * fraction(peak, o.boostMax) - 1, cy + 122, 2, 12, P.ice);
-        text(cv, 'TARGET ' + held('target', target, o.pDec), bx, cy + 165, 18, P.text, font);
-        text(cv, 'PEAK ' + held('peakBoost', peak, o.pDec), lx + lw - 20, cy + 165, 18, P.text, { font: 'bold', align: 'right' });
-        const valueY = cy + ch - 20, sw = bw / 3;
-        cv.fillRect(bx, valueY - 66, bw, 1, P.line);
-        [[o.powerEstimated ? 'POWER CALC' : 'POWER', o.power, o.powerU, 0, o.peakPower, o.powerMax], ['TORQUE', o.torque, o.torqueU, 0, o.peakTorque, o.torqueMax], ['LAMBDA', d.lambda, '', 2, null, 1.25]].forEach(([name, v, unit, dec, pk, max], i) => {
-            const x = bx + i * sw;
-            if (i) cv.fillRect(x - 8, valueY - 51, 1, 44, P.line);
-            text(cv, name, x, valueY - 42, 12, P.dim, font);
-            const lean = name === 'LAMBDA' && isNum(v) && v > 1.05 && isNum(d.boost) && d.boost > .5;
-            fit(cv, held('metric.' + name, v, dec, lean), x, valueY - 12, 31, sw - 13, lean ? P.red : P.text);
-            if (unit) text(cv, unit, x, valueY + 4, 12, P.dim, font);
-            else if (name === 'LAMBDA') text(cv, !isNum(v) ? 'NO DATA' : v < .95 ? 'RICH' : v > 1.05 ? 'LEAN' : 'OK', x, valueY + 4, 12, lean ? P.red : P.dim, font);
-            if (isNum(pk)) text(cv, 'PK ' + fmt(pk), x + sw - 14, valueY + 4, 11, P.dim, { font: 'bold', align: 'right' });
-            meter(cv, x, valueY + 10, sw - 14, 3, v, max, P.blue);
-        });
-
-        // Speed and gear are the largest elements, separated for rapid reading.
-        const split = mx + mw * .64, speedX = (mx + split) / 2, gearX = (split + mx + mw) / 2;
-        const gear = o.gearText(d), gText = gear ? gear.num || gear.letter : '--';
-        shiftLights(cv, mx + 52, cy + 22, mw - 104, rpm, red, o.shiftIndicator);
-        const labelY = cy + 66, numberY = cy + ch * .76;
-        label(cv, 'SPEED', speedX, labelY, 'center');
-        label(cv, 'GEAR', gearX, labelY, 'center');
-        cv.fillRect(split, cy + 50, 3, ch - 86, P.line);
-        fit(cv, held('speed', o.V(d.speed)), speedX, numberY, 150, (split - mx) * .80, P.text, { font: 'num', align: 'center' });
-        fit(cv, gText, gearX, numberY, 158, (mx + mw - split) * .80, rpmColor(rpm, red), { font: 'gear', align: 'center' });
-        label(cv, o.vU.toUpperCase(), speedX, cy + ch - 19, 'center');
-        label(cv, gear && gear.est ? 'ESTIMATED' : gear && gear.num ? gear.letter : '', gearX, cy + ch - 19, 'center');
-
-        // Separate thermal rows deliberately use explicit units and missing-value dashes.
-        const tx = rx + 19, tw = rw - 38;
-        tempRow(cv, tx, cy + 15, tw, 'OIL', d.oil, o.T(d.oil), o.tU, o.oilWarn || 120, true);
-        tempRow(cv, tx, cy + 59, tw, 'COOLANT', d.coolant, o.T(d.coolant), o.tU, o.coolantWarn || 110, true);
-        tempRow(cv, tx, cy + 103, tw, 'INTAKE', d.iat, o.T(d.iat), o.tU, o.iatWarn || 60, false);
-        const gy = cy + 155, gh = ch - 167;
-        gCard(cv, tx, gy, tw, gh, d, o);
-        rightRect = full ? { x: rx + left + ((pl.x || 0) - (pl.ox || 0)) / pl.scale, y: gy + (pl.y || 0) / pl.scale, w: rw, h: gh } : { x: rx, y: gy, w: rw, h: gh };
-
-        const py = bottom - 45, half = (width - 38) / 2;
-        const decel = isNum(d.gLong) ? Math.max(0, -d.gLong) : null;
-        pedal(cv, edge, py, half, 'THROTTLE', d.throttle, 100, held('throttle', d.throttle) + (isNum(d.throttle) ? '%' : ''), P.blue);
-        pedal(cv, edge + half + 38, py, half, d.brakeOn ? 'BRAKE ACTIVE' : 'BRAKING', decel, 1, held('braking', decel, 2) + (isNum(decel) ? ' g' : ''), P.red);
-    } finally {
-        if (full) cv.xf();
+// The native ID7 renderer clears the factory Home/Back column AFTER the
+// dashboard draws. Keep the kit's centered page origin there. Other full
+// surfaces still expand up to the side rail. Targets use page coordinates.
+function dashboardFrame(pl, expand, rail) {
+    if (expand === false || !pl || !pl.full || !(pl.scale > 0))
+        return { full: false, width: 1600, left: 0, touchX: 0, touchY: 0 };
+    const id7 = !rail && !pl.x && !pl.y && pl.w === HMI7.screen.w && pl.h === HMI7.screen.h;
+    const left = id7 ? (pl.ox || 0) / pl.scale : Math.max(0, rail || 0);
+    const width = id7 ? 1600 : Math.max(1600, Math.floor(pl.w / pl.scale) - left);
+    return { full: true, width, left,
+        touchX: left + ((pl.x || 0) - (pl.ox || 0)) / pl.scale, touchY: (pl.y || 0) / pl.scale };
+}
+function drawPhantom(cv, W, y, bottom, d, o) {
+    cv.fillRect(0, y, W, bottom - y, P.bg);
+    const edge = 25, gap = 14, width = W - edge * 2;
+    const rpm = d.rpm, max = isNum(o.max) && o.max > 0 ? o.max : 8000;
+    const red = isNum(o.red) && o.red > 0 ? o.red : 7000;
+    mark(cv, edge, y + 6, 34);
+    wordmark(cv, edge + 43, y + 28, 26);
+    label(cv, 'PHANTOM', W / 2, y + 27, 'center');
+    headerInfo(cv, W, y, d, o);
+    label(cv, 'RPM', W - edge - 159, y + 26, 'right');
+    text(cv, held('rpm', isNum(rpm) ? Math.round(rpm / 10) * 10 : rpm, 0, rpmColor(rpm, red)), W - edge, y + 29, 31, rpmColor(rpm, red), { font: 'num', align: 'right' });
+    revBand(cv, edge, y + 42, width, 23, rpm, max, red, 32);
+    if (isNum(o.coldLimit)) cv.fillRect(edge + width * fraction(o.coldLimit, max), y + 38, 3, 31, P.amber);
+    for (let n = 0; n <= max; n += 1000) {
+        const px = edge + width * n / max;
+        cv.fillRect(px - .5, y + 70, 1, 6, P.line);
+        text(cv, String(n / 1000), px, y + 93, 17, n >= red ? P.red : P.dim, { font: 'num', align: n === 0 ? 'left' : n === max ? 'right' : 'center' });
     }
+
+    const cy = y + 109, ch = bottom - cy - 64;
+    const lw = Math.round(width * .255), rw = Math.round(width * .275);
+    const lx = edge, rx = W - edge - rw, mx = lx + lw + gap, mw = rx - gap - mx;
+    panel(cv, lx, cy, lw, ch); panel(cv, rx, cy, rw, ch);
+    cv.fill([[mx,cy],[mx+mw,cy],[mx+mw-16,cy+ch],[mx+16,cy+ch]],P.panel);
+    for (const dir of [-1,1]) {
+        const px=dir===1?mx:mx+mw;
+        cv.line(px+dir*2,cy+4,px+dir*15,cy+ch-6,3,P.blue);
+    }
+
+    // Engine data, with a measured boost value and a target marker if available.
+    const b = o.P(d.boost), target = o.P(d.boostTarget), peak = o.P(o.peakBoost);
+    const bx = lx + 20, bw = lw - 40;
+    label(cv, 'BOOST', bx, cy + 31);
+    label(cv, o.pU.toUpperCase(), lx + lw - 20, cy + 31, 'right');
+    fit(cv, held('boost', b, o.pDec, isNum(b) && b >= o.boostMax * .9), bx, cy + 108, 71, bw, isNum(b) && b >= o.boostMax * .9 ? P.red : P.ice);
+    meter(cv, bx, cy + 122, bw, 12, b, o.boostMax, P.blue);
+    if (isNum(target)) cv.fillRect(bx + bw * fraction(target, o.boostMax) - 1, cy + 117, 2, 22, P.text);
+    if (isNum(peak)) cv.fillRect(bx + bw * fraction(peak, o.boostMax) - 1, cy + 122, 2, 12, P.ice);
+    text(cv, 'TARGET ' + held('target', target, o.pDec), bx, cy + 165, 18, P.text, font);
+    text(cv, 'PEAK ' + held('peakBoost', peak, o.pDec), lx + lw - 20, cy + 165, 18, P.text, { font: 'bold', align: 'right' });
+    const valueY = cy + ch - 20, sw = bw / 3;
+    cv.fillRect(bx, valueY - 66, bw, 1, P.line);
+    [[o.powerEstimated ? 'POWER CALC' : 'POWER', o.power, o.powerU, 0, o.peakPower, o.powerMax], ['TORQUE', o.torque, o.torqueU, 0, o.peakTorque, o.torqueMax], ['LAMBDA', d.lambda, '', 2, null, 1.25]].forEach(([name, v, unit, dec, pk, max], i) => {
+        const x = bx + i * sw;
+        if (i) cv.fillRect(x - 8, valueY - 51, 1, 44, P.line);
+        text(cv, name, x, valueY - 42, 12, P.dim, font);
+        const lean = name === 'LAMBDA' && isNum(v) && v > 1.05 && isNum(d.boost) && d.boost > .5;
+        fit(cv, held('metric.' + name, v, dec, lean), x, valueY - 12, 31, sw - 13, lean ? P.red : P.text);
+        if (unit) text(cv, unit, x, valueY + 4, 12, P.dim, font);
+        else if (name === 'LAMBDA') text(cv, !isNum(v) ? 'NO DATA' : v < .95 ? 'RICH' : v > 1.05 ? 'LEAN' : 'OK', x, valueY + 4, 12, lean ? P.red : P.dim, font);
+        if (isNum(pk)) text(cv, 'PK ' + fmt(pk), x + sw - 14, valueY + 4, 11, P.dim, { font: 'bold', align: 'right' });
+        meter(cv, x, valueY + 10, sw - 14, 3, v, max, P.blue);
+    });
+
+    // Speed and gear are the largest elements, separated for rapid reading.
+    const split = mx + mw * .64, speedX = (mx + split) / 2, gearX = (split + mx + mw) / 2;
+    const gear = o.gearText(d), gText = gear ? gear.num || gear.letter : '--';
+    shiftLights(cv, mx + 52, cy + 22, mw - 104, rpm, red, o.shiftIndicator);
+    const labelY = cy + 66, numberY = cy + ch * .76;
+    label(cv, 'SPEED', speedX, labelY, 'center');
+    label(cv, 'GEAR', gearX, labelY, 'center');
+    cv.fillRect(split, cy + 50, 3, ch - 86, P.line);
+    fit(cv, held('speed', o.V(d.speed)), speedX, numberY, 150, (split - mx) * .80, P.text, { font: 'num', align: 'center' });
+    fit(cv, gText, gearX, numberY, 158, (mx + mw - split) * .80, rpmColor(rpm, red), { font: 'gear', align: 'center' });
+    label(cv, o.vU.toUpperCase(), speedX, cy + ch - 19, 'center');
+    label(cv, gear && gear.est ? 'ESTIMATED' : gear && gear.num ? gear.letter : '', gearX, cy + ch - 19, 'center');
+
+    // Separate thermal rows deliberately use explicit units and missing-value dashes.
+    const tx = rx + 19, tw = rw - 38;
+    tempRow(cv, tx, cy + 15, tw, 'OIL', d.oil, o.T(d.oil), o.tU, o.oilWarn || 120, true);
+    tempRow(cv, tx, cy + 59, tw, 'COOLANT', d.coolant, o.T(d.coolant), o.tU, o.coolantWarn || 110, true);
+    tempRow(cv, tx, cy + 103, tw, 'INTAKE', d.iat, o.T(d.iat), o.tU, o.iatWarn || 60, false);
+    const gy = cy + 155, gh = ch - 167;
+    gCard(cv, tx, gy, tw, gh, d, o);
+    rightRect = { x: rx + o.frame.touchX, y: gy + o.frame.touchY, w: rw, h: gh };
+
+    const py = bottom - 45, half = (width - 38) / 2;
+    const decel = isNum(d.gLong) ? Math.max(0, -d.gLong) : null;
+    pedal(cv, edge, py, half, 'THROTTLE', d.throttle, 100, held('throttle', d.throttle) + (isNum(d.throttle) ? '%' : ''), P.blue);
+    pedal(cv, edge + half + 38, py, half, d.brakeOn ? 'BRAKE ACTIVE' : 'BRAKING', decel, 1, held('braking', decel, 2) + (isNum(decel) ? ' g' : ''), P.red);
 }
 
 const LAYOUTS = ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace', 'twinpro', 'racepro'];
@@ -391,10 +394,7 @@ function thermals(cv, x, y, w, d, o) {
 }
 function rightTarget(cv, x, y, w, h, d, o) {
     gCard(cv, x, y, w, h, d, o);
-    const pl = cv.place, left = o.left || 0;
-    rightRect = o.full !== false && pl && pl.full && pl.scale > 0 ? {
-        x: x + left + ((pl.x || 0) - (pl.ox || 0)) / pl.scale, y: y + (pl.y || 0) / pl.scale, w, h,
-    } : { x, y, w, h };
+    rightRect = { x: x + o.frame.touchX, y: y + o.frame.touchY, w, h };
 }
 function speedGear(cv, x, y, w, h, d, o, size) {
     const split = x + w * .68, gear = o.gearText(d), cx = (x + split) / 2, gx = (split + x + w) / 2;
@@ -640,20 +640,19 @@ function drawQm(cv, t, d, o) {
     const selection = normalizeLayout(o.playLayout);
     scope('dash.', [selection, o.vU, o.tU, o.pU, o.powerU, o.torqueU, o.gaugeChoice, o.displayProfile, o.demo]);
     o.shiftIndicator = shiftStyle(o.displayProfile, o.shiftIndicator);
-    if (selection === 'phantom') return drawPhantom(cv, t, d, o);
-    const pl = cv.place, left = Math.max(0, o.left || 0);
-    const full = o.full !== false && pl && pl.full && pl.scale > 0;
-    const W = full ? Math.max(1600, Math.floor(pl.w / pl.scale) - left) : 1600;
+    const pl = cv.place;
+    o.frame = dashboardFrame(pl, o.full, o.left);
+    const { full, width: W, left } = o.frame;
     const extra = full ? Math.max(0, Math.min(200, cv.extra || 0)) : 0;
     const y = o.G.TOP, bottom = o.G.BOTTOM + extra;
     if (full) cv.xf(pl.scale, left * pl.scale, pl.oy + (o.dy || 0) * pl.scale);
     try {
+        if (selection === 'phantom') return drawPhantom(cv, W, y, bottom, d, o);
         if (Pro.isPro(selection)) {
             const s=Pro.dashboard(d,o);
-            const part = W*.18, pl=cv.place;
+            const part = W*.18;
             const x = W-part-12, yy = y+40;
-            rightRect=full ? {x:x+left+((pl.x||0)-(pl.ox||0))/pl.scale,y:yy+(pl.y||0)/pl.scale,w:part,h:bottom-yy}
-                : {x,y:yy,w:part,h:bottom-yy};
+            rightRect={x:x+o.frame.touchX,y:yy+o.frame.touchY,w:part,h:bottom-yy};
             return proFace(cv,s,{w:W,y,h:bottom-y,aux:()=>{
                 const valid=isNum(d.gLat)&&isNum(d.gLong);
                 const split = o.xd && o.xd.rear;
@@ -1078,4 +1077,4 @@ function drawHud(cv, state, opts, flash) {
     if (opts.logo) wordmark(cv, W / 2, H - 5, Math.min(feedback ? 15 : 22, opts.logoSize || 15), 'center');
 }
 
-module.exports = { P, mark, wordmark, drawBrand, drawQm, drawWidget, drawPanel7, drawHud, shiftTone, toggleRight, rightIsXdrive, hitRight, normalizeLayout, setAccent };
+module.exports = { P, mark, wordmark, drawBrand, dashboardFrame, drawQm, drawWidget, drawPanel7, drawHud, shiftTone, toggleRight, rightIsXdrive, hitRight, normalizeLayout, setAccent };

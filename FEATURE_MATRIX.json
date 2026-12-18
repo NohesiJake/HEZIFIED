@@ -2606,6 +2606,14 @@
       "status": "new"
     },
     {
+      "filename": "hz_cluster_diag.js",
+      "status": "new"
+    },
+    {
+      "filename": "hz_cost.js",
+      "status": "new"
+    },
+    {
       "filename": "hz_debug.js",
       "status": "new"
     },
@@ -2691,7 +2699,7 @@
     },
     {
       "filename": "qm_fontswap.js",
-      "status": "preserved"
+      "status": "modified"
     },
     {
       "filename": "qm_freshness.js",
@@ -2715,7 +2723,7 @@
     },
     {
       "filename": "qm_live_art.js",
-      "status": "preserved"
+      "status": "modified"
     },
     {
       "filename": "qm_logger.js",

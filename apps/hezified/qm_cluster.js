@@ -618,6 +618,7 @@ function drawHudTest(cv) {
 
 /* ------------------------------------------------------------------ output */
 
+const CD = require('./hz_cluster_diag');
 function start(ctx, src) {
     const appId = ctx.spec.id;
     const { settings, log } = ctx;
@@ -721,12 +722,67 @@ function start(ctx, src) {
         const end = isNum(r.endedAt) ? r.endedAt : isNum(r.at) && isNum(r.secs) ? r.at + r.secs * 1000 : NaN;
         return isNum(end) && now >= end - 250 && now - end <= REPORT_MAX_AGE ? r : null;
     }
+    let generation = 'unknown', core = CD.core({}), panelFault = '', requested = '', pendingSince = 0;
+    const stats = {targetEvents:0, targetAcks:0, layerEvents:0, layerAcks:0, refusals:0,
+        rejection:'none', lastFrame:0, lastOutput:'none'};
+    function reject(reason) { stats.rejection = reason; }
     function availableTarget(name) {
-        const tg = targetState[name];
-        if (!sizes[name]) return false;
-        return !tg || (!tg.disabled && (!tg.holder || tg.holder === appId) && !/suspend|error|refused|disabled/i.test(tg.state));
+        const sz = sizes[name];
+        if (!connected || generation === 'conflict' || !sz || !sz.w || !sz.h || CD.block(targetState[name])) return false;
+        // No alternate map/alert request to get around a panel owner or factory warning.
+        if (name === 'map' && id7 && sizes.panel) {
+            const denied = CD.block(targetState.panel);
+            if (denied && denied !== 'unavailable') return false;
+        }
+        return true;
     }
-
+    function panelBlock(w, checkCore) {
+        if (!w.theme) return 'off';
+        if (!connected) return 'disconnected';
+        if (generation === 'conflict') return 'generation conflict';
+        if (!id7) return 'not ID7';
+        if (!sizes.panel) return 'panel absent';
+        if (sizes.panel.w !== TH.LAYOUT.W || sizes.panel.h !== TH.LAYOUT.H) return 'invalid dimensions';
+        const block = CD.block(targetState.panel);
+        if (block) return block;
+        if (CD.designs.indexOf(settings.get('clusterTheme7')) < 0) return 'unknown design';
+        if (panelFault) return panelFault;
+        if (checkCore && !(core.speed && core.rpm && core.gear)) return 'missing core';
+        return '';
+    }
+    function layerSummary() {
+        const ids = [];
+        let ready = true;
+        TH_PARTS.forEach(k => {
+            const o = th[k];
+            if (o.layer) { ids.push(o.layer); if (o.first) ready = false; }
+        });
+        EFFECTS.forEach(k => { if (th[k]) ids.push(th[k].ref); });
+        const expected = {hezified:3, modern:14, dials:9, race:6}[th.style] || 0;
+        const shown = ids.filter(ref => layerState[ref] && layerState[ref].state === 'shown').length;
+        const complete = ready && expected > 0 && ids.length === expected;
+        return {ids,expected,shown,complete,active:complete && expected === shown && targetShown('panel')};
+    }
+    function targetShown(name) {
+        const t = targetState[name];
+        return availableTarget(name) && t.state === 'shown' && t.owner === 'renderer';
+    }
+    function diagnostics() {
+        const w = want(), panel = layerSummary(), targets = {};
+        if (connected) Object.keys(sizes).forEach(n => { targets[n] = Object.assign({state:'missing'},sizes[n],targetState[n]); });
+        const output = !connected ? 'none' : th.on ? 'panel' : out.widget.layer ? targetNow :
+            out.guide.layer ? (id7 ? 'map' : 'guide') : out.hud.layer ? 'hud' : 'none';
+        const gate = panelBlock(w,true);
+        const reason = gate || (!panel.complete ? 'awaiting layers' : !targetShown('panel') ? 'awaiting target shown' :
+            !panel.active ? 'awaiting layer shown' : 'acknowledged');
+        const one = output==='hud'?out.hud:output==='guide'||(output==='map'&&!out.widget.layer)?out.guide:out.widget;
+        const main = output === 'panel', other = output !== 'none' && !main;
+        return CD.clean(Object.assign({},stats,{connected,backend:connected && cr.backend,generation,targets,output,
+            design:settings.get('clusterTheme7'),widget:settings.get('clusterDesign'),core,
+            panelAvailable:availableTarget('panel'),panelEligible:!gate,reason,
+            created:main?panel.ids.length:other?1:0,expected:main?panel.expected:other?1:0,
+            shown:main?panel.shown:other && shown(one,output)?1:0,targetShown:targetShown(output)}));
+    }
     const popupAvailable = () => availableTarget(popT());
     // Observe renderer acknowledgements only. Never copy target names, holders,
     // service messages, settings or the display's telemetry into the debug history.
@@ -740,37 +796,43 @@ function start(ctx, src) {
         } catch (ignored) { /* optional observer */ }
     }
     function shown(part, name) {
-        if (!connected || !part.layer || !availableTarget(name)) return false;
-        const layer = layerState[part.layer], target = targetState[name];
-        if (target && target.state !== 'shown') return false;
-        return layer ? layer.state === 'shown' : !!target && target.holder === appId;
+        const layer = layerState[part.layer];
+        return !!(part.layer && !part.first && targetShown(name) && layer && layer.state === 'shown');
     }
     function transition(key, active, acquired, released) {
         if (observed[key] === active) return;
         observed[key] = active;
+        if (active && key !== 'hud') stats.lastAck = Date.now();
         debugEvent(active ? acquired : released);
     }
     function observe() {
         try {
-            if (!ctx.debug) return;
-            transition('panel', th.on && TH_PARTS.some(k => shown(th[k], 'panel')), 'panelAcquired', 'panelReleased');
+            transition('panel', th.on && layerSummary().active, 'panelAcquired', 'panelReleased');
             transition('widget', shown(out.widget, targetNow), 'widgetAcquired', 'widgetReleased');
             transition('hud', shown(out.hud, 'hud'), 'hudAcquired', 'hudReleased');
             if (observed.lostHud && observed.hud && targetState.hud && targetState.hud.state === 'shown') {
                 observed.lostHud = false;
                 debugEvent('hudRestored');
             }
-            const surface = !connected ? 'dashboard' : th.on ? 'panel' :
-                out.widget.layer && geoNow ? (geoNow.w >= PANORAMA.w ? 'panorama' : geoNow.w >= BIG_M.w ? 'large' :
-                    geoNow.w >= WIDE.w ? 'wide' : 'compact') : out.hud.layer ? 'hud' : 'dashboard';
-            if (surface !== observed.display) { observed.display = surface; ctx.debug.display(surface); }
+            const surface = !connected ? 'dashboard' : observed.panel ? 'panel' :
+                observed.widget && geoNow ? (geoNow.w >= PANORAMA.w ? 'panorama' : geoNow.w >= BIG_M.w ? 'large' :
+                    geoNow.w >= WIDE.w ? 'wide' : 'compact') : observed.hud ? 'hud' : 'dashboard';
+            if (surface !== observed.display) { observed.display = surface; if (ctx.debug) ctx.debug.display(surface); }
         } catch (ignored) { /* observer failures must not affect renderer ownership */ }
     }
-    const safe = (what, fn) => (...a) => { try { return fn(...a); } catch (e) { debugEvent('rendererError', e); log.warn('cluster: ' + what + ': ' + (e && e.stack || e)); } };
+    const safe = (what, fn) => (...a) => {
+        try { return fn(...a); }
+        catch (e) {
+            if (what === 'frame' && th.on) {
+                panelFault = 'render failure'; reject(panelFault); releasePanel(); observe();
+            }
+            debugEvent('rendererError', e); log.warn('cluster: ' + what + ' failed');
+        }
+    };
     const want = () => ({
         widget: settings.get('clusterWidget') === 'on',
         hud: settings.get('hud') || 'off',
-        theme: settings.get('clusterTheme7') !== 'car',       // (iDrive 7 only: the whole cluster in QM's design)
+        theme: (settings.get('clusterTheme7') || 'car') !== 'car',       // (iDrive 7 only: the whole cluster in QM's design)
         popups: settings.get('popups') !== false,
         pull: settings.get('pullCoach') !== false && settings.get('pullPopup') !== false,
         start: settings.get('popupStart') !== false,
@@ -778,12 +840,12 @@ function start(ctx, src) {
         guide: (settings.get('clusterGuide') === 'full' && settings.get('clusterWidget') === 'on') ? 'shift' : (settings.get('clusterGuide') || 'off'),
     });
 
-    function parseTargets(t) {
-        const s = {};
-        String(t || '').replace(/([a-z0-9_]+)[^a-z0-9_]{1,3}(\d+)x(\d+)/gi, (m, n, w, h) => { s[n] = { w: +w, h: +h }; return m; });
-        return s;
+    function clearLink() {
+        Object.keys(targetState).forEach(name => delete targetState[name]);
+        Object.keys(layerState).forEach(ref => delete layerState[ref]);
+        sizes = {}; core = CD.core({}); themeOn = false; generation = 'unknown';
+        panelFault = ''; requested = ''; pendingSince = 0;
     }
-
     function connect() {
         if (!ClusterRender && !observed.missing) { observed.missing = true; debugEvent('unavailable'); }
         if (cr || !ClusterRender) { if (!ClusterRender) log.warn('cluster: no cluster-render client'); return; }
@@ -791,15 +853,15 @@ function start(ctx, src) {
         cr = new ClusterRender(appId);
         cr.on('ready', safe('ready', () => {
             themeDrop();
-            connected = true; sizes = parseTargets(cr.targets); if (!connectedAt) connectedAt = Date.now(); if (!startMono) startMono = mono();
+            clearLink(); connected = true; sizes = CD.parse(cr.targets); if (!connectedAt) connectedAt = Date.now(); if (!startMono) startMono = mono();
             debugEvent(observed.lostLink ? 'recovery' : 'connected');
             observed.lostLink = false;
             const was7 = id7;
-            id7 = !sizes.widget && !sizes.popup && !!(sizes.map || sizes.panel);
-            if (!id7) known8 = true;
+            generation = CD.generation(cr.backend,sizes,ctx.ui);
+            id7 = generation === 'ID7'; known8 = generation === 'ID8';
             if (id7) { W7 = inMap(WIDGET); WIDE7 = inMap(WIDE); GUIDE7 = inMap(GUIDE_DEFAULT, true); }
             if (id7 !== was7) { geoNow = null; targetNow = null; out.widget.cur = null; out.hud.cur = null; out.guide.cur = null; log.info('cluster: ' + (id7 ? 'iDrive 7 targets: widget and popups in the map area' : 'iDrive 8 targets')); }
-            log.info('cluster: connected to cluster-render (' + cr.backend + ', targets ' + cr.targets + ')');
+            log.info('cluster: connected, generation ' + generation);
             out.widget.layer = 0; out.hud.layer = 0; out.guide.layer = 0; out.guide.first = true; out.glow.layer = 0; out.flash.layer = 0; out.popup.layer = 0; out.popup.report = null; out.widget.first = out.hud.first = true;
         }));
         cr.on('disconnected', safe('disconnected', () => {
@@ -814,23 +876,32 @@ function start(ctx, src) {
             themeDrop();
             Object.values(out).forEach((layer) => { if (layer && typeof layer === 'object' && layer.layer) drop(layer); });
             claim.hold(false);
-            Object.keys(targetState).forEach((name) => delete targetState[name]);
-            Object.keys(layerState).forEach((ref) => delete layerState[ref]);
+            clearLink();
             connected = false; out.widget.layer = 0; out.hud.layer = 0; out.guide.layer = 0; out.guide.first = true; out.glow.layer = 0; out.flash.layer = 0; out.popup.layer = 0; out.popup.report = null; observe(); log.warn('cluster: cluster-render went away, reconnecting'); }));
         cr.on('target', safe('target', (name, state, holder, reason, guideDisabled, disabled) => {
-            const l = 'target ' + name + ' ' + state + (reason ? ' (' + reason + ')' : '');
+            if (!connected || !sizes[name]) return;
+            const t = CD.target(state,holder,disabled || (name === 'guide' && guideDisabled),reason);
+            stats.targetEvents++;
+            if (t.state === 'shown' && t.owner === 'renderer' && !t.disabled) stats.targetAcks++;
+            const denied = CD.block(t);
+            if (denied) {
+                reject(denied);
+                if (name === 'panel' && denied === 'renderer refused') panelFault = denied;
+            }
+            const l = 'target ' + name + ' ' + t.state + ' ' + t.owner;
             if (l !== lastStatus) { lastStatus = l; log.info('cluster: ' + l); }
             // a target shown again (after the car took it for navigation, a call, a layout change ...): send the whole
             // picture again, the frames sent meanwhile may not have reached it
             const o = name === 'hud' ? out.hud : name === 'guide' ? out.guide : name === targetNow ? out.widget : null;
             if (id7 && name === 'map' && state === 'shown') { out.guide.first = true; out.guide.key = ''; }
             const was = targetState[name];
-            if (name === 'hud' && observed.hud && (state !== 'shown' || disabled || (holder && holder !== appId))) {
+            if (name === 'hud' && observed.hud && (state !== 'shown' || denied)) {
                 observed.lostHud = true;
             }
-            targetState[name] = { state, since: was && was.state === state ? was.since : Date.now(), holder: holder || '', reason: reason || '', disabled: !!disabled };
+            t.since = was && was.state === state ? was.since : Date.now();
+            targetState[name] = t;
+            if (name === 'panel' && denied) releasePanel();
             observe();
-            if (state !== 'shown' && holder && holder !== appId) log.warn('cluster: ' + name + ' held by ' + holder + (reason ? ' (' + reason + ')' : ''));
             if (o && state === 'shown') { o.first = true; o.key = ''; }
             // the HUD up (at the car's start: QM's layer is usually made while the cluster still boots and the HUD is
             // parked): a layer made before it was shown is made fresh now, as switching the HUD off and on did by hand
@@ -841,6 +912,15 @@ function start(ctx, src) {
         }));
         // each layer's state (shown, waiting, suspended, stalled, hidden, error), for the watchdog in the frame tick
         cr.on('layer', safe('layer', (ref, state, reason) => {
+            if (!connected || !Number.isSafeInteger(ref) || ref <= 0 || !owned(ref)) return;
+            stats.layerEvents++;
+            if (state === 'shown') stats.layerAcks++;
+            if (!/^(shown|waiting|suspended|stalled|hidden|error)$/.test(state)) state = 'error';
+            if (state === 'error' || state === 'suspended' || state === 'stalled') {
+                const why = state === 'error' ? 'layer rejected' : state === 'suspended' ? 'layer suspended' : 'layer stalled';
+                reject(why);
+                if (panelOwns(ref) && state === 'error') { panelFault = why; releasePanel(); observe(); return; }
+            }
             const was = layerState[ref];
             if (ref === out.popup.layer && state === 'shown' && out.popup.report) {
                 lastReport = out.popup.report.id;
@@ -850,14 +930,16 @@ function start(ctx, src) {
                 if (state === 'error' || state === 'stalled') debugEvent('rendererError');
                 layerState[ref] = { state, since: Date.now() };
                 observe();
-                log.info('cluster: layer ' + ref + ' ' + state + (reason ? ' (' + reason + ')' : '')); }
+                log.info('cluster: layer ' + state); }
         }));
         cr.on('refused', safe('refused', (op, ref, reason) => {
+            stats.refusals++; reject('renderer refused');
+            if (ref && panelOwns(ref)) { panelFault = 'renderer refused'; releasePanel(); observe(); }
             if (ref === out.popup.layer && out.popup.report) { drop(out.popup); out.popup.report = null; }
             debugEvent('rendererError');
-            log.warn('cluster: refused ' + op + ' ' + ref + ': ' + reason);
+            log.warn('cluster: renderer refused request');
         }));
-        cr.on('error', safe('error', (e) => { debugEvent('rendererError', e); log.warn('cluster: ' + (e && e.message || e)); }));
+        cr.on('error', safe('error', (e) => { debugEvent('rendererError', e); log.warn('cluster: renderer error'); }));
         cr.connect();
     }
     function disconnect() {
@@ -865,8 +947,7 @@ function start(ctx, src) {
         themeDrop();
         try { cr.removeAllListeners(); cr.close(); } catch (e) { /* closing */ }
         Hold.reset('cluster.');
-        Object.keys(targetState).forEach((name) => delete targetState[name]);
-        Object.keys(layerState).forEach((ref) => delete layerState[ref]);
+        clearLink();
         cr = null; connected = false; out.widget.layer = 0; out.hud.layer = 0; out.guide.layer = 0; out.guide.first = true; out.glow.layer = 0; out.flash.layer = 0; out.popup.layer = 0; out.popup.report = null;
         claim.hold(false);
         observed.lostLink = observed.lostHud = observed.dimensions = false;
@@ -919,11 +1000,22 @@ function start(ctx, src) {
         if (!o.first && key === o.key && !(holdScope && Hold.pending(holdScope))) return;
         o.key = key;
         draw(o.cur);
-        if (o.first) { if (cr.pixels(o.layer, null, asBuffer(o.cur.d))) o.first = false; }
+        // Only advance the delta base after the client accepted the upload.
+        let queued = false;
+        if (o.first) queued = cr.pixels(o.layer, null, asBuffer(o.cur.d));
         else {
             const rs = changedBoxes(o.cur.d, o.prev.d, o.cur.w, o.cur.h, bands);
-            if (rs.length) cr.pixels(o.layer, rs, packRects(o.cur.d, o.cur.w, rs));
+            if (!rs.length) return;
+            queued = cr.pixels(o.layer, rs, packRects(o.cur.d, o.cur.w, rs));
         }
+        if (!queued) {
+            reject('upload rejected'); o.first = true; o.key = '';
+            if (target === 'panel') panelFault = 'upload rejected';
+            return;
+        }
+        o.first = false;
+        if (target === 'panel') th.queued = true;
+        if (o === out.widget) { stats.lastFrame = Date.now(); stats.lastOutput = target; }
         const t = o.prev; o.prev = o.cur; o.cur = t;
     }
 
@@ -931,12 +1023,23 @@ function start(ctx, src) {
     const TH_PARTS = ['bg', 'faceL', 'faceR', 'speed', 'gear', 'centre', 'bottom', 'face', 'brand', 'leds', 'revs', 'boost', 'lambda', 'left', 'right'];
     const th = { on: false, faceKey: '', style: '', nL: null, nR: null, arc: null, arcB: null, arcT: null };
     TH_PARTS.forEach((k) => { th[k] = { layer: 0, cur: null, prev: null, first: true, key: '' }; });
+    const EFFECTS = ['nL', 'nR', 'arc', 'arcB', 'arcT'];
+    const panelOwns = ref => !!ref && (TH_PARTS.some(k => th[k].layer === ref) ||
+        EFFECTS.some(k => th[k] && th[k].ref === ref));
+    const owned = ref => panelOwns(ref) || Object.keys(out).some(k => out[k] && out[k].layer === ref);
+    function releasePanel() {
+        if (themeOn) {
+            if (out.popup.layer) { drop(out.popup); out.popup.report = null; }
+            if (out.xPop.layer) drop(out.xPop);
+        }
+        themeOn = false; themeDrop();
+    }
     function themeDrop() {
         if (!th.on) return;
         Hold.reset('cluster.id7.');
         TH_PARTS.forEach((k) => { if (cr) drop(th[k]); else th[k].layer = 0; th[k].cur = null; th[k].prev = null; });
-        ['nL', 'nR', 'arc', 'arcB', 'arcT'].forEach((k) => { if (th[k] && cr) { try { cr.drop(th[k].ref); } catch (e) { /* gone */ } } th[k] = null; });
-        th.on = false; th.faceKey = ''; th.style = '';
+        EFFECTS.forEach((k) => { if (th[k] && cr) { delete layerState[th[k].ref]; try { cr.drop(th[k].ref); } catch (e) { /* gone */ } } th[k] = null; });
+        th.on = false; th.faceKey = ''; th.style = ''; th.queued = false; pendingSince = 0;
         log.info('cluster: QM cluster theme off');
     }
     const canv = (o, w, h) => { if (!o.cur) { o.cur = new Canvas(w, h); o.prev = new Canvas(w, h); } };
@@ -995,7 +1098,6 @@ function start(ctx, src) {
         one('lambda', M.lambda, (cv) => TH.drawMLambda(cv, s), [fmt(s.lambda, 2), isNum(s.throttle) ? Math.round(s.throttle) : '', s.ghost && isNum(s.ghost.delta) ? Math.round(s.ghost.delta * 50) : ''].join('|'), [[0, 200], [200, M.lambda.h]]);
         one('left', M.left, (cv) => TH.drawSide(cv, s, 'left'), [fmt(s.oil, 0), fmt(s.coolant, 0), s.tUnit].join('|'), [[0, 220], [220, M.left.h]]);
         one('right', M.right, (cv) => TH.drawSide(cv, s, 'right'), [fmt(s.gearbox, 0), fmt(s.iat, 0), s.tUnit].join('|'), [[0, 220], [220, M.right.h]]);
-        watch(th.face, 'panel', now);
         if (!th.face.layer) themeDrop();
     }
     /** the race dash (the default): the tacho with its needle, the data rows either side */
@@ -1021,7 +1123,6 @@ function start(ctx, src) {
             n.anim = cr.animate(n.ref, { property: 'rotate', anim: n.anim, keys: '0:' + at.toFixed(1) + ' 110:' + a.toFixed(1) });
             n.from = at; n.to = a; n.since = now; n.ms = 110;
         }
-        watch(th.face, 'panel', now);
         if (!th.face.layer) themeDrop();
     }
     const shiftKey = (s) => s.shiftCall ? [s.shiftCall.word, s.shiftCall.tone, s.shiftCall.rpm, s.shiftCall.from, s.shiftCall.to].join('/') : '';
@@ -1065,14 +1166,14 @@ function start(ctx, src) {
             push(layer, 'panel', (cv) => HEZIFIED.drawPanel7(cv, s, part), keys[part].join('|'),
                 Array.from({ length: 9 }, (_, j) => [j * 60, (j + 1) * 60]),
                 { x: i * layerW, y: 0, w: layerW, h: TH.LAYOUT.H }, 'content', 1);
-            watch(layer, 'panel', now);
             if (!layer.layer) { themeDrop(); return; }
             if (first) return; // Upload a single new bitmap per renderer tick.
         }
     }
     function themeFrame(s, now) {
         const v = settings.get('clusterTheme7'), style = v === 'hezified' || /^hez_/.test(v) ? 'hezified' : v === 'dials' ? 'dials' : v === 'ring' ? 'modern' : 'race';
-        if (th.on && th.style !== style) themeDrop();
+        const revision = v === 'hezified' ? s.playLayout : v;
+        th.revision = revision;
         if (!th.on) { th.on = true; th.style = style; log.info('cluster: QM cluster theme (' + style + ') on the panel'); }
         if (style === 'hezified') return themeHezified(/^hez_/.test(v) ? Object.assign({}, s, { playLayout: v.slice(4) }) : s, now);
         if (style === 'race') return themeRace(s, now);
@@ -1103,7 +1204,6 @@ function start(ctx, src) {
         canv(th.bottom, L.bottom.w, L.bottom.h);
         push(th.bottom, 'panel', (cv) => TH.drawBottom(cv, s), [fmt(s.oil, 0), fmt(s.coolant, 0), fmt(s.gearbox, 0), fmt(s.iat, 0), s.tUnit].join('|'), [[0, L.bottom.h]], L.bottom, 'content', 2);
         // the watchdog on the middle column: a lost panel layer makes the whole theme again
-        watch(th.centre, 'panel', now);
         if (!th.centre.layer) themeDrop();
     }
 
@@ -1170,12 +1270,12 @@ function start(ctx, src) {
         if (!xmasAt || !connected || !cr) return;
         const e = now - xmasAt, T = XMAS.TIMES, fr = Math.floor(e / 50);
         if (e < T.cluster[0]) XMAS.prepCluster(Canvas, WIDGET.w, WIDGET.h, 6);      // the cluster's picture, a slice a frame
-        if (e >= T.hud[0] && e < T.hud[1]) {
+        if (availableTarget('hud') && e >= T.hud[0] && e < T.hud[1]) {
             const o = out.xHud, hg = hudGeo();
             if (!o.cur) { o.cur = new Canvas(hg.cw, hg.ch); o.prev = new Canvas(hg.cw, hg.ch); }
             push(o, 'hud', (cv) => XMAS.drawHud(cv, e), 'x' + fr, [[0, 60], [60, hg.ch]], hg.place, 'overlay', 5);
         } else if (out.xHud.layer) { drop(out.xHud); out.xHud.cur = null; }
-        if (e >= T.cluster[0] && e < T.cluster[1]) {
+        if (popupAvailable() && e >= T.cluster[0] && e < T.cluster[1]) {
             const o = out.xPop;
             if (!o.cur) { o.cur = new Canvas(WIDGET.w, WIDGET.h); o.prev = new Canvas(WIDGET.w, WIDGET.h); }
             push(o, popT(), (cv) => XMAS.drawCluster(cv, e), 'x' + fr, [[0, 120], [120, 360], [360, WIDGET.h]], popG(), 'alert', id7 ? 25 : 5);
@@ -1203,11 +1303,22 @@ function start(ctx, src) {
         if (!ordinary && !cr && now < nextReportConnect) return;
         connect();
         if (!connected) return;
-        themeOn = id7 && w.theme && availableTarget('panel') && sizes.panel.w===1920 && sizes.panel.h===720;
-        const s = passive || src.data(themeOn || w.widget || w.hud !== 'off' || w.guide !== 'off');
+        const design = settings.get('clusterTheme7');
+        if (requested !== design) { if (requested) panelFault = ''; requested = design; }
+        const s = passive || src.data(!panelBlock(w,false) || w.widget || w.hud !== 'off' || w.guide !== 'off');
         if (!s || s.stopped) { suspend(); return; }
-        // Return the full panel to the factory when core instruments expire.
-        if (themeOn && (!isNum(s.speed)||!isNum(s.rpm)||!s.gear)) themeOn=false;
+        core = CD.core(s);
+        const eligible = !panelBlock(w,true);
+        if (themeOn && !eligible) releasePanel();
+        if (th.on && th.revision !== (design === 'hezified' ? s.playLayout : design)) {
+            themeDrop(); observe();
+        }
+        if (!themeOn && eligible) {
+            // A pending map popup cannot become a panel overlay by association.
+            if (out.popup.layer) { drop(out.popup); out.popup.report = null; }
+            if (out.xPop.layer) drop(out.xPop);
+        }
+        themeOn = eligible;
         if (s.appearanceAccent) HEZIFIED.setAccent(s.appearanceAccent);
         popups(w, s, now);
         if (!ordinary && !out.popup.layer && (!pendingReport(s, w, now) || !sizes[popT()])) {
@@ -1229,8 +1340,19 @@ function start(ctx, src) {
         const fx = { rush, psst, t: now };
 
         // cluster widget: the picture, its glow (opacity by boost) and the blow-off flash, the shake as an offset
-        if (themeOn) themeFrame(s, now);
-        else if (th.on) themeDrop();
+        if (themeOn) {
+            try {
+                th.queued = false;
+                themeFrame(s, now);
+                const panel = layerSummary();
+                if (th.queued && panel.complete) { stats.lastFrame = now; stats.lastOutput = 'panel'; }
+                // Never contend or rebuild a partial panel over a suspended layer.
+                if (panel.active) pendingSince = 0;
+                else if (!pendingSince || pendingSince > now) pendingSince = now;
+                else if (now - pendingSince >= REDO_MS) panelFault = 'ack timeout';
+            } catch (e) { panelFault = 'render failure'; debugEvent('rendererError',e); }
+            if (panelFault) { reject(panelFault); releasePanel(); observe(); }
+        } else if (th.on) themeDrop();
         const zone=availableTarget(wTarget()) && sizes[wTarget()];
         lastS=s;
         const region=geo();
@@ -1318,32 +1440,35 @@ function start(ctx, src) {
         if (xmasAt) eggFrame(now);
     });
 
+    if (ctx.debug && ctx.debug.attachCluster) ctx.debug.attachCluster(diagnostics);
     timer = setInterval(tick, FRAME_MS);
     if (timer.unref) timer.unref();
-    settings.onChange(safe('settings', (k) => { if (/^hud|^clusterWidget|^boostFx|^clusterGuide/.test(k)) { out.hud.key = out.widget.key = out.guide.key = ''; } }));
+    settings.onChange(safe('settings', (k) => { if (/^hud|^cluster|^boostFx/.test(k)) { out.hud.key = out.widget.key = out.guide.key = ''; } }));
     return {
         stop: () => { clearInterval(timer); suspend(); },
         xmas: () => { xmasAt = Date.now(); if (!eggTimer) { eggTimer = setInterval(safe('egg', () => eggFrame(Date.now())), 50); if (eggTimer.unref) eggTimer.unref(); } },
+        diagnostics,
         status: () => (cr ? (connected ? 'cluster-render connected' : 'connecting to cluster-render') : 'off'),
         // for the settings page: where the widget and the HUD stand (null: both off)
         health: () => {
             const w = want();
-            if (!w.widget && w.hud === 'off' && !themeOn) return null;
+            if (!w.widget && w.hud === 'off' && !w.theme) return null;
             if (!ClusterRender || !cr) return { ok: false, warn: true, text: 'cluster-render is not installed (MGU Store: Cluster Render)' };
             if (!connected) return { ok: false, warn: true, text: 'cluster-render is not running: waiting for it' };
-            const part = (label, name) => {
+            const part = (label,name,o) => {
+                if (!sizes[name]) return label + ' target absent';
+                if (shown(o,name)) return label + ' shown';
                 const t = targetState[name];
-                if (!t) return label + ' waiting for the cluster';
-                if (t.state === 'shown') return label + ' shown';
-                if (t.holder && t.holder !== appId) return label + ' taken by ' + t.holder;
-                return label + ' ' + t.state + (t.reason ? ' (' + t.reason + ')' : '');
+                return label + ' ' + (CD.block(t) || (t.state === 'shown' ? 'awaiting layer' : t.state));
             };
-            const parts = [];
-            if (themeOn) parts.push(part('HEZIFIED cluster', 'panel'));
-            else if (w.widget) parts.push(part('Widget', targetNow));
-            if (w.hud !== 'off') parts.push(part('HUD', 'hud'));
-            const bad = parts.filter((p) => !/shown$/.test(p)).length;
-            return { ok: !bad, warn: parts.some((p) => /taken by/.test(p)), text: parts.join(' · ') };
+            const parts = [], d = diagnostics();
+            if (w.theme && !known8) parts.push('Panel ' + (d.reason === 'acknowledged' ? 'shown' :
+                d.reason === 'missing core' ? 'missing ' + Object.keys(core).filter(k => !core[k]).join('/') : d.reason));
+            if (!themeOn && w.widget) parts.push(part(id7?'Map':'Widget',wTarget(),out.widget));
+            if (w.hud !== 'off') parts.push(part('HUD','hud',out.hud));
+            if (!parts.length) return null;
+            const ok = parts.every(p => /^(Panel|Map|Widget|HUD) shown$/.test(p));
+            return { ok, warn: !ok, text: parts.join(' · ') };
         },
         // for previews: draw the pictures without a renderer
         _draw: { drawWidget, drawGlow, drawFlash, drawHud, drawHudTest, drawGuide },

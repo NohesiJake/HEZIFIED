@@ -32,6 +32,26 @@ async function test() {
     fs.writeFileSync(status,JSON.stringify({mount,rw:true,label:markers[0]}));
     const log=session();
     log.view('racepro','dash',1600,520,'software',3);
+    const safe=debug.caught('caught in setInterval, QM goes on: TypeError: Cannot read property '+markers[0]+
+        ' | at draw (/tmp/private/qm_sensors.js:42:7) | at /tmp/private/main.js:123 | at private-fixture.js:89:2');
+    assert(safe && !debug.caught('other '+markers[0]));
+    log.view('twinpro','sensors',1920,720,'gpu',6);
+    log.event('exception',safe.error,safe.operation);
+    const ex=log.info().session.lastError;
+    assert.equal(ex.page,'sensors');assert.equal(ex.operation,'setInterval');
+    assert.equal(ex.error.message,'Undefined property access');
+    assert.deepEqual(ex.error.stack,['qm_sensors.js:42:7','main.js:123']);
+    log.attachCluster(()=>({backend:markers[1],targets:{panel:{w:1920,h:720,state:'shown',owner:markers[0]},[markers[0]]:{w:20,h:45}},
+        core:{gear:markers[0],speed:123,rpm:6391},reason:markers[1],design:markers[0],rejection:markers[0]}));
+    log.frame(1049,true,{kind:'transition',page:'sensors',setup:8,draw:12,present:1029,decode:1,details:markers});
+    const safeFiles=log.files();check(safeFiles);
+    const decoded=JSON.parse(safeFiles[names[1]]).session;
+    assert.deepEqual(decoded.clusterDetails.core,{gear:false,speed:false,rpm:false});
+    assert.equal(decoded.worst.present,1029);assert.equal(decoded.worst.kind,'transition');
+    assert(safeFiles[names[0]].includes('CLUSTER DIAGNOSTICS'));
+    assert(safeFiles[names[0]].includes('setInterval')&&safeFiles[names[0]].includes('qm_sensors.js:42:7'));
+    assert(safeFiles[names[0]].includes('present 1029'));
+    log.attachCluster(null);
     const err=new TypeError(markers.join('\n'));
     err.stack='TypeError: '+err.message+'\n    at render (/tmp/private/app.js:123:4)\n    at unknown (/tmp/private/private-fixture.js:89:2)';
     err.context={private:markers,source:markers[0]};

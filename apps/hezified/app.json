@@ -1,8 +1,8 @@
 {
   "id": "hezified",
   "title": "HEZIFIED",
-  "description": "HEZIFIED v0.3.2-beta for BMW MGU iDrive 7 and 8 with ten selectable dashboards and Queensland Motorsport functionality.",
-  "version": "0.3.2",
+  "description": "HEZIFIED v0.3.3-beta for BMW MGU iDrive 7 and 8 with ten selectable dashboards and Queensland Motorsport functionality.",
+  "version": "0.3.3",
   "requires": {
     "mgu-inputgate": "1.1.0"
   },
@@ -7241,6 +7241,6 @@
   },
   "author": "HEZIFIED",
   "internet": true,
-  "releaseVersion": "0.3.2-beta",
-  "buildRevision": "0.3.2-beta.2"
+  "releaseVersion": "0.3.3-beta",
+  "buildRevision": "0.3.3-beta.1"
 }

@@ -22,6 +22,8 @@
 const QMSafe = require('./qm_safe');
 QMSafe.install();
 const Support = require('./hz_support');
+const Cost = require('./hz_cost');
+const ClusterDiag = require('./hz_cluster_diag');
 let sessionDebug = null;
 try {
 const fs = require('fs');
@@ -1748,11 +1750,13 @@ async function startApplication(ctx,debug) {
         }
 
         debug.event('renderer');
+        let lastFrameView = '';
         async function render() {
             const frameStarted = telemetry.clock();
+            const cost={start:frameStarted,resources:Cost.total()};
             let ok=false;
             try {
-                ok=await renderFrame();
+                ok=await renderFrame(cost);
             } catch(e) {
                 support.error('render');
                 debug.event('renderFailed',e);
@@ -1760,10 +1764,11 @@ async function startApplication(ctx,debug) {
             } finally {
                 const ms=Math.max(0,telemetry.clock()-frameStarted);
                 support.frame(ms);
-                debug.frame(ms,ok);
+                cost.present=cost.show?Math.max(0,ms-(cost.show-frameStarted)):0;
+                debug.frame(ms,ok,cost);
             }
         }
-        async function renderFrame() {
+        async function renderFrame(cost) {
             QMGlass.setLayout(settings.get('playLayout'));
             const t = ctx.theme(), d = data();
             const cv = ctx.canvas(W, H).clear(t.bg);
@@ -1780,6 +1785,11 @@ async function startApplication(ctx,debug) {
             // With top tabs, the dashboard header opens the same cockpit editor.
             // a new page eases in (qm_motion.js): a short slide from the menu's side and a fade, on its colours
             const viewKey = showSet ? 'set:' + setState.group + ':' + setState.page : page + (page === 1 ? ':' + exTab.tab : page === 2 ? ':' + liveSt.tab : '');
+            const activeView=viewKey+'|'+settings.get('playLayout');
+            cost.page=debugPage;
+            cost.kind=!lastFrameView?'startup':activeView!==lastFrameView?'transition':'steady';
+            lastFrameView=activeView;
+            cost.setup=telemetry.clock()-cost.start;
             if (viewKey !== lastHoldView) { Hold.reset('main.'); Hold.reset('dash.'); Hold.reset('live.'); lastHoldView = viewKey; }
             const tr = QMMotion.pageIn(viewKey, showSet ? pageCount() : page);
             QMMotion.fade(tr.a, cv);
@@ -1814,9 +1824,8 @@ async function startApplication(ctx,debug) {
                 }     // QM side panels in the room beside the M Vitals pages
             } finally { QMMotion.fade(); }
             if (!side && !showSet && page===0 && typeof cv.target==='function') {
-                const pl=cv.place, full=settings.get('dashFull')!==false && pl && pl.full && pl.scale>0;
-                const x=full?((pl.x||0)-(pl.ox||0))/pl.scale:0;
-                const y=G.TOP+(full?(pl.y||0)/pl.scale:0);
+                const frame=QM.dashboardFrame(cv.place,settings.get('dashFull'),0);
+                const x=frame.touchX,y=G.TOP+frame.touchY;
                 cv.target(x+18,y,205,37,()=>{showSet=true;setState.group='Appearance';setState.page=0;setState.pick=null;return render();},'dash.settings',5);
             }
             if (!setState.trial) drawSidePage(cv);
@@ -1858,6 +1867,9 @@ async function startApplication(ctx,debug) {
             if (!render.n) { render.n = 1; log.info('first frame drawn'); }
             const blank=cv.recording&&cv.n<=2;
             if(blank)debug.event('blank');
+            cost.show=telemetry.clock();
+            cost.draw=cost.show-cost.start-cost.setup;
+            cost.decode=Cost.total()-cost.resources;
             await ui.image('MAIN_GFX', cv);
             return !blank;
         }
@@ -1896,11 +1908,11 @@ async function startApplication(ctx,debug) {
                 if (fast) { engineSeen = Date.now(); kickFuel(); }   // also keeps the gearbox (EGS) read going
                 const d = data(), pu = settings.get('pressUnit'), bm = BOOST_MAX[settings.get('boostMax')] || BOOST_MAX['2.55'];
                 const gr = gearText(d);
-                return Object.assign({}, visualState(d), {
+                return Object.assign({}, visualState(d), ClusterDiag.selector(d,gr), {
                     proFor:name=>Pro.settings(settings,name),
                     lpfp:d.lpfp,hpfp:d.hpfp,timing:d.timing,gLat:d.gLat,gLong:d.gLong,
                     power:PW(power(d).kw),powerEstimated:power(d).calc,powerU:pwU(),powerMax:PW(settings.get('maxPower')),
-                    proTorque:TQ(d.torque),torqueU:tqU(),torqueMax:tqScale().max,gearEstimated:!!(gr&&gr.est),
+                    proTorque:TQ(d.torque),torqueU:tqU(),torqueMax:tqScale().max,
                     accentFor:name=>Instruments.presentation(settings,name).appearanceAccent,
                     rpm: d.rpm, boostTarget: coherent(d, ['boost', 'boostTarget']) ? P(d.boostTarget) : null, coldLimit: coldZone(d.oil, engine.redline()), stopped: stopAllOn, displayProfile: settings.get('displayProfile'), shiftIndicator: settings.get('shiftIndicator'), ethanol: d.ethanol, freshness: d.freshness, speed: V(d.speed), vUnit: settings.get('speedUnit') === 'mph' ? 'mph' : 'km/h', boost: P(d.boost), peak: settings.get('peaks') && G.isNum(d.boost) ? P((usingDemo() ? demoPeak : peak).boost) : null,
                     ghost: pulls && settings.get('pullGhost') !== false ? (function () { const g = pulls.ghost(); return g ? { delta: g.delta, boost: P(g.boost) } : null; })() : null,
@@ -1908,7 +1920,7 @@ async function startApplication(ctx,debug) {
                     report: pulls && pulls.report() && !pulls.active() && !(G.isNum(d.throttle) && d.throttle > 40) ? Object.assign({}, pulls.report(), { peakP: P(pulls.report().peak), pUnit: pU(), tUnit: tU(), iatDelta: G.isNum(pulls.report().iatRise) ? (tU() === '°F' ? pulls.report().iatRise * 1.8 : pulls.report().iatRise) : null }) : null, boostMax: pu === 'psi' ? bm[1] : pu === 'kpa' ? bm[2] : bm[0], pUnit: pU(),
                     oil: d.oil, coolant: d.coolant, gearbox: G.isNum(d.gearbox) ? d.gearbox : d.egs, T, tUnit: tU(), iat: d.iat, throttle: d.throttle, lambda: d.lambda, brake: d.brakeOn === true,
                     shiftCall: pulls && !usingDemo() && settings.get('pullCoach') !== false ? pulls.call() : null,
-                    gear: gr ? (gr.num || gr.letter) : '', red: engine.redline(), demo: usingDemo(), ambient: d.ambient, torque: d.torque, driveName: require('./auto').modeName(driveNow), playLayout: settings.get('playLayout'),
+                    red: engine.redline(), demo: usingDemo(), ambient: d.ambient, torque: d.torque, driveName: require('./auto').modeName(driveNow), playLayout: settings.get('playLayout'),
                 });
             },
         };

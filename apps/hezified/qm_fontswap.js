@@ -132,7 +132,7 @@ function install() {
         for (const x of f) if (x.size >= size && (!best || x.size < best.size)) best = x;
         if (!best) best = f[f.length - 1];
         if (text !== undefined && !holds(best, text)) return orig(name === 'mslant' ? 'bold' : name, size, text);
-        if (!best.alpha) best.alpha = zlib.inflateSync(Buffer.from(best._alpha, 'base64'));
+        if (!best.alpha) best.alpha = require('./hz_cost').measure(() => zlib.inflateSync(Buffer.from(best._alpha, 'base64')));
         return best;
     };
 }

@@ -18,36 +18,60 @@ let instances = [], mockTarget = 'widget:2240x896 popup:2240x896 hud:353x203 gui
 let holder = null, ack = true, uploads = true, activeCallbacks = [];
 const claims = [];
 
+// Exercise the pinned client decoder with real length-prefixed JSON records.
+// No socket is ever opened. Only layer creation and the service are emulated.
+const Native = load('cluster_render_client').ClusterRender;
 class MockRenderer extends EventEmitter {
     constructor(id) {
         super();
         assert.strictEqual(id, 'hezified');
         this.targets = mockTarget; this.backend = 'mock';
         this.frames = []; this.layers = new Map(); this.created = [];
-        this.closed = false; this.next = 1;
+        this.closed = false;
         instances.push(this);
     }
     connect() {
-        this.emit('ready');
+        this.wire = new Native('hezified');
+        this.wire.on('ready',()=>{
+            this.backend=this.wire.backend; this.targets=this.wire.targets; this.emit('ready');
+        });
+        for(const name of ['target','layer','refused'])this.wire.on(name,(...args)=>this.emit(name,...args));
+        this.readyNative();
         if (holder) this.emit('target', 'popup', 'suspended', holder, 'factory priority');
     }
-    image(opts) {
-        const ref = this.next++;
+    event(ev) {
+        const data=Buffer.from(JSON.stringify(ev)), frame=Buffer.alloc(5+data.length);
+        frame.writeUInt32LE(data.length+1,0); frame[4]=0x4a; data.copy(frame,5);
+        this.wire._data(frame.slice(0,3));this.wire._data(frame.slice(3));
+    }
+    target(target,state='idle',holder='none',extra={}) {
+        this.event(Object.assign({ev:'target',target,state,holder,reason:'',disabled:0,guide_disabled:0},extra));
+    }
+    effect(opts) { return this.image(opts,true); }
+    uniform(ref) { assert(this.layers.has(ref)); }
+    animate(ref) { assert(this.layers.has(ref));return 1; }
+    image(opts,effect=false) {
+        const ref = effect?this.wire.effect(opts):this.wire.image(opts);
+        assert(ref>0,'native layer creation');
         this.layers.set(ref, opts); this.created.push({ ref, opts });
         return ref;
     }
-    pixels(ref) {
+    pixels(ref,rects,bytes) {
         assert(this.layers.has(ref));
         if (!uploads) return false;
+        if(!this.wire.pixels(ref,rects,bytes))return false;
         this.frames.push(ref);
-        if (ack) this.emit('layer', ref, 'shown');
+        if (ack) this.event({ev:'layer',ref,state:'shown'});
         return true;
     }
     set(ref, options) { assert(this.layers.has(ref), 'set on missing ref'); }
-    drop(ref) { this.layers.delete(ref); }
+    drop(ref) { this.wire.drop(ref); this.layers.delete(ref); }
     close() { this.closed = true; this.layers.clear(); }
     disconnectNative() { this.emit('disconnected'); }
-    readyNative() { this.emit('ready'); }
+    readyNative(backend=/panel:|^map:/.test(this.targets)?'id7':'id8', announce=true) {
+        this.event({ev:'hello',backend,targets:this.targets});
+        if (announce) for(const item of this.targets.split(/[,\s]+/))this.target(item.split(':')[0]);
+    }
     alerts() { return this.created.filter(({ opts }) => opts.klass === 'alert'); }
 }
 
@@ -148,7 +172,7 @@ function testOwnershipAndRecovery() {
     let h = harness();
     holder = 'factory'; h.data.report = report(); h.step();
     assert.strictEqual(h.cr.alerts().length, 0, 'competing target must be left alone');
-    h.cr.emit('target', 'popup', 'shown', '', 'free');
+    h.cr.emit('target', 'popup', 'shown', 'us', 'free');
     h.step(); assert.strictEqual(h.cr.alerts().length, 1, 'pending report delivered when target becomes free');
     let client = h.cr;
     client.disconnectNative();
@@ -180,14 +204,131 @@ function testOwnershipAndRecovery() {
     assert.strictEqual(h.cr.alerts().length, 2, 'rejected upload did not retry');
     h.stop();
 }
+
+function testProtocol0911() {
+    const CD=load('hz_cluster_diag');
+    assert.equal(CD.selector({stage:'P',gear:0},null).gear,'P');
+    assert.equal(CD.selector({gearMode:'P'},null).gear,'P');
+    assert(!CD.selector({speed:0,gear:0},{letter:'N'}).gearValid);
+    assert(!CD.selector({speed:0},null).gearValid);
+    assert(!CD.selector({stage:'D'},{num:'4',est:true}).gearValid);
+    const targets = 'map:1088x480,panel:1920x720,hud:800x480';
+    const both = {clusterTheme7:'hez_twinpro',clusterWidget:'on',clusterDesign:'hez_twinpro',clusterSize:'compact'};
+    const make = (offer=targets,opts=both) => {
+        const h=harness(opts,offer);
+        Object.assign(h.data,{playLayout:'phantom',speed:0,rpm:0,gear:'P'});
+        h.frames=(n=4)=>{for(let j=0;j<n;j++)h.step();};
+        h.refs=name=>[...h.cr.layers].filter(([ref,o])=>o.target===name).map(([ref])=>ref);
+        h.diag=()=>h.app.diagnostics();
+        return h;
+    };
+    let h=make();
+    const drawn=new Set(), panelDraw=HZ.drawPanel7;
+    HZ.drawPanel7=function(cv,s,part){drawn.add(s.playLayout+'-'+part);return panelDraw(cv,s,part);};
+    const events=[];
+    h.ctx.debug={event:k=>events.push(k),display:()=>{}};
+    h.frames();
+    assert.equal(h.diag().generation,'ID7');
+    assert.equal(h.diag().backend,'id7');
+    assert.equal(h.diag().targets.panel.w,1920);
+    assert.equal(h.diag().targets.map.h,480);
+    assert.deepEqual(h.diag().core,{speed:true,rpm:true,gear:true});
+    assert.deepEqual(h.refs('panel'),[1,2,3]);
+    assert.equal(h.refs('map').length,0);
+    assert(!h.app.health().ok && !events.includes('panelAcquired'));
+    assert.equal(h.diag().reason,'awaiting target shown');
+    assert.deepEqual([...h.cr.layers.values()].map(o=>[o.x,o.y,o.w,o.h]),[[0,0,640,720],[640,0,640,720],[1280,0,640,720]]);
+    h.cr.target('panel','shown','us');h.step();
+    assert.equal(h.diag().reason,'acknowledged');assert(h.app.health().ok);
+    assert(events.includes('panelAcquired') && h.diag().lastFrame>0 && h.diag().layerAcks===3);
+    h.data.rpm=1234;h.step();assert(!h.diag().refusals);
+    const prev=h.cr.frames.length;
+    h.step(31000);h.step();
+    assert.equal(h.cr.frames.length,prev,'unchanged ID7 tiles must not be sent periodically');
+    h.prefs.clusterTheme7='hez_racepro';h.step();
+    assert.equal(h.diag().created,1);
+    assert(!h.app.health().ok);
+    assert(!h.cr.layers.has(1));
+    h.frames();
+    assert(h.app.health().ok);
+    HZ.drawPanel7=panelDraw;
+    for(const layout of ['twinpro','racepro'])for(const part of ['left','centre','right'])
+        assert(drawn.has(layout+'-'+part),layout+' '+part+' did not reach native panel drawing');
+    h.cr.target('panel','waiting','none',{reason:'slot locked'});
+    h.frames();assert.equal(h.cr.layers.size,0);assert.equal(h.diag().reason,'factory priority');
+    h.cr.target('panel');h.frames();h.cr.target('panel','shown','us');assert(h.app.health().ok);
+    h.cr.target('panel','parked','stock',{reason:'PRIVATE_TEXT'});
+    assert.equal(h.refs('panel').length,0);
+    h.frames();assert.equal(h.cr.layers.size,0);assert(!JSON.stringify(h.diag()).includes('PRIVATE_TEXT'));
+    assert.equal(h.diag().reason,'factory priority');
+    h.cr.target('panel','waiting','foreign');h.step();assert.equal(h.cr.layers.size,0);
+    assert.equal(h.diag().reason,'competing owner');
+    h.cr.target('panel','shown','untrusted');h.step();assert.equal(h.cr.layers.size,0);
+    h.cr.target('panel','idle','none',{disabled:1});h.step();assert.equal(h.cr.layers.size,0);
+    h.cr.target('panel');h.frames();h.cr.target('panel','shown','us');assert(h.app.health().ok);
+    h.cr.disconnectNative();
+    assert(!h.diag().connected && !h.diag().targetShown && !h.cr.layers.size);
+    h.cr.readyNative('id7',false);h.frames();assert.equal(h.cr.layers.size,0);
+    assert.equal(h.diag().reason,'awaiting target state');
+    h.cr.target('panel');h.frames();assert.equal(h.refs('panel').length,3);
+    h.cr.target('panel','shown','us');assert(h.app.health().ok);
+    h.cr.disconnectNative();h.cr.readyNative('id8');h.frames();
+    assert.equal(h.diag().generation,'conflict');assert.equal(h.cr.layers.size,0);h.stop();
+    for(const design of ['qm','ring','dials','hez_racepro','hez_twinpro']) {
+        h=make(targets,{clusterTheme7:design});h.frames();
+        h.cr.target('panel','shown','us');
+        for (const ref of h.refs('panel'))h.cr.event({ev:'layer',ref,state:'shown'});
+        h.step();assert.equal(h.diag().reason,'acknowledged',design+' '+JSON.stringify(h.diag()));
+        assert.equal(h.diag().shown,h.diag().expected);
+        h.prefs.clusterTheme7='car';h.step();assert(!h.cr.layers.size);h.stop();
+    }
+    for(const offer of ['map:1088x480','map:1088x480,panel:1600x520','map:1088x480,panel:0x720',
+        'map:1088x480,panel:1920x720,panel:1920x720']) {
+        h=make(offer);h.frames();assert.equal(h.refs('panel').length,0);
+        h.cr.target('map','shown','us');h.step();
+        assert.equal(h.diag().output,'map');assert(h.diag().targetShown);
+        assert(h.app.health().text.includes('Map shown'));
+        assert.equal(h.diag().reason,offer.includes('panel')?'invalid dimensions':'panel absent');h.stop();
+    }
+    for(const bad of [{speed:null},{rpm:null},{gear:''},{gear:'--'},{gearEstimated:true},
+        {freshness:{rpm:{status:'VALID'},speed:{status:'STALE'},stage:{status:'VALID'}}}]) {
+        h=make();h.frames(); Object.assign(h.data,bad);h.step();
+        assert.equal(h.diag().reason,'missing core');assert.deepEqual(h.refs('panel'),[]);
+        assert.equal(h.diag().output,'map');h.stop();
+    }
+    h=make();h.frames();h.cr.target('panel','unavailable','none');h.step();
+    assert.equal(h.diag().reason,'unavailable');assert.equal(h.diag().output,'map');h.stop();
+    h=make();ack=false;h.frames();h.cr.target('panel','shown','us');h.step();
+    assert.equal(h.diag().reason,'awaiting layer shown');assert(!h.app.health().ok);
+    const ids=h.refs('panel');
+    for (const ref of ids.slice(0,2))h.cr.event({ev:'layer',ref,state:'shown'});
+    assert(!h.app.health().ok);assert.equal(h.diag().shown,2);
+    h.step(8200);assert.equal(h.diag().reason,'ack timeout');
+    h.cr.event({ev:'layer',ref:ids[2],state:'shown'});h.step();
+    assert.equal(h.refs('panel').length,0);assert(!h.app.health().ok);
+    h.cr.disconnectNative();ack=true;h.cr.readyNative();h.frames();h.cr.target('panel','shown','us');
+    assert(h.app.health().ok);
+    h.cr.event({ev:'error',op:'layer',ref:h.refs('panel')[0],reason:'PRIVATE_TEXT'});
+    assert.equal(h.diag().reason,'renderer refused');assert.equal(h.diag().refusals,1);
+    assert(!JSON.stringify(h.diag()).includes('PRIVATE_TEXT'));assert(!h.refs('panel').length);h.stop();
+    h=make();uploads=false;h.step();assert.equal(h.diag().reason,'upload rejected');
+    assert(!h.diag().lastFrame && !h.refs('panel').length);h.stop();
+    const pl={w:1920,h:720,x:0,y:0,scale:1.164,ox:70,oy:57,full:true};
+    const frame=HZ.dashboardFrame(pl,true,0);
+    assert(frame.width===1600 && frame.touchX===0 && (frame.left+25)*pl.scale>84);
+    assert.equal(HZ.dashboardFrame(pl,false,0).left,0);
+    assert.equal(HZ.dashboardFrame(pl,true,150).left,150);
+    console.log('0.9.11 handshake, all ID7 panel paths, map fallback, warning release, ACKs and X3 inset passed');
+}
+
 function testObservedTransitions() {
     const h=harness({clusterWidget:'on',clusterMode:'menu',hud:'on'});
     const events=[],displays=[];
     h.ctx.debug={event:code=>events.push(code),display:which=>displays.push(which)};
     for(let i=0;i<5;i++)h.step();
-    h.cr.emit('target','hud','shown','hezified','ready');h.step();
+    h.cr.emit('target','hud','shown','us','ready');h.step();
     h.cr.emit('target','hud','suspended','other','private text');h.step();
-    h.cr.emit('target','hud','shown','hezified','ready');h.step();
+    h.cr.emit('target','hud','shown','us','ready');h.step();
     h.cr.disconnectNative();h.cr.readyNative();
     for(let i=0;i<4;i++)h.step();
     h.stop();
@@ -206,13 +347,13 @@ function testLifecycle() {
         for(let j=0;j<6;j++)h.step();
         const layers=name=>[...h.cr.layers.values()].filter(q=>q.target===name).length;
         assert.equal(layers('panel'),3,layout+' panel');
-        h.cr.emit('target','panel','suspended','factory','priority');h.step();
+        h.cr.emit('target','panel','suspended','stock','priority');h.step();
         assert.equal(layers('panel'),0);
-        h.cr.emit('target','panel','shown','hezified','ready');
+        h.cr.emit('target','panel','shown','us','ready');
         for(let j=0;j<5;j++)h.step();
         assert.equal(layers('panel'),3);
         h.data.speed=null; h.step();assert.equal(layers('panel'),0);
-        h.cr.emit('target','hud','suspended','factory','priority'); h.step();
+        h.cr.emit('target','hud','suspended','stock','priority'); h.step();
         assert.equal(layers('hud'),0);assert.equal(claims[claims.length-1],false);
         h.data.speed=100;
         h.cr.disconnectNative();h.cr.readyNative();for(let j=0;j<5;j++)h.step();
@@ -327,7 +468,7 @@ function testVisuals() {
     picture('partial-report', 600, 470, (cv) => cluster.drawPopup(cv, { kind: 'pull', r: report() }), ['INSUFFICIENT DATA', 'CHECK DATA COVERAGE', 'SPOT ON'], ['CLEAN PULL']);
 }
 try {
-    testObservedTransitions(); testLifecycle(); testDefault(); testDisabled(); testOwnershipAndRecovery(); testPopupsAndSurfaces(); testDashboards(); testVisuals();
+    testProtocol0911(); testObservedTransitions(); testLifecycle(); testDefault(); testDisabled(); testOwnershipAndRecovery(); testPopupsAndSurfaces(); testDashboards(); testVisuals();
     console.log('Cluster delivery, ownership, restart, popup priorities and extended display bounds checks passed');
 } finally {
     Date.now = original.now;

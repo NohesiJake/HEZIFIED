@@ -15,4 +15,4 @@ function dec(a) {
     } catch (e) { return null; }
 }
 /** pic(key, a) -> { w, h, d } decoded once (key names the picture), or null. */
-module.exports.pic = (key, a) => (cache[key] !== undefined ? cache[key] : (cache[key] = a ? dec(a) : null));
+module.exports.pic = (key, a) => (cache[key] !== undefined ? cache[key] : (cache[key] = a ? require('./hz_cost').measure(() => dec(a)) : null));

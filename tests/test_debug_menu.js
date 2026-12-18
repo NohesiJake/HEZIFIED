@@ -33,6 +33,15 @@ async function test(){
     await shots('developer-support');
     assert(!has('debug.usb'),'isolated USB control must be disabled');
     assert.equal(state().beforeMenu,'dash');
+    d.attachCluster(()=>({connected:true,generation:'ID7',backend:'id7',design:'hez_twinpro',widget:'hez_twinpro',
+        output:'panel',targets:{map:{w:1088,h:480,state:'idle',owner:'free'},panel:{w:1920,h:720,state:'shown',owner:'renderer'},
+            hud:{w:800,h:480,state:'idle',owner:'free'}},panelEligible:true,panelAvailable:true,created:3,expected:3,shown:3,
+        core:{gear:true,speed:true,rpm:true},targetShown:true,lastFrame:Date.now(),lastOutput:'panel',
+        reason:'acknowledged',rejection:'none',layerAcks:3,layerEvents:3,targetAcks:1,targetEvents:4}));
+    await tap('debug.cluster');await shots('cluster-diagnostics');
+    assert.equal(state().clusterDetails.shown,3);
+    assert(d.files()['HEZIFIED-Debug-Report.txt'].includes('panel   1920 x 720'));
+    await tap('debug.back');
     await tap('debug.mark');
     assert(state().marked.length);
     await tap('debug.log');await tap('debug.back');
@@ -47,6 +56,19 @@ async function test(){
     await tap('debug.toggle');assert(d.info().enabled);
     await tap('debug.clear');assert(state().marked.length,'cleared without confirmation');
     await tap('debug.clear');assert(!state().marked.length);
+    await app.ctx.display.onTab(8);await app.loopFn();
+    assert.equal(state().page,'sensors');
+    const fail=load('qm_safe').guard('setTimeout',()=>{
+        const error=new TypeError('Cannot read property untrusted-probe');
+        error.stack='TypeError: '+error.message+'\n    at draw (/untrusted-probe/qm_sensors.js:25:11)';
+        throw error;
+    });
+    fail();
+    const event=state().lastError;
+    assert.equal(event.operation,'setTimeout');assert.equal(event.page,'sensors');
+    assert.equal(event.error.stack[0],'qm_sensors.js:25:11');
+    assert.equal(event.error.message,'Undefined property access');
+    assert(!JSON.stringify(d.files()).includes('untrusted-probe'));
     await app.ctx.display.onTab(0);
     const face=load('qm_dash'),actual=face.drawQm;
     face.drawQm=()=>{throw new TypeError('untrusted-probe');};
