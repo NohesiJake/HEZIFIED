@@ -1,0 +1,21 @@
+name: HEZIFIED Store preflight
+on:
+  pull_request:
+    branches: [stable]
+permissions:
+  contents: read
+jobs:
+  store-version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compare proposed contents with the customer channel
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git show "$BASE:release/store_check.py" > "$RUNNER_TEMP/store_check.py"
+          python3 -I "$RUNNER_TEMP/store_check.py" "$BASE" HEAD
