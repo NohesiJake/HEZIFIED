@@ -1,4 +1,10 @@
-# HEZIFIED 0.3.2-beta · qualification plan
+# HEZIFIED 0.3.3-beta · qualification plan
+
+## ID7 retest requiring separate authorization
+
+- [ ] Stationary only. Confirm build 0.3.3-beta.1 and factory instruments first. Keep diagnostic controls disarmed. In a vehicle session explicitly select TWIN PRO under ID7 whole cluster design. Check the inset on the central PHANTOM dashboard.
+- [ ] In Developer & Support open Cluster Diagnostics. Record only the sanitized software report. Compare the panel offer, all three availability flags, target owner, shown layer count and actual display. If a core signal is unavailable, leave the panel inactive.
+- [ ] Verify factory warnings remain visible and the factory display returns when selected. Stop at any loss of factory information. Test the separate compact map widget with the factory design selected only when safe. Do not force ownership or simulate vehicle faults.
 
 ## Offline review now
 
@@ -23,6 +29,6 @@ Pending separate owner authorization, actual hardware identification, compatible
 
 ## Recovery
 
-Keep prior release files and settings backups separate. For source recovery, verify the bundle in an existing repository using git bundle verify followed by its path. Clone it into an empty directory with git clone -b development/v0.3.2 BUNDLE NEW_DIRECTORY and compare git rev-parse HEAD with the release report. Run offline validation again. Never ship the bundle or source ZIP to the vehicle. For an installed version, follow the approved Store removal procedure in UNINSTALL.md. Preserve the last qualified version and avoid blind settings downgrades.
+Keep prior release files and settings backups separate. For source recovery, verify the bundle in an existing repository using git bundle verify followed by its path. Clone it into an empty directory with git clone -b development/v0.3.3 BUNDLE NEW_DIRECTORY and compare git rev-parse HEAD with the release report. Run offline validation again. Never ship the bundle or source ZIP to the vehicle. For an installed version, follow the approved Store removal procedure in UNINSTALL.md. Preserve the last qualified version and avoid blind settings downgrades.
 
 Before any approved live reads, verify the isolated session and absence of real application traffic. Change the next-launch session deliberately, then restart and confirm all actuator/renderer activation settings are ineffective until explicitly chosen. Keep prior app settings and recovery references.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3-beta
+
+Correct ID7 slot interpretation, require independent target and layer acknowledgements, clear layout caches on design changes and reserve the center display navigation inset. Add Cluster Diagnostics, privacy-safe timer error categories and main-frame timing. Keep the existing Store identity and settings.
+
 ## 0.3.2-beta
 
 Added RACE PRO and TWIN PRO, eight themes including Phantom Blue and Motorsport Yellow, independent appearance controls, side telemetry selection, adjustable visual scales and simulator reference, shift and high-boost presets. The existing app identity and diagnostic safeguards are preserved. Build 0.3.2-beta.2 adds local software history, marked incidents, paginated reports, manual export and simulator RGB controls.

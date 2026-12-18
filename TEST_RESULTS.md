@@ -1,3 +1,13 @@
+# v0.3.3-beta offline evidence
+
+The clean Git archive of `7c37f12bea7bd45a5e64783ec39d2499b1c31e50` passed the full offline regression and Store source check. The evidence update contains documentation only.
+
+- Passed 20 Python tests, 12 JavaScript suites, 23 sleep checks, 32 scenarios with 2,920 display frames and 70 simulator surfaces. Isolation recorded zero real transport calls or subscriptions and released all tracked timers.
+- Tested the pinned renderer client's length-prefixed message decoder, image allocations and uploads in memory. A simulated service supplied target and layer state. Cases include the reported TWIN PRO settings, RACE PRO, all inherited panel styles, map fallback, malformed offers, generation mismatch, competing owners, slot locks, lost acknowledgements, rejected uploads, selector ambiguity, missing and stale instruments, cache replacement and restart. No renderer socket or physical vehicle was used.
+- The debugger captured an injected timer error on Sensors without retaining the private test message. A synthetic 1,049 ms example verified timing labels only. The field exception and latency cause are unresolved. The endurance run completed 1,000 dashboard frames, 1,000 page changes, 100 recovery cycles and 100 recording cycles with zero application errors. Desktop maxima were 80.64 ms and 357.48 ms respectively for dashboard and navigation. These are host observations.
+- The synthetic Store build selected 155 source files. All 102 production modules parsed as ECMAScript 2017 and 207 local imports resolved. The test package was removed. No proprietary SDK was used. The 191 settings, 1,116 options, 16 signal groups, recording definitions, pinned client and diagnostic guards match `65a4976`.
+- Real Store upgrade, target availability, warning priority, physical display, recovery and performance require separate hardware verification. See [findings](docs/CLUSTER_CAPABILITIES.md).
+
 # v0.3.2-beta offline test evidence
 
 The clean source archive at `2c57c6dbccb62b2ea590c07409f96c295af07706` passed on Windows with Python 3.14 and Node 26. The following evidence update changes only documentation and synthetic screenshots.

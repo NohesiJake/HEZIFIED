@@ -1,3 +1,9 @@
+# HEZIFIED 0.3.3-beta
+
+Build **0.3.3-beta.1** on `development/v0.3.3` corrects a reproducible ID7 renderer ownership mismatch. It adds [Cluster Diagnostics](docs/DEBUG.md), stale-signal handback and phase timing. The prior Sensors exception and long frame remain unattributed. The previous branch `development/v0.3.2` remains at `65a4976`.
+
+This is an offline-tested development candidate. [Store upgrade](INSTALL.md), actual visibility, warnings and restoration require a separately authorized stationary retest.
+
 # HEZIFIED 0.3.2-beta
 
 Qualification candidate on `development/v0.3.2`. The Store version is `0.3.2`. The fallback is `development/v0.3.1` at `6afaf4a127d032d5148395b744d90d927bea25a1`.

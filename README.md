@@ -6,9 +6,9 @@
 
 Performance cockpit for BMW MGU head units running iDrive 7 or iDrive 8. HEZIFIED combines a configurable instrument display, engine monitoring, recording and the optional vehicle features inherited from Queensland Motorsport.
 
-**0.3.2-beta · build 0.3.2-beta.2 · isolated first launch**
+**0.3.3-beta · build 0.3.3-beta.1 · isolated first launch**
 
-The current evidence comes from offline builds and simulated vehicle data. Live MGU installation, vehicle communications, instrument-cluster overlays and diagnostic control commands still require vehicle qualification.
+This candidate corrects iDrive 7 renderer ownership handling. **Hardware retest pending.** Open **Settings → Developer & Support → Cluster Diagnostics** while stationary to review reported targets, ownership, instrument availability and acknowledgements. See [cluster findings](docs/CLUSTER_CAPABILITIES.md) and [report instructions](docs/DEBUG.md).
 
 ![RACE PRO dashboard with simulated data](docs/screenshots/racepro.png)
 
@@ -73,11 +73,11 @@ The [feature parity checklist](docs/PARITY.md) documents retained upstream capab
 For a separately authorized stationary Store qualification, follow [the source-build audit and prerequisites](docs/STORE.md):
 
 1. Use an MGU-compatible iDrive 7 or iDrive 8 head unit that already has root access and [MGU Store](https://github.com/robertnisipeanu/mgu-store) working.
-2. In Store, open **Sources → Add source**. Enter `NohesiJake/HEZIFIED` and select the owner-approved version branch. `overnight/v0.1.0-beta` is the historical beta. `development/v0.3.2` is this development candidate. The preserved fallback is `development/v0.3.1` at `6afaf4a`.
+2. In Store, open **Sources → Add source**. Enter `NohesiJake/HEZIFIED` and select the owner-approved version branch. `overnight/v0.1.0-beta` is the historical beta. Select `development/v0.3.3` for this candidate. The previous build remains on `development/v0.3.2` at `65a4976`.
 3. Open the HEZIFIED listing, review the dependencies and select **Install**. Store builds the application on the head unit from `mgu-repo.json` using a compatible stock SDK donor on that unit. A local SDK is unnecessary for Store source builds.
 4. Follow Store's restart prompt, then open HEZIFIED under Apps. Begin with demo mode and the control settings disarmed.
 
-This candidate uses Store's repository-tree source build. Its source validator requires a numeric `x.y.z` version, so the manifest version is `0.3.2` and the development release is `0.3.2-beta`. Actual Store discovery and installation await authorized hardware qualification.
+This candidate uses Store's repository-tree source build. Its source validator requires a numeric `x.y.z` version, so the manifest version is `0.3.3` and the development release is `0.3.3-beta`. Actual Store discovery and installation await authorized hardware qualification.
 
 ### Dependencies and optional components
 
@@ -120,7 +120,7 @@ Use `python` instead of `python3` on Windows if appropriate. A preview build sta
 python3 tools/validate.py --package
 ```
 
-The optional package check writes `dist/hezified@0.3.2.tgz` with a locally supplied SDK. Keep that SDK and any SDK-containing package private. Store obtains its own SDK from the head unit when using the repository-tree installation.
+The optional package check writes `dist/hezified@0.3.3.tgz` with a locally supplied SDK. Keep that SDK and any SDK-containing package private. Store obtains its own SDK from the head unit when using the repository-tree installation.
 
 Desktop-only log analysis, overlay comparison and native-render replay are documented in [Offline log tools](docs/OFFLINE_LOGS.md). All operate on prerecorded or synthetic data.
 

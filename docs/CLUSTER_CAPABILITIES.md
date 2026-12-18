@@ -1,6 +1,16 @@
-# Cluster capability report · HEZIFIED 0.3.0-beta
+# Cluster capability report · HEZIFIED 0.3.3-beta
 
 Reviewed on 17 December 2026 against [cluster-render 0.9.11, f726a23](https://github.com/robertnisipeanu/idrive-apps/tree/f726a238ff0fd5933f6be4c9b9d73b533b4a7c73/native/cluster-render). The renderer is a community dependency. Its exposed targets are evidence of the client contract, without BMW endorsement or proof of compatibility with any particular car. The recent changes address connection diagnostics and backpressure during delayed map uploads. [Upstream change log](https://github.com/robertnisipeanu/idrive-apps/blob/f726a238ff0fd5933f6be4c9b9d73b533b4a7c73/native/cluster-render/CHANGELOG.md)
+
+## ID7 investigation
+
+An owner reported that 0.3.2-beta.2 could display live data on the main screen while a selected TWIN PRO panel never appeared. The old app compared the renderer holder token with its own app ID. Replaying the 0.9.11 idle event with holder `none` in a stationary fixture reproduced “Widget waiting for the cluster” and zero retained layers. The original report lacks target and layer events, so the exact vehicle cause is still unconfirmed.
+
+The [renderer holder definitions](https://github.com/robertnisipeanu/idrive-apps/blob/f726a238ff0fd5933f6be4c9b9d73b533b4a7c73/native/cluster-render/src/slots.cpp#L39-L46) distinguish a free slot (`none`) from the service's slot (`us`), stock and foreign content. The [server](https://github.com/robertnisipeanu/idrive-apps/blob/f726a238ff0fd5933f6be4c9b9d73b533b4a7c73/native/cluster-render/src/server.cpp#L2427-L2482) reports targets and layers independently. The [protocol](https://github.com/robertnisipeanu/idrive-apps/blob/f726a238ff0fd5933f6be4c9b9d73b533b4a7c73/native/cluster-render/PROTOCOL.md#L1144-L1166) distinguishes subscription state. The pinned client exposes target and layer status only. The [Queensland Motorsport 1.1.11 reference](https://github.com/schnimo/qm-apps/blob/744941f926235fcbfe47e16be1e668b95e77bd47/apps/qm_motorsport/qm_cluster.js) uses discovered targets and does not require a literal app ID as holder. HEZIFIED retains its own stricter size, signal and ownership checks.
+
+The hotfix derives panel size from hello. Missing target state, a generation conflict, disabled output, competing ownership or a slot lock prevents drawing. The full panel requires fresh speed, RPM and unambiguous gear. Zero speed and a valid Park selector qualify. No speed-based inference is used. An absent or incompatible panel can use the separately enabled map widget if available. A warning or competitor blocks alternate map requests. Theme changes discard stale references. A rejected upload or an incomplete set after eight seconds releases the panel. A fresh renderer handshake or explicit design change clears the fault. No forced takeover, warning suppression or platform changes are used.
+
+See [diagnostics](DEBUG.md) and the [stationary plan](../BETA_TEST_PLAN.md). Hardware display, automatic recovery and warning visibility still require separate qualification.
 
 ## iDrive 7
 

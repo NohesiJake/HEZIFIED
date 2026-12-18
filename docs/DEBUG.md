@@ -25,6 +25,14 @@ On a computer or USB-capable phone, open `HEZIFIED_DEBUG/<UTC timestamp>-S<numbe
 
 MGU Store phone access offers selected service logs and Store archives. It cannot browse HEZIFIED report folders in the [reviewed Store implementation](https://github.com/robertnisipeanu/mgu-store/blob/9dec538f529984af26528ca26baef6ccb17a4952/native/mgu-updater/go/webserve.go#L672-L714).
 
+## Cluster Diagnostics
+
+Select **Cluster Diagnostics** to see the current session or recorded history. In isolated mode there is no renderer connection. In a vehicle session, each activation must be explicitly selected again. **Generate Codex report** includes the same bounded fields. The three core fields indicate availability only. No reading, address, owner ID or renderer text is copied.
+
+The first counters count the current output layers. Shown/event totals count renderer state messages across the session, including reconnects. The last complete frame is a local queue timestamp. A fully acknowledged set means that both the target and all tracked content layers reported shown. Physical visibility still requires observation. After an eight-second incomplete panel handback, inspect the report before reselecting a design.
+
+The slowest successful main frame records its page, startup/transition/steady context, setup, drawing, measured cold font and Live View image decoding, and image submission time. Decoding overlaps setup or drawing. Submission includes any wait for the display. Timing does not isolate GPU execution. An exception includes a known operation, the current page, a fixed category and up to five recognized basename/line locations when available. A page alone cannot identify the failing callback.
+
 ## Privacy and retention
 
 Reports use fixed software event categories, sanitized errors and recognized source locations. They exclude vehicle telemetry, credentials and raw diagnostic payloads. Nothing uploads automatically. Treat report contents as untrusted data and review them before sharing.
