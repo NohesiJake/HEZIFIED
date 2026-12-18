@@ -181,6 +181,8 @@ function cards(ui, groupShown, probe) {
     }
     if (group==='Appearance' && ui.openProfiles)
         out.unshift({kind:'link',label:'Driver profiles',value:'Save, switch or restore your layout',key:'profiles'});
+    if ((group==='Appearance' || quick) && ui.openHealth)
+        out.unshift({kind:'link',label:'Getting started',value:'Dashboard, cluster and missing data',key:'help'});
     if (group==='System' || group==='Diagnostics') {
         if (ui.openHealth) out.unshift(
             {kind:'link', label:'System Health', value:'Software and display status', key:'system'},
@@ -194,8 +196,8 @@ function cards(ui, groupShown, probe) {
         const order=['clusterWidget','clusterMode','clusterDesign','clusterSize','clusterTheme7','clusterGuide','boostFx'];
         const rank=c=>{const n=c.s?order.indexOf(c.s.key):-1; return n<0?order.length:n;};
         out.sort((a,b)=>rank(a)-rank(b));
-        out.unshift({kind:'link',label:'Diagnostics',value:'Targets, layers and safe retry',key:'clusterDetails'},
-            {kind:'link',label:'Restore factory display',value:'Release HEZIFIED cluster and HUD',key:'factory'});
+        out.unshift({kind:'link',label:'Diagnostics',value:'Check the display and try again',key:'clusterDetails'},
+            {kind:'link',label:'Restore factory display',value:'Return the cluster and HUD to BMW',key:'factory'});
     }
     if (group === 'Boost light' && active(ui) && ui.ambient && ui.ambient.state) out.unshift({ kind: 'status' });
     if (group === 'Cabin light' && active(ui) && ui.cabin) out.unshift({ kind: 'cabin' });
@@ -380,8 +382,8 @@ function drawSettings(cv, t, G, ui, lay) {
         }
         if (c.kind === 'locked') {      // waits on another setting: dim, with which one to set first
             const s3 = c.s, pre = c.pre;
-            cv.text(fit(cv, s3.label, 15, w - 60, { font: 'bold' }), x + 18, y + 24, 15, '#6b6f76', { font: 'bold' });
-            cv.text(fit(cv, needText(c), 14, w - 60, {}), x + 18, y + 48, 14, '#8a7a4a');
+            cv.text(fit(cv, s3.label, 15, w - 60, { font: 'bold' }), x + 18, y + 24, 15, '#a5b5c8', { font: 'bold' });
+            cv.text(fit(cv, needText(c), 14, w - 60, {}), x + 18, y + 48, 14, '#d8bc80');
             // a padlock
             const lx = x + w - 34, ly = y + h / 2 - 2;
             cv.arc(lx, ly - 4, 5, 7.5, 270, 450, '#6b6f76');
@@ -408,7 +410,7 @@ function drawSettings(cv, t, G, ui, lay) {
         }
         if (c.kind === 'inactive') {
             cv.text(fit(cv,c.s.label,16,w-36,{font:'bold'}),x+18,y+27,16,DIM,{font:'bold'});
-            cv.text('Enable HEZIFIED in System',x+18,y+49,14,DIM);
+            cv.text('Turn on HEZIFIED in System',x+18,y+49,14,DIM);
             return;
         }
         if (c.kind === 'presentationLocked') {
@@ -518,7 +520,9 @@ function drawSettings(cv, t, G, ui, lay) {
             return;
         }
         // a choice / number: label above, value below; one tap (or controller press) opens its values to pick from
-        let val = typeof st.display === 'function' ? String(st.display(s.key)) : String(st.get(s.key));
+        const rawValue = st.get(s.key);
+        const choice = s.type === 'choice' && (s.options || []).find(o => o[0] === rawValue);
+        let val = typeof st.display === 'function' ? String(st.display(s.key)) : String(choice ? choice[1] : rawValue);
         if (((/^dashGauge/.test(s.key) && !PRO.isPro(st.get('playLayout'))) || s.key === 'shiftIndicator') && st.get('displayProfile') && st.get('displayProfile') !== 'custom') val += ' · Custom';
         if (s.key === 'displayProfile') {
             const summaries = { daily: 'Gearbox / dots', performance: 'Boost target / split', track: 'Intake / segments', diagnostics: 'Lambda / segments' };

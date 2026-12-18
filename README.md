@@ -6,13 +6,13 @@
 
 A configurable dashboard, engine monitor and logger for BMW MGU head units with iDrive 7 or iDrive 8.
 
-**0.4.0 · candidate for offline testing**
+**0.4.1 · candidate for offline testing**
 
 [Customer setup and updates](INSTALL.md) · [Test checklist](docs/HARDWARE-033.md)
 
-[Changes and release gates](docs/RELEASE-040.md) · [Presentation controls](docs/ALPHA-040.md)
+[Hardening and release gates](docs/RELEASE-041.md) · [Presentation controls](docs/ALPHA-040.md)
 
-This candidate adds six driver profiles, presentation backup and restore, revised instrument layouts, faster software panels and bounded recovery after failed widget updates. It corrects exact-match comparisons, rejects negative RPM in measurement comparisons and clears optional permissions when safe mode is observed. Keep existing installations on their current source until the customer release is announced.
+This candidate improves sensor availability, cluster status and software rendering. Open Settings → Getting started for setup help. It includes six driver profiles, presentation backup and restore, revised instrument layouts, faster software panels and bounded recovery after failed widget updates. It corrects exact-match comparisons, rejects negative RPM in measurement comparisons and clears optional permissions when safe mode is observed. Keep existing installations on their current source until the customer release is announced.
 
 This build opens the selected dashboard using vehicle data only. It separates center-screen operation from cluster and HUD delivery, adds live diagnostics and lets you pause HEZIFIED without issuing a shared Stop All command. Physical display visibility, warning priority and restoration still require stationary qualification.
 

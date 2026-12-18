@@ -36,6 +36,11 @@ async function test() {
         assert(app.ctx.session.isolated && app.display.isolated && !app.display.gpu);
         await app.loopFn();
         await tap('dash.settings');
+        assert(target('set.help'),'Setup should be on the first Appearance page');
+        await tap('set.help');
+        assert(target('health.next'));
+        await tap('health.back');
+        assert(target('set.profiles'),'Setup must return to Appearance');
         await tap('set.health');
         await tap('health.signal');
         await tap('health.help');

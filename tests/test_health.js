@@ -82,7 +82,7 @@ function exercise(W,bottom,offX,model) {
     }
     for(const r of rows)assert(signalLabels.has(r.label),'unreachable '+r.label);
     tap('prev');tap('help');assert.equal(state.offset,0);
-    assert(strings.includes('Getting started'));tap('next');assert(strings.includes('iDrive 8'));
+    assert(strings.includes('Getting started'));assert(strings.some(v=>v.includes('cluster-render 0.9.11')));tap('next');assert(strings.includes('iDrive 8'));
     tap('next');assert(strings.includes('Restore settings'));assert(!hits['health.next']);
     tap('system');assert.equal(state.offset,0);assert(called>6);
     hits['health.back']();assert.equal(closed,1);

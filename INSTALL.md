@@ -1,8 +1,8 @@
 # HEZIFIED
 
-## Testing 0.4.0
+## Testing 0.4.1
 
-The 0.4.0 candidate is available for offline review. Keep your current source until the first customer release is announced. Verify the revision in **Settings → Developer & Support**. The dashboard uses vehicle data only. No demo setting or session change is needed.
+The 0.4.1 candidate is available for offline review. Keep your current source until the first customer release is announced. Verify the revision in **Settings → Developer & Support**. The dashboard uses vehicle data only. No demo setting or session change is needed.
 
 ## Set up the customer source once after launch
 
@@ -13,6 +13,14 @@ Already using a beta? Keep the app installed. Back up settings and reports first
 ## Update
 
 Leave the source on **stable**. Select **Installed → HEZIFIED → Update** when offered. If needed, use **Settings → Check now**. Follow the Store's restart prompt while parked and confirm your saved layout, settings and version afterward. The Store compares numeric versions. Rebuilding the same version may not trigger an update.
+
+## First launch
+
+Open **Settings → Getting started** while parked. Choose **Appearance** for layouts, colors and driver profiles. Dashes indicate missing data. Use **System Health → Signal Health** to check availability. The optional cluster and HUD need a compatible cluster-render service. The middle screen works independently. Verify your settings after every upgrade. Re-enable optional outputs only if needed and separately authorized.
+
+## If an update fails
+
+Leave HEZIFIED installed. Check that the Store is online, that the branch is **stable**, and that the announced version and dependencies are available. If the previous version still opens, keep it and preserve its settings. Save the Store error text and build number without including personal details. Use **Settings → Developer & Support → Quick Report** when the app opens. Stop if a second tile appears, a dependency is missing or saved preferences disappear. Contact support before retrying. A source change does not restore an older version. Do not downgrade, reset settings or uninstall as a shortcut.
 
 ## Stationary qualification
 

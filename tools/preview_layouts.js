@@ -64,8 +64,8 @@ const layouts = upstream ? ['upstream'] : ['phantom', 'apex', 'velocity', 'steal
 module.exports={d,o,layouts,f,load,Canvas,scenario};
 if(require.main===module){
 const tabs = ['Dash', 'Exhaust & Tune', 'Live view', 'Thermals', 'Fuel & ignition', 'Datalogger', 'Tune Analyser', 'Fault codes'];
-if (!upstream && ['0.2.0','0.3.0','0.3.1','0.3.2','0.3.3','0.3.4','0.4.0'].includes(spec.version)) tabs.push('Sensors');
-if (!upstream && ['0.3.1','0.3.2','0.3.3','0.3.4','0.4.0'].includes(spec.version)) tabs.push('Support');
+if (!upstream && ['0.2.0','0.3.0','0.3.1','0.3.2','0.3.3','0.3.4','0.4.0','0.4.1'].includes(spec.version)) tabs.push('Sensors');
+if (!upstream && ['0.3.1','0.3.2','0.3.3','0.3.4','0.4.0','0.4.1'].includes(spec.version)) tabs.push('Support');
 fs.mkdirSync(output, { recursive: true });
 const sheet = new Canvas(3240, 2970);
 sheet.clear('#080d16');
@@ -113,7 +113,7 @@ if (!upstream) {
     const y = 2790;
     const fmt = (n, digits=0) => Number.isFinite(n) ? n.toFixed(digits) : '--';
     const gear = o.gearText(d);
-    sheet.text('HEZIFIED   /   0.4.0', 48, y, 48, '#e8eef5', {font:'bold'});
+    sheet.text('HEZIFIED   /   '+spec.version, 48, y, 48, '#e8eef5', {font:'bold'});
     sheet.text('SIMULATION   /   '+scenario.toUpperCase(), 48, y+72, 32, '#64b5ff', {font:'bold'});
     sheet.text([fmt(d.rpm)+' RPM',fmt(o.V(d.speed))+' '+o.vU,'GEAR '+(gear?(gear.num||gear.letter):'--'),
         fmt(o.P(d.boost),o.pDec)+' '+o.pU].join('    /    '), 1670, y, 36, '#e8eef5', {font:'bold'});

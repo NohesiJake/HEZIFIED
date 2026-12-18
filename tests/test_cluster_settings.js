@@ -52,6 +52,7 @@ function check(platform,W,H) {
     assert(taps['set.clusterWidget']);assert.equal(!!taps['set.clusterMode'],platform==='ID8');
     assert.equal(!!taps['set.clusterTheme7'],platform==='ID7');
     assert(!taps['set.statsShare']);
+    assert(has('TWIN PRO') && !has('hez_twinpro'),'customer sees a design name, never a setting key');
     taps['set.clusterDetails']();draw('cluster-details');
     assert(has('CLUSTER DIAGNOSTICS'));assert(has(platform==='ID8'?'widget menu':'Waiting for valid data'));
     assert(has(platform==='ID7'?'1920 x 720':'2240 x 896'));assert(has('Factory display has priority'));

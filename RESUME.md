@@ -1,3 +1,7 @@
+# HEZIFIED 0.4.1 hardening candidate
+
+The 0.4.0 candidate at 4cab3cb is the comparison and recovery point. See [current release notes](docs/RELEASE-041.md). Keep the draft under review. Verify the latest revision, both parked platforms, migration and separate owner approval before any stable promotion. The earlier record follows.
+
 # HEZIFIED 0.4.0 candidate
 
 Cloud base 6a05373. Windows changes reviewed through b1a69db and 864c194. See docs/RELEASE-040.md for current scope. Review any subsequent commits separately before promotion. The settings regression covers safe mode when observed by session.active() or a gated settings read. Preserve Stop All. Check the signed-off test revision and avoid reusing 0.4.0 if another build has already been distributed. Require independent stationary verification of upgrades, display priority, restoration, and exact release approval. Earlier entries are historical.
