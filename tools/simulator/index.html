@@ -21,8 +21,18 @@ h2{font-size:16px;margin:0 0 12px;font-weight:650;letter-spacing:.2px}.grid{disp
 small{color:var(--muted)}#message{color:#a8cbec;min-height:19px;margin-top:8px}.muted{opacity:.55}
 @media(max-width:700px){main{padding:16px}.wordmark{font-size:22px}.panel{padding:12px}nav button{min-width:78px}.grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}
 [hidden]{display:none!important}
-#proControls{margin-top:12px} #proControls summary{color:#8dd0ff;cursor:pointer;font-weight:600}
-#proFields{margin-top:10px}
+#proControls,#proCustom{margin-top:12px} #proControls summary,#proCustom summary{color:#8dd0ff;cursor:pointer;font-weight:600}
+#proFields,#colorFields{margin-top:10px}
+#proCustom .row{justify-content:space-between;margin-top:10px}
+#proCustom button{padding:6px 10px;font-size:13px}
+#colorFields{grid-template-columns:repeat(auto-fit,minmax(172px,1fr))}
+.hex-group{display:grid;gap:6px;grid-template-columns:36px 1fr 32px}
+.hex-group label{grid-column:1/-1}
+.hex-group input{min-width:0;width:100%;height:34px;background:#081321;border:1px solid #36506c;border-radius:4px;padding:4px 7px}
+.hex-group input[type=color]{cursor:pointer;padding:1px}
+.hex-group input[aria-invalid=true]{border-color:#ff5362}
+.hex-group input[type=text]{font:14px Consolas,monospace}
+.hex-group input::placeholder{color:#94abc4}
 nav button[data-value$="pro"]{min-width:116px;white-space:nowrap}
 </style>
 </head>
@@ -41,7 +51,12 @@ nav button[data-value$="pro"]{min-width:116px;white-space:nowrap}
 <label><span id="auxLabel">Auxiliary slot</span><select id="aux"></select></label>
 <label>TRACE channel<select id="trace"></select></label>
 </div>
-<details id="proControls" hidden><summary>Instrument scales, needle and remaining side slots</summary><div class="controls" id="proFields"></div></details>
+<details id="proControls" hidden><summary>Instrument scales, colors and side slots</summary><div class="controls" id="proFields"></div></details>
+<details id="proCustom" hidden>
+<summary>Custom RGB colors · simulator only</summary>
+<div class="row"><small id="hexHelp">Pick a color or enter #RRGGBB. Clear a field to use its preset. Contrast protection may adjust colors.</small><button type="button" id="clearColors">Use preset colors</button></div>
+<div class="controls" id="colorFields"></div>
+</details>
 </section>
 <section class="preview" id="preview">
 <div class="preview-toolbar"><strong id="surface-title">PHANTOM · Dashboard</strong><div class="row"><button id="sweep">Startup sweep</button><button id="capture">Save PNG</button><button id="full">Fullscreen</button></div></div>
@@ -144,10 +159,47 @@ function scenario(key){
  refresh();request();
 }
 function sweep(){if(sweepTimer!==null)clearTimeout(sweepTimer);started=performance.now();const tick=()=>{request();if(performance.now()-started<1500)sweepTimer=setTimeout(tick,100);else{started=null;sweepTimer=null;request()}};tick()}
+const colorFields=[
+ ['face','Gauge face','proFace'],['needle','Needle','proNeedle'],['value','Telemetry values','proValue'],
+ ['bar','Indicator bars','proBar'],['accent','Accent','proAccent'],['shift','Shift base','proShift']
+];
+function showColor(key){
+ const hex=$('hex-'+key),color=$('color-'+key),value=prefs.custom?.[key]||'';
+ hex.value=value;hex.removeAttribute('aria-invalid');color.value=value||'#0088ff';color.style.opacity=value?'1':'.38';
+}
+function presetColor(field){
+ if(!prefs.custom)return;
+ const row=colorFields.find(x=>x[2]===field);
+ if(row){delete prefs.custom[row[0]];showColor(row[0])}
+}
+function buildColors(){
+ for(const [key,name] of colorFields){
+   const group=document.createElement('div'),label=document.createElement('label'),color=document.createElement('input'),hex=document.createElement('input'),clear=document.createElement('button');
+   group.className='hex-group';label.textContent=name;
+   color.type='color';color.id='color-'+key;color.setAttribute('aria-label',name+' color picker');
+   hex.type='text';hex.id='hex-'+key;hex.placeholder='Preset';hex.autocomplete='off';hex.spellcheck=false;
+   hex.setAttribute('aria-describedby','hexHelp');hex.pattern='#[0-9a-fA-F]{6}';label.htmlFor=hex.id;
+   clear.type='button';clear.textContent='×';clear.title='Use preset for '+name;clear.setAttribute('aria-label',clear.title);
+   function apply(value){
+     if(!prefs.custom)return;
+     if(value && !/^#[0-9a-f]{6}$/i.test(value)){hex.setAttribute('aria-invalid','true');return}
+     if(value)prefs.custom[key]=value.toLowerCase();else delete prefs.custom[key];
+     showColor(key);request();
+   }
+   hex.oninput=()=>apply(hex.value.trim());color.oninput=()=>apply(color.value);clear.onclick=()=>apply('');
+   group.append(label,color,hex,clear);$('colorFields').append(group);
+ }
+ $('clearColors').onclick=()=>{
+   if(!prefs.custom)return;
+   for(const [key] of colorFields){delete prefs.custom[key];showColor(key)}
+   request();
+ };
+}
 function selectLayout(v){
- prefs.layout=v;Object.assign(prefs,slots[v]);
+ prefs.layout=v;delete prefs.custom;Object.assign(prefs,slots[v]);
  const pro=v.endsWith('pro');
- $('proControls').hidden=!pro;
+ $('proControls').hidden=!pro;$('proCustom').hidden=!pro;
+ for(const [key] of colorFields)showColor(key);
  $('trace').parentNode.hidden=pro;
  $('profile').parentNode.hidden=pro;
  $('gaugeLabel').textContent=pro?'Left 1':'Primary slot';
@@ -169,10 +221,10 @@ async function init(){
    const label=document.createElement('label'),sel=document.createElement('select');
    label.textContent=field.label;sel.id=field.key;label.append(sel);$('proFields').append(label);
    fill(field.key,field.options,field.options[0][0]);
-   sel.onchange=()=>{prefs[field.key]=slots[prefs.layout][field.key]=sel.value;refresh();request()};
+   sel.onchange=()=>{prefs[field.key]=slots[prefs.layout][field.key]=sel.value;presetColor(field.key);refresh();request()};
  }
- for(const k of ['surface','units','theme','accent','profile','gauge','aux','trace'])$(k).onchange=()=>{prefs[k]=$(k).value;if(['gauge','aux','accent'].includes(k))slots[prefs.layout][k]=prefs[k];refresh();request()};
- buildFields();
+ for(const k of ['surface','units','theme','accent','profile','gauge','aux','trace'])$(k).onchange=()=>{prefs[k]=$(k).value;if(['gauge','aux','accent'].includes(k))slots[prefs.layout][k]=prefs[k];presetColor(k);refresh();request()};
+ buildFields();buildColors();
  for(const [k,title] of scenic){const b=document.createElement('button');b.textContent=title;if(['warning','missing','stale','disconnected'].includes(k))b.className='danger';b.onclick=()=>scenario(k);$('scenarios').append(b)}
  $('pause').onclick=()=>{halt();$('status').textContent='Motion paused'};
  $('reset').onclick=()=>{halt();if(sweepTimer!==null)clearTimeout(sweepTimer);sweepTimer=null;started=null;slots=structuredClone(schema.layoutDefaults);state={...schema.scenarios.reference};prefs.layout='phantom';prefs.status='normal';prefs.units='imperial';prefs.theme='night';prefs.accent='phantom';prefs.profile='custom';prefs.gauge='gearbox';prefs.aux='off';prefs.trace='boost';prefs.surface='dashboard';for(const k of ['surface','units','theme','accent','profile','gauge','aux','trace'])$(k).value=prefs[k];selectLayout('phantom');$('status').textContent='Reference telemetry reset';resetHistory=true;refresh();request()};

@@ -10,8 +10,8 @@ const fields=sim.schema.proFields;
 const val=k=>fields.find(f=>f.key===k).options.map(q=>q[0]);
 const close=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' vs '+b);
 const sets=load('kit/app-spec.json').settings;
-assert.equal(sets.length,177);
-assert.equal(sets.reduce((n,k)=>n+(k.options||[]).length,0),986);
+assert.equal(sets.length,191);
+assert.equal(sets.reduce((n,k)=>n+(k.options||[]).length,0),1116);
 assert.equal(sim.schema.layouts.length,10);
 assert.deepStrictEqual(sim.schema.layouts.slice(-2),['twinpro','racepro']);
 assert.deepStrictEqual([performance.rpm,performance.gear,performance.ethanol,performance.throttle],[6500,'4',70,100]);
@@ -55,6 +55,17 @@ for(const k of ['proRpm','proSpeed'])for(const v of val(k))for(const vUnit of ['
     assert(ticks[0].label && ticks[ticks.length-1].label);
     ticks.forEach((t,i)=>{close(t.a,187+259*t.v/max);if(i)assert(t.v>ticks[i-1].v);});
 }
+const themes=['phantom','yellow','crimson','purple','green','white','orange','pink'];
+assert.deepStrictEqual(val('dashAccent'),themes);
+assert.deepStrictEqual(themes.map(dashAccent=>Pro.config({...s,pro:{dashAccent}}).colors[0]),
+    ['#0088ff','#ffd500','#ff2545','#963cff','#70ff00','#f2f7ff','#ff7900','#ff299d']);
+const chosen=Pro.config({...s,pro:{dashAccent:'yellow',proNeedle:'cyan',proFace:'green',proBar:'orange',
+    proValue:'white',proShift:'purple',proAccent:'crimson',proBackground:'black',proTheme:'day'}});
+assert.deepStrictEqual([chosen.colors[0],chosen.needle,chosen.bar[0],chosen.value,chosen.shift[0],chosen.accent,chosen.bg,chosen.day],
+    ['#70ff00','#37faff','#ff7900','#f2f7ff','#963cff','#ff7890','#000000',true]);
+assert.deepStrictEqual([chosen.rpm,chosen.red,chosen.boost],[c.rpm,c.red,c.boost]);
+const low=Pro.config({...s,pro:{custom:{face:'#000000',needle:'#000000',value:'#000000',accent:'#000000'}}});
+for(const col of [low.colors[0],low.needle,low.value,low.accent])assert(parseInt(col.slice(1,3),16)>=127);
 function inspect(data,w=1140,h=480) {
     const cv=new Canvas(w,h), labels=[],needles=[],bars=[];
     const text=cv.text,line=cv.line,rect=cv.fillRect;
@@ -97,11 +108,29 @@ for(const playLayout of ['racepro','twinpro']){
         assert(!Buffer.from(blue.d).equals(absent.d),'stale values');
         assert(Buffer.from(absent.d).equals(render('phantom',{status:'disconnected'},performance).d),'retained telemetry');
         if(surface!=='hud')assert(!Buffer.from(blue.d).equals(render('phantom',{proNeedle:'white'}).d));
-        if(surface==='dashboard' && process.argv[3]){
-            const out=path.resolve(process.argv[3]);
-            fs.mkdirSync(out,{recursive:true});
-            for(const [name,cv] of [['phantom',blue],['yellow',yellow],['demo',render('phantom',{},performance)],['sweep',render('phantom',{intro:.38})]])
-                fs.writeFileSync(path.join(out,playLayout+'-'+name+'.png'),cv.png());
+        if(surface==='dashboard'){
+            const out=process.argv[3]&&path.resolve(process.argv[3]);
+            if(out)fs.mkdirSync(out,{recursive:true});
+            const hashes=new Set();
+            for(const name of themes.concat(['demo','sweep'])){
+                const cv=name==='demo'?render('phantom',{},performance):name==='sweep'?render('phantom',{intro:.38}):render(name);
+                const png=cv.png();
+                hashes.add(require('crypto').createHash('sha256').update(png).digest('hex'));
+                if(out)fs.writeFileSync(path.join(out,playLayout+'-'+name+'.png'),png);
+            }
+            assert.equal(hashes.size,10);
+            for(const [key,value] of Object.entries({proFace:'purple',proValue:'green',proAccent:'crimson',proBar:'orange',
+                    proShift:'pink',proTheme:'day',proBackground:'bright'})){
+                assert(!Buffer.from(blue.d).equals(render('phantom',{[key]:value}).d),key+' '+playLayout);
+            }
+            for(const key of ['face','needle','value','bar','accent','shift']){
+                assert(!Buffer.from(blue.d).equals(render('phantom',{custom:{[key]:'#cd33ff'}}).d),key);
+                assert(Buffer.from(blue.d).equals(render('phantom',{custom:{[key]:'unsafe'}}).d),key);
+            }
+            for(const dashAccent of themes){
+                const hot=inspect({...s,playLayout,oil:135,pro:{dashAccent,proValue:'crimson',proShift:'crimson'}});
+                assert(hot.labels.includes('OIL HOT'));
+            }
         }
     }
     for(const key of val('dashGauge'))inspect({...s,playLayout,pro:{dashGauge:key,proL2:key,dashAux:key,proR4:key}},600,470);
@@ -110,4 +139,4 @@ const partial=inspect({...s,boost:25});
 const active=partial.bars.filter(x=>['#0041f3','#0088ff','#26cfff'].includes(x[1]));
 assert.equal(active.length,6,'half scale lights six of twelve adjacent bars');
 assert(load('kit/record').layerById.size<=8,'face cache grew beyond eight');
-console.log('Pro faces passed for seven surfaces, both themes, metric/US scales, live needle endpoints, bars, gaps, warning and sweep priority.');
+console.log('Pro faces passed for seven surfaces, eight themes, independent overrides, metric/US scales, live needle endpoints, bars, gaps, warning and sweep priority.');

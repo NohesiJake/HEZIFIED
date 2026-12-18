@@ -986,7 +986,7 @@ function drawHud(cv, state, opts, flash) {
         read('boost', s.boost, x, y, 25, w, boostColor, align, 1);
     }
     if(Pro.isPro(layout)) {
-        const c=Pro.config(s), tint=c.colors[1];
+        const c=Pro.config(s), tint=c.shift[1];
         if (layout==='racepro') {
             if(opts.shift!==false) {
                 cv.arc(167,86,68,76,-125,125,P.track);
@@ -1001,7 +1001,7 @@ function drawHud(cv, state, opts, flash) {
             if(opts.shift!==false) {
                 for (const x of [79,273]) cv.arc(x,78,59,64,-124,124,P.track);
                 if(s.rpm>0 && (!activeRed||flash))cv.arc(79,78,59,64,-124,-124+248*Pro.scale(s.rpm,c.rpm),activeRed?P.red:tint);
-                if(s.speed>0)cv.arc(273,78,59,64,-124,-124+248*Pro.scale(s.speed,c.speed),tint);
+                if(s.speed>0)cv.arc(273,78,59,64,-124,-124+248*Pro.scale(s.speed,c.speed),c.accent);
             }
             read('rpm',s.rpm,79,80,30,101,shiftColor);
             hLabel('RPM',79,100);

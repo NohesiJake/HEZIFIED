@@ -4135,6 +4135,30 @@
         [
           "yellow",
           "Motorsport Yellow"
+        ],
+        [
+          "crimson",
+          "Crimson Red"
+        ],
+        [
+          "purple",
+          "Midnight Purple"
+        ],
+        [
+          "green",
+          "Acid Green"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "orange",
+          "Racing Orange"
+        ],
+        [
+          "pink",
+          "Neon Pink"
         ]
       ],
       "group": "Appearance",
@@ -5058,6 +5082,319 @@
         [
           "cyan",
           "Cyan"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "yellow",
+          "Motorsport Yellow"
+        ],
+        [
+          "crimson",
+          "Crimson Red"
+        ],
+        [
+          "purple",
+          "Midnight Purple"
+        ],
+        [
+          "green",
+          "Acid Green"
+        ],
+        [
+          "orange",
+          "Racing Orange"
+        ],
+        [
+          "pink",
+          "Neon Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proFaceTwinpro",
+      "label": "TWIN PRO · Dial face",
+      "type": "choice",
+      "default": "theme",
+      "options": [
+        [
+          "theme",
+          "Follow gauge theme"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "yellow",
+          "Motorsport Yellow"
+        ],
+        [
+          "crimson",
+          "Crimson Red"
+        ],
+        [
+          "purple",
+          "Midnight Purple"
+        ],
+        [
+          "green",
+          "Acid Green"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "orange",
+          "Racing Orange"
+        ],
+        [
+          "pink",
+          "Neon Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proValueTwinpro",
+      "label": "TWIN PRO · Telemetry text",
+      "type": "choice",
+      "default": "theme",
+      "options": [
+        [
+          "theme",
+          "Follow gauge theme"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "yellow",
+          "Motorsport Yellow"
+        ],
+        [
+          "crimson",
+          "Crimson Red"
+        ],
+        [
+          "purple",
+          "Midnight Purple"
+        ],
+        [
+          "green",
+          "Acid Green"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "orange",
+          "Racing Orange"
+        ],
+        [
+          "pink",
+          "Neon Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proBarTwinpro",
+      "label": "TWIN PRO · Telemetry bars",
+      "type": "choice",
+      "default": "theme",
+      "options": [
+        [
+          "theme",
+          "Follow gauge theme"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "yellow",
+          "Motorsport Yellow"
+        ],
+        [
+          "crimson",
+          "Crimson Red"
+        ],
+        [
+          "purple",
+          "Midnight Purple"
+        ],
+        [
+          "green",
+          "Acid Green"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "orange",
+          "Racing Orange"
+        ],
+        [
+          "pink",
+          "Neon Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proAccentTwinpro",
+      "label": "TWIN PRO · Accent",
+      "type": "choice",
+      "default": "theme",
+      "options": [
+        [
+          "theme",
+          "Follow gauge theme"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "yellow",
+          "Motorsport Yellow"
+        ],
+        [
+          "crimson",
+          "Crimson Red"
+        ],
+        [
+          "purple",
+          "Midnight Purple"
+        ],
+        [
+          "green",
+          "Acid Green"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "orange",
+          "Racing Orange"
+        ],
+        [
+          "pink",
+          "Neon Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proShiftTwinpro",
+      "label": "TWIN PRO · Shift lights",
+      "type": "choice",
+      "default": "theme",
+      "options": [
+        [
+          "theme",
+          "Follow gauge theme"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "yellow",
+          "Motorsport Yellow"
+        ],
+        [
+          "crimson",
+          "Crimson Red"
+        ],
+        [
+          "purple",
+          "Midnight Purple"
+        ],
+        [
+          "green",
+          "Acid Green"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "orange",
+          "Racing Orange"
+        ],
+        [
+          "pink",
+          "Neon Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proBackgroundTwinpro",
+      "label": "TWIN PRO · Background",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Follow contrast"
+        ],
+        [
+          "black",
+          "Black"
+        ],
+        [
+          "dim",
+          "Dim"
+        ],
+        [
+          "bright",
+          "Bright"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proThemeTwinpro",
+      "label": "TWIN PRO · Contrast",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Follow display"
+        ],
+        [
+          "night",
+          "Night"
+        ],
+        [
+          "day",
+          "Day"
         ]
       ],
       "group": "Appearance",
@@ -5077,6 +5414,30 @@
         [
           "yellow",
           "Motorsport Yellow"
+        ],
+        [
+          "crimson",
+          "Crimson Red"
+        ],
+        [
+          "purple",
+          "Midnight Purple"
+        ],
+        [
+          "green",
+          "Acid Green"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "orange",
+          "Racing Orange"
+        ],
+        [
+          "pink",
+          "Neon Pink"
         ]
       ],
       "group": "Appearance",
@@ -6000,6 +6361,319 @@
         [
           "cyan",
           "Cyan"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "yellow",
+          "Motorsport Yellow"
+        ],
+        [
+          "crimson",
+          "Crimson Red"
+        ],
+        [
+          "purple",
+          "Midnight Purple"
+        ],
+        [
+          "green",
+          "Acid Green"
+        ],
+        [
+          "orange",
+          "Racing Orange"
+        ],
+        [
+          "pink",
+          "Neon Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proFaceRacepro",
+      "label": "RACE PRO · Dial face",
+      "type": "choice",
+      "default": "theme",
+      "options": [
+        [
+          "theme",
+          "Follow gauge theme"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "yellow",
+          "Motorsport Yellow"
+        ],
+        [
+          "crimson",
+          "Crimson Red"
+        ],
+        [
+          "purple",
+          "Midnight Purple"
+        ],
+        [
+          "green",
+          "Acid Green"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "orange",
+          "Racing Orange"
+        ],
+        [
+          "pink",
+          "Neon Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proValueRacepro",
+      "label": "RACE PRO · Telemetry text",
+      "type": "choice",
+      "default": "theme",
+      "options": [
+        [
+          "theme",
+          "Follow gauge theme"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "yellow",
+          "Motorsport Yellow"
+        ],
+        [
+          "crimson",
+          "Crimson Red"
+        ],
+        [
+          "purple",
+          "Midnight Purple"
+        ],
+        [
+          "green",
+          "Acid Green"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "orange",
+          "Racing Orange"
+        ],
+        [
+          "pink",
+          "Neon Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proBarRacepro",
+      "label": "RACE PRO · Telemetry bars",
+      "type": "choice",
+      "default": "theme",
+      "options": [
+        [
+          "theme",
+          "Follow gauge theme"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "yellow",
+          "Motorsport Yellow"
+        ],
+        [
+          "crimson",
+          "Crimson Red"
+        ],
+        [
+          "purple",
+          "Midnight Purple"
+        ],
+        [
+          "green",
+          "Acid Green"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "orange",
+          "Racing Orange"
+        ],
+        [
+          "pink",
+          "Neon Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proAccentRacepro",
+      "label": "RACE PRO · Accent",
+      "type": "choice",
+      "default": "theme",
+      "options": [
+        [
+          "theme",
+          "Follow gauge theme"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "yellow",
+          "Motorsport Yellow"
+        ],
+        [
+          "crimson",
+          "Crimson Red"
+        ],
+        [
+          "purple",
+          "Midnight Purple"
+        ],
+        [
+          "green",
+          "Acid Green"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "orange",
+          "Racing Orange"
+        ],
+        [
+          "pink",
+          "Neon Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proShiftRacepro",
+      "label": "RACE PRO · Shift lights",
+      "type": "choice",
+      "default": "theme",
+      "options": [
+        [
+          "theme",
+          "Follow gauge theme"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "yellow",
+          "Motorsport Yellow"
+        ],
+        [
+          "crimson",
+          "Crimson Red"
+        ],
+        [
+          "purple",
+          "Midnight Purple"
+        ],
+        [
+          "green",
+          "Acid Green"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "orange",
+          "Racing Orange"
+        ],
+        [
+          "pink",
+          "Neon Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proBackgroundRacepro",
+      "label": "RACE PRO · Background",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Follow contrast"
+        ],
+        [
+          "black",
+          "Black"
+        ],
+        [
+          "dim",
+          "Dim"
+        ],
+        [
+          "bright",
+          "Bright"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proThemeRacepro",
+      "label": "RACE PRO · Contrast",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Follow display"
+        ],
+        [
+          "night",
+          "Night"
+        ],
+        [
+          "day",
+          "Day"
         ]
       ],
       "group": "Appearance",

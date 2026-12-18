@@ -98,7 +98,7 @@ async function test() {
             assert.strictEqual(reopened.settings.get(key),prefix==='dashAccent'?(layout.endsWith('pro')?'yellow':'phantom'):'oil');
         }
     }
-    for(const key of ['proL2','proL3','proL4','proR2','proR3','proR4','proRpm','proRed','proSpeed','proBoost','proNeedle']){
+    for(const key of ['proL2','proL3','proL4','proR2','proR3','proR4','proRpm','proRed','proSpeed','proBoost','proNeedle','proFace','proValue','proBar','proAccent','proShift','proBackground','proTheme']){
         const k=key+'Racepro', field=hu.settings.schema.find(f=>f.key===k);
         const before=hu.settings.get(k), index=before===field.options[0][0]?1:0;
         const control=appearanceControl('set.'+k);
@@ -109,6 +109,10 @@ async function test() {
         assert.strictEqual(reopened.settings.get(key+'Twinpro'),hu.settings.schema.find(f=>f.key===key+'Twinpro').default);
     }
     appearanceControl('set.currentReset').run();
+    for(const key of ['proFace','proValue','proBar','proAccent','proShift','proBackground','proTheme']){
+        const k=key+'Racepro';
+        assert.strictEqual(hu.settings.get(k),hu.settings.schema.find(f=>f.key===k).default);
+    }
     assert.strictEqual(hu.settings.get('proRpmRacepro'),'9000');
     assert.strictEqual(hu.settings.get('dashAuxRacepro'),'lpfp');
     assert.strictEqual(hu.settings.get('dashAccentTwinpro'),'yellow');

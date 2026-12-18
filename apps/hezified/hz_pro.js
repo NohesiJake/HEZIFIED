@@ -6,7 +6,8 @@ const { Canvas } = require('./kit/canvas');
 const isPro = id => id === 'racepro' || id === 'twinpro';
 const suffix = id => id[0].toUpperCase() + id.slice(1);
 const slots = ['dashGauge','proL2','proL3','proL4','dashAux','proR2','proR3','proR4'];
-const fields = slots.concat(['dashAccent','proRpm','proRed','proSpeed','proBoost','proNeedle']);
+const fields = slots.concat(['dashAccent','proRpm','proRed','proSpeed','proBoost','proNeedle',
+    'proFace','proValue','proBar','proAccent','proShift','proBackground','proTheme']);
 const defaults = ['boost','lambda','ethanol','throttle','lpfp','coolant','oil','iat'];
 const finite = Number.isFinite;
 const clamp = n => Math.min(1, Math.max(0, n));
@@ -16,8 +17,27 @@ const PSI = 14.5038;
 const WHITE = '#f7faff', RED = '#ff172d';
 const palettes = {
     phantom: ['#0088ff','#26cfff','#75faff','#0041f3'],
-    yellow: ['#ffd500','#fff065','#ffed7a','#e66a00']
+    yellow: ['#ffd500','#fff065','#ffed7a','#e66a00'],
+    crimson: ['#ff2545','#ff7890','#ffafba','#b52951'],
+    purple: ['#963cff','#c48dff','#e2c4ff','#7641cf'],
+    green: ['#70ff00','#b6ff66','#c6ff84','#479400'],
+    white: ['#f2f7ff','#ceeafe','#f2f7ff','#768da7'],
+    orange: ['#ff7900','#ffb64e','#ffcd89','#c16113'],
+    pink: ['#ff299d','#ff79c7','#ffafdb','#b61373']
 };
+const palette=(id,base)=>Object.prototype.hasOwnProperty.call(palettes,id)?palettes[id]:base;
+// Only the PC simulator can supply free-form colours. Keep black graduations
+// and light foregrounds legible. Warning ink never uses these overrides.
+function customPalette(hex,fallback) {
+    if(typeof hex!=='string'||!/^#[0-9a-f]{6}$/i.test(hex))return fallback;
+    const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+    function mix(t) {
+        return '#'+rgb.map(v=>('0'+Math.round(t<0?v*(1+t):v+(255-v)*t).toString(16)).slice(-2)).join('');
+    }
+    const l=rgb.reduce((v,n,i)=>v+[.2126,.7152,.0722][i]*Math.pow((n/255+.055)/1.055,2.4),0);
+    const base=l < .19 ? .5 : 0;
+    return [mix(base),mix(Math.max(.36,base)),mix(Math.max(.48,base)),mix(base? .25 : -.22)];
+}
 const valid = (n, allowed, fallback) => allowed.indexOf(+n) >= 0 ? +n : fallback;
 function settings(st, layout) {
     if (!isPro(layout)) return null;
@@ -28,7 +48,13 @@ function settings(st, layout) {
 function config(s) {
     const p = (s.proFor ? s.proFor(s.playLayout) : s.pro) || {};
     const theme = p.dashAccent || s.appearanceAccent;
-    const colors = Object.prototype.hasOwnProperty.call(palettes, theme) ? palettes[theme] : palettes.phantom;
+    const base=palette(theme,palettes.phantom), custom=p.custom||{};
+    const pick=(name,key)=>customPalette(custom[name],palette(p[key],base));
+    const colors=pick('face','proFace'), shift=pick('shift','proShift');
+    const day=p.proTheme==='day'||(p.proTheme!=='night'&&s.contrast==='day');
+    const ink=p.proNeedle==='white'?WHITE:p.proNeedle==='cyan'?'#37faff':palette(p.proNeedle,['#ff1616'])[0];
+    const bg=p.proBackground==='black'?'#000000':p.proBackground==='dim'?'#090e13':
+        p.proBackground==='bright'?'#192639':day?'#10151c':'#010204';
     const race = s.playLayout === 'racepro';
     const mph = valid(p.proSpeed,[160,180,200,220],160);
     const psi = valid(p.proBoost,[20,30,40,50,60],50);
@@ -37,9 +63,10 @@ function config(s) {
     return {
         race, colors, rpm, red, speed: s.vUnit === 'km/h' ? Math.round(mph / .621371) : mph,
         boost: s.pUnit === 'bar' ? psi / PSI : s.pUnit === 'kPa' ? psi * 100 / PSI : psi,
-        needle: p.proNeedle === 'white' ? WHITE : p.proNeedle === 'cyan' ? '#37faff' : '#ff1616',
+        needle:customPalette(custom.needle,[ink])[0], bar:pick('bar','proBar'), value:pick('value','proValue')[2],
+        accent:pick('accent','proAccent')[1], shift, showStrip:!!custom.shift||!!palette(p.proShift,null),
         slots: slots.map((k,i) => p[k] || defaults[i]),
-        bg: s.contrast === 'day' ? '#10151c' : '#010204'
+        bg, day
     };
 }
 function dashboard(d, o) {
@@ -126,7 +153,7 @@ function radial(cv,x,y,r,a,from,to,w,color) {
 const faces = new Map();
 function dial(cv, x, y, r, c, speed, unit) {
     const max = speed ? c.speed : c.rpm;
-    const key = [r,max,speed,c.red,c.colors[0],unit].join('/');
+    const key = [r,max,speed,c.red,c.colors[0],c.colors[1],unit].join('/');
     const pad = r+2;
     if (x+pad<=0 || x-pad>=cv.w) return;
     let face=faces.get(key);
@@ -144,7 +171,10 @@ function dial(cv, x, y, r, c, speed, unit) {
             arc(.584,.606,180,454,c.colors[1]);
             arc(.55,.568,175,464,'#34414f');
             arc(.558,.564,-115,100,'#a4bdcc');
-            if(!speed && c.red<max)arc(.585,.921,angle(c.red,max),454,'#ef0019');
+            if(!speed && c.red<max) {
+                arc(.585,.921,angle(c.red,max),454,'#ef0019');
+                radial(b,pad,pad,r,angle(c.red,max),.59,.92,Math.max(1,r*.01),'#160913');
+            }
             for (const t of ticks(max,speed)) {
                 const hot = !speed && t.v>=c.red && c.red<max;
                 radial(b,pad,pad,r,t.a,t.major ? .83:t.half ? .864:.883,.919,Math.max(1,r*(t.major ? .019:t.half ? .011:.006)),'#000209');
@@ -208,7 +238,7 @@ function bars(cv,x,y,w,h,item,c) {
         cv.fillRect(x,bottom-step,w,step-gap,'#151d25');
         const amount=clamp((item.ratio||0)*n-i);
         if (amount>0) {
-            const hue=item.hot?RED:i<4?c.colors[3]:i<8?c.colors[0]:c.colors[1];
+            const hue=item.hot?RED:i<4?c.bar[3]:i<8?c.bar[0]:c.bar[1];
             cv.fillRect(x,bottom-gap-amount*(step-gap),w,amount*(step-gap),hue);
         }
     }
@@ -217,7 +247,7 @@ function bars(cv,x,y,w,h,item,c) {
 function bank(cv,x,y,w,h,right,s,c,count) {
     if (x+w<=0 || x>=cv.w) return;
     const step=h/count,bw=Math.max(6,Math.min(step*.28,w*.098));
-    const border = s.contrast==='day' ? '#8695a5' : '#526071';
+    const border = c.day ? '#8695a5' : '#526071';
     const edge = x+(right?w-bw:0);
     for(let i=0;i<=count;i++){
         const top=y+step*i;
@@ -226,7 +256,7 @@ function bank(cv,x,y,w,h,right,s,c,count) {
         const item=reading(s,c,c.slots[i+(right?4:0)]);
         if(!item) continue;
         const center=x+w*.5+(right?-1:1)*(bw*.57);
-        const valueColor=item.hot?'#ff5362':item.ratio===null?'#a8b6c0':c.colors[2];
+        const valueColor=item.hot?'#ff5362':item.ratio===null?'#a8b6c0':c.value;
         const available=w-bw-14;
         const u=item.unit?String(item.unit).toUpperCase():'';
         const unitSize=Math.min(step*.264,available*.135);
@@ -246,7 +276,7 @@ function lights(cv,x,y,w,h,s,c) {
     const active=power==null?0:Math.floor(power*16);
     for(let i=0;i<n;i++) {
         const idx=Math.min(i,n-i-1), lit=idx<active;
-        const hue=idx<5?c.colors[0]:idx<10?c.colors[1]:idx<13?'#ffc329':RED;
+        const hue=idx<5?c.shift[0]:idx<10?c.shift[1]:idx<13?'#ffc329':RED;
         const px=x+i*pitch;
         if(s.shiftIndicator==='dots')cv.circle(px+pitch/2,y+h/2,h*.46,lit?hue:'#253040');
         else {
@@ -276,18 +306,18 @@ function draw(cv,s,options) {
     cv.fillRect(0,top,options.offset==null?W:cv.w,H,c.bg);
     if(message) {
         // A redline call carries the warning text and a fully lit strip.
-        if(c.race && alarm==='SHIFT') {
+        if((c.race||c.showStrip) && alarm==='SHIFT') {
             const wide=options.aux ? .547 : .68;
             lights(cv,left+W*(1-wide)/2,top+header*.26,W*wide,header*.44,s,c);
         }
         const width=alarm==='SHIFT'?Math.min(W*.24,170):Math.min(W*.5,396);
         if(alarm)cv.roundRect(mid-width/2,top+2,width,header-3,4,'#bb0920');
         text(cv,message,mid,top+header*.768,header*.648,width-12,alarm?WHITE:'#ffc755');
-    } else if(c.race) {
+    } else if(c.race||c.showStrip) {
         const width=options.aux ? .547:.7;
         lights(cv,left+W*(1-width)/2,top+header*.26,W*width,header*.44,s,c);
     } else text(cv,'HEZIFIED',mid,top+header*.77,header*.695,W*.3,WHITE,'mslant');
-    text(cv,c.race?'RACE PRO':'TWIN PRO',left+pad,top+header*.735,header*.46,W*.127,c.colors[1],'mslant','left');
+    text(cv,c.race?'RACE PRO':'TWIN PRO',left+pad,top+header*.735,header*.46,W*.127,c.accent,'mslant','left');
     const status=s.demo?'SIM':'';
     if (status) text(cv,status,left+W-pad,top+header*.735,header*.49,W*.077,WHITE,'mslant','right');
     const instruments=c.race ? [mid] : [mid-sep,mid+sep];
@@ -302,7 +332,7 @@ function draw(cv,s,options) {
         inset(cv,x,cy,r,c,s,speed);
         if(sweep) {
             const a=angle(Math.pow(Math.sin(Math.PI*s.intro),2),1);
-            cv.arc(x,cy,r*.956,r*.989,Math.max(start,a-32),a,c.colors[1]);
+            cv.arc(x,cy,r*.956,r*.989,Math.max(start,a-32),a,c.accent);
             radial(cv,x,cy,r,a,.865,.99,3,WHITE);
         }
     });

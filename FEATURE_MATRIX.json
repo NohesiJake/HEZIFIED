@@ -130,9 +130,9 @@
   "upstream": "https://github.com/schnimo/qm-apps/commit/b294426c20adce0ac29802c72cec14c031d1bcef",
   "original_settings": 110,
   "preserved_settings": 110,
-  "total_settings": 177,
+  "total_settings": 191,
   "original_option_ids": 305,
-  "total_option_ids": 986,
+  "total_option_ids": 1116,
   "numeric_steps": 111,
   "signal_groups_original": 16,
   "signal_groups_current": 16,
@@ -2603,6 +2603,10 @@
     },
     {
       "filename": "hezified_layout.js",
+      "status": "new"
+    },
+    {
+      "filename": "hz_debug.js",
       "status": "new"
     },
     {

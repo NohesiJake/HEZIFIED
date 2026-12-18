@@ -2,6 +2,10 @@
 // Optional visual/interaction smoke test against an already-installed Chrome.
 const fs=require('fs'),os=require('os'),path=require('path'),assert=require('assert'),{spawn}=require('child_process');
 const {launch}=require('./smoke');
+const {customColors}=require('./render');
+assert.deepStrictEqual(customColors({face:'#aBC789',needle:'#123',value:'red',bar:'#ffaa0033',accent:' #ab56ef',shift:5,unknown:'#abcdef'}),{face:'#abc789'});
+assert.deepStrictEqual(customColors(Object.create({face:'#123456'})),{});
+assert.deepStrictEqual(customColors(null),{});
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,limit=200){
     for(let i=0;i<limit;i++){try{const x=await fn();if(x)return x;}catch(e){}await delay(100);}
@@ -36,9 +40,29 @@ async function until(fn,limit=200){
             await js("(()=>{const x=document.getElementById('"+key+"');x.value='"+value+"';x.dispatchEvent(new Event('change'));return true})()");
             assert.equal(await js("prefs."+key),value);
         }
+        const setColor=async (id,value)=>js("(()=>{const x=document.getElementById('"+id+"');x.value='"+value+"';x.dispatchEvent(new Event('input'));return true})()");
+        await js("document.getElementById('proCustom').open=true;true");
+        for(const key of ['face','needle','value','bar','accent','shift']){
+            await setColor('hex-'+key,'#AA44EE');
+            assert.equal(await js("prefs.custom."+key),'#aa44ee');
+        }
+        await setColor('color-needle','#09ff06');
+        assert.equal(await js("document.getElementById('hex-needle').value"),'#09ff06');
+        await setColor('hex-bar','#22');
+        assert(await js("prefs.custom.bar==='#aa44ee'&&document.getElementById('hex-bar').getAttribute('aria-invalid')==='true'"));
+        await until(()=>js("!pending&&!rendering&&!document.querySelector('#message').textContent"));
         await js("document.querySelectorAll('#layouts button')[8].click();true");
         assert(await js("prefs.layout==='twinpro' && prefs.accent==='phantom'"));
+        assert(await js("!Object.keys(prefs.custom).length&&!document.getElementById('hex-needle').value"));
+        await setColor('hex-face','#ff0077');
         await js("document.querySelectorAll('#layouts button')[9].click();true");
+        assert(await js("prefs.custom.face==='#aa44ee'&&document.getElementById('hex-needle').value==='#09ff06'"));
+        await js("document.getElementById('proNeedle').dispatchEvent(new Event('change'));true");
+        assert(await js("!prefs.custom.needle&&prefs.custom.face==='#aa44ee'"));
+        await js("document.getElementById('proFace').dispatchEvent(new Event('change'));true");
+        assert(await js("!prefs.custom.face&&prefs.custom.bar==='#aa44ee'"));
+        await js("document.getElementById('clearColors').click();document.getElementById('proCustom').open=false;true");
+        assert(await js("!Object.keys(prefs.custom).length&&slots.twinpro.custom.face==='#ff0077'"));
         assert(await js("prefs.layout==='racepro'&&prefs.accent==='yellow'&&prefs.proRpm==='10000'&&prefs.proL3==='hpfp'"));
         await until(()=>js("!pending&&!rendering&&!document.querySelector('#message').textContent"));
         await js("document.querySelectorAll('#layouts button')[6].click();document.querySelector('#surface').value='id7';document.querySelector('#surface').dispatchEvent(new Event('change'));true");
@@ -64,6 +88,7 @@ async function until(fn,limit=200){
         for(const n of fs.readdirSync(download).filter(n=>n.endsWith('.png'))){const data=fs.readFileSync(path.join(download,n));assert.equal(data.readUInt32BE(16),1600);}
         await js("document.querySelector('#reset').click();true");
         await until(()=>js("document.querySelector('#surface-title').textContent.includes('PHANTOM') && document.querySelector('#frame').naturalWidth===1600"));
+        assert(await js("!prefs.custom&&!Object.keys(slots.twinpro.custom).length&&!Object.keys(slots.racepro.custom).length"));
         await delay(700);
         const pt=await js("(()=>{const r=document.querySelector('#full').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()");
         await call('Input.dispatchMouseEvent',{type:'mousePressed',x:pt.x,y:pt.y,button:'left',clickCount:1});
@@ -72,7 +97,7 @@ async function until(fn,limit=200){
         await js("document.exitFullscreen().then(()=>true)");
         const image=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
         fs.writeFileSync(path.resolve('preview/simulator-ui.png'),Buffer.from(image.data,'base64'));
-        console.log('Browser: layout/display, unit and theme switching, stale/recovery, acceleration, gear animation, manual input, screenshot download, fullscreen and reset passed');
+        console.log('Browser: Pro RGB color validation and reset, layout/display, unit and theme switching, stale/recovery, acceleration, gear animation, manual input, screenshot download, fullscreen and reset passed');
         await call('Browser.close').catch(()=>{});
     }catch(e){console.error(browserError.replace(/(?:[A-Z]:\\Users\\[^\\]+\\)/gi,'[local path]'));throw e;}finally{
         if(ws)ws.close();browser.kill();child.kill();

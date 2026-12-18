@@ -24,7 +24,20 @@ for(const filename of process.argv.slice(2)){
     vm.runInNewContext(body,{document:{getElementById:k=>elements[k],createElement:node}},{timeout:30000});
     const {surface,scene,tabs,other,all,grid}=elements;
     const compare=html.includes('<title>HEZIFIED · Before and after</title>');
-    assert(tabs.children.length===8 || compare&&tabs.children.length===5);
+    const count=tabs.children.length;
+    assert(compare?[5,8,10].includes(count):count===10);
+    if(!compare){
+        const active=tabs.children.filter(b=>b.className==='active');
+        assert.equal(active.length,1);
+        assert.equal(active[0].textContent,'RACE PRO');
+        assert(tabs.children.some(b=>b.textContent==='TWIN PRO'));
+        assert(elements.label.textContent.includes('RACE PRO'));
+        for(const id of ['racepro','twinpro'])for(const color of ['crimson','purple','green','white','orange','pink'])
+            assert(other.children.some(n=>n.value===id+'-'+color&&n.textContent),id+'-'+color);
+        for(const key of ['racepro-phantom','racepro-yellow','racepro-demo','racepro-sweep',
+            'twinpro-phantom','twinpro-yellow','twinpro-demo','twinpro-sweep','developer-support','debug-report'])
+            assert(other.children.some(n=>n.value===key&&n.textContent),key);
+    }
     assert(compare?[6,10].includes(surface.children.length):surface.children.length===15);
     for(const s of surface.children){
         surface.value=s.value;surface.onchange();
@@ -37,7 +50,7 @@ for(const filename of process.argv.slice(2)){
         if(compare){for(const v of scene.children){scene.value=v.value;scene.onchange();assert.equal(grid.children.length,2);}continue;}
         all.onclick();
         for(const v of scene.disabled?[scene.children[0]]:scene.children){
-            scene.value=v.value;scene.onchange();assert.equal(grid.children.length,8);
+            scene.value=v.value;scene.onchange();assert.equal(grid.children.length,count);
         }
         all.onclick();
     }

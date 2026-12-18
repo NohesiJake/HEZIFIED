@@ -10,6 +10,17 @@ const limits = {
     hpfp:[0,400,2],torque:[0,1300,5],power:[0,900,5],gLat:[-2,2,.05],gLong:[-2,2,.05]
 };
 const statuses = ['normal','missing','stale','disconnected','invalid'];
+// Desktop input only. Rebuild the object from fixed keys and exact six-digit RGB.
+function customColors(input) {
+    const colors={};
+    if(!input || typeof input!=='object' || Array.isArray(input))return colors;
+    for(const key of ['face','needle','value','bar','accent','shift']) {
+        if(!Object.prototype.hasOwnProperty.call(input,key))continue;
+        const v=input[key];
+        if(typeof v==='string' && /^#[0-9a-f]{6}$/i.test(v)) colors[key]=v.toLowerCase();
+    }
+    return colors;
+}
 function create(stage, fixtureFile) {
     const load = name => require(path.join(stage,'source/javascript',name));
     const spec = JSON.parse(fs.readFileSync(path.join(stage,'source/javascript/kit/app-spec.json'),'utf8'));
@@ -83,6 +94,8 @@ function create(stage, fixtureFile) {
                 return choose(value,field.options.map(x=>x[0]),field.default);
             }};
             options.pro=Pro.settings(st,layout);
+            const custom=customColors(p.custom);
+            if(Object.keys(custom).length)options.pro.custom=custom;
         }
         faces.setAccent(accent);
         if(surface==='dashboard'){
@@ -118,8 +131,9 @@ function create(stage, fixtureFile) {
     });
     for(const layout of layouts.filter(Pro.isPro))for(const k of Pro.fields.filter(k=>k.startsWith('pro')))
         layoutDefaults[layout][k]=settings.get(k+Pro.suffix(layout)).default;
+    for(const layout of layouts.filter(Pro.isPro))layoutDefaults[layout].custom={};
     const schema={proFields,version:spec.version,build:spec.buildRevision,layouts,surfaces,limits,scenarios,layoutDefaults,
         accents:opts('appearanceAccent'),gauges:opts('dashGaugePhantom'),profiles:opts('displayProfile'),traces:opts('traceChannel')};
     return {render,schema};
 }
-module.exports={create,layouts,limits};
+module.exports={create,layouts,limits,customColors};

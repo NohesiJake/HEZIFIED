@@ -5,10 +5,12 @@ import hashlib
 import json
 from pathlib import Path
 import struct
+import re
 
 ROOT = Path(__file__).resolve().parents[1]
 P = ROOT/'preview'
-LAYOUTS = [v[0] for v in next(s for s in json.loads((ROOT/'apps/hezified/app.json').read_text('utf8'))['settings'] if s['key']=='playLayout')['options']]
+SETTINGS = {s['key']:s for s in json.loads((ROOT/'apps/hezified/app.json').read_text('utf8'))['settings']}
+LAYOUTS = [v[0] for v in SETTINGS['playLayout']['options']]
 SCENES = list(json.loads((ROOT/'tests/telemetry-fixtures.json').read_text('utf8')))
 SIZES = {'dash':(1600,520),'id7':(1920,720),'left':(480,540),'centre':(480,540),'right':(480,540),
          'id8-compact':(600,470),'id8-wide':(780,480),'id8-large':(840,480),'id8-panorama':(1140,480),'hud':(352,203)}
@@ -44,14 +46,16 @@ const db=__DB__, $=k=>document.getElementById(k), buttons=[], surfaces={
 'dash':'Main dashboard','id7':'iDrive 7 · full panel','left':'iDrive 7 · left','centre':'iDrive 7 · centre','right':'iDrive 7 · right',
 'id8-compact':'iDrive 8 · compact','id8-wide':'iDrive 8 · wide','id8-large':'iDrive 8 · large / M','id8-panorama':'iDrive 8 · panorama',
 'fit-compact':'Cluster fit · compact','fit-wide':'Cluster fit · wide','fit-large':'Cluster fit · large / M','fit-panorama':'Cluster fit · panorama',
-'hud':'HUD','other':'Secondary screens'};
-let selected=db.layouts[0], all=false;
+'hud':'HUD','other':'Pro themes, support and secondary screens'};
+const layoutName=k=>k.toUpperCase().replace(/PRO$/,' PRO');
+const viewName=k=>db.labels[k]||k.replace(/-/g,' ');
+let selected=!db.compare&&db.layouts.includes('racepro')?'racepro':db.layouts[0], all=false;
 function option(id,k,v){const el=document.createElement('option');el.value=k;el.textContent=v;$(id).append(el);}
 for(const k of db.surfaces)option('surface',k,surfaces[k]);
 for(const k of db.scenes)option('scene',k,k==='comparison'?'Reference drive':k.replace(/-/g,' ').replace(/^./,s=>s.toUpperCase()));
-for(const k of db.other)option('other',k,k.replace(/-/g,' '));
+for(const k of db.other)option('other',k,viewName(k));
 for(const k of db.layouts){
- const b=document.createElement('button');b.textContent=k.toUpperCase();
+ const b=document.createElement('button');b.textContent=layoutName(k);
  b.onclick=()=>{selected=k;all=false;if($('surface').value==='other')$('surface').value='dash';render()};buttons.push(b);$('tabs').append(b);
 }
 function frame(key,title){
@@ -67,11 +71,11 @@ function render(){
  $('otherLabel').style.display=other?'grid':'none';$('grid').replaceChildren();
  $('all').style.display=other||db.compare?'none':'';$('all').textContent=all?'Single layout':'Compare layouts';
  buttons.forEach((b,i)=>b.className=!other&&!all&&db.layouts[i]===selected?'active':'');
- $('label').textContent=(other?'':all?'All layouts':selected.toUpperCase()+'   /   ')+surfaces[surface];
- if(other)frame('other/'+$('other').value,$('other').value);
+ $('label').textContent=(other?'':all?'All layouts':layoutName(selected)+'   /   ')+surfaces[surface];
+ if(other)frame('other/'+$('other').value,viewName($('other').value));
  else for(const layout of all?db.layouts:[selected]){
     if(db.compare)frame('old/'+scene+'/'+surface+'/'+layout,db.previousVersion);
-    frame(scene+'/'+surface+'/'+layout,db.compare?'v0.3.2-beta':layout.toUpperCase()+' · '+scene);
+    frame(scene+'/'+surface+'/'+layout,db.compare?'v0.3.2-beta':layoutName(layout)+' · '+scene);
  }
  $('note').textContent=(fit?'Schematic fit on the 2240 × 896 canvas. Factory gauges, occlusion and warnings require vehicle checks. ':
  surface==='id7'?'Three native 480 × 540 layers scaled to the 1920 × 720 target. ':
@@ -83,6 +87,20 @@ for(const k of ['surface','scene','other'])$(k).onchange=render;
 $('all').onclick=()=>{all=!all;render()};render();
 </script></html>"""
 
+def extra_previews():
+    # Only read files produced by the two fixture tests. Never traverse app
+    # data, exported reports, USB paths or arbitrary tests/ subdirectories.
+    for layout in ('racepro','twinpro'):
+        options = SETTINGS['dashAccent'+layout.title()]['options']
+        if len(options)>16:
+            raise ValueError('Unexpected Pro palette size')
+        for code,label in [*options, ('demo','42.5 PSI demo'), ('sweep','Startup sweep')]:
+            if not re.fullmatch('[a-z0-9_]{1,24}',code):
+                raise ValueError('Unexpected theme key')
+            yield 'test_pro',layout+'-'+code,layout[:-3].upper()+' PRO · '+label
+    yield 'test_debug_menu','developer-support','Developer & Support'
+    yield 'test_debug_menu','debug-report','Software debug report · synthetic example'
+
 def build(dest, previous=None):
     compare=previous is not None
     prior = None
@@ -92,7 +110,9 @@ def build(dest, previous=None):
     layouts = [x for x in LAYOUTS if x in prior['layouts']] if prior else LAYOUTS[:5] if compare else LAYOUTS
     scenes = [x for x in ('comparison','startup','warning-shift','missing') if x in prior['scenes']] if prior else ['comparison'] if compare else SCENES
     surfaces = [k for k in SIZES if k in prior['surfaces']] if prior else list(OLD) if compare else [*SIZES,*FIT,'other']
-    db=dict(layouts=layouts,scenes=scenes,surfaces=surfaces,other=[],compare=compare,previousVersion='v0.3.0-beta' if prior else 'v0.2.0-beta',keys={},dims=[],images=[])
+    version=re.search(r'<small>(v[0-9]+[.][0-9]+[.][0-9]+-beta) ',old_text[:8192])
+    previous_version=version.group(1) if version else ('v0.3.0-beta' if prior else 'v0.2.0-beta')
+    db=dict(layouts=layouts,scenes=scenes,surfaces=surfaces,other=[],labels={},compare=compare,previousVersion=previous_version,keys={},dims=[],images=[])
     seen={}
     def add(key,b,expected=None):
         assert b.startswith(b'\x89PNG') and len(b)>500,key
@@ -127,6 +147,15 @@ def build(dest, previous=None):
                 else:path=P/'matrix'/scene/f'{surface}-{layout}.png'
                 add('/'.join((scene,surface,layout)),path.read_bytes(),{**SIZES,**FIT}[surface])
     if not compare:
+        for folder,name,label in extra_previews():
+            path=P/'tests'/folder/(name+'.png')
+            if not path.exists():continue
+            if (path.resolve()!=P.resolve()/'tests'/folder/path.name or not path.is_file()
+                    or path.stat().st_size>4*1024*1024):
+                raise ValueError('Invalid synthetic preview '+name)
+            add('other/'+name,path.read_bytes(),SIZES['dash'])
+            db['other'].append(name)
+            db['labels'][name]=label
         for folder in [P/'validation',P/'tests/test_secondary_render',P/'tests/test_secondary_screens',P/'tests/test_isolation',P/'clusters']:
             for path in sorted(folder.glob('*.png')):
                 if folder.name=='clusters' and not path.stem.startswith(('pull-','legacy-','hud-test')):continue
@@ -138,7 +167,9 @@ def build(dest, previous=None):
     with dest.open('w',encoding='utf8') as out:
         start,end=PAGE.replace('__TITLE__','Before and after' if compare else 'Display gallery').split('__DB__')
         out.write(start)
-        json.dump(db,out,separators=(',',':'))
+        # Escape the inline script boundary even if a fixture name contains markup.
+        for token in json.JSONEncoder(separators=(',',':')).iterencode(db):
+            out.write(token.replace('<','\\u003c'))
         out.write(end)
     print(dest.name,len(db['keys']),'verified views,',len(seen),'unique PNGs')
 
