@@ -88,7 +88,7 @@ $('all').onclick=()=>{all=!all;render()};render();
 </script></html>"""
 
 def extra_previews():
-    # Only read files produced by the two fixture tests. Never traverse app
+    # Only read files produced by the fixture tests. Never traverse app
     # data, exported reports, USB paths or arbitrary tests/ subdirectories.
     for layout in ('racepro','twinpro'):
         options = SETTINGS['dashAccent'+layout.title()]['options']
@@ -108,9 +108,9 @@ def build(dest, previous=None):
     if compare and 'const db=' in old_text:
         prior = json.JSONDecoder().raw_decode(old_text.split('const db=',1)[1])[0]
     layouts = [x for x in LAYOUTS if x in prior['layouts']] if prior else LAYOUTS[:5] if compare else LAYOUTS
-    scenes = [x for x in ('comparison','startup','warning-shift','missing') if x in prior['scenes']] if prior else ['comparison'] if compare else SCENES
+    scenes = [x for x in SCENES if x in prior['scenes']] if prior else ['comparison'] if compare else SCENES
     surfaces = [k for k in SIZES if k in prior['surfaces']] if prior else list(OLD) if compare else [*SIZES,*FIT,'other']
-    version=re.search(r'<small>(v[0-9]+[.][0-9]+[.][0-9]+-beta) ',old_text[:8192])
+    version=re.search(r'<small>(v[0-9]+[.][0-9]+[.][0-9]+(?:-beta(?:\.[0-9]+)?)?) ',old_text[:8192])
     previous_version=version.group(1) if version else ('v0.3.0-beta' if prior else 'v0.2.0-beta')
     db=dict(layouts=layouts,scenes=scenes,surfaces=surfaces,other=[],labels={},compare=compare,previousVersion=previous_version,keys={},dims=[],images=[])
     seen={}
@@ -156,7 +156,7 @@ def build(dest, previous=None):
             add('other/'+name,path.read_bytes(),SIZES['dash'])
             db['other'].append(name)
             db['labels'][name]=label
-        for folder in [P/'validation',P/'tests/test_secondary_render',P/'tests/test_secondary_screens',P/'tests/test_isolation',P/'clusters']:
+        for folder in [P/'validation',P/'tests/test_secondary_render',P/'tests/test_secondary_screens',P/'tests/test_isolation',P/'tests/test_health',P/'tests/test_cluster_settings',P/'clusters']:
             for path in sorted(folder.glob('*.png')):
                 if folder.name=='clusters' and not path.stem.startswith(('pull-','legacy-','hud-test')):continue
                 name=path.stem

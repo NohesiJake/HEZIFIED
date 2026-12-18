@@ -33,6 +33,12 @@ async function test() {
     const stable=session({dir:path.join(root,'stable'),spec:{version:'0.4.0',buildRevision:'0.4.0'}});
     const text=stable.files()[names[0]];
     assert(text.includes('Version 0.4.0 · build 0.4.0') && !text.includes('-beta'));
+    const caught=debug.caught('caught in setTimeout, QM goes on: TypeError: Cannot read properties of null | at run (/tmp/private/hz_profile_page.js:125:7)');
+    stable.event('exception',caught.error,caught.operation);
+    const record=stable.info().session.lastError;
+    assert.deepEqual(record.error.stack,['hz_profile_page.js:125:7']);
+    assert.equal(record.error.code,'PROPERTY_READ');
+    check(stable.files());
     stable.shutdown();
     const log=session();
     log.view('racepro','dash',1600,520,'software',3);
