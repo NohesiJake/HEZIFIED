@@ -9,6 +9,7 @@ import sys
 # updater can offer a same-version branch change for a known origin.
 # A fresh number is still required across channels and older installs.
 TEST_FLOOR = (0, 4, 2)
+R02 = "b4d0c07e2d68fbc40d9d1d84322e743712f9f1a7"
 SPEC = "apps/hezified/app.json"
 BETA = "b68190c6099d4fd0211d4051be31e4cd691c61d4"
 
@@ -78,6 +79,15 @@ def check(old, new, repo, paths):
     require(not any("oap-sdk" in p.lower().split("/") for p in paths), "SDK must stay outside Git")
 
 
+def baselines(base):
+    if SPEC in files(base):
+        return [base]
+    require("mgu-repo.json" not in files(base), "Invalid stable catalog")
+    # The tooling-only branch has no preferences of its own. Both previously
+    # exposed channels must survive the first migration. Missing history fails.
+    return [commit(BETA), commit(R02)]
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("base", help="Current stable ref")
@@ -86,12 +96,11 @@ def main():
     base, head = commit(args.base), commit(args.candidate)
     for required in ("release/store_check.py", ".github/workflows/hezified-store.yml", "AGENTS.md"):
         require(required in files(head), "Missing release control " + required)
-    if SPEC not in files(base):
-        require("mgu-repo.json" not in files(base), "Invalid stable catalog")
-        base = commit(BETA)
-    old, new = read(base, SPEC), read(head, SPEC)
-    check(old, new, read(head, "mgu-repo.json"), files(head))
-    print("Store contract passed", old["version"], "->", new["version"], head)
+    new, repo, paths = read(head, SPEC), read(head, "mgu-repo.json"), files(head)
+    previous = [read(ref, SPEC) for ref in baselines(base)]
+    for old in previous:
+        check(old, new, repo, paths)
+    print("Store contract passed", ", ".join(old["version"] for old in previous), "->", new["version"], head)
     print("Separate package, settings migration and hardware checks are still required.")
 
 

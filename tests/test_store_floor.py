@@ -10,6 +10,17 @@ import store_check as gate
 
 
 class StoreFloor(unittest.TestCase):
+    def test_first_promotion_requires_both_settings_baselines(self):
+        from unittest.mock import patch
+        with patch.object(gate, "files", return_value=set()), patch.object(gate, "commit", side_effect=lambda rev: rev):
+            self.assertEqual(gate.baselines("stable"), [gate.BETA, gate.R02])
+            self.assertEqual(gate.R02, "b4d0c07e2d68fbc40d9d1d84322e743712f9f1a7")
+        with patch.object(gate, "files", return_value={"mgu-repo.json"}):
+            with self.assertRaisesRegex(ValueError, "Invalid stable catalog"):
+                gate.baselines("stable")
+        with patch.object(gate, "files", return_value={gate.SPEC}):
+            self.assertEqual(gate.baselines("stable"), ["stable"])
+
     def test_installed_versions(self):
         spec = json.loads((ROOT / gate.SPEC).read_text("utf-8"))
         beta = dict(spec, version="0.3.3")
@@ -28,6 +39,14 @@ class StoreFloor(unittest.TestCase):
                     gate.check(old, candidate(proposed), catalog, paths)
         for old in (beta, spec):
             gate.check(old, candidate("0.4.3"), catalog, paths)
+        # Model a tester-only key that was absent in beta.3.
+        def without_accent(spec):
+            return dict(spec, settings=[s for s in spec["settings"] if s["key"] != "secondaryAccent"])
+
+        dropped = without_accent(candidate("0.4.3"))
+        gate.check(without_accent(beta), dropped, catalog, paths)
+        with self.assertRaisesRegex(ValueError, "Review saved setting secondaryAccent"):
+            gate.check(spec, dropped, catalog, paths)
         with self.assertRaisesRegex(ValueError, "Review saved setting"):
             gate.check(spec, dict(candidate("0.4.3"), settings=spec["settings"][:-1]), catalog, paths)
 
