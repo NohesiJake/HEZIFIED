@@ -26,6 +26,10 @@ for(const p of ['ID7','ID8']){
     assert(active.lines.some(v=>v.includes('Visibility unconfirmed')));
     assert(active.lines.some(v=>v.includes('Ownership granted')));
     assert(fixture(p,{phase:'occupied'}).lines.some(v=>v.includes('Ownership denied')));
+    const pending=fixture(p,{targets:{[target]:{...shown,rendering:'checking'}}});
+    assert(pending.banner.includes('Waiting for the cluster'));
+    assert(!pending.lines.some(v=>v.includes('Ownership granted')));
+    assert(!fixture(p,{phase:'submitted'}).lines.some(v=>p==='ID7' && v.includes('widget menu')));
     const denied=fixture(p,{phase:'priority'},{clusterAction:'Retry requested',clusterActionUntil:Date.now()+5000});
     assert.equal(denied.banner,'Factory display has priority');
     const opposite=p==='ID7'?'ID8':'ID7';

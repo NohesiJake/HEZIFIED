@@ -43,14 +43,30 @@ function generation(backend,sizes,ui) {
         (ui && typeof ui.id8==='boolean' && actual!=='unknown' && ui.id8!==(actual==='ID8')))return 'conflict';
     return actual;
 }
-function target(state,holder,disabled,reason) {
+// cluster-render 0.9.11 server.cpp sends rendering on each target event.
+// Preserve the pinned client's decoder and all six positional arguments.
+// No target subscription is evidence of an individual frame or physical visibility.
+const renderingStates=['checking','verified','unobservable','none'];
+function withSubscriptions(Client) {
+    return class extends Client {
+        _event(ev) {
+            if (!ev || typeof ev!=='object') return;
+            if (ev.ev!=='target') return super._event(ev);
+            const previous=this.targetRendering;
+            this.targetRendering=pick(ev.rendering,renderingStates);
+            try { return super._event(ev); }
+            finally { this.targetRendering=previous; }
+        }
+    };
+}
+function target(state,holder,disabled,reason,rendering) {
     // "us" denotes the renderer, never proof that a particular layer is shown.
     const owner=holder==='none'?'free':holder==='us'?'renderer':
         holder==='stock'?'factory':holder==='foreign'?'competing':'unknown';
     const restriction=reason==='slot locked'||reason==='a stock pop-up shows in its place'?'factory priority':
         reason==='scene id in use by another target'?'competing owner':
         typeof reason==='string'&&/^refused:/.test(reason)?'renderer refused':'';
-    return {state:pick(state,states),owner,disabled:!!disabled,restriction};
+    return {state:pick(state,states),owner,disabled:!!disabled,restriction,rendering:pick(rendering,renderingStates)};
 }
 function block(t) {
     if(!t)return 'awaiting target state';
@@ -96,7 +112,7 @@ function clean(raw) {
     names.forEach(n=>{
         const t=d.targets && d.targets[n];
         if(t)targets[n]={w:dimension(t.w),h:dimension(t.h),state:pick(t.state,states),
-            owner:pick(t.owner,owners),disabled:t.disabled===true,restriction:pick(t.restriction,reasons)};
+            owner:pick(t.owner,owners),rendering:pick(t.rendering,renderingStates),disabled:t.disabled===true,restriction:pick(t.restriction,reasons)};
     });
     const core=d.core||{}, widgetSizes={};
     ['compact','wide','big','panorama'].forEach(k=>{widgetSizes[k]=!!(d.widgetSizes && d.widgetSizes[k]===true);});
@@ -132,7 +148,7 @@ function lines(raw) {
         'Layers created '+d.created+'/'+d.expected+'   shown '+d.shown+'   /   target shown '+d.targetShown];
     Object.keys(d.targets).forEach(n=>{
         const t=d.targets[n];
-        list.push(n+'   '+(t.w&&t.h?t.w+' x '+t.h:'invalid size')+'   '+t.state+'   /   '+t.owner+(t.disabled?'   disabled':t.restriction!=='unknown'?'   '+t.restriction:''));
+        list.push(n+'   '+(t.w&&t.h?t.w+' x '+t.h:'invalid size')+'   '+t.state+'   /   '+t.owner+'   /   subscription '+t.rendering+(t.disabled?'   disabled':t.restriction!=='unknown'?'   '+t.restriction:''));
     });
     return list.concat(['Last rejection   '+d.rejection+'   /   refusals '+d.refusals,
         'Shown / events   target '+d.targetAcks+'/'+d.targetEvents+'   layer '+d.layerAcks+'/'+d.layerEvents,
@@ -140,4 +156,4 @@ function lines(raw) {
         'Last fully acknowledged layer set   '+(d.lastAck?new Date(d.lastAck).toISOString():'none'),
         'Renderer acknowledgements cannot confirm physical visibility.']);
 }
-module.exports={parse,generation,target,block,classify,selector,core,clean,lines,designs};
+module.exports={withSubscriptions,parse,generation,target,block,classify,selector,core,clean,lines,designs};

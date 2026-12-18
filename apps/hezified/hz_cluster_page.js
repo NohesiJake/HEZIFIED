@@ -31,7 +31,7 @@ function current(d,name,phase,held,inactive,conflict) {
     if (conflict) return 'conflict';
     if (!d.connected) return 'disconnected';
     const t=d.targets[name];
-    if (!t || t.state!=='shown' || t.owner!=='renderer' || t.disabled) return 'waiting';
+    if (!t || t.state!=='shown' || t.owner!=='renderer' || t.disabled || t.rendering==='checking') return 'waiting';
     if (name!=='hud' && name!==d.output) return 'waiting';
     if (name===d.output && (!d.targetShown || !d.expected || d.shown!==d.expected || d.created!==d.expected)) return 'waiting';
     return 'shown';
@@ -58,8 +58,9 @@ function draw(cv,ui,x,y,w,h,target,fit) {
     const phase=current(d,d.requestedTarget,d.phase,held,inactive,conflict);
     const hud=current(d,'hud',d.hudPhase,held,inactive,conflict);
     const blocked=['priority','occupied','blocked','disconnected','failed','suspended','recovery'].indexOf(phase)>=0;
+    const checking=phase==='waiting' && t && t.rendering==='checking';
     const banner=conflict?labels.conflict:held?labels.stopped:inactive?'HEZIFIED inactive':
-        blocked?label(phase):s.clusterAction || label(phase);
+        checking?'Waiting for the cluster to accept the display':blocked?label(phase):s.clusterAction || label(phase);
     text('CLUSTER DIAGNOSTICS',l,y+31,22,title,col,true);
     text('HEZIFIED '+(support?support.version:'')+'    /    '+generation,r,y+30,17,conflict?amber:blue,col,true);
     text(banner,l,y+60,19,banner===labels.shown?blue:amber,w-44,true);
@@ -83,7 +84,7 @@ function draw(cv,ui,x,y,w,h,target,fit) {
     if (!names.length) line('No targets reported',r,1,dim);
     names.forEach((n,i)=>{
         const q=d.targets[n];
-        line(n+'   '+q.w+' x '+q.h+'   '+q.state+'   '+q.owner+(q.disabled?'   disabled':''),r,i+1,
+        line(n+'   '+q.w+' x '+q.h+'   '+q.state+'   '+q.owner+(q.disabled?'   disabled':q.rendering==='verified'?'   subscribed':q.rendering==='checking'?'   checking':''),r,i+1,
             q.disabled || q.owner==='factory'||q.owner==='competing'?amber:title);
     });
     const fitting=Object.keys(d.widgetSizes).filter(k=>d.widgetSizes[k]).join(', ');
@@ -94,7 +95,10 @@ function draw(cv,ui,x,y,w,h,target,fit) {
         phase==='priority'?'Wait for BMW to release the display.':
         phase==='failed'||phase==='recovery'?'Recovery required. Retry while parked.':
         phase==='unsupported'?'Unsupported display target. Check renderer capabilities.':
-        phase==='submitted'||phase==='menu'?'Waiting for display. Check the BMW widget menu.':
+        phase==='menu'||(phase==='submitted' && d.requestedTarget==='widget')?'Select HEZIFIED in the BMW widget menu.':
+        phase==='signals'?'Wait for valid speed, engine speed and gear.':
+        phase==='submitted'||checking?'Still waiting for the display. Check again while parked.':
+        inactive?'Enable HEZIFIED while parked to use the cluster.':
         'While parked, check the display for HEZIFIED.';
     line(ownership+'   /   Visibility unconfirmed',r,rows-4,denied?amber:title);
     line((d.lastFrame?'Frame submitted':'No submitted frame')+'   /   Last ack is layer status only',r,rows-3,dim);

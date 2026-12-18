@@ -39,8 +39,9 @@ const Hold = require('./qm_hold');
 const BRAND = () => (MSTYLE.on() ? '#ff2b3d' : GOLD);
 /** The size (<= size) at which txt fits maxW px: wider fonts (M Sport's Michroma) shrink instead of running into the next part. */
 function fitSize(cv, txt, size, maxW, font) { const w = cv.textWidth(String(txt), size, { font: font || 'num' }); return w > maxW && w > 0 ? Math.max(Math.round(size * 0.55), Math.floor(size * maxW / w)) : size; }     // the wordmark's MOTORSPORT: gold, or M red in M Sport
+const CD = require('./hz_cluster_diag');
 let ClusterRender = null;
-try { ClusterRender = require('./cluster_render_client').ClusterRender; } catch (e) { /* logged at start */ }
+try { ClusterRender = CD.withSubscriptions(require('./cluster_render_client').ClusterRender); } catch (e) { /* logged at start */ }
 
 const GOLD = '#f5b814', CREAM = '#f4f0e6', RED = '#e5172f', ORANGE = '#ff7a1a', DIM = '#9ea2a9', TRACK = '#2a2d33';
 // inside both layouts' safe rects, and below the driver camera's cut-out at the top middle of the cluster
@@ -613,7 +614,6 @@ function drawHudTest(cv) {
 
 /* ------------------------------------------------------------------ output */
 
-const CD = require('./hz_cluster_diag');
 function start(ctx, src) {
     const appId = ctx.spec.id;
     const { settings, log } = ctx;
@@ -825,6 +825,11 @@ function start(ctx, src) {
         const t = targetState[name];
         return availableTarget(name) && t.state === 'shown' && t.owner === 'renderer';
     }
+    // Keep this observation separate from layer lifetime, watchdogs and HUD claims.
+    function subscriptionPending(name) {
+        const t=targetState[name];
+        return !!(t && t.state==='shown' && t.owner==='renderer' && t.rendering==='checking');
+    }
     function phaseOf(name,part,gate,panel) {
         if (held() || ended) return 'stopped';
         if (!name || name==='none') return 'off';
@@ -837,7 +842,7 @@ function start(ctx, src) {
         const denied=gate || restriction(name);
         if (denied) return CD.classify(denied);
         if (panel) {
-            if (panel.active) return 'shown';
+            if (panel.active) return subscriptionPending(name)?'waiting':'shown';
             if (panel.ids.some(ref=>layerState[ref] && layerState[ref].state==='suspended')) return 'suspended';
             return panel.complete?'submitted':panel.ids.length?'registered':'available';
         }
@@ -847,7 +852,7 @@ function start(ctx, src) {
         }
         if (!part || !part.layer) return 'available';
         if (paused(part) || part.hid) return 'suspended';
-        if (shown(part,name)) return 'shown';
+        if (shown(part,name)) return subscriptionPending(name)?'waiting':'shown';
         if (part.first) return 'registered';
         const t=targetState[name];
         if (name==='widget' && (t.state==='idle'||t.state==='parked')) return 'menu';
@@ -864,7 +869,7 @@ function start(ctx, src) {
         const output = !connected ? 'none' : th.on ? 'panel' : out.widget.layer ? targetNow :
             out.guide.layer ? (id7 ? 'map' : 'guide') : out.hud.layer ? 'hud' : 'none';
         const gate = panelBlock(w,true);
-        const reason = gate || (!panel.complete ? 'awaiting layers' : !targetShown('panel') ? 'awaiting target shown' :
+        const reason = gate || (!panel.complete ? 'awaiting layers' : !targetShown('panel') || subscriptionPending('panel') ? 'awaiting target shown' :
             !panel.active ? 'awaiting layer shown' : 'acknowledged');
         const one = output==='hud'?out.hud:output==='guide'||(output==='map'&&!out.widget.layer)?out.guide:out.widget;
         const main = output === 'panel', other = output !== 'none' && !main;
@@ -987,9 +992,9 @@ function start(ctx, src) {
             withdrawAll();
             clearLink();
             connected = false; out.widget.layer = 0; out.hud.layer = 0; out.guide.layer = 0; out.guide.first = true; out.glow.layer = 0; out.flash.layer = 0; out.popup.layer = 0; out.popup.report = null; observe(); log.warn('cluster: cluster-render went away, reconnecting'); }));
-        cr.on('target', safe('target', (name, state, holder, reason, guideDisabled, disabled) => {
+        cr.on('target', safe('target', (name, state, holder, reason, guideDisabled, disabled, rendering) => {
             if (!connected || !Object.prototype.hasOwnProperty.call(sizes,name)) return;
-            const t = CD.target(state,holder,disabled || (name === 'guide' && guideDisabled),reason);
+            const t = CD.target(state,holder,disabled || (name === 'guide' && guideDisabled),reason,rendering || cr.targetRendering);
             stats.targetEvents++;
             if (t.state === 'shown' && t.owner === 'renderer' && !t.disabled) stats.targetAcks++;
             const denied = CD.block(t);
@@ -1646,7 +1651,7 @@ function start(ctx, src) {
             };
             const part = (label,name,o) => {
                 if (!sizes[name]) { block('absent'); return label + ' target absent'; }
-                if (shown(o,name)) return label + ' shown';
+                if (shown(o,name)) return label + (subscriptionPending(name)?' waiting for display':' shown');
                 const t = targetState[name];
                 const region=o===out.widget && geo();
                 const invalid=region && (region.x+region.w>sizes[name].w || region.y+region.h>sizes[name].h);
