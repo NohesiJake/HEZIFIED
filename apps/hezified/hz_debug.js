@@ -15,11 +15,11 @@ const filesAllowed=('app main mgu settings display canvas record gauges fonts th
 const types=['TypeError','ReferenceError','RangeError','SyntaxError','URIError','Error','EvalError'];
 const messages=['Unclassified error','Missing file or directory','Permission denied','Storage full','Read-only storage','Missing module','Operation timed out','Invalid JSON','Invalid argument','Undefined property access','Value is not callable','Stack limit exceeded','Invalid array length',
     'Not defined','Invalid receiver','Index outside bounds','Allocation failed','Invalid buffer length','Resource busy',
-    'Stream closed','Invalid setting','Operation cancelled','Missing callback','Invalid property assignment'];
+    'Stream closed','Invalid setting','Operation cancelled','Missing callback','Invalid property assignment','Interrupted operation','Connection closed','Invalid promise result','Non-error value','Invalid argument value'];
 const operations=['setInterval','setTimeout','setImmediate','tab','sheet','sheet draw','touch','scroll','layout',
     'target','tap','auto','hold','widget draw','unhandled','render','cluster','startup','display','callback','loop','click','stop all','settings','map entry state','open entry state','report'];
 const functions=('draw drawQm drawSensorPage drawFaultsPage drawTunePage drawLoggerPage drawLivePage drawFuel drawQmPage drawExhaustPage drawThermal render renderFrame update refresh onTab onTap onScroll onTouch onClose read write report frame present setup decode init start stop tick load save readFile emit callback dispose close connect disconnect reconnect request acquire release show display onData onMessage onChange sample data snapshot layout listen notify paint repaint _paintSheet _layoutChanged _changed target schedule poll flush settings developer drawPanel drawHud drawWidget').split(' ');
-const errorCodes=('UNCLASSIFIED ENOENT ACCESS_DENIED ENOSPC READ_ONLY MISSING_MODULE TIMEOUT JSON_PARSE INVALID_ARG PROPERTY_READ NOT_CALLABLE STACK_LIMIT ARRAY_LENGTH UNDEFINED RECEIVER OUT_OF_RANGE ALLOCATION BUFFER_LENGTH BUSY STREAM_CLOSED SETTING CANCELLED CALLBACK PROPERTY_WRITE').split(' ');
+const errorCodes=('UNCLASSIFIED ENOENT ACCESS_DENIED ENOSPC READ_ONLY MISSING_MODULE TIMEOUT JSON_PARSE INVALID_ARG PROPERTY_READ NOT_CALLABLE STACK_LIMIT ARRAY_LENGTH UNDEFINED RECEIVER OUT_OF_RANGE ALLOCATION BUFFER_LENGTH BUSY STREAM_CLOSED SETTING CANCELLED CALLBACK PROPERTY_WRITE INTERRUPTED CONNECTION_CLOSED PROMISE_RESULT NON_ERROR ARGUMENT_VALUE').split(' ');
 function errorCode(err) {
     const i=messages.indexOf(err.message);
     return i>0?errorCodes[i]:err.type==='Error'?'UNCLASSIFIED':err.type;
@@ -98,11 +98,13 @@ function sanitize(err){
     // Some thrown objects have getters, cycles or hostile string coercion.
     const clean={type:'Error',code:errorCodes[0],message:messages[0],stack:[]};
     try{
-        if(!err || !(err instanceof Error))return clean;
+        if(!(err instanceof Error)){
+            clean.message=messages[27];clean.code=errorCode(clean);return clean;
+        }
         const name=err.name,raw=err.message,key=err.code;
         clean.type=pick(name,types,'Error');
         const message=typeof raw==='string'?raw.slice(0,256):'';
-        const codes={ENOENT:1,EACCES:2,EPERM:2,ENOSPC:3,EROFS:4,MODULE_NOT_FOUND:5,ETIMEDOUT:6,ERR_INVALID_ARG_TYPE:8,ERR_OUT_OF_RANGE:15,ERR_BUFFER_OUT_OF_BOUNDS:15,ENOMEM:16,EBUSY:18,ERR_STREAM_DESTROYED:19,ERR_INVALID_CALLBACK:22};
+        const codes={ENOENT:1,EACCES:2,EPERM:2,ENOSPC:3,EROFS:4,MODULE_NOT_FOUND:5,ETIMEDOUT:6,ERR_INVALID_ARG_TYPE:8,ERR_OUT_OF_RANGE:15,ERR_BUFFER_OUT_OF_BOUNDS:15,ENOMEM:16,EBUSY:18,ERR_STREAM_DESTROYED:19,ERR_INVALID_CALLBACK:22,ECANCELED:21,ABORT_ERR:21,EINTR:24,ERR_STREAM_PREMATURE_CLOSE:25,ECONNRESET:25,EPIPE:25,ERR_INVALID_RETURN_VALUE:26,ERR_INVALID_ARG_VALUE:28};
         let index=typeof key==='string' && Object.prototype.hasOwnProperty.call(codes,key)?codes[key]:0;
         if(!index) {
             if(name==='SyntaxError' && /JSON|Unexpected token/.test(message))index=7;
@@ -121,6 +123,8 @@ function sanitize(err){
             else if(/^ENOENT:/.test(message))index=1;
             else if(/^(EACCES|EPERM):/.test(message))index=2;
             else if(/^Cannot find module/.test(message))index=5;
+            else if(/^(ECONNRESET|EPIPE)\b|^socket hang up$|^write EPIPE\b/.test(message))index=25;
+            else if(/^The operation was aborted/.test(message))index=21;
             else if(/timed out/i.test(message))index=6;
         }
         clean.message=messages[index];
@@ -145,6 +149,7 @@ function decodeEvent(e){
     if(e.code==='page')out.value=pick(e.value,pages);
     if(e.page)out.page=pick(e.page,pages);
     if(e.operation)out.operation=pick(e.operation,operations);
+    if(Number.isSafeInteger(e.pageMs) && e.pageMs>=0 && e.pageMs<=out.ms)out.pageMs=e.pageMs;
     if(e.code==='slowFrame'&&e.cost){out.cost=timing(e.cost);out.duration=number(e.duration,1e8);}
     if(e.error){
         const f=e.error;
@@ -190,6 +195,7 @@ function line(e) {
     const err=e.error;
     return iso(e.at)+' +'+e.ms+'ms '+e.level+' '+title(e.code)+(e.value?' '+e.value:'')+
         (e.operation?' · '+e.operation:'')+(e.page?' · page '+e.page:'')+
+        (e.pageMs!=null?' · '+e.pageMs+' ms on page':'')+
         (e.cost?' · '+e.duration+' ms · '+timingLine(e.cost):'')+
         (err?' · '+err.type+' · '+err.code+' · '+err.message+' · '+errorSite(err):'');
 }
@@ -221,7 +227,7 @@ function quick(raw) {
         'Errors  '+r.counts.ERROR+'   /   Critical  '+r.counts.CRITICAL+'   /   Warnings  '+r.counts.WARNING,
         'Latest  '+code,
         'Source  '+(err?errorSite(err):'unavailable'),
-        'Operation  '+(e?(e.operation||'unknown')+'   /   '+(e.page||'unknown')+'   /   +'+e.ms+' ms':'none'),
+        'Operation  '+(e?(e.operation||'unknown')+'   /   '+(e.page||'unknown')+'   /   +'+e.ms+' ms'+(e.pageMs!=null?' ('+e.pageMs+' ms on page)':''):'none'),
         'Frames  '+r.frames+'   /   P95  '+r.metrics.p95+' ms   /   Max  '+r.max+' ms   /   Dropped  '+r.metrics.dropped
     ];
     const parts=['HZ '+r.build+' '+r.platform+' '+r.mode,
@@ -330,8 +336,9 @@ function create(options) {
     function active(){
         try{return !options.active||options.active()===true;}catch(e){return false;}
     }
+    let pageStarted=null;
     function init(id) {
-        epoch=process.hrtime();
+        epoch=process.hrtime();pageStarted=null;
         current=decode({id,version:spec.version,build:spec.buildRevision,started:clock(),status:'open',
             stage:'start',mode:active()?'active':'inactive',platform:options.platform,cluster:'offline',display:'dashboard'});
         dirty=true;failed=false;lastSample=lastSlow=lastCheck=-Infinity;lastErrorWrite=0;afterMark=0;
@@ -386,12 +393,13 @@ function create(options) {
             if(code==='layout')e.value=pick(value,layouts);
             if(important){
                 e.page=pick(current.page,pages);
+                if(pageStarted!==null)e.pageMs=current.ms-pageStarted;
                 e.operation=pick(value,operations,code==='renderFailed'?'render':code==='rendererError'?'cluster':
                     code==='layoutFailed'?'layout':code==='startupFailed'?'startup':
                     code==='exportFailed'?'report':code==='settingsCorrupt'||code==='settingsSave'?'settings':'callback');
             }
             if(code==='slowFrame'&&value){e.cost=timing(value);e.duration=number(value.duration,1e8);}
-            if(error!=null)e.error=sanitize(error);
+            if(error!=null || code==='rejection')e.error=sanitize(error);
             if(stages.includes(code))current.stage=code;
             if(['layout','page','mark','clear','enabled','disabled'].includes(code))current.lastAction=e;
             if(code==='paused'||code==='resumed')current.mode=code==='paused'?'inactive':'active';
@@ -460,7 +468,7 @@ function create(options) {
             if(current.layout!==l){current.layout=l;event('layout',null,l);}
             if(current.page!==p){
                 if(!['settings','developer'].includes(current.page))current.beforeMenu=current.page;
-                current.page=p;event('page',null,p);
+                current.page=p;event('page',null,p);pageStarted=current.ms;
             }
             if(next!==current.renderer){
                 if(next==='gpu')event('gpuReady');

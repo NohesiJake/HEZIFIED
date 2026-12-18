@@ -46,6 +46,18 @@ async function run(){
             assert(prev);await prev.run();
         }
         fixture=null;
+        // A queued interaction must not redraw the next page or mutate the next visit.
+        const oldNext=app.display.pageTargets.find(t=>t.key==='sensors.next');
+        assert(oldNext);
+        await nav(7,offset+10);
+        const prior=counters().submissions;
+        await oldNext.run();
+        assert.strictEqual(counters().submissions,prior,'stale Sensors callback repainted Faults');
+        await nav(8,offset+10);
+        const fresh=counters().submissions;
+        await oldNext.run();
+        assert.strictEqual(counters().submissions,fresh,'old action crossed a Sensors visit');
+        assert(!app.display.pageTargets.some(t=>t.key==='sensors.prev'));
         const initial=counters();
         assert.strictEqual(initial.errors,0);assert.strictEqual(initial.attempts,0);
         assert.strictEqual(d.info().session.lastError,null,'unexpected exception with partial data');
@@ -77,6 +89,10 @@ async function run(){
         assert.strictEqual(counters().errors,1,'only the injected delayed error was expected');
         assert.strictEqual(counters().attempts,0);
         app.shutdown();assert.strictEqual(app.ctx.lifecycle.timers(),0);
+        const stopped=counters().submissions;
+        await oldNext.run();
+        assert.equal(counters().submissions,stopped);
+        assert.equal(counters().attempts,0);
         console.log('ID7 virtual-wall-clock replay at +290606 ms passed. '+route.length+
             ' original pages, five extra data fixtures and 20 rapid transitions. No spontaneous exception. One separate delayed rejection correctly attributed. Zero transport attempts and zero main timers after shutdown.');
     }finally{Date.now=originalNow;sensors.draw=originalDraw;h.cleanup();}

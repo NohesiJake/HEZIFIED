@@ -1340,6 +1340,7 @@ async function startApplication(ctx,debug) {
             } else QMTune.drawTune(cv, t, G, ui);
         }
         const sensorState = { page: 0 };
+        let sensorVisit = 0;
         let lastHoldView = null;
         const displayUnits = () => ({
             P, T, V, TQ, PW, pU: pU(), pDec: pressU()[2], tU: tU(), tqU: tqU(), pwU: pwU(),
@@ -1355,7 +1356,11 @@ async function startApplication(ctx,debug) {
             sensorSeen = now;
             const L = side && { W: Math.max(1600, side.W - side.w), bottom: side.bottom, offX: side.w - side.mL };
             if (side) { cv.xf(side.s, side.w * side.s, side.oy); QMGlass.frame(cv, L.W, G.TOP, side.bottom); }
-            Sensors.draw(cv, t, G, d, sensorState, L, Object.assign(displayUnits(), { channels: logger.channels(), loggingChannels: QMLog.CHANNELS.map((row) => row[0]), render }));
+            const visit = sensorVisit;
+            Sensors.draw(cv, t, G, d, sensorState, L, Object.assign(displayUnits(), {
+                channels: logger.channels(), loggingChannels: QMLog.CHANNELS.map((row) => row[0]), render,
+                current: () => !closed && !showSet && PAGES[page] === 'sensors' && sensorVisit === visit
+            }));
             if (side) cv.xf();
         }
         function drawLoggerPage(cv, t) {
@@ -1822,6 +1827,7 @@ async function startApplication(ctx,debug) {
         }
         async function render() {
             if (closed) return;
+            if (showSet || PAGES[page] !== 'sensors') sensorVisit++;
             const key = (showSet ? 'settings/'+setState.group : String(page))+'/'+settings.get('playLayout');
             if (failedView !== key) { failureCount=0; retryAt=0; failedView=key; }
             const frameStarted = telemetry.clock();

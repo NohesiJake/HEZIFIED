@@ -39,6 +39,22 @@ async function test() {
     assert.deepEqual(record.error.stack,['hz_profile_page.js:125:7']);
     assert.equal(record.error.code,'PROPERTY_READ');
     check(stable.files());
+    stable.view('twinpro','faults',1920,720,'software',2);
+    time+=851;
+    stable.view('twinpro','sensors',1920,720,'software',2);
+    time+=4798;
+    stable.view('twinpro','sensors',1920,720,'software',2);
+    const late=Object.assign(new Error(markers[0]),{code:'ERR_STREAM_PREMATURE_CLOSE',stack:'private-fixture.js'});
+    stable.event('rejection',late,'unhandled');
+    const recent=stable.info().session.lastError;
+    assert.equal(recent.error.code,'CONNECTION_CLOSED');assert.equal(recent.pageMs,4798);
+    assert(!recent.error.stack.length);
+    assert(stable.files()[names[0]].includes('4798 ms on page'));
+    for(const reason of [null,undefined,markers[0],{get message(){throw Error(markers[0]);}}]){
+        stable.event('rejection',reason,'unhandled');
+        assert.equal(stable.info().session.lastError.error.code,'NON_ERROR');
+        check(stable.files());
+    }
     stable.shutdown();
     const log=session();
     log.view('racepro','dash',1600,520,'software',3);
