@@ -8,7 +8,7 @@ This release is under review. Keep **NohesiJake/HEZIFIED → Branch → stable**
 - Cluster diagnostics separate the requested output, active layers, conflicting owners and prior acknowledgements. An interrupted popup transition can leave opacity uncertain. HEZIFIED drops those layers and retries within the existing limits. A renderer reporting shown still requires a parked visual check. No protocol event proves an individual frame reached the glass.
 - History plots break across missing samples. Temperature and status labels have separate space. Measurements respect exact comparisons, zero tolerance and invalid RPM. Safe mode revokes optional grants when observed.
 - Solid software panels use row copies for their fully covered centers. Edges and translucent fills retain the original blending. Support reports recognize numeric releases and additional allowlisted source locations. Unknown exception text stays private.
-- Production uses real readings or unavailable states. Disabled control status is separate from live confirmation. Synthetic telemetry remains confined to desktop fixtures.
+- Production uses real readings or unavailable states. Disarmed exhaust control uses the unavailable adapter, clears the selection highlight and cannot obtain a simulated confirmation. The shared controller and real adapters remain pinned. Synthetic telemetry remains confined to desktop fixtures.
 
 ## Version and migration
 

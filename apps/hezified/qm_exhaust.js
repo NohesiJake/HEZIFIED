@@ -68,7 +68,7 @@ function drawExhaust(cv, t, v, acts, G, L) {
     lines.forEach((l, i) => cv.text(UI.trim(cv, l, ss, sw), WX + 4, top + 184 + i * (ss + 4), ss, err ? U.amber : U.dim));
     cv.text('FLAP MODE', lx + 24, by - 8, 13, U.dim, UI.FONT.label);
     // modes: AUTO (hand back to the car), OPEN, CLOSED, DRIVE MODE (follows the driving mode)
-    const sel = f.selected || 'OEM', bw = (lw - 48 - 3 * 14) / 4;
+    const sel = v.armed ? f.selected || 'OEM' : null, bw = (lw - 48 - 3 * 14) / 4;
     [['AUTO', 'OEM', acts.oem], ['OPEN', 'OPEN', acts.open], ['CLOSED', 'CLOSED', acts.close], ['DRIVE MODE', 'DRIVE', acts.drive]].forEach(([txt, m, run], i) => {
         button(cv, lx + 24 + i * (bw + 14), by, bw, 60, txt, sel === m, run, 'flap.' + m);
     });

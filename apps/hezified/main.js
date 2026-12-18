@@ -81,7 +81,7 @@ const QMLights = require('./qm_lights');
 const QMMusic = require('./qm_music');
 const QMGuard = require('./qm_guard');
 // exhaust flap and MHD tune: the MGU App Kit's Live Adjustments (MIT), unchanged: controller / adapters / auto / tune
-const { Controller: FlapController, REFRESH_KEYS: FLAP_KEYS } = require('./controller');
+const { Controller: FlapController, REFRESH_KEYS: FLAP_KEYS } = require('./hz_flap');
 const { TuneControl } = require('./tune');
 const { AutoFlap } = require('./auto');
 QM.registerTheme(require('./kit/themes'));
@@ -1229,6 +1229,7 @@ async function startApplication(ctx,debug) {
                     if (m && m !== 'off') { settings.set('wheelCabinLast', m, 'app'); settings.set('cabinMode', 'off', 'user'); return 'cabin light off'; }
                     settings.set('cabinMode', settings.get('wheelCabinLast') || 'solid', 'user'); return 'cabin light on';
                 }
+                if (!flap.armedSetting) return 'Exhaust control is off';
                 const T = FLAP_NEXT[action] || FLAP_NEXT.flap, cur = autoFlap.desired || 'OEM';
                 const next = T[cur] || (action === 'flapCycle' ? 'OPEN' : action === 'flapClose' ? 'CLOSED' : 'OPEN');
                 await autoFlap.press(next);
@@ -1395,10 +1396,13 @@ async function startApplication(ctx,debug) {
                 if (side) cv.xf();
                 return;
             }
-            const v = flap.view(), tgt = QMEx.targetAngle(v);
+            const v = flap.view(), armed = flap.armedSetting, tgt = armed ? QMEx.targetAngle(v) : 0.18;
             flapAngle += (tgt - flapAngle) * 0.25; if (Math.abs(tgt - flapAngle) < 0.003) flapAngle = tgt;
-            v.angle = flapAngle; v.requested = autoFlap.desired; v.selected = autoFlap.selected(); v.note = autoFlap.note();
-            const ex = { flap: v, tune: tune.view(), armed: settings.get('arm') === 'on' };
+            v.angle = armed ? flapAngle : null;
+            v.requested = armed ? autoFlap.desired : null;
+            v.selected = armed ? autoFlap.selected() : null;
+            v.note = armed ? autoFlap.note() : null;
+            const ex = { flap: v, tune: tune.view(), armed };
             if (side) {     // full screen, right of the rail
                 { cv.xf(side.s, side.w * side.s, side.oy + QMMotion.dy() * side.s); QMGlass.frame(cv, Math.max(1600, side.W - side.w), G.TOP, side.bottom); }
                 QMEx.drawExhaust(cv, t, ex, exActs, G, { W: Math.max(1600, side.W - side.w), bottom: side.bottom, offX: side.w - side.mL });
