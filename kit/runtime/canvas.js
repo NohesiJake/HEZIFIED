@@ -54,11 +54,16 @@ class Canvas {
 
     clear(c) {
         const v = rgba(c || [0, 0, 0, 0]);
-        // one pixel, then doubling copies: a few memcpys instead of 4 writes per pixel
+        // Broadcast the actual first pixel in native byte order. No endian assumption.
         const d = this.d, n = d.length;
         if (!n) return this;
         d[0] = v[0]; d[1] = v[1]; d[2] = v[2]; d[3] = v[3];
-        for (let len = 4; len < n; len *= 2) d.copyWithin(len, 0, Math.min(len, n - len));
+        if (d.byteOffset % 4 === 0 && n % 4 === 0) {
+            const pixels = new Uint32Array(d.buffer, d.byteOffset, n / 4);
+            pixels.fill(pixels[0]);
+        } else {
+            for (let len = 4; len < n; len *= 2) d.copyWithin(len, 0, Math.min(len, n - len));
+        }
         return this;
     }
 
@@ -127,6 +132,14 @@ class Canvas {
         const sa = (c[3] / 255) * cov;
         if (sa <= 0) return;
         const i = (y * this.w + x) * 4, d = this.d;
+        // Premultiplied contributions sum to unit alpha over an opaque pixel.
+        if (d[i + 3] === 255 && sa <= 1) {
+            const keep = 1 - sa;
+            d[i] = c[0] * sa + d[i] * keep;
+            d[i + 1] = c[1] * sa + d[i + 1] * keep;
+            d[i + 2] = c[2] * sa + d[i + 2] * keep;
+            return;
+        }
         const da = d[i + 3] / 255;
         const oa = sa + da * (1 - sa);
         if (oa <= 0) return;
@@ -152,6 +165,13 @@ class Canvas {
                 const sa = ca * cov;
                 if (sa >= 1) { d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255; continue; }
                 if (sa <= 0) continue;
+                if (d[i + 3] === 255) {
+                    const keep = 1 - sa;
+                    d[i] = r * sa + d[i] * keep;
+                    d[i + 1] = g * sa + d[i + 1] * keep;
+                    d[i + 2] = b * sa + d[i + 2] * keep;
+                    continue;
+                }
                 const da = d[i + 3] / 255, oa = sa + da * (1 - sa), k = da * (1 - sa);
                 d[i] = (r * sa + d[i] * k) / oa;
                 d[i + 1] = (g * sa + d[i + 1] * k) / oa;
@@ -439,9 +459,16 @@ class Canvas {
         const X0 = Math.max(0, Math.floor(x0)), X1 = Math.min(this.w, Math.ceil(x1)), Y0 = Math.max(0, Math.floor(y0)), Y1 = Math.min(this.h, Math.ceil(y1));
         if (X1 <= X0 || Y1 <= Y0) return this;
         const S = 4, acc = new Float32Array(X1 - X0), xs = [];
+        const d = this.d, alpha = c[3] / 255, keep = 1 - alpha;
+        const red = c[0] * alpha, green = c[1] * alpha, blue = c[2] * alpha;
         const span = (l, r) => {
             l = Math.max(l, X0); r = Math.min(r, X1);
-            for (let px = Math.floor(l); px < r; px++) acc[px - X0] += Math.min(r, px + 1) - Math.max(l, px);
+            if (r <= l) return;
+            const a = Math.floor(l), b = Math.floor(r);
+            if (a === b) { acc[a - X0] += r - l; return; }
+            acc[a - X0] += a + 1 - l;
+            for (let px = a + 1; px < b; px++) acc[px - X0]++;
+            if (r > b) acc[b - X0] += r - b;
         };
         for (let py = Y0; py < Y1; py++) {
             acc.fill(0);
@@ -458,7 +485,17 @@ class Canvas {
                 xs.sort((p, q) => p - q);
                 for (let j = 0; j + 1 < xs.length; j += 2) span(xs[j], xs[j + 1]);
             }
-            for (let px = X0; px < X1; px++) { const cov = acc[px - X0] / S; if (cov > 0.002) this._blend(px, py, c, Math.min(1, cov)); }
+            let i = (py * this.w + X0) * 4;
+            for (let px = X0; px < X1; px++, i += 4) {
+                const coverage = acc[px - X0];
+                if (coverage >= S && d[i + 3] === 255 && alpha > 0 && alpha <= 1) {
+                    d[i] = red + d[i] * keep;
+                    d[i + 1] = green + d[i + 1] * keep;
+                    d[i + 2] = blue + d[i + 2] * keep;
+                } else if (coverage > S * 0.002) {
+                    this._blend(px, py, c, Math.min(1, coverage / S));
+                }
+            }
         }
         return this;
     }
