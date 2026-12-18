@@ -122,6 +122,16 @@ const clicks = [];
 const actions = { oem: () => clicks.push('auto'), open: () => clicks.push('open'), close: () => clicks.push('close'),
     drive: () => clicks.push('drive'), map: (n) => () => clicks.push('map' + n), cooling: (v) => () => clicks.push(v ? 'on' : 'off') };
 const exFrame = (cv, lay) => drawExhaust(cv, 0, exhaust, actions, G, lay);
+targets = render('exhaust-disarmed', exFrame);
+assert(!targets.some(t=>t.key.startsWith('flap.')));
+target(targets,'map.1'); // separate authorization paths
+exhaust.armed=true;
+exhaust.inactive=true;
+assert(!render('exhaust-inactive',exFrame).length);
+exhaust.inactive=false;
+exhaust.stopped=true;
+assert.deepEqual(render('exhaust-stopped',exFrame,true).map(t=>t.key),['flap.OEM']);
+exhaust.stopped=false;
 targets = render('exhaust-simulated', exFrame);
 ['flap.OEM', 'flap.OPEN', 'flap.CLOSED', 'flap.DRIVE', 'map.1', 'map.2', 'map.3', 'map.4', 'cool.on', 'cool.off'].forEach((key) => target(targets, key).run());
 assert.strictEqual(clicks.length, 10);

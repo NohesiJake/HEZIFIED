@@ -70,9 +70,9 @@ function drawExhaust(cv, t, v, acts, G, L) {
     // modes: AUTO (hand back to the car), OPEN, CLOSED, DRIVE MODE (follows the driving mode)
     const sel = v.armed ? f.selected || 'OEM' : null, bw = (lw - 48 - 3 * 14) / 4;
     [['AUTO', 'OEM', acts.oem], ['OPEN', 'OPEN', acts.open], ['CLOSED', 'CLOSED', acts.close], ['DRIVE MODE', 'DRIVE', acts.drive]].forEach(([txt, m, run], i) => {
-        button(cv, lx + 24 + i * (bw + 14), by, bw, 60, txt, sel === m, run, 'flap.' + m);
+        button(cv, lx + 24 + i * (bw + 14), by, bw, 60, txt, sel === m, run, 'flap.' + m, !v.armed || v.inactive || (v.stopped && m !== 'OEM'));
     });
-    const note = f.note && f.note.text ? f.note.text : v.armed ? 'Closed · back to the car above the set rpm' : 'Nothing is sent to the car';
+    const note = v.inactive ? 'Controls paused while HEZIFIED is inactive' : v.stopped ? 'Stop all is on' : f.note && f.note.text ? f.note.text : v.armed ? 'Closed · back to the car above the set rpm' : 'Nothing is sent to the car';
     cv.text(UI.trim(cv, note, 16, lw - 48), lx + 24, bot - 22, 16, f.note && f.note.warn ? U.amber : U.dim);
 
     /* ---- right: MHD map, Max Cooling ---- */
@@ -82,12 +82,13 @@ function drawExhaust(cv, t, v, acts, G, L) {
     panel(cv, rx, top, rw, mapH);
     label(cv, 'MHD MAP', rx + 24, top + 34);
     // (the note beside the title, its right end kept clear for the EXHAUST / LIGHTS tabs main.js draws there)
-    const mn = mhd ? (tn.map ? 'Map ' + tn.map + ' accepted by the DME' : 'Tap a map, any time') : 'Turn on MHD in Settings';
+    const paused = v.inactive || v.stopped;
+    const mn = paused ? 'Controls paused' : mhd ? (tn.map ? 'Map ' + tn.map + ' accepted by the DME' : 'Select a map while parked') : 'Turn on MHD in Settings';
     cv.text(UI.trim(cv, mn, 16, rw - 48), rx + 24, top + 57, 16, U.dim);
     const tw = (rw - 48 - 3 * 14) / 4;
     for (let n = 1; n <= 4; n++) {
         const x = rx + 24 + (n - 1) * (tw + 14), on = mhd && tn.map === n;
-        button(cv, x, top + 73, tw, 66, 'MAP ' + n, on, acts.map ? acts.map(n) : null, 'map.' + n, !mhd || tn.busy);
+        button(cv, x, top + 73, tw, 66, 'MAP ' + n, on, acts.map ? acts.map(n) : null, 'map.' + n, paused || !mhd || tn.busy);
     }
     const y2 = top + mapH + 16, h2 = bot - y2, cw = rw, bw2 = Math.min(210, (cw - 62) / 2);
     panel(cv, rx, y2, cw, h2);
@@ -105,9 +106,9 @@ function drawExhaust(cv, t, v, acts, G, L) {
     cv.text(mhd ? 'Fan + water pump flat out · engine running' : 'Fan + water pump flat out', rx + 130, y2 + 130, 15, U.dim);
     const engineOn = typeof tn.rpm === 'number' && tn.rpm > (tn.minCoolingRpm || 500);
     const bx = rx + rw - 24 - bw2 * 2 - 14, by2 = y2 + h2 - 62;
-    button(cv, bx, by2, bw2, 46, 'ON', cOn, acts.cooling ? acts.cooling(true) : null, 'cool.on', !mhd || !engineOn || tn.busy);
-    button(cv, bx + bw2 + 14, by2, bw2, 46, 'OFF', mhd && tn.cooling === false, acts.cooling ? acts.cooling(false) : null, 'cool.off', !mhd || tn.busy);
-    const unavailable = !mhd ? 'Enable MHD in Settings' : tn.busy ? 'Request in progress' : !engineOn ? 'Engine running required to turn ON' : 'Cooling control available';
+    button(cv, bx, by2, bw2, 46, 'ON', cOn, acts.cooling ? acts.cooling(true) : null, 'cool.on', paused || !mhd || !engineOn || tn.busy);
+    button(cv, bx + bw2 + 14, by2, bw2, 46, 'OFF', mhd && tn.cooling === false, acts.cooling ? acts.cooling(false) : null, 'cool.off', paused || !mhd || tn.busy);
+    const unavailable = paused ? 'Controls paused' : !mhd ? 'Enable MHD in Settings' : tn.busy ? 'Request in progress' : !engineOn ? 'Engine running required to turn ON' : 'Cooling control available';
     cv.text(UI.trim(cv, unavailable, 14, bx - rx - 41), rx + 24, by2 + 28, 14, !engineOn || !mhd ? U.amber : U.dim);
 
     if (tn.note) cv.text(UI.trim(cv, tn.note, 15, rw - 48), rx + 24, top + mapH - 12, 15, tn.noteType === 'warn' ? U.amber : U.dim);

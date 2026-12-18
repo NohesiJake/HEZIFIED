@@ -1410,7 +1410,7 @@ async function startApplication(ctx,debug) {
             v.requested = armed ? autoFlap.desired : null;
             v.selected = armed ? autoFlap.selected() : null;
             v.note = armed ? autoFlap.note() : null;
-            const ex = { flap: v, tune: tune.view(), armed };
+            const ex = { flap: v, tune: tune.view(), armed, inactive: !isActive(), stopped: !!stopAllOn };
             if (side) {     // full screen, right of the rail
                 { cv.xf(side.s, side.w * side.s, side.oy + QMMotion.dy() * side.s); QMGlass.frame(cv, Math.max(1600, side.W - side.w), G.TOP, side.bottom); }
                 QMEx.drawExhaust(cv, t, ex, exActs, G, { W: Math.max(1600, side.W - side.w), bottom: side.bottom, offX: side.w - side.mL });
@@ -1573,8 +1573,9 @@ async function startApplication(ctx,debug) {
         function drawTiles(cv, t, tiles, primary) {
             if (!tiles.length) {
                 const p = G.panel(cv, t, 24, G.TOP, 1552, G.BOTTOM - G.TOP, null), dy = Math.round((p.h - (G.BOTTOM - G.TOP)) / 2);
-                cv.text('No data from the engine unit yet', 800, 260 + dy, 32, t.dim, { align: 'center', font: 'bold' });
-                cv.text('Values show up here once the car answers. Settings: set one to Show to keep it on screen.', 800, 304 + dy, 24, t.dim, { align: 'center' });
+                const paused = !isActive() || stopAllOn;
+                cv.text(paused ? 'Live readings paused' : 'No visible readings yet', 800, 260 + dy, 32, t.dim, { align: 'center', font: 'bold' });
+                cv.text(paused ? 'Check HEZIFIED and Stop all in Settings.' : 'Check Signal Health and your Page Tiles settings.', 800, 304 + dy, 24, t.dim, { align: 'center' });
                 return;
             }
             grid(tiles.length, primary).forEach((b, i) => {
