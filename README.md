@@ -4,31 +4,38 @@
 
 # HEZIFIED
 
-Performance cockpit for BMW MGU head units running iDrive 7 or iDrive 8. HEZIFIED combines a configurable instrument display, engine monitoring, recording and the optional vehicle features inherited from Queensland Motorsport.
+A configurable dashboard, engine monitor and logger for BMW MGU head units with iDrive 7 or iDrive 8.
 
-**0.3.3-beta · build 0.3.3-beta.2 · isolated first launch**
+**v0.3.3-beta · build 0.3.3-beta.3 · offline review**
 
-This build corrects the Turbo temperature difference, engine-off comparisons and logger display units on iDrive 7 and 8. The Sensors page refreshes visible engine readings. Engine-reported ethanol works independently of the port injection setting when a supported source supplies a qualified reading. See [signals and units](docs/SIGNALS.md).
+This build opens the selected dashboard using vehicle data only. It separates center-screen operation from cluster and HUD delivery, adds live diagnostics and lets you pause HEZIFIED without issuing a shared Stop All command. Physical display visibility, warning priority and restoration still require stationary qualification.
 
-The Support page shows the center display GPU and cluster output separately. It retains the previous iDrive 7 ownership fix and dashboard inset. **Hardware retest pending.** Open **Settings → Developer & Support → Cluster Diagnostics** while stationary to review reported targets, ownership, instrument availability and acknowledgements. See [cluster findings](docs/CLUSTER_CAPABILITIES.md) and [report instructions](docs/DEBUG.md).
+[Review and test results](docs/REPORT-033.md) · [Changes from beta.2](docs/CHANGELOG-033.md) · [Known issues](docs/KNOWN-033.md) · [Stationary test plan](docs/HARDWARE-033.md)
 
 ![RACE PRO dashboard with simulated data](docs/screenshots/racepro.png)
 
-## Interactive desktop simulator
+## First launch
 
-Run `tools/simulator/Launch-HEZIFIED-Simulator.cmd` after the offline preview build, or use the standalone simulator package from the development artifacts. It uses the production drawing modules with live synthetic inputs on the dashboard, ID7 full panel, four ID8 widget sizes and HUD. [Simulator screenshot](docs/screenshots/simulator-ui.png) · [Support page](docs/screenshots/support-page.png). The local Node server binds to loopback. See [simulator instructions](tools/simulator/README.md).
+HEZIFIED is active by default. Saved dashboard choices carry over. Synthetic inputs are available only in the desktop tools. Any startup sweep is decorative. The readings stay tied to available data. Missing readings show dashes. Vehicle controls and optional display requests need fresh grants after startup.
 
-## First launch and vehicle sessions
+- Open **Settings → System Health** to check startup, subscriptions, display state and recent software issues. **Signal Health** shows data age, provider availability and expected update intervals. **Help** explains common problems.
+- Open **Settings → Cluster → Diagnostics** for offered surfaces, reasons for waiting and layer acknowledgements. The center-screen GPU indicator cannot confirm cluster output.
+- On **iDrive 7**, the optional full panel requires a compatible target, fresh speed and RPM, and a valid gear. On **iDrive 8**, select the offered widget in the BMW cluster menu when using menu mode. Start with Compact. A full-panel design is exclusive to iDrive 7.
+- To release HEZIFIED display requests, choose **Settings → Cluster → Restore factory display** and verify the BMW display. To pause the app, choose **Settings → System → HEZIFIED active → Off**. This preserves presentation preferences. **Stop All** affects cooperating apps globally. See [coexistence limits](docs/COEXISTENCE-033.md).
 
-A fresh installation starts in **Isolated demo**. Updates preserve saved preferences. Before a stationary check, confirm **Isolated demo** and restart if switching from a previously selected vehicle session. No application vehicle signal transport, diagnostics, cluster/HUD, external check-in, USB export or shared Stop all is initialized in this session. Demo recordings are stored separately. The ordinary SDK HMI lifecycle remains active.
+Keep optional outputs off until separately qualified. The [hardware plan](docs/HARDWARE-033.md) covers the X3 and G80 M3 individually. Do not use experimental overlays on the road.
 
-The Settings session selection applies at the next app launch. The Support page is available through normal page navigation, including in software-only demo mode. To qualify a vehicle session, use the separately authorized stationary plan and select Vehicle session with Demo data set to Auto or Never, then restart the application. Auto in a vehicle session displays unavailable readings when live sources are missing. Every activation setting is held inactive at the start of a vehicle session until the corresponding user control is explicitly enabled during that session. Prior preferences remain stored. See [session and coexistence evidence](docs/SESSION_AND_COEXISTENCE.md).
+## Report a problem from the car
 
-## Report a software problem
+While parked, open **Settings → Developer & Support → Mark software issue**. Use **Quick report** for one photo or a local text QR, **Cluster report** for display issues, or **Full software report** for the numbered software record. After a restart, **Session · Next** retrieves earlier sessions. Check the build and session number before sharing.
 
-Open **Settings → Developer & Support**. Use **Mark software issue** when the problem occurs. After a restart, select the affected session. Choose **Generate Codex report** to read it or **Export debug report** for a local copy. The beta keeps ten software sessions by default. It excludes vehicle telemetry and never uploads these reports. USB export is disabled in isolated demo.
+Logging is local by default. Software reports exclude vehicle readings and raw diagnostic data. They are separate from telemetry CSV files. **Export debug report** saves four files locally. Optional USB export requires an active app, a writable stick and the USB service. [Capture, privacy and deletion instructions](docs/DEBUG.md)
 
-See the [retrieval guide](docs/DEBUG.md) and [support menu](docs/screenshots/developer-support.png). The screenshot uses intentionally corrupt test settings.
+## Desktop simulator
+
+Build a preview first or use the staged simulator from the local release artifacts. On Windows run `tools/simulator/Launch-HEZIFIED-Simulator.cmd`. Node.js serves the interface on loopback. Synthetic readings and peer scenarios stay on the desktop.
+
+Choose **G80 M3** or **X3** to model the reported display symptoms. Vary target ownership, menu selection, layer delivery, HUD availability and reconnects independently. Change units, layout and readings, then save a PNG or switch to fullscreen. [Simulator instructions](tools/simulator/README.md)
 
 ## Choose your cockpit
 
@@ -36,7 +43,7 @@ The dashboard logo opens Appearance when the side rail is hidden. Preview a layo
 
 Open **Settings → Quick settings → Dashboard layout**. The layout is saved with the app's other settings and restored on restart.
 
-Appearance also supports five display profiles, separate layout gauge choices and configurable shift indicators. Edit these presentation settings while stationary or in demo mode.
+While parked, use **Appearance → Display profile** to choose Custom, Daily, Performance, Track or Diagnostics. Gauge choices are saved per layout.
 
 | Layout | Design |
 | --- | --- |
@@ -51,86 +58,65 @@ Appearance also supports five display profiles, separate layout gauge choices an
 | [TWIN PRO](docs/screenshots/twinpro.png) | Analog RPM and speed, separate digital insets and central gear. |
 | [RACE PRO](docs/screenshots/racepro.png) | Central tachometer, gear and speed inset and progressive shift lights. |
 
-Use **Appearance** with a Pro layout active to choose one of eight themes, eight side slots, instrument scales and independent face, needle, value, bar, accent, shift, brightness and contrast settings. Use the desktop simulator for custom RGB input. The independent red sector only paints the dial. Warning thresholds, engine behavior and diagnostic permissions remain unchanged. Compact widgets show fewer secondary readings. A missing signal shows a dash. The labeled startup cursor travels around the bezel while the actual needles stay tied to data.
+With a Pro layout active, use **Appearance** to choose one of eight themes, assign eight side slots and adjust scales, face, needle, value, bar, accent, shift, brightness and contrast settings. Use the desktop simulator for custom RGB input. The independent red sector only paints the dial. Warning thresholds, engine behavior and diagnostic permissions remain unchanged. Compact widgets show fewer secondary readings. A missing signal shows a dash. The labeled startup cursor travels around the bezel while the actual needles stay tied to data.
 
 [Compare all ten with the same simulated vehicle readings](docs/screenshots/compare.png).
 
-[Cluster limits](docs/CLUSTER_CAPABILITIES.md) · [Settings](docs/SETTINGS.md) · [Gauge and signal reference](docs/SIGNALS.md) · [Beta plan](BETA_TEST_PLAN.md) · [Results](TEST_RESULTS.md)
+[Cluster limits](docs/CLUSTER_CAPABILITIES.md) · [Settings](docs/SETTINGS.md) · [Gauge and signal reference](docs/SIGNALS.md)
 
 ## Features
 
 - Race dashboard with speed, RPM, gear, shift lights, boost, power, torque, lambda, temperatures, throttle, braking and a switchable G-force/xDrive card.
-- Turbo and port-injection information, thermal trends, fuel pressure, ignition timing, target/actual comparisons and misfire counts. Compatible B58 engine-reported fuel data has verified read-only definitions. The Sensors page shows reported availability, provenance and age.
-- Exhaust and supported tuning functions, including MHD map selection, Max Cooling and an optional cruise-cancel shortcut. Vehicle controls start disarmed or off on a fresh installation.
+- Turbo and port-injection information, thermal trends, fuel pressure, ignition timing, target/actual comparisons and misfire counts. Compatible B58 fuel channels use read-only definitions. Actual availability varies by vehicle. The Sensors page shows reported availability, provenance and age.
+- Exhaust and supported tuning functions, including MHD map selection, Max Cooling and an optional cruise-cancel shortcut. Control grants must be renewed after launch or a pause.
 - Twenty original logger channels, optional source-qualified engine ethanol, CSV export, pull reports with data coverage, best-run ghost and manual upshift assessment. Stale or invalid values are excluded.
 - Fault-code reading and the original explicitly confirmed clearing workflow.
 - Optional iDrive 7 full instrument-cluster face, iDrive 8 cluster widget, HUD, shift indicators and popups.
 - Ambient and boost-reactive lighting, zone colors, parked light shows and Light Music.
 - OBD sharing, Stop all, running-apps view, fuel-mix calculator and advanced settings.
 
-The [feature parity checklist](docs/PARITY.md) documents retained upstream capabilities and the verification status. The [compatibility matrix](docs/COMPATIBILITY.md) lists target systems and dependencies.
+The [feature parity checklist](docs/PARITY.md) and [compatibility matrix](docs/COMPATIBILITY.md) describe the inherited feature set. See the [current review](docs/REPORT-033.md) for this build’s evidence.
 
-## Installation through MGU Store
+## Build and test offline
 
-For a separately authorized stationary Store qualification, follow [the source-build audit and prerequisites](docs/STORE.md):
-
-1. Use an MGU-compatible iDrive 7 or iDrive 8 head unit that already has root access and [MGU Store](https://github.com/robertnisipeanu/mgu-store) working.
-2. In Store, open **Sources → Add source**. Enter `NohesiJake/HEZIFIED` and select the owner-approved version branch. `overnight/v0.1.0-beta` is the historical beta. Select `development/v0.3.3` for this candidate. The previous build remains on `development/v0.3.2` at `65a4976`.
-3. Open the HEZIFIED listing, review the dependencies and select **Install**. Store builds the application on the head unit from `mgu-repo.json` using a compatible stock SDK donor on that unit. A local SDK is unnecessary for Store source builds.
-4. Follow Store's restart prompt, then open HEZIFIED under Apps. Begin with demo mode and the control settings disarmed.
-
-This candidate uses Store's repository-tree source build. Its source validator requires a numeric `x.y.z` version, so the manifest version is `0.3.3` and the development release is `0.3.3-beta`. Actual Store discovery and installation await authorized hardware qualification.
-
-### Dependencies and optional components
-
-| Component | Purpose |
-| --- | --- |
-| MGU Store, mgu-python ≥ 1.0.2 and mgu-deploy ≥ 0.3.2 | Store adds the Python and SDK-assisted build dependencies automatically. The target needs a compatible donor. |
-| `mgu-inputgate` ≥ 1.1.0 | The inherited input dependency declared in `app.json`. |
-| `mgu-render` / compatible Store renderer | Full-width rendering and touch/controller experience. |
-| `cluster-render` | Optional cluster widget, full ID7 panel, shift overlay and HUD. |
-| `hezified-cluster-bg` | Optional ID8-only black-background targets; experimental and vehicle-unverified. |
-| `mdev-usb` | Optional CSV export to a mounted USB stick. |
-
-The cluster renderer is available from [robertnisipeanu/idrive-apps](https://github.com/robertnisipeanu/idrive-apps). Select the appropriate renderer widget in the cluster menu when using the menu-based ID8 widget. The existing BMW warning display must be verified with the experimental overlays enabled.
-
-### Uninstall
-
-While parked, stop recording, return the exhaust to the car's control, use **Stop all**, and turn off the cluster widget and HUD. Open HEZIFIED's listing in Store and choose **Remove**. Follow any head-unit restart prompt. Export any desired logs first. Remove the optional HEZIFIED cluster background tool only if it was installed for this app. Shared Store, rendering and USB dependencies may be needed by other apps.
-
-## Build and preview offline
-
-Requires Python 3 and Node.js. No car, network connection or BMW SDK is needed for the preview build.
+Use Python 3 and Node.js from the repository root. On Windows the Python command may be `python` or `py` instead of `python3`. The preview uses no BMW SDK and cannot be installed on a vehicle.
 
 ```sh
+python3 kit/tools/build.py --preview-only hezified
+node tests/test_displays.js dist/hezified
+node tests/test_coexistence.js dist/hezified
+node tests/test_debug_replay.js dist/hezified
+```
+
+To check the source contract, run the offline regression suite and render the full gallery, use the following commands.
+
+```sh
+python3 tools/check_store_source.py
 python3 tools/validate.py --full-gallery
 python3 tools/review.py preview/review
 ```
 
-Or render the dashboards and cluster separately:
+The preview lives under `dist/hezified`. The gallery uses synthetic fixtures. [Offline log tools](docs/OFFLINE_LOGS.md) cover prerecorded log analysis and overlay comparison.
 
-```sh
-python3 kit/tools/build.py --preview-only hezified
-node tools/preview_layouts.js dist/hezified preview/layouts
-node tools/preview_cluster.js dist/hezified preview/clusters
-node kit/tools/preview.js dist/hezified preview/live wait=6 render --set demo=on --set playLayout=apex
-```
+## Store and dependencies
 
-Use `python` instead of `python3` on Windows if appropriate. A preview build stages code, RHMI resources and an app specification under `dist/hezified`. It is a PC test artifact. Optional desktop SDK-linked package generation requires a compatible authorized SDK in `oap-sdk/`. The separate repository-tree Store route supplies its own SDK. The offline contract checker is `python3 tools/check_store_source.py`.
+The development branch is `development/v0.3.3`. Check the **build revision** before comparing results. The numeric Store version `0.3.3` is shared across beta builds. A branch name or listing does not establish that this local revision is available through Store.
 
-```sh
-python3 tools/validate.py --package
-```
+HEZIFIED uses the repository-tree source build in `mgu-repo.json`. Installation on an already prepared head unit requires separate authorization, a compatible stock SDK donor and a working [MGU Store](https://github.com/robertnisipeanu/mgu-store). Keep any SDK-linked builds private.
 
-The optional package check writes `dist/hezified@0.3.3.tgz` with a locally supplied SDK. Keep that SDK and any SDK-containing package private. Store obtains its own SDK from the head unit when using the repository-tree installation.
+| Component | Purpose |
+| --- | --- |
+| MGU Store, mgu-python ≥ 1.0.2 and mgu-deploy ≥ 0.3.2 | On-unit source build with a compatible donor |
+| `mgu-inputgate` ≥ 1.1.0 | Input dependency declared in the app manifest |
+| `mgu-render` | Compatible center-screen rendering and input services |
+| `cluster-render` | Optional ID7 panel or map, ID8 widget, HUD and other supported surfaces |
+| `hezified-cluster-bg` | Experimental ID8 background targets, unverified on hardware |
+| `mdev-usb` | Optional CSV and software report export |
 
-Desktop-only log analysis, overlay comparison and native-render replay are documented in [Offline log tools](docs/OFFLINE_LOGS.md). All operate on prerecorded or synthetic data.
+For a separately authorized removal, save any needed reports and logs, stop recording and return enabled controls to factory operation. Restore the factory display, verify it visually and pause HEZIFIED before removing its listing through Store. Leave shared dependencies in place for other applications.
 
-## Testing, data and licensing
+## Licensing and scope
 
-- [Compatibility](docs/COMPATIBILITY.md), [design coverage](docs/DESIGN.md), [parity](docs/PARITY.md), [test results](TEST_RESULTS.md), [performance](PERFORMANCE.md) and [release notes](RELEASE_NOTES.md) document current evidence and open checks.
-- Anonymous install-count support is inherited, disabled by default and has no configured endpoint. Its optional worker source is included for future configuration. No vehicle or personal data is included in this repository.
-- Independent identifier `hezified`, optional tool ID `hezified-cluster-bg`, separate app data and USB export folder `HEZIFIED_logs`.
-- MIT-licensed derivative of [Queensland Motorsport](https://github.com/schnimo/qm-apps) and the MGU App Kit. See [LICENSE](LICENSE), [upstream kit license](kit/LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md) for attribution and additional licenses.
+Independent software derived from [Queensland Motorsport](https://github.com/schnimo/qm-apps) and the MGU App Kit. BMW does not endorse this project. See [LICENSE](LICENSE), the [kit license](kit/LICENSE), [third-party notices](THIRD_PARTY_NOTICES.md) and the [upstream comparison](docs/UPSTREAM-033.md).
 
-Independent software developed for compatible BMW head units. BMW does not endorse this project.
+Current beta.3 guidance is in the linked release review and stationary test plan. Older root-level results, release notes and session instructions describe prior builds.

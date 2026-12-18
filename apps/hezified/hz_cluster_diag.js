@@ -18,7 +18,10 @@ const dimension = n => count(n)<=8192 ? count(n) : 0;
 function parse(raw) {
     const sizes=Object.create(null);
     if(typeof raw!=='string')return sizes;
-    raw.slice(0,4096).split(/[,\s]+/).forEach(item=>{
+    const items=raw.slice(0,4096).split(/[,\s]+/);
+    // A truncated advertisement must never turn a longer token into a valid size.
+    if(raw.length>4096 && !/[,\s]/.test(raw[4096])) items[items.length-1]+='!';
+    items.forEach(item=>{
         const name=item.split(':')[0];
         if(names.indexOf(name)<0)return;
         const m=/^[a-z0-9_]+:([1-9]\d{0,3})x([1-9]\d{0,3})$/.exec(item);
@@ -28,13 +31,15 @@ function parse(raw) {
     return sizes;
 }
 function generation(backend,sizes,ui) {
-    const seven=!!sizes.panel, eight=!!(sizes.widget || sizes.popup || sizes.guide);
+    const valid = d => d && dimension(d.w)>0 && dimension(d.h)>0;
+    const seven=valid(sizes.panel), eight=[sizes.widget,sizes.popup,sizes.guide].some(valid);
     // map exists on BOTH generations. A map without a backend identifies
     // neither unless it matches a concrete 0.9.11 surface.
     const map=sizes.map;
     const mapGeneration=map&&map.w===1088&&map.h===480?'ID7':map&&map.w===874&&map.h===749?'ID8':'unknown';
     const actual=backend==='id7'?'ID7':backend==='id8'?'ID8':eight?'ID8':seven?'ID7':mapGeneration;
-    if((actual==='ID7' && eight)||(actual==='ID8' && seven)||
+    if((mapGeneration!=='unknown' && mapGeneration!==actual)||
+        (actual==='ID7' && eight)||(actual==='ID8' && seven)||
         (ui && typeof ui.id8==='boolean' && actual!=='unknown' && ui.id8!==(actual==='ID8')))return 'conflict';
     return actual;
 }

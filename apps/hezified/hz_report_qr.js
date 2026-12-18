@@ -76,8 +76,16 @@ function encode(text) {
     return cells;
 }
 function draw(cv,cells,left,top,available) {
+    if(![left,top,available].every(Number.isFinite) || available>8192 ||
+        !Array.isArray(cells) || cells.length!==N)return;
     const k=Math.floor(available/(N+8));
-    if(!cells||k<3)return;
+    if(k<3)return;
+    // Validate every cell, including sparse entries, before the first drawing call.
+    for(let y=0;y<N;y++){
+        const row=cells[y];
+        if(!Array.isArray(row) || row.length!==N)return;
+        for(let x=0;x<N;x++)if(typeof row[x]!=='boolean')return;
+    }
     // Four-module quiet zone. Draw contiguous dark runs to reduce calls.
     cv.fillRect(left,top,k*(N+8),k*(N+8),'#ffffff');
     cells.forEach((row,y)=>{

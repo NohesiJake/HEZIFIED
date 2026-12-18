@@ -20,6 +20,8 @@ function choose(settings) {
     settings.get = key => locked(key) ? INACTIVE[key] : rawGet(key);
     settings.set = (key, value, by) => {
         if (key === 'hezifiedActive' && value !== true) unlocked.clear();
+        // Never let a background import borrow an earlier grant for a different value.
+        if (by !== 'user' && unlocked.has(key) && rawGet(key) !== value) unlocked.delete(key);
         if (by === 'user' && (active() || key === 'stopAll') && key !== 'statsShare' &&
             Object.prototype.hasOwnProperty.call(INACTIVE, key)) unlocked.add(key);
         try {
