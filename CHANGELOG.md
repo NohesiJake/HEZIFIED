@@ -2,7 +2,7 @@
 
 ## 0.3.2-beta
 
-Added RACE PRO and TWIN PRO, Phantom Blue and Motorsport Yellow, side telemetry selection, adjustable visual scales and simulator reference, shift and high-boost presets. The existing app identity and diagnostic safeguards are preserved.
+Added RACE PRO and TWIN PRO, eight themes including Phantom Blue and Motorsport Yellow, independent appearance controls, side telemetry selection, adjustable visual scales and simulator reference, shift and high-boost presets. The existing app identity and diagnostic safeguards are preserved. Build 0.3.2-beta.2 adds local software history, marked incidents, paginated reports, manual export and simulator RGB controls.
 
 ## 0.3.1-beta
 

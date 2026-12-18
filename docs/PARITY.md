@@ -2,7 +2,9 @@
 
 Original baseline: Queensland Motorsport 1.1.5, revision [`2e781ad`](https://github.com/schnimo/qm-apps/commit/2e781ad2e585e949cdf741b1df25ab8998536452). Current source contract: 1.1.8 [`b294426`](https://github.com/schnimo/qm-apps/commit/b294426c20adce0ac29802c72cec14c031d1bcef). The 110 original setting keys, 305 option IDs, 16 interface declarations, diagnostic/scaling configuration, screen/button contract and original 20 logger channel definitions are checked automatically against the two pinned contracts. Core diagnostic guard, feature-control and sleep/panic mechanisms are compared by source hash. Six startup defaults remain intentionally changed.
 
-For current 0.3.0 test evidence across the 40 functional areas, see [FEATURE_PARITY.md](../FEATURE_PARITY.md). The following table records inherited feature coverage and original compatibility conditions.
+The v0.3.2 build preserves the 149 settings and 586 option IDs of v0.3.1. It offers 191 settings, 1,116 option IDs, 16 signal groups and 21 logger channels. See [current evidence](../TEST_RESULTS.md). The table describes the original eight displays. RACE PRO and TWIN PRO prioritize the dials and selected readings. The dashboard selector and secondary pages remain available for the other views. Compact displays use fewer side readings.
+
+For the 0.3.0 test evidence across the 40 functional areas, see [FEATURE_PARITY.md](../FEATURE_PARITY.md). The following table records inherited feature coverage and original compatibility conditions.
 
 **Evidence labels**
 

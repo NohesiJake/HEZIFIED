@@ -1,7 +1,7 @@
 # HEZIFIED v0.3.2-beta
 
-Development candidate on development/v0.3.2, based on verified v0.3.1 at 6afaf4a. Instrument checkpoint fe35cfb, validated runtime and tests 1bd21f2. Fallback and its twelve artifact hashes verified.
+Public development branch development/v0.3.2. Verified first upload 53a8ab2. Software reporting checkpoint f15a777. Final runtime, simulator and test checkpoint 2c57c6d. Fallback development/v0.3.1 remains at 6afaf4a with twelve verified local artifacts.
 
-Ten layouts, 177 settings and 986 choices. Clean regression, simulator, synthetic Store build, isolation, endurance and prior image comparison passed. See TEST_RESULTS.md and the external release report for the final commit, history scan and CI.
+Ten layouts, eight Pro themes, 191 settings, 1,116 choices, 16 signal groups and 21 logger channels. Clean regression, isolation, synthetic Store build, paired timing, browser interaction, gallery and old image comparison passed. See TEST_RESULTS.md and the external release report for the package commit and CI.
 
-Next step is owner review of RACE PRO and TWIN PRO. Additional palette work follows the first verified upload. No vehicle access, installation or hardware certification. Use BETA_TEST_PLAN.md only after separate authorization. Native SDK, signal availability, factory warnings and recovery remain unverified.
+Next step is owner review of the gallery and software report workflow. No connection or installation. Separately authorize stationary qualification before using BETA_TEST_PLAN.md. Actual donor availability, launch, same-version upgrade, cluster and HUD restoration, warning visibility, USB transfer and power-loss behavior remain unverified.

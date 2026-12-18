@@ -2,9 +2,11 @@
 
 Qualification candidate on `development/v0.3.2`. The Store version is `0.3.2`. The fallback is `development/v0.3.1` at `6afaf4a127d032d5148395b744d90d927bea25a1`.
 
-- RACE PRO and TWIN PRO bring the total to ten. Both support Phantom Blue and Motorsport Yellow, three needle colors, adjustable visual scales and eight individually saved side readings.
+- RACE PRO and TWIN PRO bring the total to ten. Each supports Phantom Blue, Motorsport Yellow, Crimson Red, Midnight Purple, Acid Green, Arctic White, Racing Orange and Neon Pink. Adjust visual scales, foreground and background colors and eight side readings separately for each layout.
+- Build 0.3.2-beta.2 adds **Settings → Developer & Support**. See the [software report guide](docs/DEBUG.md). Crash detection is best effort. An interrupted session can also result from lost power. No automatic uploads.
+- The numeric Store version is unchanged from the first 0.3.2-beta checkpoint. Verify the selected commit and build revision. A same-version Store upgrade remains unverified.
 - Use Settings → Quick settings → Dashboard layout, then Appearance. Compact widgets reduce secondary readings. Numeric speed and RPM remain visible beyond the dial range. An unavailable signal shows dashes. The startup sweep runs on the bezel so that actual needle angles stay valid.
-- All 149 earlier settings and 586 choices remain. There are 177 settings, 986 choices, 111 numeric steps, 16 signal groups and 21 logger channels. No new diagnostic identifiers or vehicle control commands were added.
+- All 149 earlier settings and 586 choices remain. There are 191 settings, 1,116 choices, 111 numeric steps, 16 signal groups and 21 logger channels. No new diagnostic identifiers or vehicle control commands were added.
 - Desktop presets include the supplied visual reference, a synthetic 42.5 PSI pull and shift lights. The existing high-boost warning remains visible.
 - New installations default to isolated demo. Check the saved session before an upgrade. No installation or vehicle qualification has occurred. Use the [stationary plan](BETA_TEST_PLAN.md) only under separate owner authorization.
 

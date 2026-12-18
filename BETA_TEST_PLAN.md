@@ -8,6 +8,8 @@
 - [ ] Check startup and every secondary page. Confirm demo marking, preview cancel/apply, restart persistence, reset, rail navigation, locked controls and controller focus. Verify missing readings do not resemble valid zeroes.
 - [ ] Review synthetic log headers, incomplete runs, ghost protection, simulated USB copy and replay. Run the renderer interruption, competing target, Stop all, sleep and diagnostic allowlist checks before considering hardware.
 
+- [ ] Open Developer & Support, mark a synthetic issue, page through a report and confirm USB is unavailable in isolated demo. Review the software-only export and history retention rules in [the guide](docs/DEBUG.md).
+
 ## Future controlled stationary qualification
 
 Pending separate owner authorization, actual hardware identification, compatible Store source-build prerequisites, verified recovery and a qualified operator. The Store obtains its SDK from a stock donor on the target; package build and inspection are part of qualification. See docs/STORE.md. This checklist authorizes no connection, vehicle command, coding, installation or driving.

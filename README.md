@@ -6,7 +6,7 @@
 
 Performance cockpit for BMW MGU head units running iDrive 7 or iDrive 8. HEZIFIED combines a configurable instrument display, engine monitoring, recording and the optional vehicle features inherited from Queensland Motorsport.
 
-**0.3.2-beta · isolated first launch · development candidate**
+**0.3.2-beta · build 0.3.2-beta.2 · isolated first launch**
 
 The current evidence comes from offline builds and simulated vehicle data. Live MGU installation, vehicle communications, instrument-cluster overlays and diagnostic control commands still require vehicle qualification.
 
@@ -21,6 +21,12 @@ Run `tools/simulator/Launch-HEZIFIED-Simulator.cmd` after the offline preview bu
 A fresh installation starts in **Isolated demo**. Updates preserve saved preferences. Before a stationary check, confirm **Isolated demo** and restart if switching from a previously selected vehicle session. No application vehicle signal transport, diagnostics, cluster/HUD, external check-in, USB export or shared Stop all is initialized in this session. Demo recordings are stored separately. The ordinary SDK HMI lifecycle remains active.
 
 The Settings session selection applies at the next app launch. The Support page is available through normal page navigation, including in software-only demo mode. To qualify a vehicle session, use the separately authorized stationary plan and select Vehicle session with Demo data set to Auto or Never, then restart the application. Auto in a vehicle session displays unavailable readings when live sources are missing. Every activation setting is held inactive at the start of a vehicle session until the corresponding user control is explicitly enabled during that session. Prior preferences remain stored. See [session and coexistence evidence](docs/SESSION_AND_COEXISTENCE.md).
+
+## Report a software problem
+
+Open **Settings → Developer & Support**. Use **Mark software issue** when the problem occurs. After a restart, select the affected session. Choose **Generate Codex report** to read it or **Export debug report** for a local copy. The beta keeps ten software sessions by default. It excludes vehicle telemetry and never uploads these reports. USB export is disabled in isolated demo.
+
+See the [retrieval guide](docs/DEBUG.md) and [support menu](docs/screenshots/developer-support.png). The screenshot uses intentionally corrupt test settings.
 
 ## Choose your cockpit
 
@@ -43,7 +49,7 @@ Appearance also supports five display profiles, separate layout gauge choices an
 | [TWIN PRO](docs/screenshots/twinpro.png) | Analog RPM and speed, separate digital insets and central gear. |
 | [RACE PRO](docs/screenshots/racepro.png) | Central tachometer, gear and speed inset and progressive shift lights. |
 
-Use **Appearance** with a Pro layout active to set the theme, eight side slots, needle and instrument scales. The independent red sector only paints the dial. Warning thresholds, engine behavior and diagnostic permissions remain unchanged. Compact widgets show fewer secondary readings. A missing signal shows a dash. The labeled startup cursor travels around the bezel while the actual needles stay tied to data.
+Use **Appearance** with a Pro layout active to choose one of eight themes, eight side slots, instrument scales and independent face, needle, value, bar, accent, shift, brightness and contrast settings. Use the desktop simulator for custom RGB input. The independent red sector only paints the dial. Warning thresholds, engine behavior and diagnostic permissions remain unchanged. Compact widgets show fewer secondary readings. A missing signal shows a dash. The labeled startup cursor travels around the bezel while the actual needles stay tied to data.
 
 [Compare all ten with the same simulated vehicle readings](docs/screenshots/compare.png).
 

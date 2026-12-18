@@ -1,11 +1,12 @@
 # v0.3.2-beta offline test evidence
 
-The clean source archive at `1bd21f2f5472f6475b769a001b2609febf94eea0` passed on Windows with Python 3.14 and Node 26. The final evidence commit changes documentation, screenshots and the feature inventory generator.
+The clean source archive at `2c57c6dbccb62b2ea590c07409f96c295af07706` passed on Windows with Python 3.14 and Node 26. The following evidence update changes only documentation and synthetic screenshots.
 
-- 20 Python tests, nine JavaScript suites, 23 sleep guard checks and 16 scheduler traces passed. Isolation exercised both Pro layouts across 40 frames, with zero transport calls and subscriptions. All three tracked timers stopped.
-- The 32 scenarios produced 2,920 panel, composite, fit, widget and HUD frames. The prior eight layouts matched all 2,592 corresponding v0.3.1 dashboard and cluster images byte for byte. Pro tests checked scale endpoints, drawn needle angles, fuel conversions, segmented bars, persistent controls, stale readings, warning priority and cached layer bounds.
-- All 70 simulator layout and surface combinations were distinct. Chrome exercised the new controls and presets. The endurance run covered 1,000 dashboard frames, 1,000 navigation frames, 100 recording cycles and 100 recovery cycles with zero application errors. Desktop timings do not predict hardware performance.
-- The Store source check selected 152 build inputs, parsed 99 production modules as ECMAScript 2017 and resolved 197 local imports. The synthetic SDK marker was discarded. Node 8 execution on a real unit, the donor, installation, display ownership, warning visibility, live signals and restoration still require qualification.
+- 20 Python tests, 12 JavaScript suites, 23 sleep guard checks and 16 scheduler traces passed. Isolation exercised both Pro layouts across 40 frames, with zero transport calls and subscriptions. All three tracked timers stopped.
+- The 32 scenarios produced 2,920 panel, composite, fit, widget and HUD frames. The prior eight layouts matched all 2,592 corresponding v0.3.1 dashboard and cluster images byte for byte. Pro tests checked scale endpoints, drawn needle angles, fuel conversions, segmented bars, persistent controls, stale readings, warning priority and cached layer bounds. The offline gallery passed 3,627 placements across 3,317 views.
+- Software report tests exercised synthetic startup and module failures, invalid settings, missing files, renderer loss and recovery, blocked exports, full storage, interrupted history, memory pressure, opt-out and redaction. The mock USB workflow verified all four files. See [software reports](docs/DEBUG.md).
+- All 70 simulator layout and surface combinations were distinct. Chrome exercised all six RGB overrides, invalid input, presets, independent layout state and reset. The endurance run covered 1,000 dashboard frames, 1,000 navigation frames, 100 recording cycles and 100 recovery cycles with zero application errors. Desktop timings do not predict hardware performance.
+- The Store source check selected 153 build inputs, parsed 100 production modules as ECMAScript 2017 and resolved 200 local imports. The synthetic SDK marker was discarded. Node 8 execution on a real unit, the donor, installation, display ownership, warning visibility, live signals and restoration still require qualification.
 
 ## v0.3.1 offline test evidence
 

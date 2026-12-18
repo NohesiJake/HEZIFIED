@@ -7,34 +7,48 @@ The table maps the current schema to the in-app groups. Internal values are main
 Group | Label and key | Origin | Default | Choices, steps or action | Conditions and units
 ---|---|---|---|---|---
 Appearance | Dashboard layout (playLayout) | 0.2 or earlier | "phantom" | [["phantom","PHANTOM"],["apex","APEX"],["velocity","VELOCITY"],["stealth","STEALTH"],["circuit","CIRCUIT"],["drag","DRAG"],["twin","TWIN"],["trace","TRACE"],["twinpro","TWIN PRO"],["racepro","RACE PRO"]] | —
-Appearance | TWIN PRO · Gauge theme (dashAccentTwinpro) | 0.3.2 | "phantom" | [["phantom","Phantom Blue"],["yellow","Motorsport Yellow"]] | Selected layout
+Appearance | TWIN PRO · Gauge theme (dashAccentTwinpro) | 0.3.2 | "phantom" | [["phantom","Phantom Blue"],["yellow","Motorsport Yellow"],["crimson","Crimson Red"],["purple","Midnight Purple"],["green","Acid Green"],["white","Arctic White"],["orange","Racing Orange"],["pink","Neon Pink"]] | Selected layout
 Appearance | TWIN PRO · Left 1 (dashGaugeTwinpro) | 0.3.2 | "boost" | [["boost","Boost"],["oil","Engine oil"],["boostTarget","Boost target"],["peak","Peak boost"],["lambda","Lambda"],["ethanol","Engine-reported ethanol"],["throttle","Throttle"],["lpfp","Low fuel pressure"],["hpfp","High fuel pressure"],["coolant","Coolant"],["gearbox","Gearbox oil"],["iat","Intake air"],["timing","Ignition timing"],["rpm","RPM"],["speed","Road speed"],["gear","Gear"],["power","Power"],["torque","Torque"],["gLat","Lateral G"],["gLong","Longitudinal G"],["off","Off"]] | Selected layout
-Appearance | TWIN PRO · Left 2 (proL2Twinpro) | 0.3.2 | "lambda" | See Left 1 choices | Selected layout
-Appearance | TWIN PRO · Left 3 (proL3Twinpro) | 0.3.2 | "ethanol" | See Left 1 choices | Selected layout
-Appearance | TWIN PRO · Left 4 (proL4Twinpro) | 0.3.2 | "throttle" | See Left 1 choices | Selected layout
-Appearance | TWIN PRO · Right 1 (dashAuxTwinpro) | 0.3.2 | "lpfp" | See Left 1 choices | Selected layout
-Appearance | TWIN PRO · Right 2 (proR2Twinpro) | 0.3.2 | "coolant" | See Left 1 choices | Selected layout
-Appearance | TWIN PRO · Right 3 (proR3Twinpro) | 0.3.2 | "oil" | See Left 1 choices | Selected layout
-Appearance | TWIN PRO · Right 4 (proR4Twinpro) | 0.3.2 | "iat" | See Left 1 choices | Selected layout
+Appearance | TWIN PRO · Left 2 (proL2Twinpro) | 0.3.2 | "lambda" | See TWIN PRO Left 1 | Selected layout
+Appearance | TWIN PRO · Left 3 (proL3Twinpro) | 0.3.2 | "ethanol" | See TWIN PRO Left 1 | Selected layout
+Appearance | TWIN PRO · Left 4 (proL4Twinpro) | 0.3.2 | "throttle" | See TWIN PRO Left 1 | Selected layout
+Appearance | TWIN PRO · Right 1 (dashAuxTwinpro) | 0.3.2 | "lpfp" | See TWIN PRO Left 1 | Selected layout
+Appearance | TWIN PRO · Right 2 (proR2Twinpro) | 0.3.2 | "coolant" | See TWIN PRO Left 1 | Selected layout
+Appearance | TWIN PRO · Right 3 (proR3Twinpro) | 0.3.2 | "oil" | See TWIN PRO Left 1 | Selected layout
+Appearance | TWIN PRO · Right 4 (proR4Twinpro) | 0.3.2 | "iat" | See TWIN PRO Left 1 | Selected layout
 Appearance | TWIN PRO · RPM display maximum (proRpmTwinpro) | 0.3.2 | "8000" | [["7000","7000 RPM"],["7500","7500 RPM"],["8000","8000 RPM"],["8500","8500 RPM"],["9000","9000 RPM"],["10000","10000 RPM"]] | Selected layout
 Appearance | TWIN PRO · Red sector only (proRedTwinpro) | 0.3.2 | "engine" | [["engine","Follow RPM warning"],["5500","5500 RPM"],["6000","6000 RPM"],["6500","6500 RPM"],["7000","7000 RPM"],["7500","7500 RPM"],["8000","8000 RPM"],["8500","8500 RPM"],["9000","9000 RPM"]] | Selected layout
 Appearance | TWIN PRO · Speed scale (mph / km/h) (proSpeedTwinpro) | 0.3.2 | "160" | [["160","160 / 257"],["180","180 / 290"],["200","200 / 322"],["220","220 / 354"]] | Selected layout
 Appearance | TWIN PRO · Boost scale (psi / bar) (proBoostTwinpro) | 0.3.2 | "50" | [["20","20 / 1.38"],["30","30 / 2.07"],["40","40 / 2.76"],["50","50 / 3.45"],["60","60 / 4.14"]] | Selected layout
-Appearance | TWIN PRO · Needle (proNeedleTwinpro) | 0.3.2 | "red" | [["red","Signal red"],["white","White"],["cyan","Cyan"]] | Selected layout
-Appearance | RACE PRO · Gauge theme (dashAccentRacepro) | 0.3.2 | "phantom" | [["phantom","Phantom Blue"],["yellow","Motorsport Yellow"]] | Selected layout
-Appearance | RACE PRO · Left 1 (dashGaugeRacepro) | 0.3.2 | "boost" | See Left 1 choices | Selected layout
-Appearance | RACE PRO · Left 2 (proL2Racepro) | 0.3.2 | "lambda" | See Left 1 choices | Selected layout
-Appearance | RACE PRO · Left 3 (proL3Racepro) | 0.3.2 | "ethanol" | See Left 1 choices | Selected layout
-Appearance | RACE PRO · Left 4 (proL4Racepro) | 0.3.2 | "throttle" | See Left 1 choices | Selected layout
-Appearance | RACE PRO · Right 1 (dashAuxRacepro) | 0.3.2 | "lpfp" | See Left 1 choices | Selected layout
-Appearance | RACE PRO · Right 2 (proR2Racepro) | 0.3.2 | "coolant" | See Left 1 choices | Selected layout
-Appearance | RACE PRO · Right 3 (proR3Racepro) | 0.3.2 | "oil" | See Left 1 choices | Selected layout
-Appearance | RACE PRO · Right 4 (proR4Racepro) | 0.3.2 | "iat" | See Left 1 choices | Selected layout
+Appearance | TWIN PRO · Needle (proNeedleTwinpro) | 0.3.2 | "red" | [["red","Signal red"],["white","White"],["cyan","Cyan"],["phantom","Phantom Blue"],["yellow","Motorsport Yellow"],["crimson","Crimson Red"],["purple","Midnight Purple"],["green","Acid Green"],["orange","Racing Orange"],["pink","Neon Pink"]] | Selected layout
+Appearance | TWIN PRO · Dial face (proFaceTwinpro) | 0.3.2 | "theme" | Follow gauge theme or any of the eight themes | Selected layout
+Appearance | TWIN PRO · Telemetry text (proValueTwinpro) | 0.3.2 | "theme" | Follow gauge theme or any of the eight themes | Selected layout
+Appearance | TWIN PRO · Telemetry bars (proBarTwinpro) | 0.3.2 | "theme" | Follow gauge theme or any of the eight themes | Selected layout
+Appearance | TWIN PRO · Accent (proAccentTwinpro) | 0.3.2 | "theme" | Follow gauge theme or any of the eight themes | Selected layout
+Appearance | TWIN PRO · Shift lights (proShiftTwinpro) | 0.3.2 | "theme" | Follow gauge theme or any of the eight themes | Selected layout
+Appearance | TWIN PRO · Background (proBackgroundTwinpro) | 0.3.2 | "auto" | [["auto","Follow contrast"],["black","Black"],["dim","Dim"],["bright","Bright"]] | Selected layout
+Appearance | TWIN PRO · Contrast (proThemeTwinpro) | 0.3.2 | "inherit" | [["inherit","Follow display"],["night","Night"],["day","Day"]] | Selected layout
+Appearance | RACE PRO · Gauge theme (dashAccentRacepro) | 0.3.2 | "phantom" | [["phantom","Phantom Blue"],["yellow","Motorsport Yellow"],["crimson","Crimson Red"],["purple","Midnight Purple"],["green","Acid Green"],["white","Arctic White"],["orange","Racing Orange"],["pink","Neon Pink"]] | Selected layout
+Appearance | RACE PRO · Left 1 (dashGaugeRacepro) | 0.3.2 | "boost" | See TWIN PRO Left 1 | Selected layout
+Appearance | RACE PRO · Left 2 (proL2Racepro) | 0.3.2 | "lambda" | See TWIN PRO Left 1 | Selected layout
+Appearance | RACE PRO · Left 3 (proL3Racepro) | 0.3.2 | "ethanol" | See TWIN PRO Left 1 | Selected layout
+Appearance | RACE PRO · Left 4 (proL4Racepro) | 0.3.2 | "throttle" | See TWIN PRO Left 1 | Selected layout
+Appearance | RACE PRO · Right 1 (dashAuxRacepro) | 0.3.2 | "lpfp" | See TWIN PRO Left 1 | Selected layout
+Appearance | RACE PRO · Right 2 (proR2Racepro) | 0.3.2 | "coolant" | See TWIN PRO Left 1 | Selected layout
+Appearance | RACE PRO · Right 3 (proR3Racepro) | 0.3.2 | "oil" | See TWIN PRO Left 1 | Selected layout
+Appearance | RACE PRO · Right 4 (proR4Racepro) | 0.3.2 | "iat" | See TWIN PRO Left 1 | Selected layout
 Appearance | RACE PRO · RPM display maximum (proRpmRacepro) | 0.3.2 | "9000" | [["7000","7000 RPM"],["7500","7500 RPM"],["8000","8000 RPM"],["8500","8500 RPM"],["9000","9000 RPM"],["10000","10000 RPM"]] | Selected layout
 Appearance | RACE PRO · Red sector only (proRedRacepro) | 0.3.2 | "engine" | [["engine","Follow RPM warning"],["5500","5500 RPM"],["6000","6000 RPM"],["6500","6500 RPM"],["7000","7000 RPM"],["7500","7500 RPM"],["8000","8000 RPM"],["8500","8500 RPM"],["9000","9000 RPM"]] | Selected layout
 Appearance | RACE PRO · Speed scale (mph / km/h) (proSpeedRacepro) | 0.3.2 | "160" | [["160","160 / 257"],["180","180 / 290"],["200","200 / 322"],["220","220 / 354"]] | Selected layout
 Appearance | RACE PRO · Boost scale (psi / bar) (proBoostRacepro) | 0.3.2 | "50" | [["20","20 / 1.38"],["30","30 / 2.07"],["40","40 / 2.76"],["50","50 / 3.45"],["60","60 / 4.14"]] | Selected layout
-Appearance | RACE PRO · Needle (proNeedleRacepro) | 0.3.2 | "red" | [["red","Signal red"],["white","White"],["cyan","Cyan"]] | Selected layout
+Appearance | RACE PRO · Needle (proNeedleRacepro) | 0.3.2 | "red" | [["red","Signal red"],["white","White"],["cyan","Cyan"],["phantom","Phantom Blue"],["yellow","Motorsport Yellow"],["crimson","Crimson Red"],["purple","Midnight Purple"],["green","Acid Green"],["orange","Racing Orange"],["pink","Neon Pink"]] | Selected layout
+Appearance | RACE PRO · Dial face (proFaceRacepro) | 0.3.2 | "theme" | Follow gauge theme or any of the eight themes | Selected layout
+Appearance | RACE PRO · Telemetry text (proValueRacepro) | 0.3.2 | "theme" | Follow gauge theme or any of the eight themes | Selected layout
+Appearance | RACE PRO · Telemetry bars (proBarRacepro) | 0.3.2 | "theme" | Follow gauge theme or any of the eight themes | Selected layout
+Appearance | RACE PRO · Accent (proAccentRacepro) | 0.3.2 | "theme" | Follow gauge theme or any of the eight themes | Selected layout
+Appearance | RACE PRO · Shift lights (proShiftRacepro) | 0.3.2 | "theme" | Follow gauge theme or any of the eight themes | Selected layout
+Appearance | RACE PRO · Background (proBackgroundRacepro) | 0.3.2 | "auto" | [["auto","Follow contrast"],["black","Black"],["dim","Dim"],["bright","Bright"]] | Selected layout
+Appearance | RACE PRO · Contrast (proThemeRacepro) | 0.3.2 | "inherit" | [["inherit","Follow display"],["night","Night"],["day","Day"]] | Selected layout
 Appearance | Accent color (appearanceAccent) | 0.2 or earlier | "phantom" | [["phantom","Phantom Blue"],["ice","Ice Blue"],["cobalt","Cobalt"]] | —
 Appearance | Display profile (displayProfile) | 0.2 or earlier | "custom" | [["custom","Custom"],["daily","Daily"],["performance","Performance"],["track","Track"],["diagnostics","Diagnostics"]] | —
 Appearance | Phantom secondary gauge (dashGaugePhantom) | 0.2 or earlier | "gearbox" | [["gearbox","Gearbox temperature"],["oil","Engine oil"],["coolant","Coolant"],["iat","Intake air"],["lambda","Lambda"],["ethanol","Engine-reported ethanol"],["boostTarget","Boost target"],["throttle","Throttle"],["off","Off"],["lpfp","Low fuel pressure"],["hpfp","High fuel pressure"]] | —
