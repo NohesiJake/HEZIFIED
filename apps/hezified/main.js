@@ -28,6 +28,7 @@ const QMSave = require('./qm_save');      // files kept whole through a power cu
 const QM = require('./qm_dash');
 const Hold = require('./qm_hold');
 const Instruments = require('./hz_instruments');
+const Pro = require('./hz_pro');
 const Support = require('./hz_support');
 const Timers = require('./hz_timers');
 const Schedule = require('./hz_schedule');
@@ -831,6 +832,7 @@ mgu.run({
                 const get = k => settings.get(k), layout = String(get('playLayout'));
                 const suffix = layout.charAt(0).toUpperCase() + layout.slice(1);
                 const chosen = [get('dashGauge'+suffix), get('dashAux'+suffix), layout==='trace' && get('traceChannel')];
+                if (Pro.isPro(layout)) Pro.slots.forEach(k=>chosen.push(get(k+suffix)));
                 fast = Schedule.select(fast || [], {
                     round: pollFuel.dashRound || 0, dashboard:true, recording:!!logKeys,
                     shared:sharing, pulling, stopped:stopAllOn, available:link.available,
@@ -1093,7 +1095,7 @@ mgu.run({
             QM.drawQm(cv, t, dashData, Object.assign({}, visualState(d), Instruments.presentation(settings, selected), {
                 G, P, pU: pU(), pDec: pressU()[2], T, tU: tU(), V, vU: settings.get('speedUnit') === 'mph' ? 'mph' : 'km/h',
                 red: engine.redline(), max: engine.scaleMax(), boostMax: pu === 'psi' ? bm[1] : pu === 'kpa' ? bm[2] : bm[0],
-                gearText, peakBoost: settings.get('peaks') && G.isNum(d.boost) ? pk.boost : null, xd: xdriveSplit(d), demo: usingDemo(),
+                pro:Pro.settings(settings,selected), gearText, peakBoost: settings.get('peaks') && G.isNum(d.boost) ? pk.boost : null, xd: xdriveSplit(d), demo: usingDemo(),
                 shiftCall: pulls && !usingDemo() && settings.get('pullCoach') !== false ? pulls.call() : null,
                 displayProfile: settings.get('displayProfile'), gaugeChoice: settings.get('dashGauge' + String(selected).replace(/^./, (c) => c.toUpperCase())), shiftIndicator: settings.get('shiftIndicator'),
                 peakPower: settings.get('peaks') && G.isNum(power(d).kw) ? PW(pk.power) : null, peakTorque: settings.get('peaks') && G.isNum(d.torque) ? TQ(pk.torque) : null,
@@ -1856,6 +1858,10 @@ mgu.run({
                 const d = data(), pu = settings.get('pressUnit'), bm = BOOST_MAX[settings.get('boostMax')] || BOOST_MAX['2.55'];
                 const gr = gearText(d);
                 return Object.assign({}, visualState(d), {
+                    proFor:name=>Pro.settings(settings,name),
+                    lpfp:d.lpfp,hpfp:d.hpfp,timing:d.timing,gLat:d.gLat,gLong:d.gLong,
+                    power:PW(power(d).kw),powerEstimated:power(d).calc,powerU:pwU(),powerMax:PW(settings.get('maxPower')),
+                    proTorque:TQ(d.torque),torqueU:tqU(),torqueMax:tqScale().max,gearEstimated:!!(gr&&gr.est),
                     accentFor:name=>Instruments.presentation(settings,name).appearanceAccent,
                     rpm: d.rpm, boostTarget: coherent(d, ['boost', 'boostTarget']) ? P(d.boostTarget) : null, coldLimit: coldZone(d.oil, engine.redline()), stopped: stopAllOn, displayProfile: settings.get('displayProfile'), shiftIndicator: settings.get('shiftIndicator'), ethanol: d.ethanol, freshness: d.freshness, speed: V(d.speed), vUnit: settings.get('speedUnit') === 'mph' ? 'mph' : 'km/h', boost: P(d.boost), peak: settings.get('peaks') && G.isNum(d.boost) ? P((usingDemo() ? demoPeak : peak).boost) : null,
                     ghost: pulls && settings.get('pullGhost') !== false ? (function () { const g = pulls.ghost(); return g ? { delta: g.delta, boost: P(g.boost) } : null; })() : null,

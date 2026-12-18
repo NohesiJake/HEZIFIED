@@ -2,9 +2,9 @@
 // Desktop software renderer. All instrument faces are the staged production JS.
 const fs = require('fs');
 const path = require('path');
-const layouts = ['phantom','apex','velocity','stealth','circuit','drag','twin','trace'];
+const layouts = ['phantom','apex','velocity','stealth','circuit','drag','twin','trace','twinpro','racepro'];
 const limits = {
-    rpm:[0,9000,50],speed:[0,350,1],boost:[-1,4,.05],boostTarget:[-1,4,.05],
+    rpm:[0,10000,50],speed:[0,360,1],boost:[-1,4.2,.05],boostTarget:[-1,4,.05],
     oil:[-30,155,1],coolant:[-30,145,1],gearbox:[-30,155,1],iat:[-30,120,1],
     throttle:[0,100,1],lambda:[.55,1.6,.01],ethanol:[0,100,.5],lpfp:[0,15,.1],
     hpfp:[0,400,2],torque:[0,1300,5],power:[0,900,5],gLat:[-2,2,.05],gLong:[-2,2,.05]
@@ -35,6 +35,10 @@ function create(stage, fixtureFile) {
     }
     const scenarios={cold:scenario('cold'),idle:scenario('idle'),normal:scenario('normal'),high:scenario('redline'),
         warning:scenario('warning-shift'),recovered:scenario('recovered'),reference:scenario('comparison')};
+    scenarios.performance=Object.assign({}, scenarios.reference,{rpm:6500,gear:'4',speed:120/.621371,boost:bar(42.5),ethanol:70,lpfp:bar(76),throttle:100});
+    scenarios.approved=Object.assign({}, scenarios.reference,{rpm:4100,gear:'3',speed:62/.621371,boost:bar(12.4),ethanol:72,lpfp:bar(76),throttle:68,lambda:.82,oil:c(215),coolant:c(194),iat:c(85)});
+    scenarios.shift=Object.assign({}, scenarios.approved,{rpm:7199,gear:'4',speed:117/.621371});
+    const Pro=load('hz_pro');
     const base=scenarios.reference;
     let history=load('hz_instruments').history();
     const choose=(value,list,fallback)=>list.includes(value)?value:fallback;
@@ -71,6 +75,15 @@ function create(stage, fixtureFile) {
             appearanceAccent:accent,displayProfile:profile,gaugeChoice:gauge,auxChoice:aux,
             shiftIndicator:'segments',graph,oilWarn:120,coolantWarn:110,gearboxWarn:115,iatWarn:60,
             intro:Number.isFinite(p.intro)?Math.max(0,Math.min(1,p.intro)):1};
+        if(Pro.isPro(layout)){
+            const st={get(key){
+                const field=settings.get(key);
+                const k=key.slice(0,-layout.length);
+                const value=({dashAccent:p.accent,dashGauge:p.gauge,dashAux:p.aux})[k] || p[k];
+                return choose(value,field.options.map(x=>x[0]),field.default);
+            }};
+            options.pro=Pro.settings(st,layout);
+        }
         faces.setAccent(accent);
         if(surface==='dashboard'){
             const rec=new Recorder(1600,520),cv=new Canvas(1600,520);
@@ -99,7 +112,13 @@ function create(stage, fixtureFile) {
         const accent=settings.get('dashAccent'+suffix).default;
         return [layout,{gauge:settings.get('dashGauge'+suffix).default,aux:settings.get('dashAux'+suffix).default,accent:accent==='inherit'?'phantom':accent}];
     }));
-    const schema={version:spec.version,build:spec.buildRevision,layouts,surfaces,limits,scenarios,layoutDefaults,
+    const proFields=Pro.fields.map(k=>{
+        const f=settings.get(k+'Racepro');
+        return {key:k,label:f.label.replace(/^.*?· /,''),options:f.options};
+    });
+    for(const layout of layouts.filter(Pro.isPro))for(const k of Pro.fields.filter(k=>k.startsWith('pro')))
+        layoutDefaults[layout][k]=settings.get(k+Pro.suffix(layout)).default;
+    const schema={proFields,version:spec.version,build:spec.buildRevision,layouts,surfaces,limits,scenarios,layoutDefaults,
         accents:opts('appearanceAccent'),gauges:opts('dashGaugePhantom'),profiles:opts('displayProfile'),traces:opts('traceChannel')};
     return {render,schema};
 }

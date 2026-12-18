@@ -39,9 +39,9 @@ def main(stage, output):
         count=build_replay(left,stage,output/'replay',max_frames=12)
         build_comparison(left,right,output/'comparison.html')
         frames=list((output/'replay'/'frames').glob('*.png'))
-        if len(frames)!=8*count or not all(frame.stat().st_size>500 for frame in frames):
+        if len(frames)!=10*count or not all(frame.stat().st_size>500 for frame in frames):
             raise RuntimeError('Replay frame inventory incomplete')
-        print(f'Offline replay and comparison rendered: {count} frames × eight layouts.')
+        print(f'Offline replay and comparison rendered: {count} frames × ten layouts.')
 
 
 if __name__=='__main__':

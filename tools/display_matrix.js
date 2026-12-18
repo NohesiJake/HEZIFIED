@@ -82,7 +82,7 @@ for(const layout of layouts){
     }
     frame('hud-'+layout,352,203,cv=>cluster.drawHud(cv,s,{shift:true,boost:true,temps:true,logo:true,logoSize:15},scenario!=='flashOff'));
 }
-const expected=scenario==='comparison'?104:72;
+const expected=layouts.length*(scenario==='comparison'?13:9);
 if(count!==expected)throw Error(scenario+' produced '+count+' frames, expected '+expected);
 if(issues.size)throw Error([...issues].join('\n'));
 console.log(scenario+' '+count+' native panels, composites, widgets and HUD frames verified.');

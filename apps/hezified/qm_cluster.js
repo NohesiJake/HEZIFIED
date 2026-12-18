@@ -966,7 +966,16 @@ function start(ctx, src) {
     }
     const shiftKey = (s) => s.shiftCall ? [s.shiftCall.word, s.shiftCall.tone, s.shiftCall.rpm, s.shiftCall.from, s.shiftCall.to].join('/') : '';
     const styleKey = (s) => [s.appearanceAccent,s.contrast,s.coolantWarn,s.gearboxWarn,s.oilWarn,s.iatWarn,s.shiftIndicator, s.displayProfile, s.coldLimit, s.red].join('|');
+    const Pro = require('./hz_pro');
+    function proKey(s,layout) {
+        if(!Pro.isPro(layout)) return '';
+        const cfg=s.proFor?s.proFor(layout):s.pro;
+        return [JSON.stringify(cfg),s.ethanol,s.lpfp,s.hpfp,s.timing,s.power,s.powerU,s.powerMax,
+            s.powerEstimated,s.proTorque,s.torque,s.torqueU,s.torqueMax,s.gearEstimated,s.gLat,s.gLong,
+            s.intro<1?Math.floor(s.intro*30):1].join('|');
+    }
     const telemetryKey = (s) => [
+        proKey(s,s.playLayout), /^hez_/.test(s.design) && proKey(s,s.design.slice(4)),
         s.rpm, s.speed, s.gear, s.boost, s.boostTarget, s.boostMax, s.peak,
         s.oil, s.coolant, s.gearbox, s.iat, s.brake, s.throttle, s.lambda,
         s.vUnit, s.pUnit, s.tUnit, s.demo, (s.playLayout==='trace'||s.design==='hez_trace') && s.graph && s.graph.revision, s.ghost && s.ghost.delta, shiftKey(s), styleKey(s)
@@ -981,6 +990,12 @@ function start(ctx, src) {
             right: [s.playLayout, s.boost, s.boostTarget, s.peak, s.boostMax, s.pUnit, s.oil, s.coolant, s.gearbox, s.iat, s.tUnit, styleKey(s)],
         };
         const parts = Object.keys(keys);
+        // The Pro instruments cross the seams. Honor all dependencies on every
+        // panel and let the existing dirty-band uploader elide unchanged rows.
+        if(Pro.isPro(s.playLayout)) {
+            const revision=telemetryKey(s);
+            parts.forEach(part=>keys[part].push(revision));
+        }
         for (let i = 0; i < parts.length; i++) {
             const part = parts[i];
             const layer = th[part];

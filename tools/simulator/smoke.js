@@ -12,7 +12,7 @@ function launch(){
 async function smoke(){
     const {child,url}=await launch();
     try{
-        const schema=await(await fetch(url+'/schema')).json();assert.equal(schema.layouts.length,8);
+        const schema=await(await fetch(url+'/schema')).json();assert.equal(schema.layouts.length,10);
         const html=await(await fetch(url)).text();assert(html.includes('Interactive simulator'));
         const dims={dashboard:[1600,520],id7:[1920,720],compact:[600,470],wide:[780,480],big:[840,480],panorama:[1140,480],hud:[352,203]};
         const unique=new Set();
@@ -26,13 +26,13 @@ async function smoke(){
             const b=await frame({layout,surface,theme:'night',units:'imperial'},schema.scenarios.reference);
             unique.add(crypto.createHash('sha256').update(b).digest('hex'));
         }
-        assert.equal(unique.size,56,'all eight layouts must be distinct on seven surfaces');
+        assert.equal(unique.size,70,'all ten layouts must be distinct on seven surfaces');
         const p={layout:'trace',surface:'dashboard',theme:'day',units:'metric',accent:'ice',gauge:'ethanol',aux:'hpfp'};
         const one=await frame(p,schema.scenarios.reference);
         for(const status of ['missing','stale','disconnected'])assert(!(await frame({...p,status},schema.scenarios.reference)).equals(one));
         for(const k of ['cold','idle','normal','high','warning','recovered'])await frame(p,schema.scenarios[k]);
         const pathOut=path.resolve('preview/simulator-reference.png');fs.mkdirSync(path.dirname(pathOut),{recursive:true});fs.writeFileSync(pathOut,one);
-        console.log('Simulator: 56 distinct native surfaces, metric/day/accent/slot and all static scenario routes passed');
+        console.log('Simulator: 70 distinct native surfaces, metric/day/accent/slot and all static scenario routes passed');
     }finally{child.kill();}
 }
 module.exports={launch,smoke};

@@ -20,7 +20,7 @@ fonts.install(); fonts.enable(true);
 dash.registerTheme(themes);
 hold.setOn(false);
 const theme = themes.theme('qm_msport');
-const layouts = ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace'];
+const layouts = ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace', 'twinpro', 'racepro'];
 const frames = JSON.parse(fs.readFileSync(inputArg, 'utf8'));
 if (!Array.isArray(frames) || !frames.length || frames.length > 600) throw new Error('Unsupported replay frame count');
 fs.mkdirSync(output, { recursive: true });

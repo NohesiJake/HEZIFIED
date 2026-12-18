@@ -1,5 +1,6 @@
 'use strict';
 const Hold = require('./qm_hold');
+const Pro = require('./hz_pro');
 
 // HEZIFIED Phantom Blue cockpit. This module draws telemetry supplied by the app;
 // it has no diagnostic transport or vehicle-control responsibilities.
@@ -345,7 +346,7 @@ function drawPhantom(cv, t, d, o) {
     }
 }
 
-const LAYOUTS = ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace'];
+const LAYOUTS = ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace', 'twinpro', 'racepro'];
 const normalizeLayout = (value) => LAYOUTS.includes(value) ? value : 'phantom';
 function variantHeader(cv, W, y, name, d, o) {
     mark(cv, 25, y + 3, 32); wordmark(cv, 65, y + 26, 25);
@@ -624,6 +625,11 @@ function drawTrace(cv,W,y,bottom,d,o){
     sideBank(cv,r,top,W-r-25,h,d,o);
     pedals(cv,W,bottom,d);
 }
+function proFace(cv,s,box) {
+    box.alarm = warning(s);
+    box.coach = shiftLabel(s.shiftCall);
+    return Pro.draw(cv,s,box);
+}
 function drawQm(cv, t, d, o) {
     o = Object.assign({}, o, {
         red: isNum(o.red) && o.red > 0 ? o.red : 7000,
@@ -642,6 +648,20 @@ function drawQm(cv, t, d, o) {
     const y = o.G.TOP, bottom = o.G.BOTTOM + extra;
     if (full) cv.xf(pl.scale, left * pl.scale, pl.oy + (o.dy || 0) * pl.scale);
     try {
+        if (Pro.isPro(selection)) {
+            const s=Pro.dashboard(d,o);
+            const part = W*.18, pl=cv.place;
+            const x = W-part-12, yy = y+40;
+            rightRect=full ? {x:x+left+((pl.x||0)-(pl.ox||0))/pl.scale,y:yy+(pl.y||0)/pl.scale,w:part,h:bottom-yy}
+                : {x,y:yy,w:part,h:bottom-yy};
+            return proFace(cv,s,{w:W,y,h:bottom-y,aux:()=>{
+                const valid=isNum(d.gLat)&&isNum(d.gLong);
+                const split = o.xd && o.xd.rear;
+                const copy=showDrive ? 'xDRIVE SPLIT   FRONT '+(isNum(split)?fmt(100-split)+'%':'--') :
+                    'G-FORCE   '+(valid?fmt(Math.hypot(d.gLat,d.gLong),2)+' G':'--');
+                fit(cv,copy,W*.976-(s.demo?65:0),y+27,16,W*.18,P.dim,{font:'bold',align:'right'});
+            }});
+        }
         cv.fillRect(0, y, W, bottom - y, selection === 'stealth' ? '#05090f' : P.bg);
         ({ apex: drawApex, velocity: drawVelocity, stealth: drawStealth, circuit: drawCircuit, drag:drawDrag, twin:drawTwin, trace:drawTrace })[selection](cv, W, y, bottom, d, o);
     } finally { if (full) cv.xf(); }
@@ -714,6 +734,7 @@ function drawWidget(cv, s) {
     s = widgetState(s);
     const W = cv.w, H = cv.h, pad = 22, width = W - 2 * pad;
     const layout = normalizeLayout(s.playLayout), wide = W >= 780, large = W >= 840;
+    if(Pro.isPro(layout)) return proFace(cv,s,{w:W,h:H});
     scope('cluster.widget.', [layout, W, H, s.vUnit, s.tUnit, s.pUnit, s.demo]);
     cv.clear([0, 0, 0, 0]);
     if (layout === 'stealth') cv.roundRect(1, 1, W - 2, H - 2, 5, '#05080c');
@@ -818,6 +839,7 @@ function drawPanel7(cv, s, part) {
     s = widgetState(s);
     const W = cv.w, H = cv.h, pad = 30, inner = W - pad * 2, cx = W / 2;
     const layout = normalizeLayout(s.playLayout);
+    if(Pro.isPro(layout)) return proFace(cv,s,{w:W*3,h:H,offset:W*['left','centre','right'].indexOf(part)});
     scope('cluster.id7.' + part + '.', [layout, s.vUnit, s.tUnit, s.pUnit, s.demo]);
     cv.clear(layout === 'stealth' ? '#05080c' : P.bg);
     if (layout === 'phantom' || layout === 'apex') panel(cv, 10, 24, W - 20, H - 48);
@@ -963,7 +985,30 @@ function drawHud(cv, state, opts, flash) {
         hLabel('BOOST ' + (s.pUnit || 'psi'), x, y - 20, align);
         read('boost', s.boost, x, y, 25, w, boostColor, align, 1);
     }
-    if (layout === 'phantom') {
+    if(Pro.isPro(layout)) {
+        const c=Pro.config(s), tint=c.colors[1];
+        if (layout==='racepro') {
+            if(opts.shift!==false) {
+                cv.arc(167,86,68,76,-125,125,P.track);
+                if(isNum(s.rpm) && s.rpm>0 && (!activeRed||flash)) cv.arc(167,86,68,76,-125,-125+250*Pro.scale(s.rpm,c.rpm),activeRed?P.red:tint);
+            }
+            gear(167,88,62,91);
+            speed(50,92,41,84);
+            boost(W-48,95,88,'center');
+            read('rpm',s.rpm,167,130,24,120,shiftColor);
+            hLabel('RPM',167,144);
+        } else {
+            if(opts.shift!==false) {
+                for (const x of [79,273]) cv.arc(x,78,59,64,-124,124,P.track);
+                if(s.rpm>0 && (!activeRed||flash))cv.arc(79,78,59,64,-124,-124+248*Pro.scale(s.rpm,c.rpm),activeRed?P.red:tint);
+                if(s.speed>0)cv.arc(273,78,59,64,-124,-124+248*Pro.scale(s.speed,c.speed),tint);
+            }
+            read('rpm',s.rpm,79,80,30,101,shiftColor);
+            hLabel('RPM',79,100);
+            speed(273,81,40,92);gear(176,73,42,63);
+            boost(176,128,94,'center');
+        }
+    } else if (layout === 'phantom') {
         rpm(12, 24, W - 24);
         speed(W * .43, 102, 60, W * .45);
         gear(W * .80, 102, 55, W * .29);

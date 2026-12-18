@@ -6,7 +6,7 @@ const { headUnit } = require('../kit/tools/hu-stub');
 const stage = path.resolve(process.argv[2] || 'dist/hezified');
 const output = path.resolve(process.argv[3] || 'preview/validation');
 const load = (name) => require(path.join(stage, 'source', 'javascript', name));
-const layouts = ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace'];
+const layouts = ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace', 'twinpro', 'racepro'];
 // Freeze the demo drive's wall clock in this process only; the production
 // runtime and monotonic holding/ownership clocks are untouched.
 const clock = require('./fixture_clock').createFixtureClock();
@@ -95,9 +95,13 @@ async function test() {
             const key=prefix+suffix;
             appearanceControl('set.'+key).run();target(renderSettings(),'set.v.1').run();
             const reopened=headUnit(stage,{dataDir,fresh:false,image(){}});
-            assert.strictEqual(reopened.settings.get(key),prefix==='dashAccent'?'phantom':'oil');
+            assert.strictEqual(reopened.settings.get(key),prefix==='dashAccent'?(layout.endsWith('pro')?'yellow':'phantom'):'oil');
         }
     }
+    appearanceControl('set.currentReset').run();
+    assert.strictEqual(hu.settings.get('dashAuxRacepro'),'lpfp');
+    assert.strictEqual(hu.settings.get('dashAccentTwinpro'),'yellow');
+    hu.settings.set('playLayout','trace','user');
     appearanceControl('set.currentReset').run();
     assert.strictEqual(hu.settings.get('dashAuxTrace'),'off');
     assert.strictEqual(hu.settings.get('dashAuxPhantom'),'oil');
@@ -111,7 +115,7 @@ async function test() {
     assert.strictEqual(hu.settings.get('displayProfile'),'custom');
     assert.strictEqual(hu.settings.get('dashGaugePhantom'),'gearbox');
     assert.strictEqual(hu.settings.get('arm'),'off');
-    console.log('eight layout choices and persisted selection: passed');
+    console.log('ten layout choices and persisted selection: passed');
     const legacyDir = fs.mkdtempSync(path.join(output, 'legacy-settings-'));
     fs.writeFileSync(path.join(legacyDir, 'settings.json'), JSON.stringify({playLayout:'circuit', appearanceAccent:'blue',
         arm:'off', statsShare:'off', futurePreference:'preserve-me'}));

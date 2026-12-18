@@ -28,7 +28,19 @@ async function until(fn,limit=200){
         ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(jobs.has(m.id)){const [ok,bad]=jobs.get(m.id);jobs.delete(m.id);m.error?bad(Error(m.error.message)):ok(m.result);}});
         const call=(method,params={})=>new Promise((ok,bad)=>{const id=++serial;jobs.set(id,[ok,bad]);ws.send(JSON.stringify({id,method,params}));});
         const js=async expression=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.text);return r.result.value;};
-        await until(()=>js("document.querySelector('#frame').naturalWidth===1600 && document.querySelectorAll('#layouts button').length===8"));
+        await until(()=>js("document.querySelector('#frame').naturalWidth===1600 && document.querySelectorAll('#layouts button').length===10"));
+        assert(await js("prefs.layout==='racepro'&&state.rpm===4100&&state.gear==='3'"));
+        await js("scenario('performance');true");
+        await until(()=>js("!pending&&!rendering&&Math.abs(state.boost*14.5038-42.5)<.01&&state.rpm===6500"));
+        for(const [key,value] of [['accent','yellow'],['proRpm','10000'],['proNeedle','white'],['proL3','hpfp']]){
+            await js("(()=>{const x=document.getElementById('"+key+"');x.value='"+value+"';x.dispatchEvent(new Event('change'));return true})()");
+            assert.equal(await js("prefs."+key),value);
+        }
+        await js("document.querySelectorAll('#layouts button')[8].click();true");
+        assert(await js("prefs.layout==='twinpro' && prefs.accent==='phantom'"));
+        await js("document.querySelectorAll('#layouts button')[9].click();true");
+        assert(await js("prefs.layout==='racepro'&&prefs.accent==='yellow'&&prefs.proRpm==='10000'&&prefs.proL3==='hpfp'"));
+        await until(()=>js("!pending&&!rendering&&!document.querySelector('#message').textContent"));
         await js("document.querySelectorAll('#layouts button')[6].click();document.querySelector('#surface').value='id7';document.querySelector('#surface').dispatchEvent(new Event('change'));true");
         await until(()=>js("document.querySelector('#frame').naturalWidth===1920 && document.querySelector('#surface-title').textContent.includes('TWIN')"));
         await js("document.querySelector('#units').value='metric';document.querySelector('#units').dispatchEvent(new Event('change'));document.querySelector('#theme').value='day';document.querySelector('#theme').dispatchEvent(new Event('change'));true");

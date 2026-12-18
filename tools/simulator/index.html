@@ -20,6 +20,10 @@ label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:12
 h2{font-size:16px;margin:0 0 12px;font-weight:650;letter-spacing:.2px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}.field{border:1px solid var(--line);border-radius:5px;background:var(--panel2);padding:10px 12px;display:grid;grid-template-columns:1fr 90px;align-items:center;gap:7px}.field label{font-size:13px;color:#d9e9f7}.field input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--accent)}.field input[type=number]{width:100%;background:#0b202e;border:1px solid #2b465d;border-radius:3px;padding:5px;text-align:right}.field select{padding:6px}.field output{font-size:11px;color:var(--muted)}.section{margin-top:16px}
 small{color:var(--muted)}#message{color:#a8cbec;min-height:19px;margin-top:8px}.muted{opacity:.55}
 @media(max-width:700px){main{padding:16px}.wordmark{font-size:22px}.panel{padding:12px}nav button{min-width:78px}.grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}
+[hidden]{display:none!important}
+#proControls{margin-top:12px} #proControls summary{color:#8dd0ff;cursor:pointer;font-weight:600}
+#proFields{margin-top:10px}
+nav button[data-value$="pro"]{min-width:116px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -31,12 +35,13 @@ small{color:var(--muted)}#message{color:#a8cbec;min-height:19px;margin-top:8px}.
 <label>Display<select id="surface"></select></label>
 <label>Units<select id="units"><option value="imperial">Imperial (US)</option><option value="metric">Metric</option></select></label>
 <label>Contrast<select id="theme"><option value="night">Night</option><option value="day">Day</option></select></label>
-<label>Accent<select id="accent"></select></label>
+<label><span id="accentLabel">Accent</span><select id="accent"></select></label>
 <label>Profile<select id="profile"></select></label>
-<label>Primary slot<select id="gauge"></select></label>
-<label>Auxiliary slot<select id="aux"></select></label>
+<label><span id="gaugeLabel">Primary slot</span><select id="gauge"></select></label>
+<label><span id="auxLabel">Auxiliary slot</span><select id="aux"></select></label>
 <label>TRACE channel<select id="trace"></select></label>
 </div>
+<details id="proControls" hidden><summary>Instrument scales, needle and remaining side slots</summary><div class="controls" id="proFields"></div></details>
 </section>
 <section class="preview" id="preview">
 <div class="preview-toolbar"><strong id="surface-title">PHANTOM · Dashboard</strong><div class="row"><button id="sweep">Startup sweep</button><button id="capture">Save PNG</button><button id="full">Fullscreen</button></div></div>
@@ -57,7 +62,8 @@ small{color:var(--muted)}#message{color:#a8cbec;min-height:19px;margin-top:8px}.
 'use strict';
 const $=id=>document.getElementById(id);
 const names={dashboard:'Main dashboard',id7:'iDrive 7 full panel',compact:'iDrive 8 Compact',wide:'iDrive 8 Wide',big:'iDrive 8 Big',panorama:'iDrive 8 Panorama',hud:'Head-up display'};
-const scenic=[['cold','Cold start'],['idle','Idle'],['normal','Normal operation'],['acceleration','Acceleration'],['gears','Gear changes'],['high','High RPM'],['warning','Warnings'],['missing','Missing telemetry'],['stale','Stale telemetry'],['disconnected','Disconnect'],['recovered','Recovery']];
+const titleFor=v=>v.toUpperCase().replace(/PRO$/,' PRO');
+const scenic=[['approved','Design reference'],['performance','42.5 PSI demo'],['shift','Shift lights'],['cold','Cold start'],['idle','Idle'],['normal','Normal operation'],['acceleration','Acceleration'],['gears','Gear changes'],['high','High RPM'],['warning','Warnings'],['missing','Missing telemetry'],['stale','Stale telemetry'],['disconnected','Disconnect'],['recovered','Recovery']];
 const labels={rpm:'Engine RPM',speed:'Road speed',boost:'Boost actual',boostTarget:'Boost target',oil:'Oil temperature',coolant:'Coolant temperature',gearbox:'Transmission temperature',iat:'Intake temperature',throttle:'Throttle',lambda:'Lambda',ethanol:'Ethanol',lpfp:'LP fuel pressure',hpfp:'HP fuel pressure',torque:'Torque',power:'Power',gLat:'Lateral G',gLong:'Longitudinal G'};
 let schema,state,prefs,slots,rendering=false,pending=false,objectUrl,frameBlob,animation=null,phase=0,resetHistory=true,started=null,sweepTimer=null,stopped=false;
 const controls=new Map();
@@ -90,7 +96,7 @@ function refresh(){
  $('gear').value=state.gear||'P';$('brake').value=state.brakeOn?'on':'off';
  for(const b of $('layouts').children)b.classList.toggle('active',b.dataset.value===prefs.layout);
  $('mode').textContent='DEMO · '+(prefs.status==='normal'?'Synthetic data':prefs.status.toUpperCase());
- $('surface-title').textContent=prefs.layout.toUpperCase()+' · '+names[prefs.surface];
+ $('surface-title').textContent=titleFor(prefs.layout)+' · '+names[prefs.surface];
  $('boundary').textContent=prefs.surface==='dashboard'?'Native 1600 × 520 main display.':prefs.surface==='id7'?'Native ID7 1920 × 720 composite of three production layers.':prefs.surface==='hud'?'Native logical HUD 352 × 203. Projection and factory priority await qualification.':prefs.surface==='panorama'?'Experimental ID8 Panorama master widget. The factory may mask the outer content.':'Native ID8 widget bitmap. Actual cluster visibility depends on the factory layout.';
 }
 function request(){if(stopped)return;pending=true;if(!rendering)void draw()}
@@ -137,21 +143,42 @@ function scenario(key){
  refresh();request();
 }
 function sweep(){if(sweepTimer!==null)clearTimeout(sweepTimer);started=performance.now();const tick=()=>{request();if(performance.now()-started<1500)sweepTimer=setTimeout(tick,100);else{started=null;sweepTimer=null;request()}};tick()}
+function selectLayout(v){
+ prefs.layout=v;Object.assign(prefs,slots[v]);
+ const pro=v.endsWith('pro');
+ $('proControls').hidden=!pro;
+ $('trace').parentNode.hidden=pro;
+ $('profile').parentNode.hidden=pro;
+ $('gaugeLabel').textContent=pro?'Left 1':'Primary slot';
+ $('auxLabel').textContent=pro?'Right 1':'Auxiliary slot';
+ $('accentLabel').textContent=pro?'Gauge theme':'Accent';
+ const list=k=>schema.proFields.find(f=>f.key===k).options;
+ fill('gauge',pro?list('dashGauge'):schema.gauges,prefs.gauge);
+ fill('aux',pro?list('dashAux'):schema.gauges,prefs.aux);
+ fill('accent',pro?list('dashAccent'):schema.accents,prefs.accent);
+ if(pro)for(const field of schema.proFields.filter(f=>f.key.startsWith('pro')))$(field.key).value=prefs[field.key];
+}
 async function init(){
  schema=await (await fetch('/schema')).json();$('version').textContent='v'+schema.version+' beta · Interactive desktop simulator';
  slots=structuredClone(schema.layoutDefaults);state={...schema.scenarios.reference};prefs={layout:'phantom',surface:'dashboard',units:'imperial',theme:'night',accent:'phantom',profile:'custom',gauge:'gearbox',aux:'off',trace:'boost',status:'normal'};
- for(const v of schema.layouts){const b=document.createElement('button');b.textContent=v.toUpperCase();b.dataset.value=v;b.onclick=()=>{prefs.layout=v;Object.assign(prefs,slots[v]);for(const k of ['gauge','aux','accent'])$(k).value=prefs[k];refresh();request()};$('layouts').append(b)}
+ for(const v of schema.layouts){const b=document.createElement('button');b.textContent=titleFor(v);b.dataset.value=v;b.onclick=()=>{selectLayout(v);refresh();request()};$('layouts').append(b)}
  fill('surface',schema.surfaces.map(x=>[x,names[x]]),'dashboard');fill('accent',schema.accents,'phantom');fill('profile',schema.profiles,'custom');
  fill('gauge',schema.gauges,'gearbox');fill('aux',schema.gauges,'off');fill('trace',schema.traces,'boost');
+ for(const field of schema.proFields.filter(f=>f.key.startsWith('pro'))){
+   const label=document.createElement('label'),sel=document.createElement('select');
+   label.textContent=field.label;sel.id=field.key;label.append(sel);$('proFields').append(label);
+   fill(field.key,field.options,field.options[0][0]);
+   sel.onchange=()=>{prefs[field.key]=slots[prefs.layout][field.key]=sel.value;refresh();request()};
+ }
  for(const k of ['surface','units','theme','accent','profile','gauge','aux','trace'])$(k).onchange=()=>{prefs[k]=$(k).value;if(['gauge','aux','accent'].includes(k))slots[prefs.layout][k]=prefs[k];refresh();request()};
  buildFields();
  for(const [k,title] of scenic){const b=document.createElement('button');b.textContent=title;if(['warning','missing','stale','disconnected'].includes(k))b.className='danger';b.onclick=()=>scenario(k);$('scenarios').append(b)}
  $('pause').onclick=()=>{halt();$('status').textContent='Motion paused'};
- $('reset').onclick=()=>{halt();if(sweepTimer!==null)clearTimeout(sweepTimer);sweepTimer=null;started=null;slots=structuredClone(schema.layoutDefaults);state={...schema.scenarios.reference};prefs.layout='phantom';prefs.status='normal';prefs.units='imperial';prefs.theme='night';prefs.accent='phantom';prefs.profile='custom';prefs.gauge='gearbox';prefs.aux='off';prefs.trace='boost';prefs.surface='dashboard';for(const k of ['surface','units','theme','accent','profile','gauge','aux','trace'])$(k).value=prefs[k];$('status').textContent='Reference telemetry reset';resetHistory=true;refresh();request()};
+ $('reset').onclick=()=>{halt();if(sweepTimer!==null)clearTimeout(sweepTimer);sweepTimer=null;started=null;slots=structuredClone(schema.layoutDefaults);state={...schema.scenarios.reference};prefs.layout='phantom';prefs.status='normal';prefs.units='imperial';prefs.theme='night';prefs.accent='phantom';prefs.profile='custom';prefs.gauge='gearbox';prefs.aux='off';prefs.trace='boost';prefs.surface='dashboard';for(const k of ['surface','units','theme','accent','profile','gauge','aux','trace'])$(k).value=prefs[k];selectLayout('phantom');$('status').textContent='Reference telemetry reset';resetHistory=true;refresh();request()};
  $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('preview').requestFullscreen();
  $('capture').onclick=()=>{if(!frameBlob)return;const url=URL.createObjectURL(frameBlob),a=document.createElement('a');a.href=url;a.download='HEZIFIED-'+prefs.layout+'-'+prefs.surface+'-DEMO.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)};
  $('sweep').onclick=sweep;$('quit').onclick=async()=>{halt();stopped=true;pending=false;if(sweepTimer!==null)clearTimeout(sweepTimer);await fetch('/quit',{method:'POST'});$('message').textContent='Simulator stopped. You can close this page.';};
- refresh();sweep();
+ selectLayout('racepro');state={...schema.scenarios.approved};$('status').textContent='Design reference';refresh();sweep();
 }
 init().catch(()=>{$('message').textContent='Simulator initialization failed. Restart the local launcher.'});
 </script>

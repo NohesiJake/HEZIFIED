@@ -86,6 +86,8 @@ const EXPERT = ['renderer', 'speedRate', 'layout', 'logoSweep', 'programSteady',
 let OFFX = 0;
 const oldGroupOf = (s) => GROUP_OF[s.key] || GROUP_OF[s.group] || s.group || 'System';
 const PRESENTATION = new Set(['displayProfile', 'dashGaugePhantom', 'dashGaugeApex', 'dashGaugeVelocity', 'dashGaugeStealth', 'dashGaugeCircuit', 'shiftIndicator']);
+const PRO = require('./hz_pro');
+for (const id of ['twinpro','racepro']) for (const prefix of PRO.fields) PRESENTATION.add(prefix+PRO.suffix(id));
 const layoutKeys = ['Phantom','Apex','Velocity','Stealth','Circuit','Drag','Twin','Trace'];
 for (const suffix of layoutKeys) for (const prefix of ['dashAux','dashAccent','dashGauge']) PRESENTATION.add(prefix+suffix);
 for (const k of ['appearanceAccent','dashTheme','dashIntro','dashMotion','traceChannel','traceWindow','coolantAlert','gearboxAlert','iatAlert']) PRESENTATION.add(k);
@@ -134,7 +136,7 @@ function cards(ui, groupShown) {
     let hidden = 0;
     const schema = quick ? QUICK.map((k) => (st.schema || []).filter((x) => x.key === k)[0]).filter(Boolean) : (st.schema || []);
     schema.forEach((s) => {
-        if (/^dash(Gauge|Accent|Aux)/.test(s.key) && !s.key.toLowerCase().endsWith(st.get('playLayout'))) return;
+        if (/^(dash(Gauge|Accent|Aux)|pro[A-Z])/.test(s.key) && !s.key.toLowerCase().endsWith(st.get('playLayout'))) return;
         if ((s.hidden && !s.cockpitOnly) || (!quick && groupOf(s) !== groupShown)) return;
         if (s.key === 'statsShare' && !STATS_ON) return;        // (no counter set up yet: the switch would do nothing)
         // a setting that waits on another (app.json "when"): shown locked, saying which one to set first, so every
@@ -346,11 +348,11 @@ function drawSettings(cv, t, G, ui, lay) {
         }
         if (c.kind === 'currentReset') {
             cv.text('Reset current layout',x+18,y+27,18,CREAM,{font:'bold'});
-            cv.text(canEditPresentation(ui)?'Both gauge slots and accent':'Park or enter demo to edit',x+18,y+49,14,DIM);
+            cv.text(canEditPresentation(ui)?'Layout gauges, scales and colors':'Park or enter demo to edit',x+18,y+49,14,DIM);
             if (canEditPresentation(ui)) target(cv,x,y,w,h,()=>{
                 if (!canEditPresentation(ui)) return;
                 const suffix=st.get('playLayout');
-                st.schema.filter(q=>/^dash(Gauge|Accent|Aux)/.test(q.key)&&q.key.toLowerCase().endsWith(suffix)).forEach(q=>st.set(q.key,q.default,'user'));
+                st.schema.filter(q=>/^(dash(Gauge|Accent|Aux)|pro[A-Z])/.test(q.key)&&q.key.toLowerCase().endsWith(suffix)).forEach(q=>st.set(q.key,q.default,'user'));
             },'set.currentReset');
             return;
         }
@@ -447,7 +449,7 @@ function drawSettings(cv, t, G, ui, lay) {
         }
         // a choice / number: label above, value below; one tap (or controller press) opens its values to pick from
         let val = typeof st.display === 'function' ? String(st.display(s.key)) : String(st.get(s.key));
-        if ((/^dashGauge/.test(s.key) || s.key === 'shiftIndicator') && st.get('displayProfile') && st.get('displayProfile') !== 'custom') val += ' · Custom';
+        if (((/^dashGauge/.test(s.key) && !PRO.isPro(st.get('playLayout'))) || s.key === 'shiftIndicator') && st.get('displayProfile') && st.get('displayProfile') !== 'custom') val += ' · Custom';
         if (s.key === 'displayProfile') {
             const summaries = { daily: 'Gearbox / dots', performance: 'Boost target / split', track: 'Intake / segments', diagnostics: 'Lambda / segments' };
             const profile = st.get(s.key);
@@ -487,6 +489,12 @@ function layoutThumbnail(cv, name, x, y) {
         for(let i=0;i<3;i++) cv.fillRect(x+8+i*28,y+4,19,28,i===1?blue:track);
     } else if (name === 'twin') {
         [23,67].forEach(n=>cv.arc(x+n,y+18,11,15,-130,130,blue));
+    } else if (name === 'twinpro' || name === 'racepro') {
+        (name==='racepro'?[45]:[26,64]).forEach(n=>{
+            cv.arc(x+n,y+19,10,16,185,395,blue);
+            cv.arc(x+n,y+19,10,16,395,445,'#f32238');
+            cv.line(x+n,y+19,x+n-6,y+8,2,'#ff3030');
+        });
     } else if (name === 'trace') {
         cv.polyline([[x+4,y+28],[x+23,y+21],[x+41,y+25],[x+56,y+8],[x+86,y+10]],3,blue);
     } else {

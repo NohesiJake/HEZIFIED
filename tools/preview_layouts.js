@@ -1,5 +1,5 @@
 'use strict';
-// Identical, deterministic simulated vehicle values for all eight layouts.
+// Identical, deterministic simulated vehicle values for all ten layouts.
 const fs = require('fs');
 const path = require('path');
 const stage = path.resolve(process.argv[2] || 'dist/hezified');
@@ -60,14 +60,14 @@ if (!upstream) {
         torque:map(o.torque,n=>n*1.35582),torqueU:'Nm',torqueMax:902,peakTorque:map(o.peakTorque,n=>n*1.35582)});
     Date.now=()=>scenario==='flashOff'?180:0;
 }
-const layouts = upstream ? ['upstream'] : ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace'];
+const layouts = upstream ? ['upstream'] : ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace', 'twinpro', 'racepro'];
 module.exports={d,o,layouts,f,load,Canvas,scenario};
 if(require.main===module){
 const tabs = ['Dash', 'Exhaust & Tune', 'Live view', 'Thermals', 'Fuel & ignition', 'Datalogger', 'Tune Analyser', 'Fault codes'];
-if (!upstream && ['0.2.0','0.3.0','0.3.1'].includes(spec.version)) tabs.push('Sensors');
-if (!upstream && spec.version==='0.3.1') tabs.push('Support');
+if (!upstream && ['0.2.0','0.3.0','0.3.1','0.3.2'].includes(spec.version)) tabs.push('Sensors');
+if (!upstream && ['0.3.1','0.3.2'].includes(spec.version)) tabs.push('Support');
 fs.mkdirSync(output, { recursive: true });
-const sheet = new Canvas(3240, 2420);
+const sheet = new Canvas(3240, 2970);
 sheet.clear('#080d16');
 const benchmarkRuns = Math.max(0, Number(process.env.HEZIFIED_BENCHMARK) || 0), measurements = {};
 const memoryBefore = process.memoryUsage();
@@ -110,10 +110,10 @@ layouts.forEach((layout, i) => {
     }
 });
 if (!upstream) {
-    const y = 2240;
+    const y = 2790;
     const fmt = (n, digits=0) => Number.isFinite(n) ? n.toFixed(digits) : '--';
     const gear = o.gearText(d);
-    sheet.text('HEZIFIED   /   0.3.1 BETA', 48, y, 48, '#e8eef5', {font:'bold'});
+    sheet.text('HEZIFIED   /   0.3.2 BETA', 48, y, 48, '#e8eef5', {font:'bold'});
     sheet.text('SIMULATION   /   '+scenario.toUpperCase(), 48, y+72, 32, '#64b5ff', {font:'bold'});
     sheet.text([fmt(d.rpm)+' RPM',fmt(o.V(d.speed))+' '+o.vU,'GEAR '+(gear?(gear.num||gear.letter):'--'),
         fmt(o.P(d.boost),o.pDec)+' '+o.pU].join('    /    '), 1670, y, 36, '#e8eef5', {font:'bold'});

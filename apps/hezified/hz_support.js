@@ -3,7 +3,7 @@
 // identifiers, file paths, log contents or credentials enter an export.
 const fs = require('fs');
 const path = require('path');
-const LAYOUTS = ['phantom','apex','velocity','stealth','circuit','drag','twin','trace'];
+const LAYOUTS = ['phantom','apex','velocity','stealth','circuit','drag','twin','trace','twinpro','racepro'];
 const PROFILES = ['custom','daily','performance','track','diagnostics'];
 const STATES = ['VALID','SIMULATED','ESTIMATED','STALE','INVALID','UNAVAILABLE','UNSUPPORTED'];
 const ERRORS = ['render','settings','display','diagnostics','recording','other'];

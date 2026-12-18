@@ -15,6 +15,8 @@ const PLAY_PANELS = {
     stealth: { radius: 3, bg: '#0a121d', edge: '#192b3c' },
     drag: {radius: 4,bg:'#071829',edge:'#337fc5'},
     twin: {radius: 18,bg:'#0a1422',edge:'#244562'},
+    racepro: {radius: 12,bg:'#060a0f',edge:'#38495a'},
+    twinpro: {radius: 12,bg:'#060a0f',edge:'#38495a'},
     trace: {radius: 3,bg:'#071622',edge:'#1c5477'},
     circuit: { radius: 2, bg: '#102131', edge: '#37516a' },
 };

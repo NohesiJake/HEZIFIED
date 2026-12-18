@@ -1,8 +1,8 @@
 {
   "id": "hezified",
   "title": "HEZIFIED",
-  "description": "HEZIFIED v0.3.1-beta for BMW MGU iDrive 7 and 8 with eight selectable dashboards and Queensland Motorsport functionality.",
-  "version": "0.3.1",
+  "description": "HEZIFIED v0.3.2-beta for BMW MGU iDrive 7 and 8 with ten selectable dashboards and Queensland Motorsport functionality.",
+  "version": "0.3.2",
   "requires": {
     "mgu-inputgate": "1.1.0"
   },
@@ -202,6 +202,14 @@
         [
           "trace",
           "TRACE"
+        ],
+        [
+          "twinpro",
+          "TWIN PRO"
+        ],
+        [
+          "racepro",
+          "RACE PRO"
         ]
       ],
       "group": "Appearance"
@@ -2026,6 +2034,14 @@
         [
           "hez_trace",
           "TRACE"
+        ],
+        [
+          "hez_twinpro",
+          "TWIN PRO"
+        ],
+        [
+          "hez_racepro",
+          "RACE PRO"
         ]
       ],
       "group": "Cluster & HUD"
@@ -2087,6 +2103,14 @@
         [
           "hez_trace",
           "TRACE"
+        ],
+        [
+          "hez_twinpro",
+          "TWIN PRO"
+        ],
+        [
+          "hez_racepro",
+          "RACE PRO"
         ]
       ],
       "group": "Cluster & HUD",
@@ -2544,8 +2568,14 @@
       "type": "choice",
       "default": "full",
       "options": [
-        ["full", "Full"],
-        ["reduced", "Reduced"]
+        [
+          "full",
+          "Full"
+        ],
+        [
+          "reduced",
+          "Reduced"
+        ]
       ],
       "group": "Appearance"
     },
@@ -2563,8 +2593,14 @@
       "type": "choice",
       "default": "isolated",
       "options": [
-        ["isolated", "Isolated demo"],
-        ["vehicle", "Vehicle session"]
+        [
+          "isolated",
+          "Isolated demo"
+        ],
+        [
+          "vehicle",
+          "Vehicle session"
+        ]
       ],
       "group": "System"
     },
@@ -4085,6 +4121,1890 @@
       "group": "Appearance",
       "hidden": true,
       "cockpitOnly": true
+    },
+    {
+      "key": "dashAccentTwinpro",
+      "label": "TWIN PRO · Gauge theme",
+      "type": "choice",
+      "default": "phantom",
+      "options": [
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "yellow",
+          "Motorsport Yellow"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "dashGaugeTwinpro",
+      "label": "TWIN PRO · Left 1",
+      "type": "choice",
+      "default": "boost",
+      "options": [
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "peak",
+          "Peak boost"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "gearbox",
+          "Gearbox oil"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "timing",
+          "Ignition timing"
+        ],
+        [
+          "rpm",
+          "RPM"
+        ],
+        [
+          "speed",
+          "Road speed"
+        ],
+        [
+          "gear",
+          "Gear"
+        ],
+        [
+          "power",
+          "Power"
+        ],
+        [
+          "torque",
+          "Torque"
+        ],
+        [
+          "gLat",
+          "Lateral G"
+        ],
+        [
+          "gLong",
+          "Longitudinal G"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proL2Twinpro",
+      "label": "TWIN PRO · Left 2",
+      "type": "choice",
+      "default": "lambda",
+      "options": [
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "peak",
+          "Peak boost"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "gearbox",
+          "Gearbox oil"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "timing",
+          "Ignition timing"
+        ],
+        [
+          "rpm",
+          "RPM"
+        ],
+        [
+          "speed",
+          "Road speed"
+        ],
+        [
+          "gear",
+          "Gear"
+        ],
+        [
+          "power",
+          "Power"
+        ],
+        [
+          "torque",
+          "Torque"
+        ],
+        [
+          "gLat",
+          "Lateral G"
+        ],
+        [
+          "gLong",
+          "Longitudinal G"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proL3Twinpro",
+      "label": "TWIN PRO · Left 3",
+      "type": "choice",
+      "default": "ethanol",
+      "options": [
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "peak",
+          "Peak boost"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "gearbox",
+          "Gearbox oil"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "timing",
+          "Ignition timing"
+        ],
+        [
+          "rpm",
+          "RPM"
+        ],
+        [
+          "speed",
+          "Road speed"
+        ],
+        [
+          "gear",
+          "Gear"
+        ],
+        [
+          "power",
+          "Power"
+        ],
+        [
+          "torque",
+          "Torque"
+        ],
+        [
+          "gLat",
+          "Lateral G"
+        ],
+        [
+          "gLong",
+          "Longitudinal G"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proL4Twinpro",
+      "label": "TWIN PRO · Left 4",
+      "type": "choice",
+      "default": "throttle",
+      "options": [
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "peak",
+          "Peak boost"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "gearbox",
+          "Gearbox oil"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "timing",
+          "Ignition timing"
+        ],
+        [
+          "rpm",
+          "RPM"
+        ],
+        [
+          "speed",
+          "Road speed"
+        ],
+        [
+          "gear",
+          "Gear"
+        ],
+        [
+          "power",
+          "Power"
+        ],
+        [
+          "torque",
+          "Torque"
+        ],
+        [
+          "gLat",
+          "Lateral G"
+        ],
+        [
+          "gLong",
+          "Longitudinal G"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "dashAuxTwinpro",
+      "label": "TWIN PRO · Right 1",
+      "type": "choice",
+      "default": "lpfp",
+      "options": [
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "peak",
+          "Peak boost"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "gearbox",
+          "Gearbox oil"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "timing",
+          "Ignition timing"
+        ],
+        [
+          "rpm",
+          "RPM"
+        ],
+        [
+          "speed",
+          "Road speed"
+        ],
+        [
+          "gear",
+          "Gear"
+        ],
+        [
+          "power",
+          "Power"
+        ],
+        [
+          "torque",
+          "Torque"
+        ],
+        [
+          "gLat",
+          "Lateral G"
+        ],
+        [
+          "gLong",
+          "Longitudinal G"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proR2Twinpro",
+      "label": "TWIN PRO · Right 2",
+      "type": "choice",
+      "default": "coolant",
+      "options": [
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "peak",
+          "Peak boost"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "gearbox",
+          "Gearbox oil"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "timing",
+          "Ignition timing"
+        ],
+        [
+          "rpm",
+          "RPM"
+        ],
+        [
+          "speed",
+          "Road speed"
+        ],
+        [
+          "gear",
+          "Gear"
+        ],
+        [
+          "power",
+          "Power"
+        ],
+        [
+          "torque",
+          "Torque"
+        ],
+        [
+          "gLat",
+          "Lateral G"
+        ],
+        [
+          "gLong",
+          "Longitudinal G"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proR3Twinpro",
+      "label": "TWIN PRO · Right 3",
+      "type": "choice",
+      "default": "oil",
+      "options": [
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "peak",
+          "Peak boost"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "gearbox",
+          "Gearbox oil"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "timing",
+          "Ignition timing"
+        ],
+        [
+          "rpm",
+          "RPM"
+        ],
+        [
+          "speed",
+          "Road speed"
+        ],
+        [
+          "gear",
+          "Gear"
+        ],
+        [
+          "power",
+          "Power"
+        ],
+        [
+          "torque",
+          "Torque"
+        ],
+        [
+          "gLat",
+          "Lateral G"
+        ],
+        [
+          "gLong",
+          "Longitudinal G"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proR4Twinpro",
+      "label": "TWIN PRO · Right 4",
+      "type": "choice",
+      "default": "iat",
+      "options": [
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "peak",
+          "Peak boost"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "gearbox",
+          "Gearbox oil"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "timing",
+          "Ignition timing"
+        ],
+        [
+          "rpm",
+          "RPM"
+        ],
+        [
+          "speed",
+          "Road speed"
+        ],
+        [
+          "gear",
+          "Gear"
+        ],
+        [
+          "power",
+          "Power"
+        ],
+        [
+          "torque",
+          "Torque"
+        ],
+        [
+          "gLat",
+          "Lateral G"
+        ],
+        [
+          "gLong",
+          "Longitudinal G"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proRpmTwinpro",
+      "label": "TWIN PRO · RPM display maximum",
+      "type": "choice",
+      "default": "8000",
+      "options": [
+        [
+          "7000",
+          "7000 RPM"
+        ],
+        [
+          "7500",
+          "7500 RPM"
+        ],
+        [
+          "8000",
+          "8000 RPM"
+        ],
+        [
+          "8500",
+          "8500 RPM"
+        ],
+        [
+          "9000",
+          "9000 RPM"
+        ],
+        [
+          "10000",
+          "10000 RPM"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proRedTwinpro",
+      "label": "TWIN PRO · Red sector only",
+      "type": "choice",
+      "default": "engine",
+      "options": [
+        [
+          "engine",
+          "Follow RPM warning"
+        ],
+        [
+          "5500",
+          "5500 RPM"
+        ],
+        [
+          "6000",
+          "6000 RPM"
+        ],
+        [
+          "6500",
+          "6500 RPM"
+        ],
+        [
+          "7000",
+          "7000 RPM"
+        ],
+        [
+          "7500",
+          "7500 RPM"
+        ],
+        [
+          "8000",
+          "8000 RPM"
+        ],
+        [
+          "8500",
+          "8500 RPM"
+        ],
+        [
+          "9000",
+          "9000 RPM"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proSpeedTwinpro",
+      "label": "TWIN PRO · Speed scale (mph / km/h)",
+      "type": "choice",
+      "default": "160",
+      "options": [
+        [
+          "160",
+          "160 / 257"
+        ],
+        [
+          "180",
+          "180 / 290"
+        ],
+        [
+          "200",
+          "200 / 322"
+        ],
+        [
+          "220",
+          "220 / 354"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proBoostTwinpro",
+      "label": "TWIN PRO · Boost scale (psi / bar)",
+      "type": "choice",
+      "default": "50",
+      "options": [
+        [
+          "20",
+          "20 / 1.38"
+        ],
+        [
+          "30",
+          "30 / 2.07"
+        ],
+        [
+          "40",
+          "40 / 2.76"
+        ],
+        [
+          "50",
+          "50 / 3.45"
+        ],
+        [
+          "60",
+          "60 / 4.14"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proNeedleTwinpro",
+      "label": "TWIN PRO · Needle",
+      "type": "choice",
+      "default": "red",
+      "options": [
+        [
+          "red",
+          "Signal red"
+        ],
+        [
+          "white",
+          "White"
+        ],
+        [
+          "cyan",
+          "Cyan"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "dashAccentRacepro",
+      "label": "RACE PRO · Gauge theme",
+      "type": "choice",
+      "default": "phantom",
+      "options": [
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "yellow",
+          "Motorsport Yellow"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "dashGaugeRacepro",
+      "label": "RACE PRO · Left 1",
+      "type": "choice",
+      "default": "boost",
+      "options": [
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "peak",
+          "Peak boost"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "gearbox",
+          "Gearbox oil"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "timing",
+          "Ignition timing"
+        ],
+        [
+          "rpm",
+          "RPM"
+        ],
+        [
+          "speed",
+          "Road speed"
+        ],
+        [
+          "gear",
+          "Gear"
+        ],
+        [
+          "power",
+          "Power"
+        ],
+        [
+          "torque",
+          "Torque"
+        ],
+        [
+          "gLat",
+          "Lateral G"
+        ],
+        [
+          "gLong",
+          "Longitudinal G"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proL2Racepro",
+      "label": "RACE PRO · Left 2",
+      "type": "choice",
+      "default": "lambda",
+      "options": [
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "peak",
+          "Peak boost"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "gearbox",
+          "Gearbox oil"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "timing",
+          "Ignition timing"
+        ],
+        [
+          "rpm",
+          "RPM"
+        ],
+        [
+          "speed",
+          "Road speed"
+        ],
+        [
+          "gear",
+          "Gear"
+        ],
+        [
+          "power",
+          "Power"
+        ],
+        [
+          "torque",
+          "Torque"
+        ],
+        [
+          "gLat",
+          "Lateral G"
+        ],
+        [
+          "gLong",
+          "Longitudinal G"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proL3Racepro",
+      "label": "RACE PRO · Left 3",
+      "type": "choice",
+      "default": "ethanol",
+      "options": [
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "peak",
+          "Peak boost"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "gearbox",
+          "Gearbox oil"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "timing",
+          "Ignition timing"
+        ],
+        [
+          "rpm",
+          "RPM"
+        ],
+        [
+          "speed",
+          "Road speed"
+        ],
+        [
+          "gear",
+          "Gear"
+        ],
+        [
+          "power",
+          "Power"
+        ],
+        [
+          "torque",
+          "Torque"
+        ],
+        [
+          "gLat",
+          "Lateral G"
+        ],
+        [
+          "gLong",
+          "Longitudinal G"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proL4Racepro",
+      "label": "RACE PRO · Left 4",
+      "type": "choice",
+      "default": "throttle",
+      "options": [
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "peak",
+          "Peak boost"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "gearbox",
+          "Gearbox oil"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "timing",
+          "Ignition timing"
+        ],
+        [
+          "rpm",
+          "RPM"
+        ],
+        [
+          "speed",
+          "Road speed"
+        ],
+        [
+          "gear",
+          "Gear"
+        ],
+        [
+          "power",
+          "Power"
+        ],
+        [
+          "torque",
+          "Torque"
+        ],
+        [
+          "gLat",
+          "Lateral G"
+        ],
+        [
+          "gLong",
+          "Longitudinal G"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "dashAuxRacepro",
+      "label": "RACE PRO · Right 1",
+      "type": "choice",
+      "default": "lpfp",
+      "options": [
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "peak",
+          "Peak boost"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "gearbox",
+          "Gearbox oil"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "timing",
+          "Ignition timing"
+        ],
+        [
+          "rpm",
+          "RPM"
+        ],
+        [
+          "speed",
+          "Road speed"
+        ],
+        [
+          "gear",
+          "Gear"
+        ],
+        [
+          "power",
+          "Power"
+        ],
+        [
+          "torque",
+          "Torque"
+        ],
+        [
+          "gLat",
+          "Lateral G"
+        ],
+        [
+          "gLong",
+          "Longitudinal G"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proR2Racepro",
+      "label": "RACE PRO · Right 2",
+      "type": "choice",
+      "default": "coolant",
+      "options": [
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "peak",
+          "Peak boost"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "gearbox",
+          "Gearbox oil"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "timing",
+          "Ignition timing"
+        ],
+        [
+          "rpm",
+          "RPM"
+        ],
+        [
+          "speed",
+          "Road speed"
+        ],
+        [
+          "gear",
+          "Gear"
+        ],
+        [
+          "power",
+          "Power"
+        ],
+        [
+          "torque",
+          "Torque"
+        ],
+        [
+          "gLat",
+          "Lateral G"
+        ],
+        [
+          "gLong",
+          "Longitudinal G"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proR3Racepro",
+      "label": "RACE PRO · Right 3",
+      "type": "choice",
+      "default": "oil",
+      "options": [
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "peak",
+          "Peak boost"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "gearbox",
+          "Gearbox oil"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "timing",
+          "Ignition timing"
+        ],
+        [
+          "rpm",
+          "RPM"
+        ],
+        [
+          "speed",
+          "Road speed"
+        ],
+        [
+          "gear",
+          "Gear"
+        ],
+        [
+          "power",
+          "Power"
+        ],
+        [
+          "torque",
+          "Torque"
+        ],
+        [
+          "gLat",
+          "Lateral G"
+        ],
+        [
+          "gLong",
+          "Longitudinal G"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proR4Racepro",
+      "label": "RACE PRO · Right 4",
+      "type": "choice",
+      "default": "iat",
+      "options": [
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "oil",
+          "Engine oil"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ],
+        [
+          "peak",
+          "Peak boost"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Engine-reported ethanol"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "lpfp",
+          "Low fuel pressure"
+        ],
+        [
+          "hpfp",
+          "High fuel pressure"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "gearbox",
+          "Gearbox oil"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "timing",
+          "Ignition timing"
+        ],
+        [
+          "rpm",
+          "RPM"
+        ],
+        [
+          "speed",
+          "Road speed"
+        ],
+        [
+          "gear",
+          "Gear"
+        ],
+        [
+          "power",
+          "Power"
+        ],
+        [
+          "torque",
+          "Torque"
+        ],
+        [
+          "gLat",
+          "Lateral G"
+        ],
+        [
+          "gLong",
+          "Longitudinal G"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proRpmRacepro",
+      "label": "RACE PRO · RPM display maximum",
+      "type": "choice",
+      "default": "9000",
+      "options": [
+        [
+          "7000",
+          "7000 RPM"
+        ],
+        [
+          "7500",
+          "7500 RPM"
+        ],
+        [
+          "8000",
+          "8000 RPM"
+        ],
+        [
+          "8500",
+          "8500 RPM"
+        ],
+        [
+          "9000",
+          "9000 RPM"
+        ],
+        [
+          "10000",
+          "10000 RPM"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proRedRacepro",
+      "label": "RACE PRO · Red sector only",
+      "type": "choice",
+      "default": "engine",
+      "options": [
+        [
+          "engine",
+          "Follow RPM warning"
+        ],
+        [
+          "5500",
+          "5500 RPM"
+        ],
+        [
+          "6000",
+          "6000 RPM"
+        ],
+        [
+          "6500",
+          "6500 RPM"
+        ],
+        [
+          "7000",
+          "7000 RPM"
+        ],
+        [
+          "7500",
+          "7500 RPM"
+        ],
+        [
+          "8000",
+          "8000 RPM"
+        ],
+        [
+          "8500",
+          "8500 RPM"
+        ],
+        [
+          "9000",
+          "9000 RPM"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proSpeedRacepro",
+      "label": "RACE PRO · Speed scale (mph / km/h)",
+      "type": "choice",
+      "default": "160",
+      "options": [
+        [
+          "160",
+          "160 / 257"
+        ],
+        [
+          "180",
+          "180 / 290"
+        ],
+        [
+          "200",
+          "200 / 322"
+        ],
+        [
+          "220",
+          "220 / 354"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proBoostRacepro",
+      "label": "RACE PRO · Boost scale (psi / bar)",
+      "type": "choice",
+      "default": "50",
+      "options": [
+        [
+          "20",
+          "20 / 1.38"
+        ],
+        [
+          "30",
+          "30 / 2.07"
+        ],
+        [
+          "40",
+          "40 / 2.76"
+        ],
+        [
+          "50",
+          "50 / 3.45"
+        ],
+        [
+          "60",
+          "60 / 4.14"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "proNeedleRacepro",
+      "label": "RACE PRO · Needle",
+      "type": "choice",
+      "default": "red",
+      "options": [
+        [
+          "red",
+          "Signal red"
+        ],
+        [
+          "white",
+          "White"
+        ],
+        [
+          "cyan",
+          "Cyan"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
     }
   ],
   "config": {
@@ -4647,6 +6567,6 @@
   },
   "author": "HEZIFIED",
   "internet": true,
-  "releaseVersion": "0.3.1-beta",
-  "buildRevision": "0.3.1-beta.1"
+  "releaseVersion": "0.3.2-beta",
+  "buildRevision": "0.3.2-beta.1"
 }
