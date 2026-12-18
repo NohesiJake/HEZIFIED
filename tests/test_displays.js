@@ -341,6 +341,34 @@ function testMissingRenderer() {
         out.stop();
     } finally {require.cache[filename]=prior;replace('cluster_render_client',{ClusterRender:MockRenderer});}
 }
+function testRestoreOpacity() {
+    for(const [name,targets] of [['map','map:1088x480'],['widget','widget:2240x896 popup:2240x896']]) {
+        const h=harness({clusterWidget:'on',clusterMode:'menu',clusterSize:'compact',clusterDesign:'hez_twinpro'},targets);
+        h.step();
+        const widget=()=>[...h.cr.layers].find(([k,o])=>o.target===name && o.klass!=='alert');
+        assert(widget() && h.cr.frames.includes(widget()[0]),name+' first submission');
+        assert(!h.app.health().ok,'connection and free target alone cannot prove display');
+        h.cr.target(name,'shown','us');h.step();
+        assert(h.app.health().ok,name+' layer plus ownership');
+        h.data.report=report();h.step();
+        assert.equal(widget()[1].opacity,0,name+' temporary cover');
+        const set=h.cr.set.bind(h.cr);
+        let rejected=0;
+        h.cr.set=(ref,opts)=>{
+            if(opts.opacity===1 && !rejected++) throw Error('layer lost');
+            return set(ref,opts);
+        };
+        h.data.report=null;h.step(9000);
+        assert(rejected,name+' failed restoration exercised');
+        assert(!h.app.health().ok,name+' failed restore must not be reported shown');
+        assert(!widget(),name+' stale transparent layer dropped');
+        h.cr.target(name,'waiting','foreign');h.step(16000);
+        assert(!widget(),'do not compete for the display on recovery');
+        h.cr.target(name);h.step(16000);
+        assert(widget() && widget()[1].opacity===1,name+' fresh opaque submission');
+        h.stop();
+    }
+}
 function testDeliveryEvidence() {
     const CD=load('hz_cluster_diag');
     assert.equal(CD.generation('',CD.parse('map:874x749')),'ID8');
@@ -431,6 +459,7 @@ function testRecoveryBounds() {
     const real=process.hrtime;
     try {
         process.hrtime=()=>[Math.floor(time/1000),(time%1000)*1000000];
+        testRestoreOpacity();
         const h=harness({clusterWidget:'on'});h.step();h.cr.disconnectNative();
         assert.equal(h.app.diagnostics().phase,'recovery');
         h.step(46000);assert(h.cr.closed);assert.equal(h.app.diagnostics().phase,'failed');

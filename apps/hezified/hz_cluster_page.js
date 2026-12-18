@@ -32,7 +32,7 @@ function current(d,name,phase,held,inactive,conflict) {
     if (!d.connected) return 'disconnected';
     const t=d.targets[name];
     if (!t || t.state!=='shown' || t.owner!=='renderer' || t.disabled) return 'waiting';
-    if (name!=='hud' && (d.output==='none'||d.output==='unknown')) return 'waiting';
+    if (name!=='hud' && name!==d.output) return 'waiting';
     if (name===d.output && (!d.targetShown || !d.expected || d.shown!==d.expected || d.created!==d.expected)) return 'waiting';
     return 'shown';
 }
@@ -63,7 +63,7 @@ function draw(cv,ui,x,y,w,h,target,fit) {
     text('CLUSTER DIAGNOSTICS',l,y+31,22,title,col,true);
     text('HEZIFIED '+(support?support.version:'')+'    /    '+generation,r,y+30,17,conflict?amber:blue,col,true);
     text(banner,l,y+60,19,banner===labels.shown?blue:amber,w-44,true);
-    const names=Object.keys(d.targets), rows=Math.max(9,names.length+3);
+    const names=Object.keys(d.targets), rows=Math.max(9,names.length+5);
     const step=Math.min(37,(bottom-y-79)/rows), size=Math.max(12,Math.min(17,Math.floor(step*0.74)));
     const line=(v,X,i,c)=>text(v,X,y+69+(i+0.8)*step,size,c||title,col-2);
     const missing=['speed','rpm','gear'].filter(k=>!d.core[k]).join(', ');
@@ -88,7 +88,17 @@ function draw(cv,ui,x,y,w,h,target,fit) {
     });
     const fitting=Object.keys(d.widgetSizes).filter(k=>d.widgetSizes[k]).join(', ');
     line('Widget sizes that fit   '+(fitting || 'none confirmed'),r,rows-2,dim);
-    line('While parked, check the display for HEZIFIED.',r,rows-1,dim);
+    const denied=phase==='occupied'||phase==='priority';
+    const ownership=denied?'Ownership denied':phase==='shown'?'Ownership granted':'Ownership unconfirmed';
+    const hint=phase==='occupied'?'Pause the other app’s display while parked, then retry.':
+        phase==='priority'?'Wait for BMW to release the display.':
+        phase==='failed'||phase==='recovery'?'Recovery required. Retry while parked.':
+        phase==='unsupported'?'Unsupported display target. Check renderer capabilities.':
+        phase==='submitted'||phase==='menu'?'Waiting for display. Check the BMW widget menu.':
+        'While parked, check the display for HEZIFIED.';
+    line(ownership+'   /   Visibility unconfirmed',r,rows-4,denied?amber:title);
+    line((d.lastFrame?'Frame submitted':'No submitted frame')+'   /   Last ack is layer status only',r,rows-3,dim);
+    line(hint,r,rows-1,dim);
     const bw=(w-68)/3;
     function button(i,key,name,action) {
         const bx=l+i*(bw+12);

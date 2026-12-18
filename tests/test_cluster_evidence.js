@@ -23,6 +23,9 @@ for(const p of ['ID7','ID8']){
     assert.equal(active.banner,'Renderer reports shown');
     assert.equal(fixture(p,{}, {clusterAction:'Old action',clusterActionUntil:1}).banner,active.banner,'expired action masked the current phase');
     assert.equal(fixture(p,{}, {clusterAction:'Retry requested',clusterActionUntil:Date.now()+5000}).banner,'Retry requested');
+    assert(active.lines.some(v=>v.includes('Visibility unconfirmed')));
+    assert(active.lines.some(v=>v.includes('Ownership granted')));
+    assert(fixture(p,{phase:'occupied'}).lines.some(v=>v.includes('Ownership denied')));
     const denied=fixture(p,{phase:'priority'},{clusterAction:'Retry requested',clusterActionUntil:Date.now()+5000});
     assert.equal(denied.banner,'Factory display has priority');
     const opposite=p==='ID7'?'ID8':'ID7';
@@ -31,7 +34,7 @@ for(const p of ['ID7','ID8']){
         assert.equal(mismatch.banner,'Display platform mismatch');
         assert(mismatch.lines[1].includes('conflict'));
     }
-    for(const changes of [{connected:false},{output:'none'},{output:'unknown'},{targetShown:false},{targets:{}},{shown:0},{expected:2},
+    for(const changes of [{connected:false},{output:'none'},{output:'unknown'},{output:'hud'},{targetShown:false},{targets:{}},{shown:0},{expected:2},
         {targets:{[target]:{...shown,owner:'factory'}}},{targets:{[target]:{...shown,disabled:true}}}]){
         assert.notEqual(fixture(p,changes).banner,active.banner);
     }

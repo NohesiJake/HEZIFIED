@@ -30,6 +30,10 @@ async function test() {
     for(const p of [dir,usbRoot,mount])fs.mkdirSync(p);
     const status=path.join(usbRoot,'status');
     fs.writeFileSync(status,JSON.stringify({mount,rw:true,label:markers[0]}));
+    const stable=session({dir:path.join(root,'stable'),spec:{version:'0.4.0',buildRevision:'0.4.0'}});
+    const text=stable.files()[names[0]];
+    assert(text.includes('Version 0.4.0 · build 0.4.0') && !text.includes('-beta'));
+    stable.shutdown();
     const log=session();
     log.view('racepro','dash',1600,520,'software',3);
     const safe=debug.caught('caught in setInterval, QM goes on: TypeError: Cannot read property '+markers[0]+

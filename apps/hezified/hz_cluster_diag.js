@@ -10,7 +10,7 @@ const owners = ['free','renderer','factory','competing','unknown'];
 const reasons = ['off','disconnected','generation conflict','not ID7','panel absent','invalid dimensions',
     'awaiting target state','disabled','factory priority','competing owner','unknown owner','unavailable',
     'target blocked','missing core','awaiting layers','awaiting target shown','awaiting layer shown',
-    'acknowledged','layer rejected','upload rejected','ack timeout','renderer refused','layer suspended',
+    'acknowledged','layer rejected','upload rejected','update rejected','ack timeout','renderer refused','layer suspended',
     'layer stalled','none','render failure','unknown design','stopped'];
 const pick = (x,list) => list.indexOf(x)>=0 ? x : 'unknown';
 const count = n => Number.isSafeInteger(n) && n>=0 && n<=1e9 ? n : 0;

@@ -685,7 +685,7 @@ function start(ctx, src) {
         faults[name]=reason;
         // Retry only a local widget / HUD / strip transfer fault. Refusals,
         // disputed ownership and experimental panels require explicit action.
-        if (name!=='panel' && (reason==='layer stalled' || reason==='upload rejected')) {
+        if (name!=='panel' && (reason==='layer stalled' || reason==='upload rejected' || reason==='update rejected')) {
             const entry=recovery[name] || (recovery[name]={attempts:0});
             if (entry.attempts<2) entry.retryAt=mono()+15000;
         }
@@ -1093,8 +1093,21 @@ function start(ctx, src) {
     const covered = () => !!(out.popup.layer || out.xPop.layer);
     function cover() {
         const o = out.widget, c = covered();
-        if (o.layer && cr && o.hid !== c) { try { cr.set(o.layer, { opacity: c ? 0 : 1 }); } catch (e) { /* gone */ } o.hid = c; }
-        if (c) [out.glow, out.flash].forEach((g) => { if (g && g.layer && g.op !== 0) { try { cr.set(g.layer, { opacity: 0 }); } catch (e) { /* gone */ } g.op = 0; } });
+        if (!cr) return;
+        try {
+            if (o.layer && o.hid !== c) {
+                cr.set(o.layer, { opacity: c ? 0 : 1 });
+                o.hid = c;
+            }
+            if (c) [out.glow, out.flash].forEach(g => {
+                if (g && g.layer && g.op !== 0) { cr.set(g.layer, { opacity: 0 }); g.op = 0; }
+            });
+        } catch (e) {
+            // Cached opacity is unreliable after a failed transition. Drop the
+            // whole group and use the bounded, ownership-aware retry path.
+            debugEvent('rendererError', e);
+            failedTarget(targetNow,'update rejected');
+        }
     }
     function drop(o) { if (o.layer && cr) { release(o.layer); } o.layer = 0; o.first = true; o.key = ''; o.op = -1; o.sent = false; }
     /** A layer drawn once (glow, flash) whose opacity follows op (0..1); dropped when not wanted. */
@@ -1519,8 +1532,14 @@ function start(ctx, src) {
             const T1 = wTarget();
             // the same size somewhere else (the big widget following the cluster's layout): only moved, nothing redrawn
             if (G1 !== geoNow && T1 === targetNow && geoNow && G1.w === geoNow.w && G1.h === geoNow.h && o.layer) {
-                geoNow = G1; out.shake = ''; cr.set(o.layer, { x: G1.x, y: G1.y });
-                [out.glow, out.flash].forEach((g) => { if (g.layer) cr.set(g.layer, { x: G1.x, y: G1.y }); });
+                try {
+                    [o, out.glow, out.flash].forEach(g => { if (g.layer) cr.set(g.layer, { x: G1.x, y: G1.y }); });
+                    geoNow = G1; out.shake = '';
+                } catch (e) {
+                    debugEvent('rendererError', e);
+                    failedTarget(targetNow,'update rejected');
+                    return;
+                }
             }
             if (G1 !== geoNow || T1 !== targetNow) { geoNow = G1; targetNow = T1; drop(o); drop(out.glow); drop(out.flash); o.cur = null; out.shake = ''; }
             if (!o.cur) { o.cur = new Canvas(geoNow.w, geoNow.h); o.prev = new Canvas(geoNow.w, geoNow.h); }

@@ -11,7 +11,7 @@ const displays=['dashboard','panel','compact','wide','large','panorama','hud'];
 const renderers=['software','gpu','unavailable'];
 const states=['open','closed','uncaught','disabled','incomplete'];
 const names=['HEZIFIED-Debug-Report.txt','HEZIFIED-Debug-Report.json','HEZIFIED-Software-Events.log','HEZIFIED-Crash-Report.txt'];
-const filesAllowed=('app main mgu settings display canvas record gauges fonts theme themes engine panic vehicle auto diaglink gpu transport qm_art qm_live_art hz_cluster_diag hz_cluster_page hz_activity hz_health hz_cost hz_measurements hz_report_qr qm_checkin qm_guard qm_coverage qm_flap_art qm_share qm_secondary_style qm_music controller adapters blend program tune hz_pro hz_debug hz_support hz_timers hz_instruments hz_schedule hezified_layout hezified_session cluster_render_client hud_claim qm_safe qm_hold qm_motion qm_settings qm_cluster qm_dash qm_side qm_live qm_cabin qm_faults qm_exhaust qm_lights qm_logger qm_pull qm_tune qm_sensors qm_ambient qm_strip qm_mstyle qm_mglass qm_fontswap qm_secondary qm_theme7 qm_running qm_wheel qm_save qm_freshness').split(' ').map(s=>s+'.js');
+const filesAllowed=('app main mgu settings display canvas record gauges fonts theme themes engine panic vehicle auto diaglink gpu transport qm_art qm_live_art hz_cluster_diag hz_cluster_page hz_activity hz_health hz_cost hz_measurements hz_report_qr qm_checkin qm_guard qm_coverage qm_flap_art qm_share qm_secondary_style qm_music controller adapters blend program tune hz_pro hz_profiles hz_profile_page hz_startup hz_appearance hz_debug hz_support hz_timers hz_instruments hz_schedule hezified_layout hezified_session cluster_render_client hud_claim qm_safe qm_hold qm_motion qm_settings qm_cluster qm_dash qm_side qm_live qm_cabin qm_faults qm_exhaust qm_lights qm_logger qm_pull qm_tune qm_sensors qm_ambient qm_strip qm_mstyle qm_mglass qm_fontswap qm_secondary qm_theme7 qm_running qm_wheel qm_save qm_freshness').split(' ').map(s=>s+'.js');
 const types=['TypeError','ReferenceError','RangeError','SyntaxError','URIError','Error','EvalError'];
 const messages=['Unclassified error','Missing file or directory','Permission denied','Storage full','Read-only storage','Missing module','Operation timed out','Invalid JSON','Invalid argument','Undefined property access','Value is not callable','Stack limit exceeded','Invalid array length',
     'Not defined','Invalid receiver','Index outside bounds','Allocation failed','Invalid buffer length','Resource busy',
@@ -160,7 +160,7 @@ function decode(raw) {
     const r=raw||{},counts={};
     Object.keys(levels).forEach(k=>{counts[k]=number(r.counts&&r.counts[k],1e9);});
     return {id:number(r.id,999999999),version:typeof r.version==='string'&&/^\d{1,2}\.\d{1,2}\.\d{1,2}$/.test(r.version)?r.version:'unknown',
-        build:typeof r.build==='string'&&/^\d{1,2}\.\d{1,2}\.\d{1,2}-beta\.\d{1,4}$/.test(r.build)?r.build:'unknown',
+        build:typeof r.build==='string'&&/^\d{1,2}\.\d{1,2}\.\d{1,2}(?:-beta\.\d{1,4})?$/.test(r.build)?r.build:'unknown',
         started:time(r.started),ms:number(r.ms,1e12),status:pick(r.status,states),mode:pick(r.mode,['active','inactive']),metrics:metrics(r.metrics),platform:pick(r.platform,['ID7','ID8']),
         display:pick(r.display,displays),layout:pick(r.layout,layouts),page:pick(r.page,pages),beforeMenu:pick(r.beforeMenu,pages),
         renderer:pick(r.renderer,renderers),width:number(r.width,8192),height:number(r.height,8192),
@@ -194,7 +194,7 @@ function line(e) {
         (err?' · '+err.type+' · '+err.code+' · '+err.message+' · '+errorSite(err):'');
 }
 function summary(r){
-    return ['Session S'+r.id+' · '+r.status+' · '+r.mode,'Version '+r.version+'-beta · build '+r.build,
+    return ['Session S'+r.id+' · '+r.status+' · '+r.mode,'Version '+r.version+(r.build.indexOf('-beta.')>=0?'-beta':'')+' · build '+r.build,
         'Platform '+r.platform+' · '+r.display+' · '+(r.width?r.width+' x '+r.height:'dimensions unknown'),
         'Layout '+layoutName(r.layout)+' · page '+r.page+' · before menu '+r.beforeMenu,
         'Duration '+r.ms+'ms · initialization '+r.stage,'Last UI action  '+line(r.lastAction),
