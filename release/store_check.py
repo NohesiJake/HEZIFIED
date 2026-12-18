@@ -5,6 +5,9 @@ import re
 import subprocess
 import sys
 
+# Include the highest test version exposed outside the lab. Store compares
+# x.y.z only, even when the revision label or branch changes.
+TEST_FLOOR = (0, 4, 2)
 SPEC = "apps/hezified/app.json"
 BETA = "b68190c6099d4fd0211d4051be31e4cd691c61d4"
 
@@ -49,7 +52,8 @@ def check(old, new, repo, paths):
         require(new[key] == value, "Changed identity field " + key)
     require(set(new["mguHmi"]) == {"ID7", "ID8"}, "Expected ID7 and ID8")
     current = version(new["version"])
-    require(current > max(version(old["version"]), (0, 3, 3)), "Increase the numeric Store version")
+    floor = max(version(old["version"]), TEST_FLOOR)
+    require(current > floor, "Increase the numeric Store version above " + ".".join(map(str, floor)))
     for key in ("releaseVersion", "buildRevision"):
         require(new[key] in (new["version"], "v" + new["version"]), "Expected final release in " + key)
     before, after = settings(old), settings(new)
