@@ -136,7 +136,8 @@ function scenario(key){
  $('status').textContent=scenic.find(x=>x[0]===key)?.[1]||'Reference telemetry';
  if(key==='acceleration'||key==='gears'){
    state={...schema.scenarios.normal};phase=0;$('pause').disabled=false;
-   animation=setInterval(()=>{phase=(phase+1)%40;const f=phase/39,g=key==='gears'?1+Math.floor(phase/8)%5:2+Math.floor(phase/10);
+   const epoch=performance.now();
+   animation=setInterval(()=>{phase=Math.floor((performance.now()-epoch)/250)%40;const f=phase/39,g=key==='gears'?1+Math.floor(phase/8)%5:2+Math.floor(phase/10);
     Object.assign(state,{rpm:1800+(phase%10)*520,speed:30+f*145,gear:String(g),boost:.3+f*1.7,boostTarget:2.1,throttle:70+f*30,torque:300+f*400,power:100+f*350,gLong:.2+f*.55,brakeOn:false});refresh();request();
    },250);
  }else if(schema.scenarios[key])state={...schema.scenarios[key]};

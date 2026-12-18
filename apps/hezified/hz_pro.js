@@ -141,7 +141,6 @@ function dial(cv, x, y, r, c, speed, unit) {
             b.circle(pad,pad,r*.948,'#030406');
             arc(.922,.932,0,360,'#aab1b6');
             arc(.594,.921,180,454,c.colors[0]);
-            arc(.600,.912,180,454,c.colors[0]);
             arc(.584,.606,180,454,c.colors[1]);
             arc(.55,.568,175,464,'#34414f');
             arc(.558,.564,-115,100,'#a4bdcc');
@@ -276,7 +275,12 @@ function draw(cv,s,options) {
     const rail=Math.floor(W/2-(c.race?r:sep+r)-pad-Math.max(7,W*.012));
     cv.fillRect(0,top,options.offset==null?W:cv.w,H,c.bg);
     if(message) {
-        const width=Math.min(W*.5,396);
+        // A redline call carries the warning text and a fully lit strip.
+        if(c.race && alarm==='SHIFT') {
+            const wide=options.aux ? .547 : .68;
+            lights(cv,left+W*(1-wide)/2,top+header*.26,W*wide,header*.44,s,c);
+        }
+        const width=alarm==='SHIFT'?Math.min(W*.24,170):Math.min(W*.5,396);
         if(alarm)cv.roundRect(mid-width/2,top+2,width,header-3,4,'#bb0920');
         text(cv,message,mid,top+header*.768,header*.648,width-12,alarm?WHITE:'#ffc755');
     } else if(c.race) {

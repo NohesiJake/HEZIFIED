@@ -54,6 +54,12 @@ const app = headUnit(stage,{dataDir:root,fresh:true,live:true,isolated:true,
             for(let page=0;page<11;page++)await app.ctx.display.onTab(page);
             await app.loopFn();
         }
+        for (const layout of ['racepro','twinpro']){
+            app.settings.set('playLayout',layout,'user');
+            await app.ctx.display.onTab(0);
+            await app.loopFn();
+            assert.strictEqual(app.settings.get('playLayout'),layout);
+        }
         // Exercise the persisted high-risk settings and explicit mode change.
         for(const [k,v] of Object.entries(active))app.settings.set(k,v,'user');
         app.settings.set('vehicleSession','vehicle','user');

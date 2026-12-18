@@ -98,7 +98,18 @@ async function test() {
             assert.strictEqual(reopened.settings.get(key),prefix==='dashAccent'?(layout.endsWith('pro')?'yellow':'phantom'):'oil');
         }
     }
+    for(const key of ['proL2','proL3','proL4','proR2','proR3','proR4','proRpm','proRed','proSpeed','proBoost','proNeedle']){
+        const k=key+'Racepro', field=hu.settings.schema.find(f=>f.key===k);
+        const before=hu.settings.get(k), index=before===field.options[0][0]?1:0;
+        const control=appearanceControl('set.'+k);
+        ui.presentationEdit=()=>false;control.run();assert(!ui.state.pick);
+        ui.presentationEdit=()=>true;control.run();target(renderSettings(),'set.v.'+index).run();
+        const reopened=headUnit(stage,{dataDir,fresh:false,image(){}});
+        assert.strictEqual(reopened.settings.get(k),field.options[index][0],k);
+        assert.strictEqual(reopened.settings.get(key+'Twinpro'),hu.settings.schema.find(f=>f.key===key+'Twinpro').default);
+    }
     appearanceControl('set.currentReset').run();
+    assert.strictEqual(hu.settings.get('proRpmRacepro'),'9000');
     assert.strictEqual(hu.settings.get('dashAuxRacepro'),'lpfp');
     assert.strictEqual(hu.settings.get('dashAccentTwinpro'),'yellow');
     hu.settings.set('playLayout','trace','user');
@@ -257,7 +268,7 @@ async function test() {
     timings.sort((a,b)=>a-b);
     fs.writeFileSync(path.join(output,'app-performance.json'), JSON.stringify({startupMs,layoutFrameMedianMs:timings[Math.floor(timings.length/2)],
         layoutFrameMaxMs:timings[timings.length-1],rapidPageSwitches:18,navigationMs,rssBytes:process.memoryUsage().rss},null,2));
-    console.log('all eight dashboards, eight secondary pages, optional fuel mix, controller focus, rapid navigation and missing-data screen: passed through emulator');
+    console.log('all ten dashboards, eight secondary pages, optional fuel mix, controller focus, rapid navigation and missing-data screen: passed through emulator');
 }
 
 test().then(() => process.exit(0), (e) => { console.error(e); process.exit(1); });

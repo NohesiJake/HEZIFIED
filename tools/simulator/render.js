@@ -37,7 +37,7 @@ function create(stage, fixtureFile) {
         warning:scenario('warning-shift'),recovered:scenario('recovered'),reference:scenario('comparison')};
     scenarios.performance=Object.assign({}, scenarios.reference,{rpm:6500,gear:'4',speed:120/.621371,boost:bar(42.5),ethanol:70,lpfp:bar(76),throttle:100});
     scenarios.approved=Object.assign({}, scenarios.reference,{rpm:4100,gear:'3',speed:62/.621371,boost:bar(12.4),ethanol:72,lpfp:bar(76),throttle:68,lambda:.82,oil:c(215),coolant:c(194),iat:c(85)});
-    scenarios.shift=Object.assign({}, scenarios.approved,{rpm:7199,gear:'4',speed:117/.621371});
+    scenarios.shift=Object.assign({}, scenarios.approved,{rpm:7200,gear:'4',speed:117/.621371});
     const Pro=load('hz_pro');
     const base=scenarios.reference;
     let history=load('hz_instruments').history();
@@ -52,7 +52,7 @@ function create(stage, fixtureFile) {
             return !missing && typeof val==='number' && Number.isFinite(val) && val>=limits[key][0] && val<=limits[key][1]?val:null;
         };
         const d=Object.fromEntries(Object.keys(limits).map(k=>[k,num(k)]));
-        const gear=missing?null:choose(String(raw.gear||base.gear),['P','R','N','D','1','2','3','4','5','6','7','8','9','10'],null);
+        const gear=missing?null:choose(String(Object.prototype.hasOwnProperty.call(raw,'gear')?raw.gear:base.gear),['P','R','N','D','1','2','3','4','5','6','7','8','9','10'],null);
         d.gear=gear && /^\d+$/.test(gear)?Number(gear):null; d.gearMode=gear && d.gear==null?gear:d.gear==null?null:'D';
         d.brakeOn=missing?null:!!raw.brakeOn; d.awd=missing?null:'_4WD_ALTERNATIV';
         d.powerCalc=d.power; d.freshness=Object.fromEntries(Object.keys(d).map(k=>[k,{status:d[k]==null?(status==='stale'?'STALE':status==='invalid'?'INVALID':'UNAVAILABLE'):'SIMULATED',

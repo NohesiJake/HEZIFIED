@@ -993,7 +993,7 @@ function drawHud(cv, state, opts, flash) {
                 if(isNum(s.rpm) && s.rpm>0 && (!activeRed||flash)) cv.arc(167,86,68,76,-125,-125+250*Pro.scale(s.rpm,c.rpm),activeRed?P.red:tint);
             }
             gear(167,88,62,91);
-            speed(50,92,41,84);
+            speed(46,92,39,80);
             boost(W-48,95,88,'center');
             read('rpm',s.rpm,167,130,24,120,shiftColor);
             hLabel('RPM',167,144);

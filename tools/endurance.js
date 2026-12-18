@@ -30,7 +30,7 @@ const result={};
     await app.ctx.display.onTab(0);snapshot('start');const frameStart=frames;
     for(let i=0;i<1000;i++){
         const t=now();
-        app.settings.set('playLayout',Simulator.layouts[i%8],'user');
+        app.settings.set('playLayout',Simulator.layouts[i%Simulator.layouts.length],'user');
         if(i%5===0)app.settings.set('displayProfile',['custom','daily','performance','track','diagnostics'][(i/5)%5],'user');
         if(i%9===0)app.settings.set('appearanceAccent',['phantom','ice','cobalt'][Math.floor(i/9)%3],'user');
         await app.ctx.display.onTab(0);samples.push(now()-t);
@@ -70,7 +70,7 @@ const result={};
     // Data loss and recovery across all real renderer targets.
     let transitions=0;const targetTimes=[];
     for(let i=0;i<100;i++){
-        const preferences={layout:Simulator.layouts[i%8],surface:sim.schema.surfaces[i%7],status:['missing','stale','disconnected'][i%3]};
+        const preferences={layout:Simulator.layouts[i%Simulator.layouts.length],surface:sim.schema.surfaces[i%7],status:['missing','stale','disconnected'][i%3]};
         let t=now();const no=sim.render({preferences,telemetry:sim.schema.scenarios.reference});assert(no.d.length>0);
         preferences.status='normal';const recovered=sim.render({preferences,telemetry:sim.schema.scenarios.recovered});assert(recovered.d.length===no.d.length);
         targetTimes.push(now()-t);transitions++;

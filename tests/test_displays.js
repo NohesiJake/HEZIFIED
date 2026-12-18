@@ -184,8 +184,9 @@ function testLifecycle() {
     assert.equal(cluster.panoramaFor({driveName:'Sport'}).w,840);
     assert.equal(cluster.panoramaFor({driveName:'Comfort'}).w,1140);
     assert.equal(cluster.panoramaFor({}).w,840);
-    for (const layout of layouts) {
+    for (const layout of layouts.concat(['racepro','twinpro'])) {
         const h=harness({clusterTheme7:'hez_'+layout,hud:'on'},'map:1088x480 panel:1920x720 hud:800x480');
+        h.data.playLayout=layout;
         for(let j=0;j<6;j++)h.step();
         const layers=name=>[...h.cr.layers.values()].filter(q=>q.target===name).length;
         assert.equal(layers('panel'),3,layout+' panel');
