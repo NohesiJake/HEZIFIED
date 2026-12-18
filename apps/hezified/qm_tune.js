@@ -220,9 +220,9 @@ function findings(cv, res, state, x, y, w, h, offX, convert) {
     state.findPage = Math.max(0, Math.min(pages - 1, state.findPage || 0));
     cv.text('OBSERVATIONS', x + 13, y + 20, 14, U.dim, UI.FONT.label);
     if (pages > 1) {
-        cv.text((state.findPage + 1) + '/' + pages, x + w - 128, y + 18, 14, U.dim, { align: 'right' });
-        if (state.findPage > 0) pageButton(cv, 'BACK', x + w - 120, y, 50, 28, false, () => { state.findPage--; }, 'tune.find.prev', offX);
-        if (state.findPage < pages - 1) pageButton(cv, 'NEXT', x + w - 60, y, 50, 28, false, () => { state.findPage++; }, 'tune.find.next', offX);
+        cv.text((state.findPage + 1) + '/' + pages, x + w - 196, y + 18, 14, U.dim, { align: 'right' });
+        if (state.findPage > 0) pageButton(cv, 'BACK', x + w - 186, y, 84, 28, false, () => { state.findPage--; }, 'tune.find.prev', offX);
+        if (state.findPage < pages - 1) pageButton(cv, 'NEXT', x + w - 92, y, 84, 28, false, () => { state.findPage++; }, 'tune.find.next', offX);
     }
     res.findings.slice(state.findPage * visible, state.findPage * visible + visible).forEach((f, i) => {
         const yy = y + 30 + 62 * i, palette = { ok: U.green, watch: U.amber, check: U.red, info: U.dim }, color = palette[f.sev];

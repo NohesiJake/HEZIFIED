@@ -50,7 +50,9 @@ function render(name, fn, wide) {
         assert(labels.includes('AFR') && labels.includes('14.70') && labels.includes('psi'),labels.join('|'));
         assert.equal(history[history.length-1][3],1);
     }
+    if(name==='tune-observations-2')assert(labels.includes('BACK'));
     if(name==='tune-partial-warnings'){
+        assert(labels.includes('NEXT'));
         assert(labels.some(label=>label.includes('AFR')) && labels.some(label=>label.includes('11.76') && label.includes('14.26')),labels.join('|'));
         assert(!labels.some(label=>label.includes('°C')));
     }

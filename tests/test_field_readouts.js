@@ -88,10 +88,18 @@ async function replay() {
     load('qm_cluster').start=()=>null;
     load('qm_share').state=()=>({shared:sharing});
     Diag.prototype.init=async function(){this.available=true;return this;};
+    // No misfire replies in this offline mixture fixture. Stub both fallback routes.
+    DidReader.prototype.monitor=async()=>null;
+    Diag.prototype.functional=async()=>[];
     const fixture={boost:120,baro:100,boostTarget:150,boostActual:145,loadTarget:130,loadActual:125,
         hpfp:140,lpfp:5,lambda:1.02,timing:4,throttle:10,iat:25,oil:91,egs:78};
     DidReader.prototype.value=async function(k){calls.push(k);clock.advance(25);return fixture[k] ?? null;};
     DidReader.prototype.read=async function(){attempts++;clock.advance(25);return ethanol;};
+    const secondary=load('qm_secondary'),stat=secondary.stat;
+    const tiles=new Map();
+    secondary.stat=function(cv,t,g,box,reading){
+        tiles.set(reading.label,reading);return stat(cv,t,g,box,reading);
+    };
     const draw=sensors.draw;
     sensors.draw=function(cv,t,g,d,...rest){snapshot=d;return draw(cv,t,g,d,...rest);};
     const drawLog=log.drawLogger;
@@ -105,6 +113,13 @@ async function replay() {
         const task=pending;pending=null;
         assert(task);clock.advance(task.ms);await task.fn();assert(pending);
     }
+    await app.ctx.display.onTab(4);
+    for(let frame=0;frame<18;frame++){await round();await app.loopFn();}
+    assert(calls.includes('lambda'));
+    assert.equal(tiles.get('AFR').text,'14.99');
+    assert.equal(tiles.get('HPFP Actual').unit,'psi');assert.equal(tiles.get('LPFP').unit,'psi');
+    assert(Math.abs(tiles.get('HPFP Actual').value-2030.528328)<.001);
+    assert.equal(tiles.get('Ignition Timing (BTDC)').unit,'°');
     await app.ctx.display.onTab(5);
     displays(app.ctx.theme(),units);
     await app.ctx.display.onTab(8);
