@@ -65,6 +65,10 @@ function check(platform,W,H) {
     Object.assign(diag,{phase:'quarantine',hudPhase:'quarantine',connected:false,targets:{}});
     draw('guard');assert(!taps['set.cluster.retry'] && has('ignition cycle'));
     taps['set.cluster.help']();draw('guard-help');assert(has('Renderer protection active') && has('ignition cycle'));
+    taps['set.cluster.details']();
+    Object.assign(diag,{phase:'incompatible',hudPhase:'incompatible'});draw();
+    assert(!taps['set.cluster.retry'] && has('Unsupported renderer protocol'));
+    taps['set.cluster.help']();draw();assert(has('Check the renderer version'));
     taps['set.cluster.details']();Object.assign(diag,beforeGuard);draw();
     taps['set.cluster.retry']();assert.equal(retries,0);edit=true;taps['set.cluster.retry']();assert.equal(retries,1);
     taps['set.cluster.restore']();assert.equal(restores,1);

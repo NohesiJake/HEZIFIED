@@ -8,6 +8,7 @@ const PROFILES = ['custom','daily','performance','track','diagnostics'];
 const STATES = ['VALID','ESTIMATED','STALE','INVALID','UNAVAILABLE','UNSUPPORTED'];
 const CLUSTER = {
     inactive: 'Inactive', off: 'Off · enable in Cluster settings',
+    incompatible: 'Unsupported renderer protocol',
     quarantine: 'Renderer protection active',
     missing: 'Cluster-render client unavailable', connecting: 'Waiting for cluster-render',
     waiting: 'Waiting for display acknowledgement', acknowledged: 'Renderer acknowledged · verify visually',

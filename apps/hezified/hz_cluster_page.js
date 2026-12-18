@@ -4,6 +4,7 @@
 const CD=require('./hz_cluster_diag');
 const title='#f4f8ff', dim='#a9bfd9', blue='#7dccff', amber='#ffbd71';
 const labels={
+    incompatible:'Unsupported renderer protocol',
     quarantine:'Renderer protection active', off:'Display output off', stopped:'Output stopped', missing:'Renderer client unavailable',
     connecting:'Connecting to renderer', disconnected:'Renderer disconnected', discovering:'Waiting for target details',
     available:'Target available', unsupported:'Target not advertised', invalid:'Invalid target response or size',
@@ -48,6 +49,7 @@ function explain(d,phase,held,inactive,conflict,available) {
     if (!available) return ['Display status unavailable','Check Cluster settings and reopen Diagnostics.'];
     if (conflict) return ['iDrive versions disagree','Check the renderer for your iDrive version.'];
     if (phase==='stopped') return ['Display stopped','Check Cluster settings before retrying.'];
+    if (phase==='incompatible') return [label(phase),'Check the renderer version in Store. Output is paused.'];
     if (phase==='quarantine') return [label(phase),'Wait for the next normal ignition cycle. Retry is paused.'];
     if (d.mode==='off' || phase==='off') return ['Widget is off','In Settings > Cluster, enable the widget and choose a design.'];
     if (phase==='missing') return ['Renderer client missing','Check the HEZIFIED package and Store dependencies.'];
@@ -93,7 +95,7 @@ function draw(cv,ui,x,y,w,h,target,fit) {
     if (s.clusterAction && !(s.clusterActionUntil>Date.now())) s.clusterAction='';
     const phase=current(d,d.requestedTarget,d.phase,held,inactive,conflict);
     const hud=current(d,'hud',d.hudPhase,held,inactive,conflict);
-    const blocked=['quarantine','priority','occupied','blocked','disconnected','failed','suspended','recovery'].indexOf(phase)>=0;
+    const blocked=['incompatible','quarantine','priority','occupied','blocked','disconnected','failed','suspended','recovery'].indexOf(phase)>=0;
     const checking=phase==='waiting' && t && t.rendering==='checking';
     const banner=conflict?labels.conflict:held?labels.stopped:inactive?'HEZIFIED inactive':
         checking?'Waiting for the cluster to accept the display':blocked?label(phase):s.clusterAction || label(phase);
@@ -155,7 +157,8 @@ function draw(cv,ui,x,y,w,h,target,fit) {
     line('Widget sizes that fit   '+(fitting || 'none confirmed'),r,rows-2,dim);
     const denied=phase==='occupied'||phase==='priority';
     const ownership=denied?'Ownership denied':phase==='shown'?'Ownership granted':'Ownership unconfirmed';
-    const hint=phase==='quarantine'?'Wait for the next normal ignition cycle.':
+    const hint=phase==='incompatible'?'Check the renderer version in Store.':
+        phase==='quarantine'?'Wait for the next normal ignition cycle.':
         phase==='occupied'?'Pause the other app’s display while parked, then retry.':
         phase==='priority'?'Wait for BMW to release the display.':
         phase==='failed'||phase==='recovery'?'Recovery required. Retry while parked.':
@@ -170,7 +173,7 @@ function draw(cv,ui,x,y,w,h,target,fit) {
     line(hint,r,rows-1,dim);
     button(0,'back','Back',()=>{s.clusterDetails=false; s.clusterAction='';});
     button(1,'help','Why no widget?',()=>{s.clusterHelp=true;});
-    if (phase!=='quarantine') button(2,'retry','Retry',()=>{
+    if (phase!=='quarantine' && phase!=='incompatible') button(2,'retry','Retry',()=>{
         s.clusterAction=ui.presentationEdit && ui.presentationEdit() && ui.retryCluster ?
             ui.retryCluster():'Park before retrying';
         s.clusterActionUntil=Date.now()+5000;

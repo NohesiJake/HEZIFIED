@@ -4,7 +4,7 @@
 const names = ('panel map hud widget popup guide hzifiedart hzifiedblack1 hzifiedblack4 hzifiedblack5 hzifiedblack6').split(' ');
 const states = ('idle acquiring parked shown lingering waiting unavailable loading loaded suspended disabled refused error missing').split(' ');
 const designs = ('car hezified qm ring dials classic gauge digital race hez_phantom hez_apex hez_velocity hez_stealth hez_circuit hez_drag hez_twin hez_trace hez_twinpro hez_racepro').split(' ');
-const phases = ('off stopped quarantine missing connecting disconnected discovering available unsupported invalid priority occupied blocked '+
+const phases = ('off stopped quarantine incompatible missing connecting disconnected discovering available unsupported invalid priority occupied blocked '+
     'registered waiting menu submitted shown suspended failed signals conflict unavailable recovery').split(' ');
 const owners = ['free','renderer','factory','competing','unknown'];
 const reasons = ['off','disconnected','generation conflict','not ID7','panel absent','invalid dimensions',
@@ -54,6 +54,13 @@ function withSubscriptions(Client) {
             // Loss guard replaces hello. Do not retain the service reason or
             // accept a late hello from the same buffered packet.
             if (this.guardPaused) return;
+            // Both supported native servers advertise numeric protocol 1
+            // and a specific backend. Never guess from geometry on a bad hello.
+            if (ev.ev==='hello' && (ev.proto!==1 || (ev.backend!=='id7' && ev.backend!=='id8'))) {
+                this.guardPaused=true;
+                this.emit('incompatible');
+                return;
+            }
             if (ev.ev==='quarantine') {
                 this.guardPaused=true;
                 this.emit('quarantine');

@@ -16,6 +16,22 @@ const fonts = load('qm_fontswap');
 fonts.install(); fonts.enable(true);
 load('qm_dash').registerTheme(load('kit/themes'));
 const t = load('kit/themes').theme('qm_msport');
+// Compare the real icon render at identical size and selection state.
+function rail(icon) {
+    const cv=new Recorder(140,520);
+    const choices=[];
+    cv.target=(_x,_y,_w,_h,run,key)=>{if(key==='side.0')choices.push(run);};
+    let selected=-1;
+    load('qm_side').drawSide(cv,G,{items:[{icon}],sel:-1,w:140,top:0,bottom:520,
+        glow:false,pick:i=>{selected=i;}});
+    assert.equal(choices.length,1);
+    choices[0]();assert.equal(selected,0);
+    const image=new Canvas(140,520);
+    play(cv.words(),image);
+    return image.png();
+}
+assert(!rail('support').equals(rail('settings')));
+assert(!rail('support').equals(rail('missing')));
 const { drawLogger, CHANNELS, PRESETS } = load('qm_logger');
 const { drawTune } = load('qm_tune');
 const { drawFaults } = load('qm_faults');

@@ -22,7 +22,7 @@ const claims = [];
 // Exercise the pinned client decoder with real length-prefixed JSON records.
 // No socket is ever opened. Only layer creation and the service are emulated.
 const Native = load('cluster_render_client').ClusterRender;
-let guardResponse=false;
+let guardResponse=false, badHello=null;
 class MockRenderer extends EventEmitter {
     constructor(id) {
         super();
@@ -39,6 +39,8 @@ class MockRenderer extends EventEmitter {
         });
         for(const name of ['target','layer','refused'])this.wire.on(name,(...args)=>this.emit(name,...args,this.wire.targetRendering));
         this.wire.on('quarantine',(...args)=>{assert.equal(args.length,0);this.emit('quarantine');});
+        this.wire.on('incompatible',()=>this.emit('incompatible'));
+        if(badHello)return this.event(Object.assign({ev:'hello',backend:'id8',targets:this.targets},badHello));
         if(guardResponse) return this.event({ev:'quarantine',reason:'private-service-detail'});
         this.readyNative();
         if (holder) this.emit('target', 'popup', 'suspended', holder, 'factory priority');
@@ -73,7 +75,7 @@ class MockRenderer extends EventEmitter {
     close() { this.closed = true; this.layers.clear(); }
     disconnectNative() { this.emit('disconnected'); }
     readyNative(backend=/panel:|^map:/.test(this.targets)?'id7':'id8', announce=true) {
-        this.event({ev:'hello',backend,targets:this.targets});
+        this.event({ev:'hello',proto:1,backend,targets:this.targets});
         if (announce) for(const item of this.targets.split(/[,\s]+/))this.target(item.split(':')[0]);
     }
     alerts() { return this.created.filter(({ opts }) => opts.klass === 'alert'); }
@@ -459,6 +461,20 @@ function testDeliveryEvidence() {
     console.log('ID8 ownership sentinels, menu/focus, HUD peer, 100 conflicts and 100 suspension/resume cycles passed');
 }
 function testRendererGuard() {
+    for(const hello of [{},{proto:'1'},{proto:2},{proto:1,backend:'future'}]) {
+        const h=harness({clusterWidget:'on'});
+        badHello=hello;
+        try {
+            h.step();
+            assert.equal(h.app.diagnostics().phase,'incompatible');
+            assert(h.cr.closed && !h.app.diagnostics().connected);
+            assert.equal(h.app.health().state,'incompatible');
+            h.cr.readyNative();h.step(90000);
+            assert.equal(h.cr.created.length,0);
+            assert.equal(instances.length,1);
+            assert(/protocol/.test(h.app.retry()));
+        } finally {badHello=null;h.stop();}
+    }
     for(const config of [{clusterWidget:'on'},{hud:'on'},{clusterTheme7:'hez_twinpro'}]) {
         const h=harness(config);
         guardResponse=true;

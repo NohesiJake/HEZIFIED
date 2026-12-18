@@ -28,6 +28,7 @@ const phases={
     signals:['Missing data','Check speed, RPM and gear in Signal Health','limited'],
     submitted:['Awaiting display','Frame queued. Check Cluster Diagnostics.','limited'],
     suspended:['Suspended','Wait for display priority to clear','limited'],
+    incompatible:['Unsupported renderer protocol','Check the renderer version in Store','error'],
     quarantine:['Renderer protection active','Wait for the next normal ignition cycle','limited'],
     missing:['Client unavailable','Check the application package','error'],
     unsupported:['Not offered','Check targets in Cluster Diagnostics'],
@@ -128,11 +129,11 @@ function system(m) {
             errors||counts.WARNING?'See Developer & Support':'Current session',errors>0?'error':counts.WARNING>0?'limited':'unknown'],
         ['Settings',m.settingsIssue?'Review settings':m.settingsIssue===false?'No issue reported':'Unknown',
             m.settingsIssue?'Check saved choices in System':'See Help for restoration',m.settingsIssue?'limited':'unknown'],
-        ['Cluster renderer',status==='Inactive'?'Inactive':d.connected?'Connected':d.phase==='quarantine'?'Protection active':d.phase==='missing'?'Client missing':d.phase==='failed'?'Unavailable':
+        ['Cluster renderer',status==='Inactive'?'Inactive':d.connected?'Connected':d.phase==='incompatible'?'Incompatible':d.phase==='quarantine'?'Protection active':d.phase==='missing'?'Client missing':d.phase==='failed'?'Unavailable':
             d.phase==='off'?'Off':d.client?'No connection':'Unknown',
             d.phase==='quarantine'?'Wait for the next normal ignition cycle':!d.connected && status!=='Inactive' && d.phase!=='off'?'Check cluster-render 0.9.11 or 0.9.12 in Store':
                 targets.length?quantity(targets.length,'target')+'   /   Cluster Diagnostics':'See Settings > Cluster > Diagnostics',
-            status==='Inactive'?'unknown':d.connected?'normal':(d.phase==='failed'||d.phase==='missing')?'error':'unknown'],
+            status==='Inactive'?'unknown':d.connected?'normal':(d.phase==='failed'||d.phase==='missing'||d.phase==='incompatible')?'error':'unknown'],
         ['Cluster',...(d.requestedTarget==='hud'?['Off','Only the HUD was requested']:phasesFor(d.phase))],
         ['Head-up display',...phasesFor(d.hudPhase)],
         ['Display priority',conflict?'Other owner detected':blocked?'Factory priority':targets.length?'No conflict reported':'Unknown',
