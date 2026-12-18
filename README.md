@@ -6,7 +6,7 @@
 
 Performance cockpit for BMW MGU head units running iDrive 7 or iDrive 8. HEZIFIED combines a configurable instrument display, engine monitoring, recording and the optional vehicle features inherited from Queensland Motorsport.
 
-**0.3.2-beta · isolated first launch · private development candidate**
+**0.3.2-beta · isolated first launch · development candidate**
 
 The current evidence comes from offline builds and simulated vehicle data. Live MGU installation, vehicle communications, instrument-cluster overlays and diagnostic control commands still require vehicle qualification.
 
@@ -67,7 +67,7 @@ The [feature parity checklist](docs/PARITY.md) documents retained upstream capab
 For a separately authorized stationary Store qualification, follow [the source-build audit and prerequisites](docs/STORE.md):
 
 1. Use an MGU-compatible iDrive 7 or iDrive 8 head unit that already has root access and [MGU Store](https://github.com/robertnisipeanu/mgu-store) working.
-2. In Store, configure private-source access in **Settings → Accounts** using the documented private-repository workflow, then open **Sources → Add source**. Enter `NohesiJake/HEZIFIED` and select the owner-approved version branch. `overnight/v0.1.0-beta` is the historical verified private beta. `development/v0.3.2` is this development candidate. The preserved fallback is `development/v0.3.1` at `6afaf4a`.
+2. In Store, open **Sources → Add source**. Enter `NohesiJake/HEZIFIED` and select the owner-approved version branch. `overnight/v0.1.0-beta` is the historical beta. `development/v0.3.2` is this development candidate. The preserved fallback is `development/v0.3.1` at `6afaf4a`.
 3. Open the HEZIFIED listing, review the dependencies and select **Install**. Store builds the application on the head unit from `mgu-repo.json` using a compatible stock SDK donor on that unit. A local SDK is unnecessary for Store source builds.
 4. Follow Store's restart prompt, then open HEZIFIED under Apps. Begin with demo mode and the control settings disarmed.
 

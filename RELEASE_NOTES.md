@@ -1,6 +1,6 @@
 # HEZIFIED 0.3.2-beta
 
-Private qualification candidate on `development/v0.3.2`. The Store version is `0.3.2`. The fallback is `development/v0.3.1` at `6afaf4a127d032d5148395b744d90d927bea25a1`.
+Qualification candidate on `development/v0.3.2`. The Store version is `0.3.2`. The fallback is `development/v0.3.1` at `6afaf4a127d032d5148395b744d90d927bea25a1`.
 
 - RACE PRO and TWIN PRO bring the total to ten. Both support Phantom Blue and Motorsport Yellow, three needle colors, adjustable visual scales and eight individually saved side readings.
 - Use Settings → Quick settings → Dashboard layout, then Appearance. Compact widgets reduce secondary readings. Numeric speed and RPM remain visible beyond the dial range. An unavailable signal shows dashes. The startup sweep runs on the bezel so that actual needle angles stay valid.
