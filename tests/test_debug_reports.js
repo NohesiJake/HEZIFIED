@@ -63,9 +63,22 @@ try{
         assert(q.lines.join(' ').includes('draw'));assert(q.lines.join(' ').includes('priority'));
         assert(q.lines.join(' ').includes(platform));
         screen(d,1278,442);screen(d,1136,384);
+        for(const [stack,expected] of [
+            [undefined,'No stack supplied'],[bad,'No frame lines'],
+            ['Error\n    at process.callback (node:internal/timers:12:3)\n    at native','Runtime frames in sample'],
+            ['Error\n    at native\n    at '+bad+' (/private/unknown.js:9:2)','Unrecognized frames'],
+            ['Error\n    at native\n    at qm_sensors.js:10:1','qm_sensors.js:10:1']
+        ]) {
+            const safe=Debug.sanitize(Object.assign(new Error(protectedText),{stack}));
+            const sample=JSON.parse(JSON.stringify(current));
+            sample.lastError.error=safe;
+            const quick=Debug.quick(sample);
+            check(safe);check(quick);assert(quick.lines[5].includes(expected),quick.lines[5]);
+        }
+        assert.equal(Debug.sanitize(Object.defineProperty(new Error(),'stack',{get(){throw Error(bad);}})).stackKind,'Stack unavailable');
         const polluted=JSON.parse(JSON.stringify(current));
         Object.assign(polluted,{build:bad,mode:bad,renderer:bad,platform:bad,version:bad,session:bad});
-        Object.assign(polluted.lastError.error,{fn:bad,code:bad,stack:[bad]});
+        Object.assign(polluted.lastError.error,{fn:bad,code:bad,stack:[bad],stackKind:bad});
         Object.assign(polluted.clusterDetails,{phase:bad,hudPhase:bad,requestedTarget:bad});
         check(Debug.quick(polluted));check(Debug.shortCluster(polluted));
         const trace='    at '+bad+' (/private/hz_report_qr.js:123456:123456)';

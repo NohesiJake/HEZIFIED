@@ -24,8 +24,17 @@ function errorCode(err) {
     const i=messages.indexOf(err.message);
     return i>0?errorCodes[i]:err.type==='Error'?'UNCLASSIFIED':err.type;
 }
+// Describe only the shape of the bounded stack excerpt, never its contents.
+const stackKinds=['No stack supplied','No frame lines','Runtime frames in sample','Unrecognized frames','Stack unavailable'];
+function stackKind(stack) {
+    if(typeof stack!=='string'||!stack)return stackKinds[0];
+    const lines=stack.slice(0,8192).split('\n').filter(line=>/^\s*at\s+/.test(line));
+    if(!lines.length)return stackKinds[1];
+    return lines.every(line=>/^\s*at\s+(?:[\w.<> ]+ \()?(?:node:[a-zA-Z0-9_./-]+:\d+:\d+|native)\)?\s*$/.test(line))?
+        stackKinds[2]:stackKinds[3];
+}
 function errorSite(err) {
-    return err.stack.length?err.stack[0]+(err.fn?' / '+err.fn:''):err.excerpt?'Timer excerpt only / no approved frame':'No approved source frame';
+    return err.stack.length?err.stack[0]+(err.fn?' / '+err.fn:''):err.excerpt?'Timer excerpt only / no approved frame':pick(err.stackKind,stackKinds,'No approved source frame');
 }
 const WINDOW=256;
 function metrics(raw) {
@@ -142,7 +151,10 @@ function sanitize(err){
             clean.stack.push(site);
             if(clean.stack.length===5)break;
         }
-    }catch(e){ /* only the safe fields already assigned survive */ }
+        if(!clean.stack.length&&!clean.excerpt)clean.stackKind=stackKind(stack);
+    }catch(e){
+        if(!clean.stack.length&&!clean.excerpt)clean.stackKind='Stack unavailable';
+    }
     return clean;
 }
 function decodeEvent(e){
@@ -159,6 +171,7 @@ function decodeEvent(e){
         out.error={type:pick(f.type,types,'Error'),message:pick(f.message,messages,messages[0]),
             stack:Array.isArray(f.stack)?f.stack.slice(0,5).map(location).filter(Boolean):[]};
         if(f.excerpt===true && /^set(Timeout|Interval|Immediate)$/.test(out.operation))out.error.excerpt=true;
+        if(!out.error.stack.length&&!out.error.excerpt&&stackKinds.includes(f.stackKind))out.error.stackKind=f.stackKind;
         out.error.code=errorCode(out.error);
         if(out.error.stack.length&&functions.includes(f.fn))out.error.fn=f.fn;
     }
