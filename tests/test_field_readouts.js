@@ -53,11 +53,11 @@ function displays(theme,units) {
         const loggerPage = () => textOf(cv=>log.drawLogger(cv,theme,L,G,layout),width);
         L.chPage = 0;
         let text = loggerPage();
-        for (const word of ['14.5','psi','°F','mph','SAVED LOGS  ·  METRIC CSV']) assert(text.includes(word),word);
+        for (const word of ['14.5','psi','AFR','14.85','°F','mph','SAVED LOGS  ·  METRIC CSV']) assert(text.includes(word),word);
         L.chPage = 1;
         text = loggerPage();
-        for (const word of ['°F','psi','hp','lb-ft']) assert(text.includes(word),word);
-        assert.equal(L.hist[0][2],1);
+        for (const word of ['°F','psi','HP','lb-ft']) assert(text.includes(word),word);
+        assert.equal(L.hist[0][2],1);assert.equal(L.hist[0][3],1.01);
         const d = {iat:32,ambient:6,rpm:0,boost:1,boostTarget:2,ethanol:38.4};
         const page = tab => textOf(cv=>live.drawLive(cv,1,d,{tab},G,layout,
             Object.assign({},units,{baro:101,portFitted:false,demo:false})),width);
