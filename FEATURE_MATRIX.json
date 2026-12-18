@@ -130,9 +130,9 @@
   "upstream": "https://github.com/schnimo/qm-apps/commit/b294426c20adce0ac29802c72cec14c031d1bcef",
   "original_settings": 110,
   "preserved_settings": 110,
-  "total_settings": 149,
+  "total_settings": 177,
   "original_option_ids": 305,
-  "total_option_ids": 586,
+  "total_option_ids": 986,
   "numeric_steps": 111,
   "signal_groups_original": 16,
   "signal_groups_current": 16,
@@ -146,12 +146,14 @@
       "source_functions_or_modules": [
         "main.js:drawQmPage",
         "qm_dash.js:drawQm",
-        "hezified_layout.js:drawQm"
+        "hezified_layout.js:drawQm",
+        "hz_pro.js:draw"
       ],
       "hezified_paths": [
         "main.js:drawQmPage",
         "qm_dash.js:drawQm",
-        "hezified_layout.js:drawQm"
+        "hezified_layout.js:drawQm",
+        "hz_pro.js:draw"
       ],
       "input_signals_or_dependencies": "SOME/IP CDS, Vehicle2, FES, engine DIDs",
       "settings": [
@@ -192,6 +194,14 @@
             [
               "trace",
               "TRACE"
+            ],
+            [
+              "twinpro",
+              "TWIN PRO"
+            ],
+            [
+              "racepro",
+              "RACE PRO"
             ]
           ],
           "group": "Appearance"
@@ -443,7 +453,7 @@
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
       "simulation_evidence": "OFFLINE VERIFIED",
-      "limitation": "Eight layouts, units and tap targets; actual signal accuracy pending.",
+      "limitation": "Ten layouts, units and tap targets. Actual signal accuracy pending.",
       "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
@@ -1465,6 +1475,14 @@
             [
               "hez_trace",
               "TRACE"
+            ],
+            [
+              "hez_twinpro",
+              "TWIN PRO"
+            ],
+            [
+              "hez_racepro",
+              "RACE PRO"
             ]
           ],
           "group": "Cluster & HUD"
@@ -1494,7 +1512,7 @@
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
       "simulation_evidence": "OFFLINE VERIFIED",
-      "limitation": "Eight new concept faces plus original three; factory warnings pending.",
+      "limitation": "Ten HEZIFIED layouts plus the three original designs. Factory warnings pending.",
       "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
@@ -1661,6 +1679,14 @@
             [
               "hez_trace",
               "TRACE"
+            ],
+            [
+              "hez_twinpro",
+              "TWIN PRO"
+            ],
+            [
+              "hez_racepro",
+              "RACE PRO"
             ]
           ],
           "group": "Cluster & HUD",
@@ -1724,7 +1750,7 @@
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
       "simulation_evidence": "OFFLINE VERIFIED",
-      "limitation": "Eight styles; normal/wide/big source paths retained. Native placement pending.",
+      "limitation": "Ten styles with compact, wide, large and experimental Panorama widgets. Native placement pending.",
       "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
@@ -1838,7 +1864,7 @@
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
       "simulation_evidence": "OFFLINE VERIFIED",
-      "limitation": "Eight HUD styles; warning safety pending.",
+      "limitation": "Ten HUD styles. Warning priority needs hardware testing.",
       "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
@@ -2443,6 +2469,14 @@
             [
               "trace",
               "TRACE"
+            ],
+            [
+              "twinpro",
+              "TWIN PRO"
+            ],
+            [
+              "racepro",
+              "RACE PRO"
             ]
           ],
           "group": "Appearance"
@@ -2573,6 +2607,10 @@
     },
     {
       "filename": "hz_instruments.js",
+      "status": "new"
+    },
+    {
+      "filename": "hz_pro.js",
       "status": "new"
     },
     {

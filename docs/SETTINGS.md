@@ -6,7 +6,35 @@ The table maps the current schema to the in-app groups. Internal values are main
 
 Group | Label and key | Origin | Default | Choices, steps or action | Conditions and units
 ---|---|---|---|---|---
-Appearance | Dashboard layout (playLayout) | 0.2 or earlier | "phantom" | [["phantom","PHANTOM"],["apex","APEX"],["velocity","VELOCITY"],["stealth","STEALTH"],["circuit","CIRCUIT"],["drag","DRAG"],["twin","TWIN"],["trace","TRACE"]] | —
+Appearance | Dashboard layout (playLayout) | 0.2 or earlier | "phantom" | [["phantom","PHANTOM"],["apex","APEX"],["velocity","VELOCITY"],["stealth","STEALTH"],["circuit","CIRCUIT"],["drag","DRAG"],["twin","TWIN"],["trace","TRACE"],["twinpro","TWIN PRO"],["racepro","RACE PRO"]] | —
+Appearance | TWIN PRO · Gauge theme (dashAccentTwinpro) | 0.3.2 | "phantom" | [["phantom","Phantom Blue"],["yellow","Motorsport Yellow"]] | Selected layout
+Appearance | TWIN PRO · Left 1 (dashGaugeTwinpro) | 0.3.2 | "boost" | [["boost","Boost"],["oil","Engine oil"],["boostTarget","Boost target"],["peak","Peak boost"],["lambda","Lambda"],["ethanol","Engine-reported ethanol"],["throttle","Throttle"],["lpfp","Low fuel pressure"],["hpfp","High fuel pressure"],["coolant","Coolant"],["gearbox","Gearbox oil"],["iat","Intake air"],["timing","Ignition timing"],["rpm","RPM"],["speed","Road speed"],["gear","Gear"],["power","Power"],["torque","Torque"],["gLat","Lateral G"],["gLong","Longitudinal G"],["off","Off"]] | Selected layout
+Appearance | TWIN PRO · Left 2 (proL2Twinpro) | 0.3.2 | "lambda" | See Left 1 choices | Selected layout
+Appearance | TWIN PRO · Left 3 (proL3Twinpro) | 0.3.2 | "ethanol" | See Left 1 choices | Selected layout
+Appearance | TWIN PRO · Left 4 (proL4Twinpro) | 0.3.2 | "throttle" | See Left 1 choices | Selected layout
+Appearance | TWIN PRO · Right 1 (dashAuxTwinpro) | 0.3.2 | "lpfp" | See Left 1 choices | Selected layout
+Appearance | TWIN PRO · Right 2 (proR2Twinpro) | 0.3.2 | "coolant" | See Left 1 choices | Selected layout
+Appearance | TWIN PRO · Right 3 (proR3Twinpro) | 0.3.2 | "oil" | See Left 1 choices | Selected layout
+Appearance | TWIN PRO · Right 4 (proR4Twinpro) | 0.3.2 | "iat" | See Left 1 choices | Selected layout
+Appearance | TWIN PRO · RPM display maximum (proRpmTwinpro) | 0.3.2 | "8000" | [["7000","7000 RPM"],["7500","7500 RPM"],["8000","8000 RPM"],["8500","8500 RPM"],["9000","9000 RPM"],["10000","10000 RPM"]] | Selected layout
+Appearance | TWIN PRO · Red sector only (proRedTwinpro) | 0.3.2 | "engine" | [["engine","Follow RPM warning"],["5500","5500 RPM"],["6000","6000 RPM"],["6500","6500 RPM"],["7000","7000 RPM"],["7500","7500 RPM"],["8000","8000 RPM"],["8500","8500 RPM"],["9000","9000 RPM"]] | Selected layout
+Appearance | TWIN PRO · Speed scale (mph / km/h) (proSpeedTwinpro) | 0.3.2 | "160" | [["160","160 / 257"],["180","180 / 290"],["200","200 / 322"],["220","220 / 354"]] | Selected layout
+Appearance | TWIN PRO · Boost scale (psi / bar) (proBoostTwinpro) | 0.3.2 | "50" | [["20","20 / 1.38"],["30","30 / 2.07"],["40","40 / 2.76"],["50","50 / 3.45"],["60","60 / 4.14"]] | Selected layout
+Appearance | TWIN PRO · Needle (proNeedleTwinpro) | 0.3.2 | "red" | [["red","Signal red"],["white","White"],["cyan","Cyan"]] | Selected layout
+Appearance | RACE PRO · Gauge theme (dashAccentRacepro) | 0.3.2 | "phantom" | [["phantom","Phantom Blue"],["yellow","Motorsport Yellow"]] | Selected layout
+Appearance | RACE PRO · Left 1 (dashGaugeRacepro) | 0.3.2 | "boost" | See Left 1 choices | Selected layout
+Appearance | RACE PRO · Left 2 (proL2Racepro) | 0.3.2 | "lambda" | See Left 1 choices | Selected layout
+Appearance | RACE PRO · Left 3 (proL3Racepro) | 0.3.2 | "ethanol" | See Left 1 choices | Selected layout
+Appearance | RACE PRO · Left 4 (proL4Racepro) | 0.3.2 | "throttle" | See Left 1 choices | Selected layout
+Appearance | RACE PRO · Right 1 (dashAuxRacepro) | 0.3.2 | "lpfp" | See Left 1 choices | Selected layout
+Appearance | RACE PRO · Right 2 (proR2Racepro) | 0.3.2 | "coolant" | See Left 1 choices | Selected layout
+Appearance | RACE PRO · Right 3 (proR3Racepro) | 0.3.2 | "oil" | See Left 1 choices | Selected layout
+Appearance | RACE PRO · Right 4 (proR4Racepro) | 0.3.2 | "iat" | See Left 1 choices | Selected layout
+Appearance | RACE PRO · RPM display maximum (proRpmRacepro) | 0.3.2 | "9000" | [["7000","7000 RPM"],["7500","7500 RPM"],["8000","8000 RPM"],["8500","8500 RPM"],["9000","9000 RPM"],["10000","10000 RPM"]] | Selected layout
+Appearance | RACE PRO · Red sector only (proRedRacepro) | 0.3.2 | "engine" | [["engine","Follow RPM warning"],["5500","5500 RPM"],["6000","6000 RPM"],["6500","6500 RPM"],["7000","7000 RPM"],["7500","7500 RPM"],["8000","8000 RPM"],["8500","8500 RPM"],["9000","9000 RPM"]] | Selected layout
+Appearance | RACE PRO · Speed scale (mph / km/h) (proSpeedRacepro) | 0.3.2 | "160" | [["160","160 / 257"],["180","180 / 290"],["200","200 / 322"],["220","220 / 354"]] | Selected layout
+Appearance | RACE PRO · Boost scale (psi / bar) (proBoostRacepro) | 0.3.2 | "50" | [["20","20 / 1.38"],["30","30 / 2.07"],["40","40 / 2.76"],["50","50 / 3.45"],["60","60 / 4.14"]] | Selected layout
+Appearance | RACE PRO · Needle (proNeedleRacepro) | 0.3.2 | "red" | [["red","Signal red"],["white","White"],["cyan","Cyan"]] | Selected layout
 Appearance | Accent color (appearanceAccent) | 0.2 or earlier | "phantom" | [["phantom","Phantom Blue"],["ice","Ice Blue"],["cobalt","Cobalt"]] | —
 Appearance | Display profile (displayProfile) | 0.2 or earlier | "custom" | [["custom","Custom"],["daily","Daily"],["performance","Performance"],["track","Track"],["diagnostics","Diagnostics"]] | —
 Appearance | Phantom secondary gauge (dashGaugePhantom) | 0.2 or earlier | "gearbox" | [["gearbox","Gearbox temperature"],["oil","Engine oil"],["coolant","Coolant"],["iat","Intake air"],["lambda","Lambda"],["ethanol","Engine-reported ethanol"],["boostTarget","Boost target"],["throttle","Throttle"],["off","Off"],["lpfp","Low fuel pressure"],["hpfp","High fuel pressure"]] | —
@@ -67,8 +95,8 @@ Cluster | Cluster widget shows (clusterMode) | QM | "menu" | [["always","By itse
 Cluster | Cluster widget size (clusterSize) | QM | "compact" | [["compact","Compact · the middle only"],["wide","Wide · a third bigger (experimental)"],["big","Big · all the space between the gauges"],["panorama","Panorama · layout 4 only (experimental)"]] | {"when":{"clusterWidget":["on"]}}
 Cluster | Cluster layout (where the big widget sits) (clusterLayout) | QM | "auto" | [["auto","Auto · follows the driving mode (Sport: the sport layout)"],["normal","Always the normal layout"],["sport","Always the sport / M layout"]] | {"when":{"clusterSize":["big"]}}
 Cluster | Cluster background behind the widget (test: needs the HEZIFIED cluster backgrounds tool from the Store) (clusterBg) | QM | "default" | [["default","As now"],["art","The cluster's artwork"],["black1","Black 1"],["black4","Black 4"],["black5","Black 5"],["black6","Black 6"]] | {"when":{"clusterWidget":["on"]}}
-Cluster | iDrive 7: the whole cluster in HEZIFIED's design (clusterTheme7) | QM | "car" | [["hezified","HEZIFIED · cockpit"],["hez_phantom","PHANTOM"],["hez_apex","APEX"],["hez_velocity","VELOCITY"],["hez_stealth","STEALTH"],["hez_circuit","CIRCUIT"],["qm","HEZIFIED race dash · tacho and data rows"],["ring","HEZIFIED ring · rev ring, boost and throttle arcs"],["dials","HEZIFIED dials · gold speed and rev dials"],["car","The car's own cluster"],["hez_drag","DRAG"],["hez_twin","TWIN"],["hez_trace","TRACE"]] | —
-Cluster | Cluster widget design (clusterDesign) | QM | "hezified" | [["hezified","HEZIFIED · performance cockpit"],["hez_phantom","PHANTOM"],["hez_apex","APEX"],["hez_velocity","VELOCITY"],["hez_stealth","STEALTH"],["hez_circuit","CIRCUIT"],["classic","Classic · boost bar (as it came)"],["gauge","Round gauge"],["digital","Digital · big number"],["race","Race · big gear, shift lights"],["hez_drag","DRAG"],["hez_twin","TWIN"],["hez_trace","TRACE"]] | {"when":{"clusterWidget":["on"]}}
+Cluster | iDrive 7: the whole cluster in HEZIFIED's design (clusterTheme7) | QM | "car" | [["hezified","HEZIFIED · cockpit"],["hez_phantom","PHANTOM"],["hez_apex","APEX"],["hez_velocity","VELOCITY"],["hez_stealth","STEALTH"],["hez_circuit","CIRCUIT"],["qm","HEZIFIED race dash · tacho and data rows"],["ring","HEZIFIED ring · rev ring, boost and throttle arcs"],["dials","HEZIFIED dials · gold speed and rev dials"],["car","The car's own cluster"],["hez_drag","DRAG"],["hez_twin","TWIN"],["hez_trace","TRACE"],["hez_twinpro","TWIN PRO"],["hez_racepro","RACE PRO"]] | —
+Cluster | Cluster widget design (clusterDesign) | QM | "hezified" | [["hezified","HEZIFIED · performance cockpit"],["hez_phantom","PHANTOM"],["hez_apex","APEX"],["hez_velocity","VELOCITY"],["hez_stealth","STEALTH"],["hez_circuit","CIRCUIT"],["classic","Classic · boost bar (as it came)"],["gauge","Round gauge"],["digital","Digital · big number"],["race","Race · big gear, shift lights"],["hez_drag","DRAG"],["hez_twin","TWIN"],["hez_trace","TRACE"],["hez_twinpro","TWIN PRO"],["hez_racepro","RACE PRO"]] | {"when":{"clusterWidget":["on"]}}
 Cluster | Cluster top strip (over the map): HEZIFIED shift lights (clusterGuide) | QM | "off" | [["off","Off"],["shift","Shift lights only (when revving)"],["full","Full: shift lights, boost, oil, intake, HEZIFIED (with the widget off)"]] | —
 Cluster | Boost effects (glow, shake, blow-off) (boostFx) | QM | true | "bool" | {"when":{"clusterWidget":["on"]}}
 Cluster | Cluster: HEZIFIED logo at start-up (popupStart) | QM | false | "bool" | —
@@ -152,3 +180,6 @@ System | Speed display rate (speedRate) | QM | 10 | [3,5,10,15,30,60] | {"when":
 System | Screen layout (layout) | QM | "full" | [["full","Full screen"],["standard","Standard"]] | —
 System | Renderer (renderer) | QM | "auto" | [["auto","GPU 60 fps (default)"],["software","Software"]] | —
 System | Demo data (demo) | QM | "auto" | [["auto","Auto"],["on","Always"],["off","Never"]] | —
+Appearance | Dashboard motion (dashMotion) | 0.3.1 | "full" | [["full","Full"],["reduced","Reduced"]] | —
+System | Save local beta feedback (betaFeedback) | 0.3.1 | false | "bool" | —
+System | Session mode (restart app) (vehicleSession) | 0.3.1 | "isolated" | [["isolated","Isolated demo"],["vehicle","Vehicle session"]] | —

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2-beta
+
+Added RACE PRO and TWIN PRO, Phantom Blue and Motorsport Yellow, side telemetry selection, adjustable visual scales and simulator reference, shift and high-boost presets. The existing app identity and diagnostic safeguards are preserved.
+
 ## 0.3.1-beta
 
 See [release notes](RELEASE_NOTES.md). Isolated startup, desktop simulator, per-session control activation, startup sweep, local feedback, endurance and Store regression.

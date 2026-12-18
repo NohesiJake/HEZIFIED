@@ -1,4 +1,14 @@
-# HEZIFIED 0.3.1-beta
+# HEZIFIED 0.3.2-beta
+
+Private qualification candidate on `development/v0.3.2`. The Store version is `0.3.2`. The fallback is `development/v0.3.1` at `6afaf4a127d032d5148395b744d90d927bea25a1`.
+
+- RACE PRO and TWIN PRO bring the total to ten. Both support Phantom Blue and Motorsport Yellow, three needle colors, adjustable visual scales and eight individually saved side readings.
+- Use Settings → Quick settings → Dashboard layout, then Appearance. Compact widgets reduce secondary readings. Numeric speed and RPM remain visible beyond the dial range. An unavailable signal shows dashes. The startup sweep runs on the bezel so that actual needle angles stay valid.
+- All 149 earlier settings and 586 choices remain. There are 177 settings, 986 choices, 111 numeric steps, 16 signal groups and 21 logger channels. No new diagnostic identifiers or vehicle control commands were added.
+- Desktop presets include the supplied visual reference, a synthetic 42.5 PSI pull and shift lights. The existing high-boost warning remains visible.
+- New installations default to isolated demo. Check the saved session before an upgrade. No installation or vehicle qualification has occurred. Use the [stationary plan](BETA_TEST_PLAN.md) only under separate owner authorization.
+
+## Previous 0.3.1-beta
 
 Development release for pre-hardware review. Based on verified 5664d4b676ec6678a80839528f59f8b0e22c6a97. Eight original designs, all 146 original settings and 582 choices are preserved. The three added settings (session mode, reduced motion, feedback export) bring totals to 149 settings and 586 choices. Sixteen signal groups and 21 logger channels are unchanged.
 

@@ -1,4 +1,13 @@
-# v0.3.1 offline test evidence
+# v0.3.2-beta offline test evidence
+
+The clean source archive at `1bd21f2f5472f6475b769a001b2609febf94eea0` passed on Windows with Python 3.14 and Node 26. The final evidence commit changes documentation, screenshots and the feature inventory generator.
+
+- 20 Python tests, nine JavaScript suites, 23 sleep guard checks and 16 scheduler traces passed. Isolation exercised both Pro layouts across 40 frames, with zero transport calls and subscriptions. All three tracked timers stopped.
+- The 32 scenarios produced 2,920 panel, composite, fit, widget and HUD frames. The prior eight layouts matched all 2,592 corresponding v0.3.1 dashboard and cluster images byte for byte. Pro tests checked scale endpoints, drawn needle angles, fuel conversions, segmented bars, persistent controls, stale readings, warning priority and cached layer bounds.
+- All 70 simulator layout and surface combinations were distinct. Chrome exercised the new controls and presets. The endurance run covered 1,000 dashboard frames, 1,000 navigation frames, 100 recording cycles and 100 recovery cycles with zero application errors. Desktop timings do not predict hardware performance.
+- The Store source check selected 152 build inputs, parsed 99 production modules as ECMAScript 2017 and resolved 197 local imports. The synthetic SDK marker was discarded. Node 8 execution on a real unit, the donor, installation, display ownership, warning visibility, live signals and restoration still require qualification.
+
+## v0.3.1 offline test evidence
 
 The full suite ran from a fresh Git archive of bc7b09c31d9edd6b1036f8723a212c96fd62f12b. Python 3.14 / Node 26.15.0 on Windows. The final source documentation and screenshot checkpoint is recorded in the external development report.
 
