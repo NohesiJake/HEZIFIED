@@ -1,3 +1,7 @@
+# HEZIFIED 0.5.0-DEV02 · local only
+
+Runtime checkpoint 1fa97b4 follows c0dea11. See release/CHECKLIST.md for the permanent five-channel policy. Keep all customer tips frozen until qualification and approval. Review the platform and migration evidence from the exact proposed tree. Older channel instructions below are historical. Profile format 5 reads 1–4.
+
 # HEZIFIED 0.5.0-DEV01 · Local development
 
 Forked from 05281e7. R02 remains frozen at b4d0c07. This experimental branch has no customer channel. Keep all physical qualification, approved publishing, Store migration and recovery gates in AGENTS.md. The earlier LAB and testing notes below describe previous revisions only.

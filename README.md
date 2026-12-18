@@ -6,11 +6,11 @@
 
 A configurable dashboard, engine monitor and logger for BMW MGU head units with iDrive 7 or iDrive 8.
 
-**0.4.2 · candidate for offline testing**
+**0.5.0-DEV02 · local preview only**
 
 [Customer setup and updates](INSTALL.md) · [Test checklist](docs/HARDWARE-033.md)
 
-[Hardening and release gates](docs/RELEASE-042.md) · [Presentation controls](docs/ALPHA-040.md)
+[Historical R02 gates](docs/RELEASE-042.md) · [Presentation controls](docs/ALPHA-040.md)
 
 This candidate improves sensor availability, cluster status and software rendering. Open Settings → Getting started for setup help. It includes six driver profiles, presentation backup and restore, revised instrument layouts, faster software panels and bounded recovery after failed widget updates. It corrects exact-match comparisons, rejects negative RPM in measurement comparisons and clears optional permissions when safe mode is observed. Keep existing installations on their current source until the customer release is announced.
 
@@ -126,3 +126,5 @@ For a separately authorized removal, save any needed reports and logs, stop reco
 Independent software derived from [Queensland Motorsport](https://github.com/schnimo/qm-apps) and the MGU App Kit. BMW does not endorse this project. See [LICENSE](LICENSE), the [kit license](kit/LICENSE), [third-party notices](THIRD_PARTY_NOTICES.md) and the [upstream comparison](docs/UPSTREAM-033.md).
 
 Current beta.3 guidance is in the linked release review and stationary test plan. Older root-level results, release notes and session instructions describe prior builds.
+
+[Permanent customer channels and release checks](release/CHECKLIST.md)

@@ -1,3 +1,7 @@
+# 0.5.0-DEV02 · offline review only
+
+Adds conditional engine observations on Sensors, tighter pressure handling, configurable Vector and Halo scales, per-layout lighting and theme settings, saved profile migration and simulator controls. USA defaults include gasoline-equivalent AFR. Data availability depends on the ECU. No production demo or new vehicle permissions. See INSTALL.md for the customer update path after qualification. Earlier instructions are historical.
+
 # HEZIFIED 0.3.3-beta
 
 ## Build 0.3.3-beta.2

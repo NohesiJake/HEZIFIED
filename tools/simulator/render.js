@@ -208,7 +208,17 @@ function create(stage, fixtureFile) {
     });
     for(const layout of Studio.layouts)for(const k of Studio.fields.filter(k=>!k.startsWith('dash')))
         layoutDefaults[layout][k]=settings.get(k+Studio.suffix(layout)).default;
-    const schema={studioFields,studioLayouts:Studio.layouts,studioPresets:Studio.presets,proFields,version:spec.version,build:load('hz_build').label(spec),layouts,surfaces,limits,scenarios,layoutDefaults,
+    // Ask the staged renderer for the normalized position of one canonical
+    // unit. This keeps the editor's scale menu tied to the actual dial.
+    const ranges={};
+    for(const [k] of opts('dashGaugeVector')){
+        ranges[k]=[1,2,3,4,5].map(i=>{
+            const reading=Studio.reading({pUnit:'bar',tUnit:'°C',[k]:1},{dashGauge:k,rangeA:String(i)},0);
+            if(!Number.isFinite(reading.level)||reading.level<=0)throw Error('Missing gauge scale '+k);
+            return 1/reading.level;
+        });
+    }
+    const schema={ranges,studioFields,studioLayouts:Studio.layouts,studioPresets:Studio.presets,proFields,version:spec.version,build:load('hz_build').label(spec),layouts,surfaces,limits,scenarios,layoutDefaults,
         accents:opts('appearanceAccent'),gauges:opts('dashGaugePhantom'),profiles:opts('displayProfile'),traces:opts('traceChannel')};
     return {render,schema};
 }

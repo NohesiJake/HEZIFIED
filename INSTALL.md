@@ -1,18 +1,20 @@
-# HEZIFIED
+# HEZIFIED updates
 
-## Testing 0.4.2
+**0.5.0-DEV02 is a local preview.** No customer update has been announced for it. Keep your current installation and source.
 
-The 0.4.2 candidate is available for offline review. Keep your current source until the first customer release is announced. Look for **0.4.2-R02** in Settings → About HEZIFIED or System Health. [Phone feedback guide](docs/RELEASE-042.md). The dashboard uses vehicle data only. No demo setting or session change is needed.
+## Already using HEZIFIED
 
-## Set up the customer source once after launch
+After an approved update is announced, park the car, keep any existing settings backup and connect to Wi-Fi. Open MGU Store and check for updates under **Settings → Check now**. Open **Installed → HEZIFIED**, confirm the announced version and tap **Update**. Follow any Store restart prompt. Check **About HEZIFIED**, your saved layout, units, colors and profiles. Optional outputs may need separate authorization again. A missing reading appears as a dash.
 
-With the car parked and MGU Store online, open **Sources → Add source**. Enter `NohesiJake/HEZIFIED`, then choose **Branch → stable**. Check that HEZIFIED and the announced version appear before selecting **Install**.
+Keep one existing source for **NohesiJake/HEZIFIED**. A supported subscription to stable, overnight/v0.1.0-beta, development/v0.3.2, development/v0.3.3 or release/0.3.4-candidate can stay on that branch when synchronized. You do not need to uninstall the app, reinstall the Store, delete your settings or change branches each time. A demo switch will disappear. Live readings require valid data.
 
-Already using a beta? Keep the app installed. Back up settings and reports first. An explicit development branch stays selected. After the first migration is confirmed on a test unit and announced, open **Sources**, select the old HEZIFIED repository entry and remove the source only. Add the same repository again with **Branch → stable**. The reviewed Store offers channel selection during setup. Do this once and keep a single HEZIFIED source. Stop if offered a second app, an older version or an uninstall prompt. Keep shared components installed.
+## New customers after the first stable release
 
-## Update
+Choose **Sources → Add source**. Enter **NohesiJake/HEZIFIED**, select **Branch → stable** and verify the announced HEZIFIED version. Check the required components before selecting **Install**. Use this same source for later updates.
 
-Leave the source on **stable**. Select **Installed → HEZIFIED → Update** when offered. If needed, use **Settings → Check now**. Follow the Store's restart prompt while parked and confirm your saved layout, settings and version afterward. The Store compares numeric versions. Rebuilding the same version may not trigger an update.
+## When to stop
+
+If the installed app is **HEZIFIED PLAY**, it has a different identity. Installing HEZIFIED may create a second tile. Leave it installed and ask support about migration. The same precaution applies to **Install** instead of **Update** for an existing app, duplicate tiles, a pinned commit or tag, another repository, a missing registry entry or an older proposed version. Share only the app title, version, source branch and cropped error screen. Never include identifying details.
 
 ## First launch
 
@@ -20,7 +22,7 @@ Open **Settings → Getting started** while parked. Choose **Appearance** for la
 
 ## If an update fails
 
-Leave HEZIFIED installed. Check that the Store is online, that the branch is **stable**, and that the announced version and dependencies are available. If the previous version still opens, keep it and preserve its settings. Save the Store error text and build number without including personal details. Use **Settings → Developer & Support → Quick Report** when the app opens. Stop if a second tile appears, a dependency is missing or saved preferences disappear. Contact support before retrying. A source change does not restore an older version. Do not downgrade, reset settings or uninstall as a shortcut.
+Leave HEZIFIED installed. Check that the Store is online, that your selected source is listed above, and that the announced version and dependencies are available. If the previous version still opens, keep it and preserve its settings. Save the Store error text and build number without including personal details. Use **Settings → Developer & Support → Quick Report** when the app opens. Stop if a second tile appears, a dependency is missing or saved preferences disappear. Contact support before retrying. A source change does not restore an older version. Do not downgrade, reset settings or uninstall as a shortcut.
 
 ## Stationary qualification
 

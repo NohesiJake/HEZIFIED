@@ -53,12 +53,15 @@ async function until(fn,limit=200){
         await until(()=>js("!pending&&!rendering&&!document.querySelector('#message').textContent"));
         await js("selectLayout('vector');document.querySelectorAll('#designSets button')[1].click();true");
         assert(await js("!document.querySelector('#studioControls').hidden && prefs.gauge==='oil' && prefs.studioC==='boost'"));
+        assert(await js("document.querySelector('#rangeC').options.length===6 && document.querySelector('#rangeC').options[5].text.includes('80.0 psi')"));
+        await js("for(const key of ['rangeC','studioTone','studioShift']){let e=document.getElementById(key); e.selectedIndex=e.options.length-1; e.dispatchEvent(new Event('change'))} true");
+        assert(await js("prefs.rangeC==='5' && ['studioTone','studioShift'].every(k=>prefs[k]===document.getElementById(k).value)"));
         await js("const el=document.querySelector('#inkD');el.value='purple';el.dispatchEvent(new Event('change'));selectLayout('halo');true");
         assert(await js("prefs.inkD==='inherit'"));
         await js("selectLayout('vector');true");
-        assert(await js("prefs.inkD==='purple'"));
+        assert(await js("prefs.inkD==='purple' && prefs.rangeC==='5'"));
         await js("document.querySelector('#designSets button:last-child').click();true");
-        assert(await js("prefs.inkD==='inherit' && prefs.gauge==='boost'"));
+        assert(await js("prefs.inkD==='inherit' && prefs.gauge==='boost' && prefs.rangeC==='auto'"));
         await js("document.querySelectorAll('#layouts button')[8].click();true");
         assert(await js("prefs.layout==='twinpro' && prefs.accent==='phantom'"));
         assert(await js("!Object.keys(prefs.custom).length&&!document.getElementById('hex-needle').value"));

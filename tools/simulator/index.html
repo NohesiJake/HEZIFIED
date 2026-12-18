@@ -62,7 +62,7 @@ nav button[data-value$="pro"]{min-width:116px;white-space:nowrap}
 <label>TRACE channel<select id="trace"></select></label>
 </div>
 <details id="studioControls" hidden open><summary>Dashboard designer</summary>
-<p>A and B are on the left. C and D are on the right. Upper markers highlight a fraction of the gauge scale. The HUD keeps its compact readout.</p>
+<p>A and B are on the left. C and D are on the right. Changing the gauge or scale clears its visual warning. The warning uses a percentage of the selected range. The HUD keeps its compact readout.</p>
 <div id="designSets"></div><div class="controls" id="studioFields"></div></details>
 <details id="proControls" hidden><summary>Instrument scales, colors and side slots</summary><div class="controls" id="proFields"></div></details>
 <details id="proCustom" hidden>
@@ -244,6 +244,31 @@ function buildColors(){
    request();
  };
 }
+function updateRangeOptions(){
+ if(!schema.studioLayouts.includes(prefs.layout))return;
+ for(const [index,slot] of ['gauge','aux','studioC','studioD'].entries()){
+   const tag='ABCD'[index],id='range'+tag,k=prefs[slot],u=prefs['unit'+tag];
+   const metric=u==='metric'||(u==='auto'&&prefs.units==='metric');
+   const unit=k==='lambda'?(prefs.mixture==='lambda'?'Lambda':'AFR'):['oil','gearbox','coolant','iat'].includes(k)?(metric?'°C':'°F'):['boost','boostTarget','hpfp','lpfp'].includes(k)?(metric?'bar':'psi'):'%';
+   const options=schema.ranges[k==='boostTarget'?'boost':k];
+   if(!options)continue;
+   fill(id,[['auto','Auto'],...options.map((n,i)=>{
+     const v=unit==='°F'?n*1.8+32:unit==='psi'?n*14.50377377302092:unit==='AFR'?n*14.7:n;
+     return [String(i+1),v.toFixed(['AFR','Lambda','bar'].includes(unit)?2:unit==='psi'&&k.startsWith('boost')?1:0)+' '+unit];
+   })],prefs[id]);
+ }
+}
+function designChange(key){
+ if(!schema.studioLayouts.includes(prefs.layout))return;
+ const tag=({gauge:'A',aux:'B',studioC:'C',studioD:'D'})[key];
+ if(tag||key.startsWith('range')){
+   const pos=tag||key.slice(-1);
+   for(const [k,value] of [['mark'+pos,'off'],...(tag?[['range'+pos,'auto']]:[])]){
+     $(k).value=prefs[k]=slots[prefs.layout][k]=value;
+   }
+ }
+ updateRangeOptions();
+}
 function selectLayout(v){
  prefs.layout=v;delete prefs.custom;Object.assign(prefs,slots[v]);
  const pro=v.endsWith('pro'), studio=schema.studioLayouts.includes(v);
@@ -260,6 +285,7 @@ function selectLayout(v){
  fill('gauge',pro||studio?list('dashGauge'):schema.gauges,prefs.gauge);
  fill('aux',pro||studio?list('dashAux'):schema.gauges,prefs.aux);
  fill('accent',pro||studio?list('dashAccent'):schema.accents,prefs.accent);
+ updateRangeOptions();
  if(pro)for(const field of schema.proFields.filter(f=>f.key.startsWith('pro')))$(field.key).value=prefs[field.key];
 }
 let recoveryTimer=null;
@@ -315,17 +341,17 @@ async function init(){
    const b=document.createElement('button');b.textContent=name;
    b.onclick=()=>{const v=prefs.layout;
      if(!values)slots[v]=structuredClone(schema.layoutDefaults[v]);
-     else ['gauge','aux','studioC','studioD'].forEach((k,i)=>{slots[v][k]=values[i];slots[v]['mark'+'ABCD'[i]]='off'});
+     else ['gauge','aux','studioC','studioD'].forEach((k,i)=>{slots[v][k]=values[i];slots[v]['mark'+'ABCD'[i]]='off';slots[v]['range'+'ABCD'[i]]='auto'});
      selectLayout(v);refresh();request()};
    $('designSets').append(b);
  }
  for(const field of schema.studioFields.filter(f=>!f.key.startsWith('dash'))){
    const label=document.createElement('label'),sel=document.createElement('select');
-   label.textContent=({studioC:'C · Top right',studioD:'D · Bottom right',studioScale:'RPM scale'})[field.key]||
-     field.key.slice(-1)+' · '+({unit:'Units',mark:'Upper marker',ink:'Color'})[field.key.slice(0,-1)];
+   label.textContent=({studioC:'C · Top right',studioD:'D · Bottom right',studioScale:'RPM scale',studioTone:'Layout theme',studioShift:'Shift pattern'})[field.key]||
+     field.key.slice(-1)+' · '+({unit:'Units',mark:'Visual warning',range:'Gauge maximum',ink:'Color'})[field.key.slice(0,-1)];
    sel.id=field.key;label.append(sel);$('studioFields').append(label);
    fill(sel.id,field.options,field.options[0][0]);
-   sel.onchange=()=>{prefs[sel.id]=slots[prefs.layout][sel.id]=sel.value;refresh();request()};
+   sel.onchange=()=>{prefs[sel.id]=slots[prefs.layout][sel.id]=sel.value;designChange(sel.id);refresh();request()};
  }
  for(const v of schema.layouts){const b=document.createElement('button');b.textContent=titleFor(v);b.dataset.value=v;b.onclick=()=>{selectLayout(v);refresh();request()};$('layouts').append(b)}
  fill('surface',schema.surfaces.map(x=>[x,names[x]]),'dashboard');fill('accent',schema.accents,'phantom');fill('profile',schema.profiles,'custom');
@@ -336,7 +362,7 @@ async function init(){
    fill(field.key,field.options,field.options[0][0]);
    sel.onchange=()=>{prefs[field.key]=slots[prefs.layout][field.key]=sel.value;presetColor(field.key);refresh();request()};
  }
- for(const k of ['surface','units','mixture','theme','accent','profile','gauge','aux','trace'])$(k).onchange=()=>{if(k==='surface')chooseSurface($(k).value);else prefs[k]=$(k).value;if(['gauge','aux','accent'].includes(k))slots[prefs.layout][k]=prefs[k];presetColor(k);refresh();request()};
+ for(const k of ['surface','units','mixture','theme','accent','profile','gauge','aux','trace'])$(k).onchange=()=>{if(k==='surface')chooseSurface($(k).value);else prefs[k]=$(k).value;if(['gauge','aux','accent'].includes(k))slots[prefs.layout][k]=prefs[k];designChange(k);presetColor(k);refresh();request()};
  buildFields();buildColors();bindTransport();
  for(const [k,title] of scenic){const b=document.createElement('button');b.textContent=title;if(['warning','missing','invalid','stale','disconnected'].includes(k))b.className='danger';b.onclick=()=>scenario(k);$('scenarios').append(b)}
  $('pause').onclick=()=>{halt();$('status').textContent='Motion paused'};
