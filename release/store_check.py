@@ -5,8 +5,9 @@ import re
 import subprocess
 import sys
 
-# Include the highest test version exposed outside the lab. Store compares
-# x.y.z only, even when the revision label or branch changes.
+# Include the highest test version exposed outside the lab. The native
+# updater can offer a same-version branch change for a known origin.
+# A fresh number is still required across channels and older installs.
 TEST_FLOOR = (0, 4, 2)
 SPEC = "apps/hezified/app.json"
 BETA = "b68190c6099d4fd0211d4051be31e4cd691c61d4"

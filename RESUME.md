@@ -4,6 +4,8 @@ This branch is offline only. Reference b4d0c07 stays frozen. The local display l
 
 The lab respects renderer loss protection, blocks incompatible welcomes, separates stack evidence, and closes inactive UI paths. The release preflight now rejects 0.4.2 even against a tooling-only stable base. CI runs the trusted **base** copy, so require the updated check independently until the owner approves a tooling update. Check upgrades against both beta.3 and R02. No physical display, install or customer promotion is established here.
 
+Keep the testing ref frozen as well as the version. Store's native updater can offer changed same-version code from a tracked source if the recorded commit differs and a matching content hash does not suppress it. This is independent of the numeric catalog comparison. Always advance the numeric version for approved customer releases. Never rely on an implicit branch selection or assume that adding a second copy of the repository will switch channels.
+
 # HEZIFIED 0.4.2 testing candidate
 
 Reserve 0.4.2-R02 for the tree described in [the tester guide](docs/RELEASE-042.md). Retain f4d222e and 8b1e45f as possible prior installations. Confirm build identity, all offline gates and both parked qualifications before requesting stable approval. Never reuse a distributed numeric version. No stable promotion has been authorized.
