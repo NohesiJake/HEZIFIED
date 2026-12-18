@@ -1,5 +1,17 @@
 # HEZIFIED 0.3.3-beta
 
+## Build 0.3.3-beta.2
+
+- Turbo and Fuel use the same temperature interval conversion. Air charge differences use percentage points. RPM and sample validity gate the comparison.
+- Datalogger follows the dashboard units. Saved data keeps its original precision and units. Sensors also follows the selected torque and power units.
+- Visible Sensors rows share the existing read loop. The dashboard rotates pressure, ethanol, boost control, throttle, lambda and intake reads. Timeouts, rejection handling and stale limits remain in force.
+- A selected engine ethanol channel uses existing qualified engine sources independently of port injection. Port injector duty still requires a separate source.
+- Support distinguishes center display GPU availability from cluster output and reports off, waiting, blocked and acknowledged states. The ID7 dashboard inset and ID8 side rail now have direct title-position regression checks.
+
+Both builds use Store version 0.3.3. Check the build revision in Developer & Support. Hardware verification remains pending.
+
+## Earlier build
+
 Build **0.3.3-beta.1** on `development/v0.3.3` corrects a reproducible ID7 renderer ownership mismatch. It adds [Cluster Diagnostics](docs/DEBUG.md), stale-signal handback and phase timing. The prior Sensors exception and long frame remain unattributed. The previous branch `development/v0.3.2` remains at `65a4976`.
 
 This is an offline-tested development candidate. [Store upgrade](INSTALL.md), actual visibility, warnings and restoration require a separately authorized stationary retest.

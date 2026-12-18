@@ -1,4 +1,16 @@
-# v0.3.3-beta offline evidence
+# v0.3.3-beta.2 offline evidence
+
+A clean local clone of runtime commit `43a5223f844589f60922dec63e2b72e344270df5` passed `tools/validate.py --full-gallery`, the synthetic Store build, simulator smoke test and privacy check. The subsequent documentation commit changes no executable code.
+
+- All 20 Python tests, 13 JavaScript suites and 23 diagnostic sleep checks passed. The gallery verified 2,920 frames in 32 scenarios. The simulator exercised 70 distinct surfaces. The display tests check the actual TWIN PRO title against the ID7 Back column and ID8 side rail and distinguish pending, acknowledged, blocked and stopped outputs.
+- A stubbed head unit drove the production read loop for 61 simulated seconds with successful synthetic replies at 25 ms per read. All eight rows on Sensors page two remained valid after warmup. Further checks covered page changes, shared-link priority, stale data, failure backoff, unconfirmed zero, source recovery and engine-reported ethanol with port injection off. Real response times and signal availability will vary.
+- The unit tests and rendered text checks cover both display widths, a 26 °C interval converted to 47 °F, negative and zero differences, running and engine-off comparisons, stale logger values and imperial labels. Original log headers, precision and diagnostic configuration remain intact.
+- The separate desktop endurance run completed 1,000 dashboard frames, 1,000 page changes, 100 recovery cycles, 100 recordings and eight starts with zero application errors. Timer and listener counts stayed stable and shutdown released all main timers.
+- The synthetic Store check selected 156 source files, parsed 103 production modules as ES2017 and resolved 209 local imports. The temporary package was removed. The privacy check passed for 435 files.
+
+No vehicle connection or installation was made. The original field exception and long frame remain unattributed. Physical cluster visibility, the engine's ethanol source and on-unit behavior remain unverified.
+
+# v0.3.3-beta.1 offline evidence
 
 The clean Git archive of `7c37f12bea7bd45a5e64783ec39d2499b1c31e50` passed the full offline regression and Store source check. The evidence update contains documentation only.
 

@@ -2,6 +2,8 @@
 
 Open **HEZIFIED → Settings → Developer & Support** while parked or in isolated demo. This beta logs software events locally by default. If **Enable debug logging** appears, select it before reproducing the problem.
 
+The Support page separates **Center display GPU** from **Cluster / HUD**. The first reports center-screen acceleration. The second summarizes requested persistent display outputs. Off, missing renderer, waiting for a widget selection, blocked ownership and missing signals have separate states. Acknowledgement means the renderer reported the requested target and layers shown. Confirm physical visibility separately. Use Cluster Diagnostics for individual targets and reasons.
+
 ## Capture a problem
 
 1. Reproduce the issue, then select **Mark software issue**. The latest mark pins up to 12 recent events including the mark, plus the next four events in the current session. A new mark replaces the previous one.

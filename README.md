@@ -6,9 +6,11 @@
 
 Performance cockpit for BMW MGU head units running iDrive 7 or iDrive 8. HEZIFIED combines a configurable instrument display, engine monitoring, recording and the optional vehicle features inherited from Queensland Motorsport.
 
-**0.3.3-beta · build 0.3.3-beta.1 · isolated first launch**
+**0.3.3-beta · build 0.3.3-beta.2 · isolated first launch**
 
-This candidate corrects iDrive 7 renderer ownership handling. **Hardware retest pending.** Open **Settings → Developer & Support → Cluster Diagnostics** while stationary to review reported targets, ownership, instrument availability and acknowledgements. See [cluster findings](docs/CLUSTER_CAPABILITIES.md) and [report instructions](docs/DEBUG.md).
+This build corrects the Turbo temperature difference, engine-off comparisons and logger display units on iDrive 7 and 8. The Sensors page refreshes visible engine readings. Engine-reported ethanol works independently of the port injection setting when a supported source supplies a qualified reading. See [signals and units](docs/SIGNALS.md).
+
+The Support page shows the center display GPU and cluster output separately. It retains the previous iDrive 7 ownership fix and dashboard inset. **Hardware retest pending.** Open **Settings → Developer & Support → Cluster Diagnostics** while stationary to review reported targets, ownership, instrument availability and acknowledgements. See [cluster findings](docs/CLUSTER_CAPABILITIES.md) and [report instructions](docs/DEBUG.md).
 
 ![RACE PRO dashboard with simulated data](docs/screenshots/racepro.png)
 

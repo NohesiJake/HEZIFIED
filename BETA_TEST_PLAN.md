@@ -2,9 +2,19 @@
 
 ## ID7 retest requiring separate authorization
 
-- [ ] Stationary only. Confirm build 0.3.3-beta.1 and factory instruments first. Keep diagnostic controls disarmed. In a vehicle session explicitly select TWIN PRO under ID7 whole cluster design. Check the inset on the central PHANTOM dashboard.
+- [ ] Stationary only. Confirm build 0.3.3-beta.2 and factory instruments first. Keep diagnostic controls disarmed. In a vehicle session explicitly select TWIN PRO under ID7 whole cluster design. Check that the TWIN PRO title and left gauge bars clear the native Back column on the center display. Also check the PHANTOM inset.
 - [ ] In Developer & Support open Cluster Diagnostics. Record only the sanitized software report. Compare the panel offer, all three availability flags, target owner, shown layer count and actual display. If a core signal is unavailable, leave the panel inactive.
 - [ ] Verify factory warnings remain visible and the factory display returns when selected. Stop at any loss of factory information. Test the separate compact map widget with the factory design selected only when safe. Do not force ownership or simulate vehicle faults.
+
+## ID8 retest requiring separate authorization
+
+- [ ] Confirm build 0.3.3-beta.2 and the saved units. Check that the G80 side rail leaves the full dashboard title visible. Keep vehicle controls disarmed.
+- [ ] In a stationary vehicle session, check Support with cluster output off. For a separate widget check, use Cluster & HUD and the cluster widget menu when menu mode is selected. Check target and layer acknowledgements against the visible result. ID8 has no full-panel target.
+
+## Readouts on both platforms
+
+- [ ] Compare the intake temperature difference in Turbo and Fuel in each temperature unit. With the engine off, check for neutral air charge and boost comparisons. Confirm the logger readout follows unit selections while saved headers remain metric.
+- [ ] On Sensors, observe the ages on the second page for a minute. Record any gaps with link-sharing and recording status. Check the third page independently. Engine ethanol may legitimately be unavailable. Leave port injection configured for the installed hardware.
 
 ## Offline review now
 
