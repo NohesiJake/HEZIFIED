@@ -1,4 +1,6 @@
 'use strict';
+const Units=require('./hz_units');
+
 // ID7 only, using the existing panel thirds and the same renderer release rules.
 const A=require('./hz_appearance');
 const valid=Number.isFinite;
@@ -37,7 +39,7 @@ function draw(cv,s,part,alarm,call){
     text(left?'BOOST   '+pu:'THROTTLE   %',.5,.194,21,dim);
     text(left?value(s.boost,pu==='kPa'?0:1):value(s.throttle),.5,.314,78,left?boostTone:edge,.85,'num');
     ladder(.066,.416,.868,.046,left?s.boost:s.throttle,left?max:100,left?boostTone:edge,24);
-    text(left?'PEAK   '+value(s.peak,1)+' '+pu:'LAMBDA   '+value(s.lambda,2),.5,.536,26,
+    text(left?'PEAK   '+value(s.peak,1)+' '+pu:Units.name()+'   '+Units.ratio(s.lambda),.5,.536,26,
         !left&&valid(s.lambda)&&(s.lambda<.75||s.lambda>1.15)?hot:dim);
     const pairs=left?[['OIL','oil',160,120],['COOLANT','coolant',140,110]]:[['GEARBOX','gearbox',150,115],['INTAKE','iat',100,60]];
     pairs.forEach(([name,key,high,base],i)=>{

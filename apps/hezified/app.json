@@ -707,7 +707,7 @@
       "key": "tempUnit",
       "label": "Temperature unit",
       "type": "choice",
-      "default": "c",
+      "default": "f",
       "options": [
         [
           "c",
@@ -781,7 +781,7 @@
       "key": "speedUnit",
       "label": "Speed unit",
       "type": "choice",
-      "default": "kmh",
+      "default": "mph",
       "options": [
         [
           "kmh",
@@ -938,7 +938,7 @@
       "key": "powerUnit",
       "label": "Power unit",
       "type": "choice",
-      "default": "kw",
+      "default": "hp",
       "options": [
         [
           "kw",
@@ -958,7 +958,7 @@
       "key": "torqueUnit",
       "label": "Torque unit",
       "type": "choice",
-      "default": "nm",
+      "default": "lbft",
       "options": [
         [
           "nm",
@@ -5356,7 +5356,7 @@
     },
     {
       "key": "proSpeedTwinpro",
-      "label": "TWIN PRO · Speed scale (mph / km/h)",
+      "label": "TWIN PRO · Speed scale",
       "type": "choice",
       "default": "160",
       "options": [
@@ -5383,7 +5383,7 @@
     },
     {
       "key": "proBoostTwinpro",
-      "label": "TWIN PRO · Boost scale (psi / bar)",
+      "label": "TWIN PRO · Boost scale",
       "type": "choice",
       "default": "50",
       "options": [
@@ -6655,7 +6655,7 @@
     },
     {
       "key": "proSpeedRacepro",
-      "label": "RACE PRO · Speed scale (mph / km/h)",
+      "label": "RACE PRO · Speed scale",
       "type": "choice",
       "default": "160",
       "options": [
@@ -6682,7 +6682,7 @@
     },
     {
       "key": "proBoostRacepro",
-      "label": "RACE PRO · Boost scale (psi / bar)",
+      "label": "RACE PRO · Boost scale",
       "type": "choice",
       "default": "50",
       "options": [
@@ -7990,7 +7990,7 @@
       "options": [
         [
           "auto",
-          "Follow car"
+          "Follow settings"
         ],
         [
           "metric",
@@ -8179,7 +8179,7 @@
       "options": [
         [
           "auto",
-          "Follow car"
+          "Follow settings"
         ],
         [
           "metric",
@@ -8367,7 +8367,7 @@
       "options": [
         [
           "auto",
-          "Follow car"
+          "Follow settings"
         ],
         [
           "metric",
@@ -8555,7 +8555,7 @@
       "options": [
         [
           "auto",
-          "Follow car"
+          "Follow settings"
         ],
         [
           "metric",
@@ -8841,7 +8841,7 @@
       "options": [
         [
           "auto",
-          "Follow car"
+          "Follow settings"
         ],
         [
           "metric",
@@ -9030,7 +9030,7 @@
       "options": [
         [
           "auto",
-          "Follow car"
+          "Follow settings"
         ],
         [
           "metric",
@@ -9218,7 +9218,7 @@
       "options": [
         [
           "auto",
-          "Follow car"
+          "Follow settings"
         ],
         [
           "metric",
@@ -9406,7 +9406,7 @@
       "options": [
         [
           "auto",
-          "Follow car"
+          "Follow settings"
         ],
         [
           "metric",
@@ -9469,6 +9469,150 @@
       ],
       "group": "Appearance",
       "hidden": true
+    },
+    {
+      "key": "distanceUnit",
+      "type": "choice",
+      "label": "Distance",
+      "default": "mi",
+      "options": [
+        [
+          "mi",
+          "Miles"
+        ],
+        [
+          "km",
+          "Kilometres"
+        ]
+      ],
+      "hidden": true,
+      "group": "Units"
+    },
+    {
+      "key": "shortUnit",
+      "type": "choice",
+      "label": "Short distance",
+      "default": "ft",
+      "options": [
+        [
+          "ft",
+          "Feet"
+        ],
+        [
+          "m",
+          "Metres"
+        ]
+      ],
+      "hidden": true,
+      "group": "Units"
+    },
+    {
+      "key": "volumeUnit",
+      "type": "choice",
+      "label": "Fuel volume",
+      "default": "gal",
+      "options": [
+        [
+          "gal",
+          "US gallons"
+        ],
+        [
+          "l",
+          "Litres"
+        ]
+      ],
+      "hidden": true,
+      "group": "Units"
+    },
+    {
+      "key": "economyUnit",
+      "type": "choice",
+      "label": "Fuel economy",
+      "default": "mpg",
+      "options": [
+        [
+          "mpg",
+          "US MPG"
+        ],
+        [
+          "l100",
+          "L/100 km"
+        ]
+      ],
+      "hidden": true,
+      "group": "Units"
+    },
+    {
+      "key": "massUnit",
+      "type": "choice",
+      "label": "Mass",
+      "default": "lb",
+      "options": [
+        [
+          "lb",
+          "Pounds"
+        ],
+        [
+          "kg",
+          "Kilograms"
+        ]
+      ],
+      "hidden": true,
+      "group": "Units"
+    },
+    {
+      "key": "flowUnit",
+      "type": "choice",
+      "label": "Airflow",
+      "default": "gps",
+      "options": [
+        [
+          "gps",
+          "g/s"
+        ],
+        [
+          "lbmin",
+          "lb/min"
+        ]
+      ],
+      "hidden": true,
+      "group": "Units"
+    },
+    {
+      "key": "mixtureUnit",
+      "type": "choice",
+      "label": "Fuel mixture",
+      "default": "afr",
+      "options": [
+        [
+          "afr",
+          "AFR · 14.7 gasoline-equivalent"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ]
+      ],
+      "hidden": true,
+      "group": "Units"
+    },
+    {
+      "key": "customUnits",
+      "type": "choice",
+      "label": "Individual units",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "Automatic"
+        ],
+        [
+          "on",
+          "Custom"
+        ]
+      ],
+      "hidden": true,
+      "group": "Units"
     }
   ],
   "config": {

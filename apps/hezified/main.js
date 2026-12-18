@@ -1,4 +1,6 @@
 'use strict';
+const Units=require('./hz_units');
+
 /**
  * Queensland Motorsport - live race dash for iDrive 8 (MGU), in the QM Gold theme.
  *
@@ -137,7 +139,7 @@ const BOOST_MAX = { '2.55': [2.55, 37, 255], '2.0': [2, 30, 200], '2.5': [2.5, 3
  * Pressure units (values arrive in bar): [factor from bar, label, decimals for boost / LPFP / tyres].
  * kPa reads in whole numbers like psi (1 bar = 100 kPa = 14.5038 psi).
  */
-const PRESS = { bar: [1, 'bar', 2, 1, 1], psi: [14.5038, 'psi', 1, 0, 0], kpa: [100, 'kPa', 0, 0, 0] };
+const PRESS = { bar: [1, 'bar', 2, 1, 1], psi: [Units.PSI, 'psi', 1, 0, 0], kpa: [100, 'kPa', 0, 0, 0] };
 // (the EGS reading is a real gearbox unit value, with its own plausible range in config.dme: not held back until it moves,
 // which a gearbox idling in P can take a long time to do)
 const MOVE = { gearbox: 1, boostFes: 0.03, boostDme: 0.03 };
@@ -197,6 +199,7 @@ if (starting && typeof starting.catch==='function') starting.catch(e=>{
 });
 async function startApplication(ctx,debug) {
         const { ui, settings, log } = ctx;
+        Units.bind(settings);
         let closed = false, startedServices = false, running = false, activatedAt = 0;
         const isActive = () => !closed && (ctx.session && ctx.session.active ? ctx.session.active() : settings.get('hezifiedActive') === true);
         const platform = () => typeof ui.id8 === 'boolean' ? (ui.id8 ? 'ID8' : 'ID7') : 'unknown';
@@ -208,7 +211,7 @@ async function startApplication(ctx,debug) {
         const subscriptions = Activity.create(ctx.signals, timers, log);
         ctx.lifecycle = {timers:timers.size, subscriptions:subscriptions.count};
         if (ctx.onShutdown) ctx.onShutdown(()=>{
-            closed = true; subscriptions.set(false); scope.close(); timers.close();
+            closed = true; Units.unbind(settings); subscriptions.set(false); scope.close(); timers.close();
             if(logger && logger.rec)logger.stop();
             if(clusterOut)clusterOut.stop();
             if(wheel)wheel.stop();
@@ -278,7 +281,8 @@ async function startApplication(ctx,debug) {
         /* ---------- live data ---------- */
         let pedalAt = 0;
         const telemetry = new Freshness(), ethanolConfirmed = new Set();
-        const live = {}, peak = {}, hist = { coolant: [], oil: [], gearbox: [], egs: [], ambient: [], iat: [], hpfp: [], lpfp: [], iatRise: [], timing: [],
+        const splits=require('./hz_splits').create(settings);
+        const live = {}, peak = {}, hist = { lambda: [], coolant: [], oil: [], gearbox: [], egs: [], ambient: [], iat: [], hpfp: [], lpfp: [], iatRise: [], timing: [],
             boostTarget: [], boostActual: [], loadTarget: [], loadActual: [] };
         /*
          * Peak hold: a peak follows new highs, and "peakHold" s after it was last raised it drops back
@@ -443,7 +447,12 @@ async function startApplication(ctx,debug) {
                     log.info('car units: pressure ' + (press || '?') + ', temperature ' + (temp || '?'));
                 },
             }],
-            ['de.bmw.infotainment.vehicle.Vehicle2', Object.assign({ statusCarSpeed2: (v) => put('speed', sc('speed', v.speedVehicleCentreOfGravity)) }, engine.handlers())],
+            ['de.bmw.infotainment.vehicle.Vehicle2', Object.assign({ statusCarSpeed2: (v) => {
+                const speed=sc('speed', v.speedVehicleCentreOfGravity);
+                put('speed',speed);
+                if(!isActive()||stopAllOn||!telemetry.fresh('speed')||bad.speed!==undefined)splits.interrupt();
+                else splits.sample(speed,telemetry.clock());
+            } }, engine.handlers())],
             ['de.bmw.infotainment.drivingexcitement.FES', {
                 statusSwitchDriveDynamicSport2: (v) => {
                     logRaw('FES boost', v.displayBoostPressure);
@@ -839,12 +848,12 @@ async function startApplication(ctx,debug) {
                 && (dme[k] || []).length > 0 && !(k === 'throttle' && now - pedalAt < 2000))) : null;
             if (logKeys && pulling && (dme.boostTarget || []).length && logKeys.indexOf('boostCtl') < 0) logKeys.push('boostCtl');
             if (logKeys && pulling && (dme.loadTarget || []).length && logKeys.indexOf('load') < 0) logKeys.push('load');
-            let fast = logKeys && logKeys.length ? logKeys : onFuelPage ? FUEL.filter(want) : liveKeys && liveKeys.length ? liveKeys : qmKeys && qmKeys.length ? qmKeys : now - engineSeen < 1500 && engineKeys.length ? engineKeys : onChassis ? ['lmv'] : null;
+            let fast = logKeys && logKeys.length ? logKeys : onFuelPage ? FUEL.concat('lambda').filter(allowed) : liveKeys && liveKeys.length ? liveKeys : qmKeys && qmKeys.length ? qmKeys : now - engineSeen < 1500 && engineKeys.length ? engineKeys : onChassis ? ['lmv'] : null;
             // another tool on the OBD port (an MHD adapter logging): only what the car's own signals can't give
             // (boost when the sport display has none, a recording's channels), and a slower round (qm_share.js)
             const sharing = shareState().shared;
             if (sharing) {
-                fast = logKeys && logKeys.length ? logKeys : onFuelPage ? FUEL.filter(want) : liveKeys && liveKeys.length ? liveKeys : engineKeys.length && (now - engineSeen < 1500 || now - qmSeen < 1500) ? engineKeys : null;
+                fast = logKeys && logKeys.length ? logKeys : onFuelPage ? FUEL.concat('lambda').filter(allowed) : liveKeys && liveKeys.length ? liveKeys : engineKeys.length && (now - engineSeen < 1500 || now - qmSeen < 1500) ? engineKeys : null;
                 if (!fast && (pollFuel.n || 0) % 6 !== 0) { pollFuel.n = (pollFuel.n || 0) + 1; fuelBusy = false; fuelTimer = timers.later(pollFuel, 5000); return; }
             }
             // Diagnostics on Sensors use the same serialized timer and retry policy.
@@ -950,7 +959,7 @@ async function startApplication(ctx,debug) {
         const P = (b) => (b == null ? null : b * pressU()[0]);
         const Pt = P;
         const pU = () => pressU()[1];
-        const V = (k) => (k == null ? null : settings.get('speedUnit') === 'mph' ? k * 0.621371 : k);
+        const V = (k) => (k == null ? null : Units.convert(k,'speedUnit'));
 
         /* ---------- drawing ---------- */
         // the app's one look: M Sport (the BMW M cluster's style: M blue / red / white on navy glass, Michroma numbers and Inter text,
@@ -1039,10 +1048,10 @@ async function startApplication(ctx,debug) {
             if (useSport) return { kw: d.powerPct / 100 * settings.get('maxPower'), calc: false };
             return { kw: G.isNum(d.powerCalc) ? d.powerCalc : null, calc: true };
         }
-        const PW = (kw) => (G.isNum(kw) ? kw * ({ kw: 1, hp: 1.34102, ps: 1.35962 }[settings.get('powerUnit')] || 1) : null);
-        const pwU = () => ({ kw: 'kW', hp: 'hp', ps: 'PS' }[settings.get('powerUnit')] || 'kW');
+        const PW = (kw) => (G.isNum(kw) ? Units.convert(kw,'powerUnit') : null);
+        const pwU = () => ({ kw: 'kW', hp: 'HP', ps: 'PS' }[settings.get('powerUnit')] || 'kW');
         // torque: the car sends Nm; lb-ft or kgm on request (1 Nm = 0.737562 lb-ft = 1 / 9.80665 kgm)
-        const TQ = (nm) => (G.isNum(nm) ? nm * ({ nm: 1, lbft: 0.737562, kgm: 1 / 9.80665 }[settings.get('torqueUnit')] || 1) : null);
+        const TQ = (nm) => (G.isNum(nm) ? Units.convert(nm,'torqueUnit') : null);
         const tqU = () => ({ nm: 'Nm', lbft: 'lb-ft', kgm: 'kgm' }[settings.get('torqueUnit')] || 'Nm');
         /**
          * End of the torque bar. kgm: the "Torque gauge max (kgm only)" setting as it is (40 = a 0-40 kgm bar);
@@ -1271,7 +1280,7 @@ async function startApplication(ctx,debug) {
         const presentationEdit = () => !isActive() || data().speed === 0;
         const profiles = require('./hz_profiles').create(settings,ctx.dataDir,presentationEdit);
         const ProfilePage = require('./hz_profile_page');
-        let profilePage=null,studioPage=null;
+        let profilePage=null,studioPage=null,unitPage=null;
         const Designer=require('./hz_designer');
         function studioPreview(id,q) {
             const d=data(),g=gearText(d),pu=settings.get('pressUnit'),bm=BOOST_MAX[settings.get('boostMax')]||BOOST_MAX['2.55'];
@@ -1295,6 +1304,11 @@ async function startApplication(ctx,debug) {
         let healthPage = null, initializedAt = 0, recoveredAt = 0, healthCache = null;
         const Health = require('./hz_health');
         function settingsContent(cv,t,ui,lay) {
+            if(unitPage){
+                const state=unitPage;
+                return require('./hz_unit_page').draw(cv,state,ui,Object.assign({top:G.TOP},lay),render,
+                    ()=>{unitPage=null;return render();},()=>showSet&&unitPage===state);
+            }
             if(studioPage){
                 const draft=studioPage;
                 return Designer.draw(cv,draft,ui,Object.assign({top:G.TOP},lay),render,saved=>{
@@ -1321,6 +1335,8 @@ async function startApplication(ctx,debug) {
             const ui = { settings, state: setState, debug, support:()=>support.snapshot(supportInput()),
                 feedback:()=>support.exportLocal(supportInput()), feedbackStatus:support.status, trial:value=>{setState.trial=QM.normalizeLayout(value);}, presentationEdit, platform, deviceStatus, clusterDiagnostics, restoreCluster,
                 retryCluster:()=>isActive() && clusterOut ? clusterOut.retry() : 'HEZIFIED inactive',
+                splits,setUnits:profiles.setUnits,
+                openUnits:()=>{if(showSet){unitPage={times:false,step:0};return render();}},
                 openStudio:()=>{if(showSet&&presentationEdit()){studioPage=Designer.open(settings);return render();}},
                 studioPreview,saveDesign:profiles.saveDesign,
                 openProfiles:()=>{profilePage={index:0};return render();},
@@ -1579,7 +1595,7 @@ async function startApplication(ctx,debug) {
          * width. From 7 tiles there are three rows - too low for a graph, so stat() leaves it out.
          */
         function grid(n, primary = 0) {
-            const per = n <= 2 ? Math.max(1, n) : n <= 4 ? 2 : n <= 6 ? 3 : 4;
+            const per = n <= 2 ? Math.max(1, n) : n <= 4 ? 2 : n <= 6 ? 3 : n===9 ? 5 : 4;
             const rowCounts = primary && n > primary ? [primary, n - primary] : Array.from({ length: Math.ceil(n / per) }, (_, row) => Math.min(per, n - row * per));
             const rows = rowCounts.length, gap = 14;
             const h = (G.BOTTOM - G.TOP - gap * (rows - 1)) / rows, out = [];
@@ -1689,10 +1705,10 @@ async function startApplication(ctx,debug) {
             const iatRise = G.isNum(val('iat')) && G.isNum(d.ambient) ? d.iat - d.ambient : null;
             const off = running ? '' : '  ·  ' + Measurements.enginePause(d.rpm);
             drawTiles(cv, t, [
-                shown('hpfp') && { label: 'High pressure fuel', status: d.freshness.hpfp.status, value: P(val('hpfp')), unit: pu, decimals: 0, history: hist.hpfp.map(P),
+                shown('hpfp') && { label: 'HPFP Actual', status: d.freshness.hpfp.status, value: P(val('hpfp')), unit: pu, decimals: 0, history: hist.hpfp.map(P),
                     zones: running ? [{ from: -99, to: P(20), color: 'crit' }] : [],
                     sub: G.isNum(val('hpfp')) ? mm(hist.hpfp, P, 0) + off : fuelWhy('hpfp') },
-                shown('lpfp') && { label: 'Low pressure fuel', status: d.freshness.lpfp.status, value: P(val('lpfp')), unit: pu, decimals: pd[3], history: hist.lpfp.map(P),
+                shown('lpfp') && { label: 'LPFP', status: d.freshness.lpfp.status, value: P(val('lpfp')), unit: pu, decimals: pd[3], history: hist.lpfp.map(P),
                     zones: running ? [{ from: -99, to: P(3), color: 'crit' }, { from: P(3), to: P(4), color: 'warn' }] : [],
                     sub: G.isNum(val('lpfp')) ? mm(hist.lpfp, P, pu === 'kPa' ? 0 : 1) + off : fuelWhy('lpfp') },
                 shown('iat') && { label: 'Intake air (IAT)', status: d.freshness.iat.status, value: T(val('iat')), unit: tU(), decimals: 0, history: hist.iat.map(T),
@@ -1701,7 +1717,10 @@ async function startApplication(ctx,debug) {
                 shown('iat') && { label: 'Intake air above outside', status: d.freshness.iat.status === 'SIMULATED' ? 'SIMULATED' : undefined, value: dT(iatRise), unit: tU(), decimals: 0, history: hist.iatRise.map(dT),
                     zones: [{ from: dT(25), to: dT(40), color: 'warn' }, { from: dT(40), to: 999, color: 'crit' }],
                     sub: G.isNum(iatRise) ? mm(hist.iatRise, dT, 0, 'heat soak') : 'needs IAT + outside temperature' },
-                shown('timing') && { label: 'Ignition timing (before TDC)', status: d.freshness.timing.status, value: val('timing'), unit: '°', decimals: 1, history: hist.timing,
+                (isActive() || G.isNum(d.lambda) || hist.lambda.some(G.isNum)) && { label: Units.name(), status: d.freshness.lambda.status, value: Units.mix(d.lambda), text: Units.ratio(d.lambda),
+                    unit: '', decimals: 2, history: hist.lambda.map(Units.mix),
+                    sub: G.isNum(d.lambda) ? mm(hist.lambda, Units.mix, 2) : fuelWhy('lambda') },
+                shown('timing') && { label: 'Ignition Timing (BTDC)', status: d.freshness.timing.status, value: val('timing'), unit: '°', decimals: 1, history: hist.timing,
                     sub: G.isNum(val('timing')) ? mm(hist.timing, (x) => x, 1) : fuelWhy('timing') },
                 shown('boostCtl') && { draw: (c, th, x, y, w, h) => pairTile(c, th, x, y, w, h, {
                     label: 'Boost: target vs actual', targetLabel: 'Target', rpm: d.rpm, comparable: coherent(d, ['boostTarget', 'boostActual']), actual: P(val('boostActual')), target: P(val('boostTarget')),
@@ -1729,6 +1748,8 @@ async function startApplication(ctx,debug) {
             const nowL = liveL !== null ? liveL : handL !== null ? handL : Math.round(tank / 4);
             const nowE = num('mixNow', 10), target = num('mixTarget', 30), e85 = num('e85Share', 85), pump = num('pumpShare', 10);
             const r = blend({ tank, now: nowL, nowE, target, e85, pump });
+            const volume=n=>Units.fixed(Units.convert(n,'volumeUnit'),2), volUnit=Units.unit('volumeUnit');
+            const stepL=volUnit==='US gal'?Units.GAL:5;
             const step = (k, by, lo, hi, d) => () => { settings.set(k, Math.max(lo, Math.min(hi, num(k, d) + by))); return render(); };
             const C = Secondary.C, top = G.TOP, h = G.BOTTOM - G.TOP, left = 24, right = 784;
             Secondary.panel(cv, left, top, 744, h); Secondary.panel(cv, right, top, 792, h);
@@ -1742,14 +1763,14 @@ async function startApplication(ctx,debug) {
                 if (minus) Secondary.button(cv, G, t, left + 551, y + 21, 66, 54, '-', minus, { key: key + '-' });
                 if (plus) Secondary.button(cv, G, t, left + 629, y + 21, 66, 54, '+', plus, { key: key + '+' });
             };
-            row(top + 52, 'Fuel in the tank', Math.round(nowL), 'l', (liveL !== null ? 'Reported by car' : 'Entered by hand') + ' · capacity ' + tank + ' l',
-                liveL === null ? () => { handL = Math.max(0, nowL - 5); return render(); } : null,
-                liveL === null ? () => { handL = Math.min(tank, nowL + 5); return render(); } : null, 'mix-l');
+            row(top + 52, 'Fuel in the tank', volume(nowL), volUnit, (liveL !== null ? 'Reported by car' : 'Entered by hand') + ' · capacity ' + volume(tank) + ' ' + volUnit,
+                liveL === null ? () => { handL = Math.max(0, nowL - stepL); return render(); } : null,
+                liveL === null ? () => { handL = Math.min(tank, nowL + stepL); return render(); } : null, 'mix-l');
             row(top + 158, 'Current ethanol', nowE, '%', 'Blend from previous fill', step('mixNow', -5, 0, 100, 10), step('mixNow', 5, 0, 100, 10), 'mix-now');
             row(top + 264, 'Target ethanol', target, '%', 'Desired blend', step('mixTarget', -5, 0, 100, 30), step('mixTarget', 5, 0, 100, 30), 'mix-target');
-            Secondary.fit(cv, 'E85 pump: ' + e85 + '% · pump fuel: ' + pump + '% · tank ' + tank + ' l (Settings)', left + 24, top + 392, 18, C.muted, 696);
+            Secondary.fit(cv, 'E85 pump: ' + e85 + '% · pump fuel: ' + pump + '% · tank ' + volume(tank) + ' ' + volUnit + ' (Settings)', left + 24, top + 392, 18, C.muted, 696);
             Secondary.fit(cv, 'E85 often varies from 70–85%; check the station label.', left + 24, top + 423, 18, C.muted, 696);
-            Secondary.heading(cv, 'Fuel to add' + (r.fill > 0 ? ' · ' + Math.round(r.fill) + ' l total' : ''), right + 22, top + 36, 570);
+            Secondary.heading(cv, 'Fuel to add' + (r.fill > 0 ? ' · ' + volume(r.fill) + ' ' + volUnit + ' total' : ''), right + 22, top + 36, 570);
             Secondary.badge(cv, 'CALCULATED', right + 636, top + 16, 134, C.blue);
             if (r.fill <= 0) Secondary.fit(cv, r.why || 'Tank is full', right + 24, top + 120, 28, t.dim, 738, { font: 'bold' });
             else {
@@ -1758,7 +1779,7 @@ async function startApplication(ctx,debug) {
                     const xx = right + 22 + i * 376;
                     cv.roundRect(xx, top + 54, 370, 152, 8, C.raised);
                     Secondary.heading(cv, m.lab, xx + 18, top + 90, 330, m.color);
-                    Secondary.value(cv, m.amount.toFixed(1), 'l', xx + 18, top + 173, 334, 74, t.text);
+                    Secondary.value(cv, volume(m.amount), volUnit, xx + 18, top + 173, 334, 74, t.text);
                 });
                 const fraction = Math.max(0, Math.min(1, r.e85L / r.fill));
                 cv.roundRect(right + 22, top + 222, 746, 14, 5, C.cold);
@@ -1885,7 +1906,7 @@ async function startApplication(ctx,debug) {
             QMGlass.setLayout(settings.get('playLayout'));
             const t = ctx.theme(), d = data();
             const cv = ctx.canvas(W, H).clear(t.bg);
-            if (!showSet) { healthPage = null; profilePage = null; studioPage=null; }
+            if (!showSet) { healthPage = null; profilePage = null; studioPage=null;unitPage=null; }
             if (!(page >= 0 && page < pageCount())) page = 0;
             const surface=cv.place||{};
             const debugPage=showSet?(setState.group==='Developer & Support'?'developer':'settings'):

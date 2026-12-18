@@ -55,7 +55,8 @@ def validate_source():
     require(screens == upstream['screens'], 'original screen and button contract changed')
     settings = {s['key']: contract(s) for s in spec['settings']}
     require(len(settings) == len(spec['settings']), 'duplicate setting keys')
-    default_overrides = {'clusterDesign': 'hezified', 'clusterTheme7': 'car', 'clusterMode': 'menu', 'popupStart': False, 'popups': False, 'statsShare': 'off'}
+    us_defaults = {'tempUnit':'f','speedUnit':'mph','powerUnit':'hp','torqueUnit':'lbft'}
+    default_overrides = {**us_defaults, 'clusterDesign': 'hezified', 'clusterTheme7': 'car', 'clusterMode': 'menu', 'popupStart': False, 'popups': False, 'statsShare': 'off'}
     require('demo' not in settings and 'vehicleSession' not in settings and settings['hezifiedActive']['default'] is True, 'production startup')
     for old in upstream['settings']:
         if old['key'] == 'demo': continue
@@ -73,11 +74,17 @@ def validate_source():
         if prior['key'] in ('demo','vehicleSession'): continue
         item = settings[prior['key']]
         for key, old in prior.items():
+            if key=='default' and prior['key'] in us_defaults:
+                require(old in item['options'], 'legacy unit no longer selectable')
+                old=us_defaults[prior['key']]
             require((item[key][:len(old)] == old if key=='options' else item[key]==old), f"0.2 migration contract: {prior['key']}.{key}")
     for prior in load(ROOT / 'tests' / 'v030-settings.json'):
         if prior['key'] in ('demo','vehicleSession'): continue
         item = settings[prior['key']]
         for key, old in prior.items():
+            if key=='default' and prior['key'] in us_defaults:
+                require(old in item['options'], 'legacy unit no longer selectable')
+                old=us_defaults[prior['key']]
             require((item[key][:len(old)] == old if key=='options' else item[key]==old), f"0.3 migration contract: {prior['key']}.{key}")
     previous = load(ROOT / 'tests' / 'v031-settings.json')
     require(len(previous)==149 and sum(len(s.get('options', [])) for s in previous)==586, 'complete v0.3.1 settings baseline')
@@ -85,6 +92,9 @@ def validate_source():
         if prior['key'] in ('demo','vehicleSession'): continue
         item = settings[prior['key']]
         for key, old in prior.items():
+            if key=='default' and prior['key'] in us_defaults:
+                require(old in item['options'], 'legacy unit no longer selectable')
+                old=us_defaults[prior['key']]
             require((item[key][:len(old)] == old if key=='options' else item[key]==old), f"0.3.1 migration contract: {prior['key']}.{key}")
     for name in settings['playLayout']['options']:
         for prefix in ('dashGauge','dashAux','dashAccent'):

@@ -103,6 +103,23 @@ async function test() {
         assert.equal(app.settings.get('markCHalo'),'50');
         assert.equal(app.settings.get('unitCHalo'),'metric');
         assert.equal(JSON.parse(fs.readFileSync(bank)).profiles[4].values.playLayout,'twinpro');
+        await tap('dash.settings');await tap('set.g.0');await tap('set.units');
+        const oldUnits=target('units.usa');
+        await tap('units.metric');
+        assert.equal(app.settings.get('tempUnit'),'c');
+        assert.equal(app.settings.get('speedUnit'),'kmh');
+        assert.equal(app.settings.get('mixtureUnit'),'afr');
+        await oldUnits.run();assert.equal(app.settings.get('tempUnit'),'c');
+        await tap('units.mixtureUnit');assert.equal(app.settings.get('mixtureUnit'),'lambda');
+        await tap('units.flowUnit');assert.equal(app.settings.get('flowUnit'),'lbmin');
+        assert.equal(JSON.parse(fs.readFileSync(app.settings.file)).mixtureUnit,'lambda');
+        await tap('units.usa');
+        for(const [k,v] of Object.entries(require(path.join(stage,'source/javascript/hz_units')).usa))
+            assert.equal(app.settings.get(k),v,k);
+        assert.equal(app.settings.get('unitCHalo'),'auto');
+        assert.equal(app.settings.get('markCHalo'),'50');
+        await tap('units.times');await tap('units.reset');await tap('units.back');
+        assert(target('set.units'));
         const session=app.ctx.debug.info().session;
         assert(!session.lastError && !session.timeline.some(e=>['renderFailed','layoutFailed','rejection'].includes(e.code)));
         assert.deepStrictEqual(app.ctx.session.counters,{watch:0,proxy:0,set:0,call:0});

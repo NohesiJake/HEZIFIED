@@ -1,4 +1,6 @@
 'use strict';
+const Units=require('./hz_units');
+
 /**
  * qm_dash.js - Queensland Motorsport: the "Dash" page and the QM Gold theme, drawn after the
  * Queensland Motorsport design (carbon background, cut-corner panels with a gold edge, slanted LED
@@ -247,7 +249,7 @@ function drawQm(cv, t, d, o) {
     // lambda tile
     const lam = d.lambda;
     tile(cv, G, lx, mid, lw, tileH, {
-        label: 'LAMBDA', value: G.isNum(lam) ? G.fmt(lam, 2) : '--', unit: '',
+        label: Units.name(), value: Units.ratio(lam), unit: '',
         state: !G.isNum(lam) ? 'NO DATA' : lam < 0.95 ? 'RICH' : lam > 1.05 ? 'LEAN' : 'OK',
         stateColour: !G.isNum(lam) ? DIM : lam > 1.05 && G.isNum(d.boost) && d.boost > 0.5 ? RED : lam < 0.95 ? GOLD : GREEN,
         hist: sample('lambda', lam),
@@ -682,7 +684,7 @@ function drawQmM(cv, t, d, o) {
         const bb = gpanel(cv, line(xs + g / 2, yM2), aL, yM2, bot, BLUE);
         const lam = d.lambda, lamS = G.isNum(lam) ? G.smooth('qm.lamM', lam) : lam;
         tileM(cv, G, lb, {
-            label: 'LAMBDA', value: G.isNum(lamS) ? G.fmt(lamS, 2) : '--', sweep: SW,
+            label: Units.name(), value: Units.ratio(lam), sweep: SW,
             state: !G.isNum(lam) ? 'NO DATA' : lam < 0.95 ? 'RICH' : lam > 1.05 ? 'LEAN' : 'OK',
             stateColour: !G.isNum(lam) ? MZ.dim : lam > 1.05 && G.isNum(d.boost) && d.boost > 0.5 ? RED : MZ.green,
             level: G.isNum(lamS) ? (lamS - 0.65) / 0.6 : null, barColour: MZ.cyan, marker: true,

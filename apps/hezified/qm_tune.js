@@ -1,4 +1,6 @@
 'use strict';
+const Units=require('./hz_units');
+
 /**
  * qm_tune.js - the Queensland Motorsport Tune Analyser page.
  *
@@ -36,18 +38,18 @@ function analyse(samples, report) {
     // the pull itself: long enough, and the engine warm
     if (coverage.rpmSpan < 2500) F.push({ sev: 'info', title: 'Limited RPM coverage', detail: 'A wider RPM window is required for the full analysis.' });
     const oil = at(I.oil);
-    if (oil.length && oil[0][I.oil] < 75) F.push({ sev: 'watch', title: 'Oil wasn\'t warm', detail: 'Oil at {t0} at the start: the engine runs safe-mode fuelling and timing until it\'s warm, and full throttle on cold oil wears it. Pull again with the oil over 80 °C.', t0: oil[0][I.oil] });
+    if (oil.length && oil[0][I.oil] < 75) F.push({ sev: 'watch', title: 'Oil wasn\'t warm', detail: 'Oil at {t0} at the start: the engine runs safe-mode fuelling and timing until it\'s warm, and full throttle on cold oil wears it. Warm the oil above {warm} first.', t0: oil[0][I.oil] });
 
     // lambda at full load (boost at 60 % of its peak or more)
     const hi = S.filter((s) => isNum(s[I.lam]) && (peak > 0.5 && isNum(s[I.boost]) ? s[I.boost] >= peak * 0.6 : s[I.thr] >= 90));
-    if (!hi.length) F.push({ sev: 'info', title: 'No lambda data', detail: 'The engine unit sent no lambda during the pull.' });
+    if (!hi.length) F.push({ sev: 'info', title: 'No '+Units.name()+' data', detail: 'Mixture readings were unavailable for this pull.' });
     else {
         const mx = hi.reduce((a, s) => (s[I.lam] > a[I.lam] ? s : a)), mn = hi.reduce((a, s) => (s[I.lam] < a[I.lam] ? s : a));
         stats.lamMin = mn[I.lam]; stats.lamMax = mx[I.lam];
-        if (mx[I.lam] > 0.92) F.push({ sev: 'check', urgent: true, title: 'Lean at ' + rpmFmt(mx[I.rpm]) + ' rpm · LAMBDA ' + mx[I.lam].toFixed(2), detail: 'Lean reading at sampled high load. Stop pulling and check the fuel system and tune fuelling.' });
-        else if (mx[I.lam] > 0.88) F.push({ sev: 'watch', title: 'Leaning out to LAMBDA ' + mx[I.lam].toFixed(2) + ' at ' + rpmFmt(mx[I.rpm]) + ' rpm', detail: 'On the lean side for full boost. Watch it on hot days and on fuel you don\'t know.' });
-        if (mn[I.lam] < 0.72) F.push({ sev: 'watch', title: 'Very rich · LAMBDA ' + mn[I.lam].toFixed(2) + ' at ' + rpmFmt(mn[I.rpm]) + ' rpm', detail: 'Richer than it needs to be: costs power and fouls plugs. The tune may be over-fuelling, or the ethanol setting is higher than what\'s in the tank.' });
-        if (coverage.analyses.fuelling.complete && mx[I.lam] <= 0.88 && mn[I.lam] >= 0.72) F.push({ sev: 'ok', title: 'Sampled LAMBDA ' + mn[I.lam].toFixed(2) + '–' + mx[I.lam].toFixed(2), detail: 'Observed within the analyser reference range.' });
+        if (mx[I.lam] > 0.92) F.push({ sev: 'check', urgent: true, title: 'Lean at ' + rpmFmt(mx[I.rpm]) + ' rpm · ' + Units.name()+' '+Units.ratio(mx[I.lam]), detail: 'Lean reading at sampled high load. Stop pulling and check the fuel system and tune fuelling.' });
+        else if (mx[I.lam] > 0.88) F.push({ sev: 'watch', title: 'Leaning out to ' + Units.name()+' '+Units.ratio(mx[I.lam]) + ' at ' + rpmFmt(mx[I.rpm]) + ' rpm', detail: 'On the lean side for full boost. Watch it on hot days and on fuel you don\'t know.' });
+        if (mn[I.lam] < 0.72) F.push({ sev: 'watch', title: 'Very rich · ' + Units.name()+' '+Units.ratio(mn[I.lam]) + ' at ' + rpmFmt(mn[I.rpm]) + ' rpm', detail: 'Richer than it needs to be: costs power and fouls plugs. The tune may be over-fuelling, or the ethanol setting is higher than what\'s in the tank.' });
+        if (coverage.analyses.fuelling.complete && mx[I.lam] <= 0.88 && mn[I.lam] >= 0.72) F.push({ sev: 'ok', title: 'Sampled ' + Units.name()+' '+Units.ratio(mn[I.lam]) + '–' + Units.ratio(mx[I.lam]), detail: 'Observed within the analyser reference range.' });
     }
 
     // boost against the engine's own target
@@ -112,8 +114,8 @@ function analyse(samples, report) {
     if (hp.length >= 3) {
         const start = hp.slice(0, 2).reduce((a, s) => a + s[I.hp], 0) / 2, min = hp.reduce((a, s) => (s[I.hp] < a[I.hp] ? s : a));
         stats.hpMin = min[I.hp];
-        if (min[I.hp] < 50 || (start > 50 && min[I.hp] < start * 0.8)) F.push({ sev: 'check', urgent: true, title: 'High-pressure fuel low at ' + rpmFmt(min[I.rpm]) + ' rpm', detail: 'From ' + Math.round(start) + ' to ' + Math.round(min[I.hp]) + ' bar. Investigate fuel pressure.' });
-        else if (coverage.analyses.highPressure.complete) F.push({ sev: 'ok', title: 'Sampled high-pressure fuel', detail: 'Lowest ' + Math.round(min[I.hp]) + ' bar.' });
+        if (min[I.hp] < 50 || (start > 50 && min[I.hp] < start * 0.8)) F.push({ sev: 'check', urgent: true, title: 'High-pressure fuel low at ' + rpmFmt(min[I.rpm]) + ' rpm', detail: 'From ' + Units.pressure(start) + ' to ' + Units.pressure(min[I.hp]) + '. Investigate fuel pressure.' });
+        else if (coverage.analyses.highPressure.complete) F.push({ sev: 'ok', title: 'Sampled high-pressure fuel', detail: 'Lowest ' + Units.pressure(min[I.hp]) + '.' });
     } else if (hp.some((s) => s[I.hp] < 50)) {
         F.push({ sev: 'check', urgent: true, title: 'Low high-pressure fuel reading', detail: 'Limited readings include a low rail pressure; investigate the fuel system.' });
     }
@@ -121,8 +123,8 @@ function analyse(samples, report) {
     if (lp.length) {
         const min = lp.reduce((a, s) => (s[I.lp] < a[I.lp] ? s : a));
         stats.lpMin = min[I.lp];
-        if (min[I.lp] < 3.5) F.push({ sev: 'check', urgent: true, title: 'Low-pressure fuel drops to ' + min[I.lp].toFixed(1) + ' bar', detail: 'Low supply pressure can cause a lean pull. Investigate the fuel system.' });
-        else if (min[I.lp] < 4.5) F.push({ sev: 'watch', title: 'Low-pressure fuel ' + min[I.lp].toFixed(1) + ' bar', detail: 'On the low side at full load.' });
+        if (min[I.lp] < 3.5) F.push({ sev: 'check', urgent: true, title: 'Low-pressure fuel drops to ' + Units.pressure(min[I.lp]), detail: 'Low supply pressure can cause a lean pull. Investigate the fuel system.' });
+        else if (min[I.lp] < 4.5) F.push({ sev: 'watch', title: 'Low-pressure fuel ' + Units.pressure(min[I.lp]), detail: 'On the low side at full load.' });
     }
 
     const worst = Quality.verdict(coverage, F);
@@ -254,10 +256,11 @@ function drawTune(cv, t, G, ui, lay) {
         checks(cv, rx, top + 52, rw, bot - top - 64, ui.paused);
         return;
     }
-    if (cache.pull !== pull) cache = { pull, res: analyse(pull.samples, pull.report) };
+    const unitsKey=Units.get('pressUnit')+'/'+Units.get('mixtureUnit');
+    if (cache.pull !== pull || cache.unitsKey!==unitsKey) cache = { pull, unitsKey, res: analyse(pull.samples, pull.report) };
     if (state.findPull !== pull.report.id) { state.findPull = pull.report.id; state.findPage = 0; }
     const res = cache.res, st = res.stats, P = ui.P || ((b) => b), pU = ui.pU || 'bar';
-    const fill = (s, f) => s.replace('{u}', isNum(f.u) ? P(f.u).toFixed(1) + ' ' + pU : '').replace('{t}', isNum(f.t) ? Math.round(ui.tU === '°F' ? f.t * 1.8 : f.t) + ' ' + (ui.tU || '°C') : '')
+    const fill = (s, f) => s.replace('{warm}',ui.tU==='°F'?'176 °F':'80 °C').replace('{u}', isNum(f.u) ? P(f.u).toFixed(1) + ' ' + pU : '').replace('{t}', isNum(f.t) ? Math.round(ui.tU === '°F' ? f.t * 1.8 : f.t) + ' ' + (ui.tU || '°C') : '')
         .replace('{t0}', isNum(f.t0) ? Math.round(ui.tU === '°F' ? f.t0 * 1.8 + 32 : f.t0) + ' ' + (ui.tU || '°C') : '');
     if (ui.active) waiting(cv, ui, lx, top + 50, lw, bot - top - 58);
     else {
@@ -285,7 +288,7 @@ function drawTune(cv, t, G, ui, lay) {
     const timing = limits([I.tim], -5, 25);
     const traces = [
         [I.boost, pressure[0], pressure[1], U.blue, 'BOOST · ' + pU], [I.bt, pressure[0], pressure[1], U.text, 'TARGET · ' + pU],
-        [I.lam, lambda[0], lambda[1], '#4dd9ff', 'LAMBDA · ratio'], [I.tim, timing[0], timing[1], U.green, 'TIMING · ' + Math.floor(timing[0]) + ' to ' + Math.ceil(timing[1]) + '°'],
+        [I.lam, lambda[0], lambda[1], '#4dd9ff', Units.name()], [I.tim, timing[0], timing[1], U.green, 'TIMING · ' + Math.floor(timing[0]) + ' to ' + Math.ceil(timing[1]) + '°'],
     ];
     const legendW = (rw - 40) / traces.length;
     traces.forEach((trace, i) => {
@@ -324,13 +327,13 @@ function drawTune(cv, t, G, ui, lay) {
     if (!any) cv.text('No sampled trace data', px + pw / 2, py + ph / 2, 20, U.dim, { align: 'center' });
     cv.text(P(pressure[1]).toFixed(1), px - 8, py + 11, 12, U.blue, { align: 'right' });
     cv.text(P(pressure[0]).toFixed(1), px - 8, py + ph, 12, U.blue, { align: 'right' });
-    cv.text(lambda[1].toFixed(2), px + pw + 8, py + 11, 12, '#4dd9ff');
-    cv.text(lambda[0].toFixed(2), px + pw + 8, py + ph, 12, '#4dd9ff');
+    cv.text(Units.ratio(lambda[1]), px + pw + 8, py + 11, 12, '#4dd9ff');
+    cv.text(Units.ratio(lambda[0]), px + pw + 8, py + ph, 12, '#4dd9ff');
     cv.text('×1000 rpm', px + pw + 24, py + ph + 31, 11, U.dim, { align: 'right' });
     const nums = [
         ['PEAK BOOST', isNum(st.peak) ? P(st.peak).toFixed(1) : '--', pU],
         ['TARGET', isNum(st.target) ? P(st.target).toFixed(1) : '--', pU],
-        ['LAMBDA', isNum(st.lamMin) ? st.lamMin.toFixed(2) + '–' + st.lamMax.toFixed(2) : '--', ''],
+        [Units.name(), isNum(st.lamMin) ? Units.ratio(st.lamMin) + '–' + Units.ratio(st.lamMax) : '--', ''],
         ['IAT RISE', isNum(st.iatRise) ? (st.iatRise > 0 ? '+' : '') + Math.round(ui.tU === '°F' ? st.iatRise * 1.8 : st.iatRise) : '--', ui.tU || '°C'],
         ['SPOOL', isNum(st.spool) ? String(Math.round(st.spool / 100) * 100) : '--', 'rpm'],
     ];

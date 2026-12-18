@@ -74,7 +74,7 @@ function test() {
     ok(p.exportLocal());
     assert(fs.statSync(backup).size<32768);
     const original=read(backup),doc=JSON.parse(original);
-    assert.equal(doc.version,3);assert.equal(doc.product,'HEZIFIED');
+    assert.equal(doc.version,4);assert.equal(doc.product,'HEZIFIED');
     assert.equal(doc.profiles.length,6);
     const keys=Object.keys(doc.current);
     for(const k of ['playLayout','speedUnit','shiftIndicator','shiftIntensity','hudTemps','clusterSize','startupStyle','proR4Twinpro',
@@ -86,9 +86,20 @@ function test() {
     assert(!/TESTONLY|PRIVATE_TEST/.test(original+read(bank)));
 
     // The complete six-slot R02 format must migrate without erasing older customizations.
+    const studioBackup=JSON.parse(original);studioBackup.version=3;
+    for(const values of [studioBackup.current,...studioBackup.profiles.map(o=>o.values)]){
+        for(const k of ['distanceUnit','shortUnit','volumeUnit','economyUnit','massUnit','flowUnit','mixtureUnit','customUnits'])delete values[k];
+        values.tempUnit='c';values.speedUnit='kmh';values.pressUnit='bar';
+    }
+    fs.writeFileSync(backup,JSON.stringify(studioBackup));
+    ok(p.importLocal());assert.equal(st.get('speedUnit'),'kmh');assert.equal(st.get('mixtureUnit'),'afr');
+    ok(p.setUnits('flowUnit','lbmin'));ok(p.setUnits('mixtureUnit','lambda'));
+    ok(p.save(0));ok(p.setUnits('preset','usa'));assert.equal(st.get('tempUnit'),'f');
+    ok(p.apply(0));assert.equal(st.get('tempUnit'),'c');assert.equal(st.get('flowUnit'),'lbmin');
+    assert.equal(st.get('mixtureUnit'),'lambda');assert.equal(st.get('pressUnit'),'bar');
     const old=JSON.parse(original);old.version=2;
     for(const values of [old.current,...old.profiles.map(o=>o.values)])
-        for(const k of Object.keys(values))if(/(Vector|Halo)$/.test(k))delete values[k];
+        for(const k of Object.keys(values))if(/(Vector|Halo)$/.test(k)||['distanceUnit','shortUnit','volumeUnit','economyUnit','massUnit','flowUnit','mixtureUnit','customUnits'].includes(k))delete values[k];
     fs.writeFileSync(backup,JSON.stringify(old));
     ok(p.importLocal());assert.equal(st.get('proR4Twinpro'),'gear');
     assert.equal(st.get('dashGaugeVector'),st.item('dashGaugeVector').default);
@@ -126,14 +137,14 @@ function test() {
     // Earlier partial profiles migrate with safe, current defaults.
     const legacy=JSON.parse(original);legacy.version=1;
     for(const slot of legacy.profiles) if(slot.values)
-        for(const k in slot.values)if(/(Halo|Vector)$/.test(k))delete slot.values[k];
+        for(const k in slot.values)if(/(Halo|Vector)$/.test(k)||!(k in old.profiles[0].values))delete slot.values[k];
     legacy.current={playLayout:'apex',tempUnit:'F',dashGaugeApex:'iat'};
     legacy.profiles[3].values={playLayout:'drag',tempUnit:'C'};
     fs.writeFileSync(backup,JSON.stringify(legacy)); ok(p.importLocal());
     assert.equal(st.get('playLayout'),'apex');assert.equal(st.get('tempUnit'),'f');
     assert.equal(st.get('proR4Twinpro'),'iat');
     ok(p.apply(3));assert.equal(st.get('playLayout'),'drag');assert.equal(st.get('tempUnit'),'c');
-    ok(p.exportLocal());assert.equal(json(backup).version,3);
+    ok(p.exportLocal());assert.equal(json(backup).version,4);
     grants();
 
     const snapshots=()=>[read(settingsFile),read(bank),read(prior),read(history),JSON.stringify(st.values),JSON.stringify(p.list()),events.length];
@@ -145,9 +156,9 @@ function test() {
         assert.deepStrictEqual(snapshots(),before);grants();
     }
     for(const text of ['',null,'{}','{','"text"','[]','\0',' '.repeat(32769),'['.repeat(4000)+']'.repeat(4000),
-        original.replace('"version":3','"version":4,"version":3'),original.replace('"current":','"__proto__":{},"current":'),
+        original.replace('"version":4','"version":5,"version":4'),original.replace('"current":','"__proto__":{},"current":'),
         original.replace('"playLayout"', '"\\u0070layLayout"')]) reject(String(text));
-    for(const mutate of [d=>d.version='2',d=>d.version=4,d=>d.product='other',d=>delete d.current.playLayout,
+    for(const mutate of [d=>d.version='2',d=>d.version=5,d=>d.product='other',d=>delete d.current.playLayout,
         d=>delete d.current.proR3Racepro,d=>d.current.tempUnit='F',d=>d.current.hudTemps=1,d=>d.current.playLayout=['drag'],
         d=>d.current.dashGaugeTrace='not-a-source',d=>d.current.startupStyle='alert()',d=>d.current.speedUnit=null,
         d=>d.profiles.pop(),d=>d.profiles.push(d.profiles[0]),d=>d.profiles[0].name='TESTONLY012345678',

@@ -1,4 +1,6 @@
 'use strict';
+const Units=require('./hz_units');
+
 /**
  * qm_theme7.js - the whole iDrive 7 cluster in Queensland Motorsport's design (setting clusterTheme7), drawn on
  * cluster-render's `panel` target (1920 x 720, over the car's own gauges; iDrive 7 only: iDrive 8 has no panel).
@@ -166,7 +168,7 @@ function drawCentre(cv, s, flash) {
         if (frac > 0) cv.roundRect(x, 486, Math.max(8, 200 * clamp(frac, 0, 1)), 8, 4, col);
     };
     const lam = s.lambda, lamCol = isNum(lam) ? (lam < 0.75 || lam > 1.15 ? ORANGE : CREAM) : CREAM;
-    cell(40, 'LAMBDA', fmt(lam, 2), lamCol, isNum(lam) ? (lam - 0.6) / 0.6 : 0);
+    cell(40, Units.name(), Units.ratio(lam), lamCol, isNum(lam) ? (lam - 0.6) / 0.6 : 0);
     cell(Wc - 240, 'THROTTLE', isNum(s.throttle) ? Math.round(s.throttle) + '%' : '--', GOLD, isNum(s.throttle) ? s.throttle / 100 : 0);
     // the ghost of the best pull, when one runs
     if (s.ghost && isNum(s.ghost.delta)) cv.text('GHOST ' + (s.ghost.delta <= 0 ? '-' : '+') + Math.abs(s.ghost.delta).toFixed(2) + ' S', cx, 540, 20, s.ghost.delta <= 0 ? GREEN : '#ff5a4e', { align: 'center', font: 'bold', spacing: 0.2 });
@@ -346,7 +348,7 @@ function drawMBoost(cv, s) {
 }
 function drawMLambda(cv, s) {
     const l = s.lambda, off = isNum(l) && (l < 0.75 || l > 1.15);
-    bigTile(cv, 'left', 'LAMBDA', fmt(l, 2), '', off ? ORANGE : CREAM, [['THROTTLE ' + (isNum(s.throttle) ? Math.round(s.throttle) + '%' : '--')], s.ghost && isNum(s.ghost.delta) ? ['GHOST ' + (s.ghost.delta <= 0 ? '-' : '+') + Math.abs(s.ghost.delta).toFixed(2) + ' S', s.ghost.delta <= 0 ? GREEN : '#ff5a4e'] : ['']]);
+    bigTile(cv, 'left', Units.name(), Units.ratio(l), '', off ? ORANGE : CREAM, [['THROTTLE ' + (isNum(s.throttle) ? Math.round(s.throttle) + '%' : '--')], s.ghost && isNum(s.ghost.delta) ? ['GHOST ' + (s.ghost.delta <= 0 ? '-' : '+') + Math.abs(s.ghost.delta).toFixed(2) + ' S', s.ghost.delta <= 0 ? GREEN : '#ff5a4e'] : ['']]);
 }
 /** a column of two temperature tiles, each: label, number, a thin bar with the hot end red */
 function drawSide(cv, s, side) {
@@ -478,7 +480,7 @@ function drawRaceSide(cv, s, side) {
             ['INTAKE', isNum(s.iat) ? String(Math.round(T(s.iat))) : '--', u, isNum(s.iat) && s.iat >= 60],
             ['BOOST', isNum(s.boost) ? s.boost.toFixed(1) : '--', (s.pUnit || 'psi').toUpperCase(), isNum(s.boost) && s.boost > max * 0.89],
             ['TORQUE', isNum(s.torque) ? String(Math.round(s.torque)) : '--', 'NM', false],
-            ['LAMBDA', fmt(s.lambda, 2), '', isNum(s.lambda) && (s.lambda < 0.75 || s.lambda > 1.15)]]
+            [Units.name(), Units.ratio(s.lambda), '', isNum(s.lambda) && (s.lambda < 0.75 || s.lambda > 1.15)]]
         : [['THROTTLE', isNum(s.throttle) ? String(Math.round(s.throttle)) : '--', '%', false],
             ['WATER', isNum(s.coolant) ? String(Math.round(T(s.coolant))) : '--', u, isNum(s.coolant) && s.coolant >= 113],
             ['OIL T', isNum(s.oil) ? String(Math.round(T(s.oil))) : '--', u, isNum(s.oil) && s.oil >= 125],

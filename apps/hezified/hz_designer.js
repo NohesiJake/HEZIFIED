@@ -2,6 +2,7 @@
 // Draft settings live only while this page is open. Save rechecks both the current
 // session and the full schema before the existing presentation transaction runs.
 const D=require('./hz_studio');
+const Units=require('./hz_units');
 const palette=['#081425','#112744','#064979','#53dcff','#f4f9ff','#aec4d9','#ffbe81'];
 function open(st) {
     const id=st.get('playLayout');
@@ -16,7 +17,7 @@ function draw(cv,state,ui,lay,render,close,alive) {
     const part=state.slot, pos=D.positions[part];
     const q=state.drafts[id]||(state.drafts[id]=D.settings(st,id));
     const field=k=>st.item(k+suffix);
-    const title=k=>{if(k==='dashAccent'&&q[k]==='inherit')return 'Dashboard';const pair=field(k).options.find(o=>o[0]===q[k]);return pair?pair[1]:'Reset required';};
+    const title=k=>{if(q[k]==='lambda')return Units.name();if(k==='dashAccent'&&q[k]==='inherit')return 'Dashboard';const pair=field(k).options.find(o=>o[0]===q[k]);return pair?pair[1]:'Reset required';};
     const label=(s,x,y,w,size,color,align='left')=>{
         const o={font:'bold',align};
         const n=cv.textWidth(s,size,o);

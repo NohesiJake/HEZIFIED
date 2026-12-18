@@ -713,7 +713,7 @@ function testDashboards() {
     for (const playLayout of layouts) {
         const o = Object.assign({}, O, { playLayout, gaugeChoice: 'ethanol' });
         if (HZ.rightIsXdrive()) HZ.toggleRight();
-        picture('dash-' + playLayout + '-g', 1600, 520, (cv) => HZ.drawQm(cv, {}, D, o), ['200', 'BOOST', 'LAMBDA', 'ETOH', '52', 'SPOT ON', 'G-FORCE']);
+        picture('dash-' + playLayout + '-g', 1600, 520, (cv) => HZ.drawQm(cv, {}, D, o), ['200', 'BOOST', 'AFR', 'ETOH', '52', 'SPOT ON', 'G-FORCE']);
         HZ.toggleRight();
         picture('dash-' + playLayout + '-xdrive', 1600, 520, (cv) => HZ.drawQm(cv, {}, D, o), ['200', 'SPLIT', 'FRONT']);
         HZ.toggleRight();
@@ -753,11 +753,11 @@ function testVisuals() {
     for (const playLayout of layouts) {
         const s = Object.assign({}, sample, { playLayout });
         for (const [w, h] of [[600, 470], [780, 480], [840, 480], [1140, 480]]) {
-            picture('id8-' + playLayout + '-' + w, w, h, (cv) => cluster.drawWidget(cv, s, fx), ['123', '4', 'BOOST', 'LAMBDA', 'SPOT ON']);
+            picture('id8-' + playLayout + '-' + w, w, h, (cv) => cluster.drawWidget(cv, s, fx), ['123', '4', 'BOOST', 'AFR', 'SPOT ON']);
             picture('id8-no-data-' + playLayout + '-' + w, w, h, (cv) => cluster.drawWidget(cv, { playLayout, design: 'hezified', pUnit: 'psi' }, fx), ['--', 'NO DATA']);
         }
         picture('id7-' + playLayout + '-left', 480, 540, (cv) => HZ.drawPanel7(cv, s, 'left'), ['123', 'THROTTLE']);
-        picture('id7-' + playLayout + '-centre', 480, 540, (cv) => HZ.drawPanel7(cv, s, 'centre'), ['5800', 'LAMBDA', 'SPOT ON']);
+        picture('id7-' + playLayout + '-centre', 480, 540, (cv) => HZ.drawPanel7(cv, s, 'centre'), ['5800', 'AFR', 'SPOT ON']);
         picture('id7-' + playLayout + '-right', 480, 540, (cv) => HZ.drawPanel7(cv, s, 'right'), ['BOOST', 'OIL', 'GEARBOX']);
         picture('hud-' + playLayout, 352, 203, (cv) => cluster.drawHud(cv, s, hud, false), ['123', 'BOOST', 'OIL', 'SPOT ON', 'HEZIFIED']);
         picture('hud-hide-options-' + playLayout, 352, 203, (cv) => cluster.drawHud(cv, s, { shift: false, boost: false, temps: false, logo: false }, false), ['123'], ['BOOST', 'OIL', 'HEZIFIED']);

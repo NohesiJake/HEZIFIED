@@ -3,11 +3,13 @@
 // labels, vehicle state, warning thresholds or permission-bearing switches.
 const fs = require('fs'), path = require('path');
 const Studio=require('./hz_studio');
-const PRODUCT = 'HEZIFIED', VERSION = 3, MAX_BYTES = 32768;
+const PRODUCT = 'HEZIFIED', VERSION = 4, MAX_BYTES = 32768;
 const SLOTS = ['STREET', 'PERFORMANCE', 'TRACK', 'DRAG', 'CUSTOM 1', 'CUSTOM 2'];
 const NAMES = Object.freeze(SLOTS.concat(['DAILY', 'SPORT', 'TOURING', 'SPRINT', 'DAY', 'NIGHT', 'RAIN', 'COMFORT']));
 const LAYOUTS = ['phantom','apex','velocity','stealth','circuit','drag','twin','trace','twinpro','racepro','vector','halo'];
-const GLOBAL = [
+const Units=require('./hz_units');
+const unitKeys=['distanceUnit','shortUnit','volumeUnit','economyUnit','massUnit','flowUnit','mixtureUnit','customUnits'];
+const GLOBAL = [...unitKeys,
     'playLayout','displayProfile','appearanceAccent','dashTheme','dashIntro','dashMotion','startupStyle',
     'tempUnit','speedUnit','pressUnit','powerUnit','torqueUnit','shiftIndicator',
     'clusterSize','clusterDesign','clusterLayout','clusterBg','hudShift','hudBoost','hudTemps','hudLogo','hudGrow',
@@ -84,7 +86,7 @@ function create(st,dir,canEdit) {
         fields.forEach((_,k)=>{ const v=st.get(k); check(valid(k,v)); out[k]=v; });
         return out;
     }
-    const added = new Set(Studio.layouts.flatMap(layoutKeys));
+    const added = new Set([].concat(...Studio.layouts.map(layoutKeys)));
     function values(input,version) {
         const legacy=version===1;
         check(record(input) && own(input,'playLayout'));
@@ -93,14 +95,14 @@ function create(st,dir,canEdit) {
             let v=input[k];
             // V1 permitted partial presentation records and uppercase temperature units.
             if (legacy && k==='tempUnit' && (v==='C' || v==='F')) v=v.toLowerCase();
-            check(valid(k,v) && (version===VERSION || !added.has(k)));
+            check(valid(k,v) && (version>=3 || !added.has(k)) && (version>=4 || !unitKeys.includes(k)));
             result[k]=v;
         }
-        if (!legacy) for(const key of fields.keys())check(own(result,key)||(version===2&&added.has(key)));
+        if (!legacy) for(const key of fields.keys())check(own(result,key)||(version===2&&added.has(key))||(version<4&&unitKeys.includes(key)));
         return Object.assign({},defaults,result);
     }
     function decode(doc,library) {
-        check(doc.product===PRODUCT && [1,2,VERSION].includes(doc.version));
+        check(doc.product===PRODUCT && [1,2,3,VERSION].includes(doc.version));
         const keys=['product','version','profiles'];
         if (!library) keys.push('current');
         exact(doc,keys);
@@ -210,6 +212,17 @@ function create(st,dir,canEdit) {
     }
     return {
         names:NAMES, list, status:()=>last,
+        setUnits:(key,value)=>run('Units saved',()=>{
+            const next=capture();
+            if(key==='preset'){
+                const changes=Units.changes(value);
+                check(!!changes);Object.assign(next,changes);
+            }else{
+                check(Units.keys.includes(key)&&valid(key,value));
+                next[key]=value;next.customUnits='on';
+            }
+            apply(next);
+        }),
         saveDesign:(id,draft)=>run('Dashboard saved',()=>{
             check(Studio.has(id));
             const keys=layoutKeys(id);

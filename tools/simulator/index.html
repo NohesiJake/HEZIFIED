@@ -52,7 +52,8 @@ nav button[data-value$="pro"]{min-width:116px;white-space:nowrap}
 <section class="panel">
 <div class="controls">
 <label>Display<select id="surface"></select></label>
-<label>Units<select id="units"><option value="imperial">Imperial (US)</option><option value="metric">Metric</option></select></label>
+<label>Mixture<select id="mixture"><option value="afr">AFR (14.7)</option><option value="lambda">Lambda</option></select></label>
+<label>Units<select id="units"><option value="imperial">USA</option><option value="metric">Metric</option></select></label>
 <label>Contrast<select id="theme"><option value="night">Night</option><option value="day">Day</option></select></label>
 <label><span id="accentLabel">Accent</span><select id="accent"></select></label>
 <label>Profile<select id="profile"></select></label>
@@ -112,17 +113,18 @@ const $=id=>document.getElementById(id);
 const names={dashboard:'Main dashboard',id7:'iDrive 7 full panel',compact:'iDrive 8 Compact',wide:'iDrive 8 Wide',big:'iDrive 8 Big',panorama:'iDrive 8 Panorama',hud:'Head-up display'};
 const titleFor=v=>v.toUpperCase().replace(/PRO$/,' PRO');
 const scenic=[['approved','Design reference'],['performance','42.5 PSI demo'],['shift','Shift lights'],['cold','Cold start'],['idle','Idle'],['normal','Normal operation'],['acceleration','Acceleration'],['gears','Gear changes'],['high','High RPM'],['warning','Warnings'],['missing','Missing telemetry'],['invalid','Invalid signals'],['stale','Stale telemetry'],['disconnected','Disconnect'],['recovered','Recovery']];
-const labels={rpm:'Engine RPM',speed:'Road speed',boost:'Boost actual',boostTarget:'Boost target',oil:'Oil temperature',coolant:'Coolant temperature',gearbox:'Transmission temperature',iat:'Intake temperature',throttle:'Throttle',lambda:'Lambda',ethanol:'Ethanol',lpfp:'LP fuel pressure',hpfp:'HP fuel pressure',torque:'Torque',power:'Power',gLat:'Lateral G',gLong:'Longitudinal G'};
+const labels={rpm:'Engine RPM',speed:'Road speed',boost:'Boost actual',boostTarget:'Boost target',oil:'Oil temperature',coolant:'Coolant temperature',gearbox:'Transmission temperature',iat:'Intake temperature',throttle:'Throttle',lambda:'AFR',ethanol:'Ethanol',lpfp:'LPFP',hpfp:'HPFP Actual',torque:'Torque',power:'Power',gLat:'Lateral G',gLong:'Longitudinal G'};
 let schema,state,prefs,slots,rendering=false,pending=false,objectUrl,frameBlob,animation=null,phase=0,resetHistory=true,started=null,sweepTimer=null,stopped=false;
 const controls=new Map();
 function fill(id,values,choice){$(id).replaceChildren();for(const v of values){const x=document.createElement('option');x.value=v[0];x.textContent=v[1];$(id).append(x);}$(id).value=choice}
 function conv(k,v,back=false){
+ if(k==='lambda'&&prefs.mixture!=='lambda')return back?v/14.7:v*14.7;
  if(prefs.units==='metric')return v;
- if(k==='speed')return back?v/.621371:v*.621371;
- if(['boost','boostTarget','lpfp','hpfp'].includes(k))return back?v/14.5038:v*14.5038;
+ if(k==='speed')return back?v/0.621371192237334:v*0.621371192237334;
+ if(['boost','boostTarget','lpfp','hpfp'].includes(k))return back?v/14.503773773020923:v*14.503773773020923;
  if(['oil','coolant','gearbox','iat'].includes(k))return back?(v-32)*5/9:v*9/5+32;
- if(k==='torque')return back?v*1.35582:v/1.35582;
- if(k==='power')return back?v*.7457:v/.7457;
+ if(k==='torque')return back?v*1.3558179483314004:v/1.3558179483314004;
+ if(k==='power')return back?v*0.7456998715822702:v/0.7456998715822702;
  return v
 }
 function unit(k){
@@ -130,17 +132,23 @@ function unit(k){
  if(k==='rpm')return 'rpm';if(k==='speed')return m?'km/h':'mph';
  if(['boost','boostTarget','lpfp','hpfp'].includes(k))return m?'bar':'psi';
  if(['oil','coolant','gearbox','iat'].includes(k))return m?'°C':'°F';
- if(k==='power')return m?'kW':'hp';if(k==='torque')return m?'Nm':'lb-ft';
+ if(k==='power')return m?'kW':'HP';if(k==='torque')return m?'Nm':'lb-ft';
  if(k==='ethanol'||k==='throttle')return '%';if(k==='gLat'||k==='gLong')return 'g';return '';
 }
 function refresh(){
  $('selection').disabled=$('generation').value!=='id8'||prefs.surface==='hud';
  $('hud').disabled=prefs.surface!=='hud';
+ const mixName=prefs.mixture==='lambda'?'Lambda':'AFR';
+ for(const option of document.querySelectorAll('select:not(#mixture) option[value="lambda"]'))option.textContent=mixName;
  for(const [k,c] of controls){
+  if(k==='lambda'){
+   c.unit.parentNode.firstChild.nodeValue=mixName;
+   c.range.setAttribute('aria-label',mixName);c.number.setAttribute('aria-label',mixName+' value');
+  }
   const [lo,hi,step]=schema.limits[k];const val=state[k];
   c.range.value=Number.isFinite(val)?val:lo;c.number.min=conv(k,lo);c.number.max=conv(k,hi);
   c.number.step=Math.abs(conv(k,lo+step)-conv(k,lo)).toFixed(4);
-  c.number.value=Number.isFinite(val)?String(+conv(k,val).toFixed(k==='lambda'||k==='gLat'||k==='gLong'?2:1)):'';
+  c.number.value=Number.isFinite(val)?(k==='lambda'?(conv(k,val)+1e-12).toFixed(2):String(+conv(k,val).toFixed(k==='gLat'||k==='gLong'?2:1))):'';
   c.unit.textContent=unit(k);
  }
  $('gear').value=state.gear||'P';$('brake').value=state.brakeOn?'on':'off';
@@ -272,7 +280,7 @@ function showTransport(summary){
  $('events').textContent='Target '+s.state+' · '+owner+' · Layers shown '+s.shown+'/'+s.expected+' · '+s.peer;
 }
 function presetVehicle(key){
- resetTransport();selectLayout('twinpro');prefs.units=$('units').value='imperial';
+ resetTransport();selectLayout('twinpro');prefs.units=$('units').value='imperial';prefs.mixture=$('mixture').value='afr';
  if(key==='x3'){
   chooseSurface('id7');$('slot').value='waiting';
  }else{
@@ -302,7 +310,7 @@ function bindTransport(){
 }
 async function init(){
  schema=await (await fetch('/schema')).json();$('version').textContent='v'+schema.build+' · Interactive desktop simulator';
- slots=structuredClone(schema.layoutDefaults);state={...schema.scenarios.reference};prefs={layout:'phantom',surface:'dashboard',units:'imperial',theme:'night',accent:'phantom',profile:'custom',gauge:'gearbox',aux:'off',trace:'boost',status:'normal'};
+ slots=structuredClone(schema.layoutDefaults);state={...schema.scenarios.reference};prefs={layout:'phantom',surface:'dashboard',units:'imperial',mixture:'afr',theme:'night',accent:'phantom',profile:'custom',gauge:'gearbox',aux:'off',trace:'boost',status:'normal'};
  for(const [name,values] of Object.entries({...schema.studioPresets,'Reset design':null})){
    const b=document.createElement('button');b.textContent=name;
    b.onclick=()=>{const v=prefs.layout;
@@ -328,7 +336,7 @@ async function init(){
    fill(field.key,field.options,field.options[0][0]);
    sel.onchange=()=>{prefs[field.key]=slots[prefs.layout][field.key]=sel.value;presetColor(field.key);refresh();request()};
  }
- for(const k of ['surface','units','theme','accent','profile','gauge','aux','trace'])$(k).onchange=()=>{if(k==='surface')chooseSurface($(k).value);else prefs[k]=$(k).value;if(['gauge','aux','accent'].includes(k))slots[prefs.layout][k]=prefs[k];presetColor(k);refresh();request()};
+ for(const k of ['surface','units','mixture','theme','accent','profile','gauge','aux','trace'])$(k).onchange=()=>{if(k==='surface')chooseSurface($(k).value);else prefs[k]=$(k).value;if(['gauge','aux','accent'].includes(k))slots[prefs.layout][k]=prefs[k];presetColor(k);refresh();request()};
  buildFields();buildColors();bindTransport();
  for(const [k,title] of scenic){const b=document.createElement('button');b.textContent=title;if(['warning','missing','invalid','stale','disconnected'].includes(k))b.className='danger';b.onclick=()=>scenario(k);$('scenarios').append(b)}
  $('pause').onclick=()=>{halt();$('status').textContent='Motion paused'};

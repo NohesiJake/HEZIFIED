@@ -1,4 +1,6 @@
 'use strict';
+const Units=require('./hz_units');
+
 // Two read-only instrument faces. Inputs are freshness-filtered samples from
 // the existing dashboard and cluster. No transport, timers or persisted state.
 const Record = require('./kit/record');
@@ -13,7 +15,7 @@ const finite = Number.isFinite;
 const clamp = n => Math.min(1, Math.max(0, n));
 const num = (n, decimals) => finite(n) ? n.toFixed(decimals || 0) : '--';
 const scale = (n, max) => finite(n) && max > 0 ? clamp(n / max) : null;
-const PSI = 14.5038;
+const PSI = Units.PSI;
 const WHITE = '#f7faff', RED = '#ff172d';
 const Appearance = require('./hz_appearance');
 const {palette,color}=Appearance;
@@ -53,7 +55,7 @@ function config(s) {
     const rpm = valid(p.proRpm,[7000,7500,8000,8500,9000,10000],race ? 9000 : 8000);
     const red = valid(p.proRed,[5500,6000,6500,7000,7500,8000,8500,9000],s.red || 7200);
     return {
-        race, colors, rpm, red, speed: s.vUnit === 'km/h' ? Math.round(mph / .621371) : mph,
+        race, colors, rpm, red, speed: s.vUnit === 'km/h' ? Math.round(mph / 0.621371192237334) : mph,
         boost: s.pUnit === 'bar' ? psi / PSI : s.pUnit === 'kPa' ? psi * 100 / PSI : psi,
         needle:customPalette(custom.needle,[ink])[0], bar:pick('bar','proBar'), value:pick('value','proValue',a.secondary)[2],
         outline:color(a.outline,'#aab1b6',1), band:color(a.bar,colors[1],1),
@@ -75,7 +77,7 @@ function dashboard(d, o) {
     });
 }
 // Values and limits use the same unit. Temperature bars use Celsius internally,
-// so changing °C to °F cannot move a segment. No assumed AFR or fuel blend.
+// so changing °C to °F cannot move a segment. Mixture scale does not affect raw warnings.
 function reading(s, c, key) {
     const unit = s.pUnit || 'psi';
     const pressure = n => !finite(n) ? null : unit==='psi' ? n*PSI : unit==='kPa' ? n*100 : n;
@@ -92,7 +94,7 @@ function reading(s, c, key) {
     case 'boost': return item('BOOST',v,unit,v,c.boost,dec,finite(v)&&v>=s.boostMax*.97,s.peak);
     case 'boostTarget': return item('TARGET',v,unit,v,c.boost,dec);
     case 'peak': return item('PEAK BOOST',v,unit,v,c.boost,dec);
-    case 'lambda': return item('LAMBDA',v,'',v,1.6,2);
+    case 'lambda': return Object.assign(item(Units.name(),Units.mix(v),'',v,1.6,2),{text:Units.ratio(v)});
     case 'ethanol': return item('ETHANOL',v,'%',v,100,0);
     case 'throttle': return item('THROTTLE',v,'%',v,100,0);
     case 'lpfp': return item('LPFP',pressure(v),unit,v,10,unit==='bar'?1:0);

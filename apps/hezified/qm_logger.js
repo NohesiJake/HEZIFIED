@@ -1,4 +1,6 @@
 'use strict';
+const Units=require('./hz_units');
+
 /**
  * qm_logger.js - the Queensland Motorsport Datalogger page (after the design's Datalogger screen) and its recorder.
  *
@@ -290,9 +292,9 @@ function drawLogger(cv, t, L, G, lay) {
         // the tick box
         cv.roundRect(x + 12, y + chh / 2 - 10, 20, 20, 4, sel ? U.blueDeep : U.border);
         if (sel) cv.polyline([[x + 16, y + chh / 2], [x + 21, y + chh / 2 + 5], [x + 29, y + chh / 2 - 6]], 3, U.text);
-        const title = c[1].replace('PRESSURES', 'PRESS').replace('LOW FUEL PRESS', 'LP FUEL').replace('OUTSIDE TEMP', 'OUTSIDE').replace('GEARBOX TEMP', 'GEARBOX');
+        const title = c[0]==='lambda'?Units.name():c[0]==='hpfp'?'HPFP ACTUAL':c[0]==='lpfp'?'LPFP':c[1].replace('PRESSURES', 'PRESS').replace('LOW FUEL PRESS', 'LP FUEL').replace('OUTSIDE TEMP', 'OUTSIDE').replace('GEARBOX TEMP', 'GEARBOX');
         cv.text(UI.trim(cv, title, 15, cw - 50, UI.FONT.label), x + 42, y + Math.min(18, chh * 0.42), 15, sel ? U.text : U.dim, UI.FONT.label);
-        cv.text(UI.trim(cv, display[CHANNEL_UNITS[c[0]]] || CHANNEL_UNITS[c[0]], 11, cw - 50), x + 42, y + Math.min(33, chh - 4), 11, U.dim);
+        cv.text(UI.trim(cv, c[0]==='lambda'?(Units.name()==='AFR'?'14.7 scale':'ratio'):display[CHANNEL_UNITS[c[0]]] || CHANNEL_UNITS[c[0]], 11, cw - 50), x + 42, y + Math.min(33, chh - 4), 11, U.dim);
         if (!rec && typeof cv.target === 'function') cv.target(x + OFFX, y, cw, chh, () => L.toggle(c[0]), 'log.c.' + c[0], 4);
     });
     const auto = L.settings.get('logAuto') === true;
@@ -314,12 +316,12 @@ function drawLogger(cv, t, L, G, lay) {
     } else cv.text(enabled ? 'READY' : 'PAUSED', rx + rw - 22, top + 31, 16, U.dim, { font: 'bold', align: 'right' });
     // Current logged values also identify graph traces and units.
     const H = L.hist, last = H[H.length - 1], recent = last && now - last[0] <= 1000 && now >= last[0];
-    const scales = [['RPM', 'rpm', 0, 8000, U.red, 0], ['BOOST', pressure, -1, 2.5, '#e6f3ff', units.pDec == null ? 2 : units.pDec], ['LAMBDA', 'ratio', 0.6, 1.4, '#46caff', 2]];
+    const scales = [['RPM', 'rpm', 0, 8000, U.red, 0], ['BOOST', pressure, -1, 2.5, '#e6f3ff', units.pDec == null ? 2 : units.pDec], [Units.name(), '', 0.6, 1.4, '#46caff', 2]];
     const mw = (rw - 60) / 3;
     scales.forEach((s, i) => {
         const raw = recent ? last[i + 1] : null;
         const shown = Number.isFinite(raw) && i === 1 && units.P ? units.P(raw) : raw;
-        const value = Number.isFinite(shown) ? shown.toFixed(s[5]) : '--';
+        const value = i===2?Units.ratio(raw):Number.isFinite(shown) ? shown.toFixed(s[5]) : '--';
         UI.metric(cv, rx + 20 + (mw + 10) * i, top + 42, mw, 52, s[0], value, s[1], s[4]);
     });
     const px = rx + 26, py = top + 105, pw = rw - 52, ph = Math.max(38, rh - 188);

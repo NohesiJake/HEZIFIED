@@ -1,4 +1,6 @@
 'use strict';
+const Units=require('./hz_units');
+
 const Hold = require('./qm_hold');
 const Pro = require('./hz_pro');
 const Appearance = require('./hz_appearance');
@@ -85,7 +87,7 @@ function extraGauge(d, o) {
         oil: ['OIL', d.oil, o.T, o.tU, 0, o.oilWarn || 120],
         coolant: ['COOLANT', d.coolant, o.T, o.tU, 0, o.coolantWarn || 110],
         iat: ['INTAKE', d.iat, o.T, o.tU, 0, o.iatWarn || 60],
-        lambda: ['LAMBDA', d.lambda, (v) => v, '', 2],
+        lambda: [Units.name(), d.lambda, Units.mix, '', 2],
         ethanol: ['ETOH · ENGINE', d.ethanol, (v) => v, '%', 1],
         boostTarget: ['BOOST TARGET', d.boostTarget, o.P, o.pU, o.pDec],
         lpfp: ['LP FUEL',d.lpfp,o.P,o.pU,o.pDec],
@@ -101,7 +103,7 @@ function extraGauge(d, o) {
     const freshness = d.freshness && d.freshness[choice];
     const status = freshness && freshness.status;
     const unavailable = ['STALE', 'UNSUPPORTED', 'INVALID'].includes(String(status || '').toUpperCase()) ? String(status).toUpperCase() : 'NO DATA';
-    const numericText = held('extra.' + choice, value, decimals, warn);
+    const numericText = choice==='lambda'?Units.ratio(raw):held('extra.' + choice, value, decimals, warn);
     return { name, value: isNum(value) ? numericText + ' ' + (unit || '') : unavailable, warn, available: isNum(value) };
 }
 function headerInfo(cv, W, y, d, o) {
@@ -234,7 +236,7 @@ function gCard(cv, x, y, w, h, d, o) {
         const mode = { _4WD_STANDARD: '4WD', _4WD_ALTERNATIV: '4WD SPORT', _2WD: '2WD' }[d.awd] || '--';
         text(cv, mode, x + w, y + 16, 13, P.ice, { font: 'bold', align: 'right' });
         fit(cv, isNum(rear) ? 'F ' + fmt(100 - rear) + '%  R ' + fmt(rear) + '%' : '--', x, y + 43, 26, w * .61, P.text);
-        text(cv, fmt(nm) + ' Nm FRONT', x + w, y + 36, 12, P.dim, { font: 'bold', align: 'right' });
+        text(cv, fmt(Units.convert(nm,'torqueUnit')) + ' '+Units.unit('torqueUnit')+' FRONT', x + w, y + 36, 12, P.dim, { font: 'bold', align: 'right' });
         text(cv, (isNum(nm) ? nm <= 5 ? 'OPEN' : 'LOCKED' : '--') + '  /  ' + fmt(o.T(gb)) + o.tU, x + w, y + 51, 12, P.dim, { font: 'bold', align: 'right' });
         meter(cv, x, y + 56, w * .60, 8, rear, 100, P.ice);
         if (isNum(rear)) {
@@ -326,9 +328,9 @@ function drawPhantom(cv, W, y, bottom, d, o) {
     [[o.powerEstimated ? 'POWER CALC' : 'POWER', o.power, o.powerU, 0, o.peakPower, o.powerMax], ['TORQUE', o.torque, o.torqueU, 0, o.peakTorque, o.torqueMax], ['LAMBDA', d.lambda, '', 2, null, 1.25]].forEach(([name, v, unit, dec, pk, max], i) => {
         const x = bx + i * sw;
         if (i) cv.fillRect(x - 8, valueY - 51, 1, 44, P.line);
-        text(cv, name, x, valueY - 42, 12, P.dim, font);
+        text(cv, name==='LAMBDA'?Units.name():name, x, valueY - 42, 12, P.dim, font);
         const lean = name === 'LAMBDA' && isNum(v) && v > 1.05 && isNum(d.boost) && d.boost > .5;
-        fit(cv, held('metric.' + name, v, dec, lean), x, valueY - 12, 31, sw - 13, lean ? P.red : P.text);
+        fit(cv, name==='LAMBDA'?Units.ratio(v):held('metric.' + name,v,dec,lean), x, valueY - 12, 31, sw - 13, lean ? P.red : P.text);
         if (unit) text(cv, unit, x, valueY + 4, 12, P.dim, font);
         else if (name === 'LAMBDA') text(cv, !isNum(v) ? 'NO DATA' : v < .95 ? 'RICH' : v > 1.05 ? 'LEAN' : 'OK', x, valueY + 4, 12, lean ? P.red : P.dim, font);
         if (isNum(pk)) text(cv, 'PK ' + fmt(pk), x + sw - 14, valueY + 4, 11, P.dim, { font: 'bold', align: 'right' });
@@ -394,10 +396,10 @@ function engineRows(cv, x, y, w, h, d, o) {
     metric(cv, x, y + 2 * (bh + 4), w, bh, 'TORQUE', o.torque, o.torqueU, o.torqueMax, o.peakTorque, null, 0, P.ice);
 }
 function lambda(cv, x, y, w, d) {
-    label(cv, 'LAMBDA', x, y);
+    label(cv, Units.name(), x, y);
     const status = !isNum(d.lambda) ? 'NO DATA' : d.lambda < .95 ? 'RICH' : d.lambda > 1.05 ? 'LEAN' : 'OK';
     const warning = status === 'LEAN' && isNum(d.boost) && d.boost > .5;
-    text(cv, held('lambda', d.lambda, 2, warning), x + w * .61, y + 3, 27, warning ? P.red : P.text, { font: 'num', align: 'right' });
+    text(cv, Units.ratio(d.lambda), x + w * .61, y + 3, 27, warning ? P.red : P.text, { font: 'num', align: 'right' });
     text(cv, status, x + w, y, 13, warning ? P.red : status === 'LEAN' ? P.amber : P.dim, { font: 'bold', align: 'right' });
     meter(cv, x, y + 8, w, 3, isNum(d.lambda) ? d.lambda - .65 : null, .6, P.ice);
 }
@@ -552,6 +554,7 @@ function drawCircuit(cv, W, y, bottom, d, o) {
 }
 // Graph uses actual presentation samples. Invalid or interrupted values create gaps.
 function graph(cv,g,x,y,w,h){
+    g=Units.graph(g);
     const ok=g && g.samples && g.samples.length;
     const [title,lo,hi]=ok?g.range:['TRACE',0,1];
     label(cv,title,x,y+17);
@@ -569,7 +572,7 @@ function graph(cv,g,x,y,w,h){
     }
     if(prev)cv.circle(prev[0],prev[1],4,P.blue);
     const latest=g.samples[g.samples.length-1][1];
-    fit(cv,fmt(latest,title==='LAMBDA'||title.includes('BAR')?2:1),x+w*.60,y-12,19,w*.26,P.ice,{font:'num',align:'center'});
+    fit(cv,title===Units.name()?Units.fixed(latest):fmt(latest,title.includes('BAR')?2:1),x+w*.60,y-12,19,w*.26,P.ice,{font:'num',align:'center'});
 }
 function sideBank(cv,x,y,w,h,d,o){
     thermals(cv,x,y,w,d,o);
@@ -738,7 +741,7 @@ function widgetFooter(cv, s, x, W, H) {
     thermalCells(cv, s, x, H - 96, w, W >= 780 ? 35 : 29);
     cv.fillRect(x, H - 47, w, 1, P.line);
     const lean = isNum(s.lambda) && s.lambda > 1.05 && isNum(s.boost) && s.boost > (s.pUnit === 'psi' ? 7.25 : String(s.pUnit).toLowerCase() === 'kpa' ? 50 : .5);
-    fit(cv, 'LAMBDA ' + held('lambda', s.lambda, 2, lean), x, H - 16, 14, w * .30, lean ? P.red : P.dim, font);
+    fit(cv, Units.name()+' '+Units.ratio(s.lambda), x, H - 16, 14, w * .30, lean ? P.red : P.dim, font);
     fit(cv, 'THR ' + held('throttle', s.throttle) + (isNum(s.throttle) ? '%' : ''), W / 2, H - 16, 14, w * .24, P.dim, { font: 'bold', align: 'center' });
     if (s.brake) text(cv, 'BRAKE', W - x, H - 16, 14, P.red, { font: 'bold', align: 'right' });
     else if (s.ghost && isNum(s.ghost.delta)) fit(cv, 'GHOST ' + fmt(s.ghost.delta, 2) + 's', W - x, H - 16, 14, w * .31, s.ghost.delta <= 0 ? P.green : P.amber, { font: 'bold', align: 'right' });
@@ -938,9 +941,9 @@ function drawPanel7(cv, s, part) {
         if (!shiftNotice(cv, s, cx, 447, 19, inner) && s.ghost && isNum(s.ghost.delta)) {
             label(cv, 'GHOST ' + fmt(s.ghost.delta, 2) + 's', cx, 447, 'center');
         }
-        label(cv, 'LAMBDA', pad, H - 54);
+        label(cv, Units.name(), pad, H - 54);
         const lambdaColor = isNum(s.lambda) && s.lambda > 1.05 && isNum(s.boost) && s.boost > (s.pUnit === 'psi' ? 7.25 : String(s.pUnit).toLowerCase() === 'kpa' ? 50 : .5) ? P.red : P.text;
-        text(cv, held('lambda', s.lambda, 2, lambdaColor), W - pad, H - 54, 30, lambdaColor, { font: 'num', align: 'right' });
+        text(cv, Units.ratio(s.lambda), W - pad, H - 54, 30, lambdaColor, { font: 'num', align: 'right' });
     } else {
         if (layout === 'apex'||layout==='twin') {
             const cy = 183, r = 120;
@@ -1019,7 +1022,14 @@ function drawHud(cv, state, opts, flash) {
         if(!halo)rpm(14,27,W-28);
         speed(W*.198,halo?93:111,47,W*.32);
         gear(W*.51,halo?93:111,54,W*.23);
-        boost(W*.831,halo?95:107,W*.272,'center');
+        // A mixture gauge in slot A can use the existing secondary readout.
+        // Keep the driver's HUD visibility setting and reserved lower band intact.
+        const design=s.studioFor?s.studioFor(layout):s.studio;
+        if(opts.boost&&design&&design.dashGauge==='lambda'){
+            const item=Studio.reading(s,design,0);
+            hLabel(item.label,W*.831,halo?75:87);
+            fit(cv,item.text,W*.831,halo?95:107,25,W*.272,item.marked?P.amber:P.ice,{font:'num',align:'center'});
+        }else boost(W*.831,halo?95:107,W*.272,'center');
         if(halo)fit(cv,fmt(s.rpm)+' RPM',W*.51,146,16,W*.38,shiftColor,{font:'bold',align:'center'});
     } else if(Pro.isPro(layout)) {
         const c=Pro.config(s), tint=c.shift[1];

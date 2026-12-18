@@ -2,7 +2,9 @@
 
 Forked from 05281e7. R02 remains frozen at b4d0c07. This experimental branch has no customer channel. Keep all physical qualification, approved publishing, Store migration and recovery gates in AGENTS.md. The earlier LAB and testing notes below describe previous revisions only.
 
-Vector and Halo use the parked dashboard designer. A save selects one layout. A driver profile or presentation backup preserves both designs. Profile format 3 reads formats 1 and 2. Keep original files when evaluating upgrades. STRATA is an ID7 panel option only. No offline image verifies a visible cluster.
+Vector and Halo use the parked dashboard designer. A save selects one layout. A driver profile or presentation backup preserves both designs. Profile format 4 reads formats 1 through 3. Keep original files when evaluating upgrades. STRATA is an ID7 panel option only. No offline image verifies a visible cluster.
+
+Fresh installs use USA units. Quick settings → Measurements switches presets or edits individual units while parked. Screen units do not rewrite CSV, diagnostic limits or saved raw histories. Gasoline-equivalent AFR is Lambda × 14.7 regardless of blend. Raw Lambda is selectable. Slot A on Vector and Halo can put AFR in the existing HUD boost area when enabled. Session splits use passive speed samples only.
 
 # Local engineering follow-up to R02
 

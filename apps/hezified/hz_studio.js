@@ -1,4 +1,6 @@
 'use strict';
+const Units=require('./hz_units');
+
 // Presentation only. A marker is a percentage of a drawing scale, never a control threshold.
 const A=require('./hz_appearance');
 const {TTL}=require('./qm_freshness');
@@ -11,7 +13,7 @@ const layouts=['vector','halo'];
 const has=id=>layouts.includes(id);
 const positions=['A','B','C','D'];
 const signals=['dashGauge','dashAux','studioC','studioD'];
-const fields=['dashAccent','studioScale',...signals,...positions.flatMap(p=>['ink'+p,'unit'+p,'mark'+p])];
+const fields=['dashAccent','studioScale',...signals,...[].concat(...positions.map(p=>['ink'+p,'unit'+p,'mark'+p]))];
 const defaults=['boost','oil','coolant','iat'];
 const presets={
     Street:defaults,
@@ -30,7 +32,7 @@ const finite=Number.isFinite;
 const clamp=n=>Math.max(0,Math.min(1,n));
 const numeric=(v,d=0)=>finite(v)?v.toFixed(d):'--';
 const pick=(arr,v,f)=>arr.includes(v)?v:f;
-const ratio=u=>u==='kPa'?100:u==='bar'?1:14.5038;
+const ratio=u=>u==='kPa'?100:u==='bar'?1:Units.PSI;
 function settings(st,id){
     const out={};
     for(const field of fields)out[field]=st.get(field+suffix(id));
@@ -66,10 +68,10 @@ function reading(s,q,i){
         if(n!==null&&(n<0||n>100))n=null;
         unit='%';
     }
-    const display=x=>thermal.includes(key)?(unit==='°F'?x*1.8+32:x):pressure.includes(key)?x*ratio(unit):x;
+    const display=x=>key==='lambda'?Units.mix(x):thermal.includes(key)?(unit==='°F'?x*1.8+32:x):pressure.includes(key)?x*ratio(unit):x;
     const level=n===null?null:n/hi;
     const trip=mark?Number(mark)/100:null;
-    return {key,label:labels[key],text:n===null?'--':numeric(display(n),digits),unit,level,trip,
+    return {key,label:key==='lambda'?Units.name():labels[key],text:key==='lambda'?Units.ratio(n):n===null?'--':numeric(display(n),digits),unit,level,trip,
         limit:trip===null?'Off':numeric(display(hi*trip),digits)+unit,
         hot:n!==null&&hot,marked:level!==null&&trip!==null&&level>=trip-1e-10};
 }

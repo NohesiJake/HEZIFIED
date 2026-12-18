@@ -12,7 +12,7 @@ const f = Object.assign(resolveFixture(scenario), process.argv[5] ? JSON.parse(p
 const map = (v, conversion) => typeof v === 'number' && isFinite(v) ? conversion(v) : null;
 const bounded = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi ? v : null;
 const celsius = (v) => map(v, (n) => (n - 32) * 5 / 9);
-const bar = (v) => map(v, (n) => n / 14.5038);
+const bar = (v) => map(v, (n) => n / 14.503773773020923);
 const load = (name) => require(path.join(stage, 'source', 'javascript', name));
 const { Canvas } = load('kit/canvas');
 const { Recorder, play } = load('kit/record');
@@ -25,7 +25,7 @@ const dash = load('qm_dash');
 dash.registerTheme(load('kit/themes'));
 const theme = load('kit/themes').theme('qm_msport');
 const d = {
-    rpm: bounded(f.rpm, 0, 15000), speed: map(bounded(f.speedMph, 0, 300), (n) => n / .621371), gear: bounded(f.gear, 0, 20), gearMode: f.gearMode,
+    rpm: bounded(f.rpm, 0, 15000), speed: map(bounded(f.speedMph, 0, 300), (n) => n / 0.621371192237334), gear: bounded(f.gear, 0, 20), gearMode: f.gearMode,
     boost: bar(bounded(f.boostPsi, -20, 145)), boostTarget: bar(bounded(f.targetPsi, -20, 145)),
     oil: celsius(bounded(f.oilF, -112, 428)), coolant: celsius(bounded(f.coolantF, -112, 428)),
     iat: celsius(bounded(f.intakeF, -112, 356)), gearbox: celsius(bounded(f.gearboxF, -112, 428)),
@@ -34,12 +34,12 @@ const d = {
     gLong: bounded(f.gLong, -10, 10), brakeOn: f.brakeOn, awd: '_4WD_ALTERNATIV',
 };
 const o = {
-    G, P: (n) => n == null ? null : n * 14.5038, pU: 'psi', pDec: 1,
-    T: (n) => n == null ? null : n * 9 / 5 + 32, tU: '°F', V: (n) => n == null ? null : n * .621371,
+    G, P: (n) => n == null ? null : n * 14.503773773020923, pU: 'psi', pDec: 1,
+    T: (n) => n == null ? null : n * 9 / 5 + 32, tU: '°F', V: (n) => n == null ? null : n * 0.621371192237334,
     vU: 'mph', red: 7200, max: 8000, boostMax: 37, gearText: (d) => d.gear ? { letter: d.gearMode || 'D', num: String(d.gear), est: false } : d.gearMode ? { letter: d.gearMode, num: '', est: false } : null,
     peakBoost: bar(f.peakPsi), xd: { rear: 70, nm: 204 }, demo: true,
     torque: f.torqueLbFt, torqueU: 'lb-ft', torqueMax: 665, peakTorque: f.peakTorqueLbFt,
-    power: f.powerHp, powerU: 'hp', powerMax: 600, peakPower: f.peakPowerHp,
+    power: f.powerHp, powerU: 'HP', powerMax: 600, peakPower: f.peakPowerHp,
     peakG: f.peakG, full: false, coldLimit:scenario==='cold'?4500:null, intro:f.intro, contrast:f.contrast,
     shiftCall: f.shiftCall || null, shiftIndicator: 'segments', displayProfile: 'custom', gaugeChoice: 'gearbox',
 };
@@ -49,6 +49,9 @@ try { load('qm_hold').setOn(false); } catch (error) { if (!upstream) throw error
 const fixtureKeys = Object.keys(d);
 d.freshness = Object.fromEntries(fixtureKeys.map(key => [key, {status: d[key] == null ? (scenario==='invalid'?'INVALID':scenario==='stale'?'STALE':scenario==='unsupported'?'UNSUPPORTED':'UNAVAILABLE') : 'VALID', ageMs: d[key] == null ? null : 0, source:'Synthetic fixture'}]));
 if (!upstream) {
+    if(fs.existsSync(path.join(stage,'source/javascript/hz_units.js'))){
+        const u=load('hz_units');u.bind({get:k=>(f.metric?u.metric:u.usa)[k]});
+    }
     const sample=load('hz_instruments').history();
     for(let i=0;i<=64;i++){
         const boost=d.boost==null?null:d.boost*(.16+.84*i/64)+.23*Math.sin(i*.39)*Math.sin(i*Math.PI/64);
@@ -56,8 +59,8 @@ if (!upstream) {
     }
     if(d.speed==null){o.xd=null;d.awd=null;}
     if(f.metric)Object.assign(o,{pU:'bar',pDec:2,P:n=>n,T:n=>n,V:n=>n,tU:'°C',vU:'km/h',boostMax:2.55,
-        power:map(o.power,n=>n*.7457),powerU:'kW',powerMax:447,peakPower:map(o.peakPower,n=>n*.7457),
-        torque:map(o.torque,n=>n*1.35582),torqueU:'Nm',torqueMax:902,peakTorque:map(o.peakTorque,n=>n*1.35582)});
+        power:map(o.power,n=>n*0.7456998715822702),powerU:'kW',powerMax:447,peakPower:map(o.peakPower,n=>n*0.7456998715822702),
+        torque:map(o.torque,n=>n*1.3558179483314004),torqueU:'Nm',torqueMax:902,peakTorque:map(o.peakTorque,n=>n*1.3558179483314004)});
     Date.now=()=>scenario==='flashOff'?180:0;
 }
 const layouts = upstream ? ['upstream'] : ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace', 'twinpro', 'racepro', 'vector', 'halo'];

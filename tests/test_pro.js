@@ -10,22 +10,22 @@ const fields=sim.schema.proFields;
 const val=k=>fields.find(f=>f.key===k).options.map(q=>q[0]);
 const close=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' vs '+b);
 const sets=load('kit/app-spec.json').settings;
-assert.equal(sets.length,241);
-assert.equal(sets.reduce((n,k)=>n+(k.options||[]).length,0),1683);
+assert.equal(sets.length,249);
+assert.equal(sets.reduce((n,k)=>n+(k.options||[]).length,0),1699);
 assert.equal(sim.schema.layouts.length,12);
 assert.deepStrictEqual(sim.schema.layouts.slice(8,10),['twinpro','racepro']);
 assert.deepStrictEqual([performance.rpm,performance.gear,performance.ethanol,performance.throttle],[6500,'4',70,100]);
-close(performance.speed*.621371,120);close(performance.boost*14.5038,42.5);close(performance.lpfp*14.5038,76);
+close(performance.speed*0.621371192237334,120);close(performance.boost*14.503773773020923,42.5);close(performance.lpfp*14.503773773020923,76);
 const s={playLayout:'racepro',rpm:4100,gear:'3',speed:62,vUnit:'mph',red:7200,boost:12.4,peak:25,boostMax:37,
-    pUnit:'psi',lpfp:76/14.5038,hpfp:200,oil:101.66667,coolant:90,iat:29.44444,T:v=>v*1.8+32,tUnit:'°F',
+    pUnit:'psi',lpfp:76/14.503773773020923,hpfp:200,oil:101.66667,coolant:90,iat:29.44444,T:v=>v*1.8+32,tUnit:'°F',
     lambda:.82,throttle:68,ethanol:72,timing:12,torque:410,power:211};
 const c=Pro.config(s);
-assert.deepStrictEqual(c.slots.map(k=>Pro.reading(s,c,k).text),['12.4','0.82','72','68','76','194','215','85']);
+assert.deepStrictEqual(c.slots.map(k=>Pro.reading(s,c,k).text),['12.4','12.05','72','68','76','194','215','85']);
 close(Pro.reading(s,c,'boost').ratio,12.4/50);
 close(Pro.reading(s,c,'boost').peak,.5);
 close(Pro.reading(s,c,'throttle').ratio,.68);
 close(Pro.reading(s,c,'ethanol').ratio,.72);
-close(Pro.reading(s,c,'lpfp').ratio,76/14.5038/10);
+close(Pro.reading(s,c,'lpfp').ratio,76/14.503773773020923/10);
 assert.equal(Pro.reading(s,c,'hpfp').text,'2901');
 assert.equal(Pro.reading(s,c,'timing').text,'12.0');
 assert.equal(Pro.reading({...s,ethanol:null},c,'ethanol').text,'--');
@@ -39,15 +39,15 @@ for(const layout of ['racepro','twinpro']){
 }
 for(const p of val('proBoost')){
     for(const u of ['bar','psi','kPa']){
-        const boost=u==='bar'?1:u==='psi'?14.5038:100;
+        const boost=u==='bar'?1:u==='psi'?load('hz_units').PSI:100;
         const test={...s,pUnit:u,boost,pro:{proBoost:p}};
-        close(Pro.reading(test,Pro.config(test),'boost').ratio,14.5038/(+p));
+        close(Pro.reading(test,Pro.config(test),'boost').ratio,load('hz_units').PSI/(+p));
     }
 }
 for(const k of ['proRpm','proSpeed'])for(const v of val(k))for(const vUnit of ['mph','km/h']){
     const p=Pro.config({...s,vUnit,pro:{[k]:v}});
     const speed=k==='proSpeed', max=speed?p.speed:p.rpm;
-    assert.equal(max,speed&&vUnit==='km/h'?Math.round(v/.621371):Number(v));
+    assert.equal(max,speed&&vUnit==='km/h'?Math.round(v/0.621371192237334):Number(v));
     close(Pro.angle(0,max),187);close(Pro.angle(max,max),446);close(Pro.angle(max/2,max),316.5);
     assert.equal(Pro.angle(null,max),null);assert.equal(Pro.angle(NaN,max),null);
     close(Pro.angle(max+100,max),446);

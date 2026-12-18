@@ -1,13 +1,15 @@
 'use strict';
+const Units=require('./hz_units');
+
 /** The availability page is a read-only consumer of the runtime telemetry snapshot. */
 const rows = [
     ['rpm', 'Engine RPM', 'rpm'], ['speed', 'Vehicle speed', 'speed'], ['gear', 'Reported gear', ''],
-    ['throttle', 'Throttle', '%'], ['torque', 'Engine torque', 'Nm'], ['powerCalc', 'Calculated power', 'kW', 'power'],
-    ['powerPct', 'Sport-display power', '%'], ['boost', 'Boost', 'pressure'], ['boostTarget', 'Boost target', 'pressure'],
-    ['boostActual', 'Boost actual', 'pressure'], ['lambda', 'Lambda', ''], ['lpfp', 'Low fuel pressure', 'pressure'],
-    ['hpfp', 'High fuel pressure', 'pressure'], ['ethanol', 'Engine-reported ethanol', '%'], ['timing', 'Ignition timing', '°'],
+    ['throttle', 'Throttle Position', '%'], ['torque', 'Engine torque', 'Nm'], ['powerCalc', 'Calculated power', 'kW', 'power'],
+    ['powerPct', 'Sport-display power', '%'], ['boost', 'Boost', 'pressure'], ['boostTarget', 'Boost Target', 'pressure'],
+    ['boostActual', 'Boost actual', 'pressure'], ['lambda', 'Lambda', ''], ['lpfp', 'LPFP', 'pressure'],
+    ['hpfp', 'HPFP Actual', 'pressure'], ['ethanol', 'Ethanol Content', '%'], ['timing', 'Ignition Timing', '°'],
     ['loadTarget', 'Air charge requested', '%'], ['loadActual', 'Air charge actual', '%'], ['oil', 'Engine oil temperature', 'temp'],
-    ['coolant', 'Coolant temperature', 'temp'], ['iat', 'Intake air temperature', 'temp'], ['gearbox', 'Transmission oil', 'temp'],
+    ['coolant', 'Coolant temperature', 'temp'], ['iat', 'Intake Air Temp (IAT)', 'temp'], ['gearbox', 'Transmission Temperature', 'temp'],
     ['egs', 'Transmission oil (EGS)', 'temp', 'gearbox'], ['ambient', 'Outside temperature', 'temp'],
     ['gLat', 'Lateral acceleration', 'g', 'g'], ['gLong', 'Longitudinal acceleration', 'g', 'g'], ['splitRear', 'Torque split rear', '%'],
     ['pFL', 'Tyre pressure · FL', 'pressure'], ['pFR', 'Tyre pressure · FR', 'pressure'], ['pRL', 'Tyre pressure · RL', 'pressure'], ['pRR', 'Tyre pressure · RR', 'pressure'],
@@ -54,17 +56,17 @@ function draw(cv, t, G, data, st, layout, o) {
         const meta = allStates[start + i];
         const value = meta.value, yy = top + i * h;
         if (i % 2 === 0) cv.roundRect(x + 12, yy + 1, w - 24, h - 2, 4, C.raised);
-        let v = value, u = unit;
+        let v = key==='lambda'?Units.mix(value):value, u = unit;
         if (unit === 'pressure') { v = o.P(v); u = o.pU; }
         else if (unit === 'temp') { v = o.T(v); u = o.tU; }
         else if (unit === 'Nm' && o.TQ) { v = o.TQ(v); u = o.tqU; }
         else if (unit === 'kW' && o.PW) { v = o.PW(v); u = o.pwU; }
         else if (unit === 'speed') { v = o.V(v); u = o.vU; }
-        const text = meta.valid && G.isNum(v) ? G.fmt(v, key==='ethanol'?1:['pressure', 'g', ''].includes(unit) && !['gear', 'rpm'].includes(key) ? 2 : 0) + (u ? ' ' + u : '') : '--';
+        const text = meta.valid && G.isNum(v) ? G.fmt(v, unit==='pressure'?(o.pU==='psi'?(key==='hpfp'?0:1):2):key==='ethanol'||key==='timing'?1:['g', ''].includes(unit) && !['gear', 'rpm'].includes(key) ? 2 : 0) + (u ? ' ' + u : '') : '--';
         const age = meta.ageMs == null ? '--' : meta.ageMs < 1000 ? meta.ageMs + ' ms' : (meta.ageMs / 1000).toFixed(1) + ' s';
         const channel = logKey || key;
         const log = Array.isArray(o.channels) && o.channels.includes(channel) ? 'Selected' : Array.isArray(o.loggingChannels) && o.loggingChannels.includes(channel) ? 'Not selected' : '--';
-        const values = [title, text, meta.source || '--', meta.status, age, log];
+        const values = [key==='lambda'?(Units.name()==='AFR'?'Lambda (AFR)':'Lambda'):title, key==='lambda'&&meta.valid?Units.ratio(value):text, meta.source || '--', meta.status, age, log];
         const col = meta.status === 'VALID' ? C.green : meta.status === 'ESTIMATED' ? C.sky : meta.status === 'INVALID' || meta.status === 'STALE' ? C.amber : C.muted;
         values.forEach((str, j) => {
             if (j === 3) { Secondary.badge(cv, str, columns[j], yy + (h - 24) / 2, widths[j] - 5, col); return; }

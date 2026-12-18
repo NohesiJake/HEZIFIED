@@ -149,7 +149,7 @@ try {
     assert.strictEqual(monitor.verdict, 'MONITOR');
     const check = analyse(rows((d) => { remove(d, 'lambda'); d.boost = 0.7; }));
     assert.strictEqual(check.verdict, 'CHECK');
-    assert(!analyse(rows((d) => { d.lambda = 0.82; remove(d, 'boost'); })).findings.some((f) => f.sev === 'ok' && /LAMBDA/.test(f.title)));
+    assert(!analyse(rows((d) => { d.lambda = 0.82; remove(d, 'boost'); })).findings.some((f) => f.sev === 'ok' && /LAMBDA|AFR/.test(f.title)));
 
     const old = coach();
     const oldRows = rows().map((r) => r.slice(0, 15));

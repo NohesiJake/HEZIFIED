@@ -1,4 +1,6 @@
 'use strict';
+const Units=require('./hz_units');
+
 /**
  * qm_settings.js - the Queensland Motorsport settings page: the app's settings (app.json, through the kit's
  * Settings: schema, shown, display, set) in the app's own look, opened from the page menu's SETTINGS.
@@ -181,6 +183,8 @@ function cards(ui, groupShown, probe) {
         if (hidden) out.push(true);
         return out;
     }
+    if((group==='Screen & units'||quick)&&ui.openUnits)
+        out.unshift({kind:'link',key:'units',label:'Measurements · '+Units.preset(st),value:'USA, Metric, Custom and performance splits'});
     if(group==='Appearance' && ui.openStudio){
         if(ui.presentationEdit()&&!st.memoryOnly)out.unshift({kind:'link',label:'Dashboard designer',value:'Vector and Halo · preview before saving',key:'studio'});
         else out.unshift({kind:'diag',label:'Dashboard designer',value:'Park before editing a dashboard'});
@@ -225,7 +229,7 @@ function cards(ui, groupShown, probe) {
         r.tools.forEach((it) => out.push({ kind: 'run', it, tool: true }));
     }
     if (group === 'Recording' && active(ui) && ui.logger) {
-        ui.logger.allChannels().forEach((c) => out.push({ kind: 'chan', key: c[0], label: 'Record ' + c[1] }));
+        ui.logger.allChannels().forEach((c) => out.push({ kind: 'chan', key: c[0], label: 'Record ' + (c[0]==='lambda'?Units.name()+' (raw ratio in CSV)':c[0]==='hpfp'?'HPFP Actual':c[0]==='lpfp'?'LPFP':c[1]) }));
     }
     if (group === 'System' && active(ui) && ui.openKit) out.push({ kind: 'kit' });
     if (group === 'Appearance' && active(ui)) {
@@ -381,6 +385,7 @@ function drawSettings(cv, t, G, ui, lay) {
             target(cv,x,y,w,h,()=>{
                 if (c.key==='clusterDetails') { S.clusterHelp=false; S.clusterDetails=true; S.clusterAction=''; }
                 else if (c.key==='factory') { S.clusterAction=ui.restoreCluster && ui.restoreCluster(); S.clusterActionUntil=Date.now()+5000; S.clusterHelp=false; S.clusterDetails=true; }
+                else if(c.key==='units')ui.openUnits();
                 else if (c.key==='studio') ui.openStudio();
                 else if (c.key==='profiles') ui.openProfiles();
                 else ui.openHealth(c.key);
@@ -540,9 +545,10 @@ function drawSettings(cv, t, G, ui, lay) {
         const rawValue = st.get(s.key);
         const choice = s.type === 'choice' && (s.options || []).find(o => o[0] === rawValue);
         let val = typeof st.display === 'function' ? String(st.display(s.key)) : String(choice ? choice[1] : rawValue);
+        val=Units.text(s.key,rawValue,val,st);
         if (((/^dashGauge/.test(s.key) && !PRO.isPro(st.get('playLayout'))) || s.key === 'shiftIndicator') && st.get('displayProfile') && st.get('displayProfile') !== 'custom') val += ' · Custom';
         if (s.key === 'displayProfile') {
-            const summaries = { daily: 'Gearbox / dots', performance: 'Boost target / split', track: 'Intake / segments', diagnostics: 'Lambda / segments' };
+            const summaries = { daily: 'Gearbox / dots', performance: 'Boost target / split', track: 'Intake / segments', diagnostics: Units.name()+' / segments' };
             const profile = st.get(s.key);
             if (Object.prototype.hasOwnProperty.call(summaries, profile)) val += ' · ' + summaries[profile];
         }
@@ -558,8 +564,8 @@ function drawSettings(cv, t, G, ui, lay) {
 
 /** The values of one choice / number setting over the right panel, to pick one (BACK or a pick closes it). */
 function valuesOf(st, s) {
-    if (s.type === 'choice') return s.options.map((o) => [o[0], o[1]]);
-    return (s.steps || []).map((v) => [v, typeof st.numberText === 'function' ? st.numberText(s, v) : String(v) + (s.unit ? ' ' + s.unit : '')]);
+    if (s.type === 'choice') return s.options.map((o) => [o[0],Units.text(s.key,o[0],o[1],st)]);
+    return (s.steps || []).map(v=>[v,Units.text(s.key,v,typeof st.numberText==='function'?st.numberText(s,v):String(v)+(s.unit?' '+s.unit:''),st)]);
 }
 function layoutThumbnail(cv, name, x, y) {
     const w = 90, h = 36, blue = '#0088ff', track = '#26394d';

@@ -43,7 +43,17 @@ function render(name, fn, wide) {
     const W = wide ? 1660 : 1600, bottom = wide ? 620 : G.BOTTOM, offX = wide ? 220 : 0;
     const cv = new Recorder(W + offX, bottom + 8);
     cv.clear(t.bg);
+    const labels=[],text=cv.text;
+    cv.text=function(value,...args){labels.push(String(value));return text.call(this,value,...args);};
     fn(cv, { W, bottom, offX });
+    if(name==='datalogger'){
+        assert(labels.includes('AFR') && labels.includes('14.70') && labels.includes('psi'),labels.join('|'));
+        assert.equal(history[history.length-1][3],1);
+    }
+    if(name==='tune-partial-warnings'){
+        assert(labels.some(label=>label.includes('AFR')) && labels.some(label=>label.includes('11.76') && label.includes('14.26')),labels.join('|'));
+        assert(!labels.some(label=>label.includes('°C')));
+    }
     cv.targets.forEach((target) => {
         assert(target.w >= 20 && target.h >= 20, name + ': small target ' + target.key);
         assert(target.x >= offX && target.x + target.w <= W + offX + 1, name + ': horizontal bounds ' + target.key);
@@ -74,7 +84,9 @@ const logger = {
     start: () => { starts++; }, stop: () => { stops++; }, mark: () => { marks++; }, elapsed: () => 12345,
     list: () => [{ name: '20261217-160000.csv', size: 1400, at: new Date() }], exportUsb: async () => { exportCount++; },
 };
-const loggerFrame = (cv, lay) => drawLogger(cv, t, logger, G, lay);
+const units=load('hz_units');
+history[history.length-1]=[Date.now(),3200,1,1];
+const loggerFrame = (cv, lay) => drawLogger(cv, t, logger, G, {...lay,units:{pU:'psi',pDec:1,P:v=>units.convert(v,'pressUnit'),tU:'°F',vU:'mph',tqU:'lb-ft',pwU:'HP'}});
 let targets = render('datalogger', loggerFrame);
 ['log.p.pull', 'log.p.track', 'log.p.temp', 'log.save', 'log.rec', 'log.usb'].forEach((key) => target(targets, key));
 target(targets, 'log.save').run();

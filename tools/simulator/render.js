@@ -79,20 +79,20 @@ function create(stage, fixtureFile) {
     const resolve = name => Object.assign({},fixtures.comparison,
         fixtures[name] && fixtures[name].extends ? resolve(fixtures[name].extends) : {},fixtures[name] || {});
     const finite=(n,f)=>typeof n==='number' && Number.isFinite(n)?f(n):null;
-    const c=n=>finite(n,x=>(x-32)*5/9), bar=n=>finite(n,x=>x/14.5038);
+    const c=n=>finite(n,x=>(x-32)*5/9), bar=n=>finite(n,x=>x/14.503773773020923);
     function scenario(name) {
         const f=resolve(name);
-        return {rpm:f.rpm,speed:finite(f.speedMph,x=>x/.621371),gear:f.gear?String(f.gear):f.gearMode||'P',
+        return {rpm:f.rpm,speed:finite(f.speedMph,x=>x/0.621371192237334),gear:f.gear?String(f.gear):f.gearMode||'P',
             boost:bar(f.boostPsi),boostTarget:bar(f.targetPsi),oil:c(f.oilF),coolant:c(f.coolantF),
             gearbox:c(f.gearboxF),iat:c(f.intakeF),throttle:f.throttle,lambda:f.lambda,ethanol:f.ethanol,
-            lpfp:f.lpfp,hpfp:f.hpfp,torque:finite(f.torqueLbFt,x=>x*1.35582),power:finite(f.powerHp,x=>x*.7457),
+            lpfp:f.lpfp,hpfp:f.hpfp,torque:finite(f.torqueLbFt,x=>x*1.3558179483314004),power:finite(f.powerHp,x=>x*0.7456998715822702),
             gLat:f.gLat,gLong:f.gLong,brakeOn:!!f.brakeOn};
     }
     const scenarios={cold:scenario('cold'),idle:scenario('idle'),normal:scenario('normal'),high:scenario('redline'),
         warning:scenario('warning-shift'),recovered:scenario('recovered'),reference:scenario('comparison')};
-    scenarios.performance=Object.assign({}, scenarios.reference,{rpm:6500,gear:'4',speed:120/.621371,boost:bar(42.5),ethanol:70,lpfp:bar(76),throttle:100});
-    scenarios.approved=Object.assign({}, scenarios.reference,{rpm:4100,gear:'3',speed:62/.621371,boost:bar(12.4),ethanol:72,lpfp:bar(76),throttle:68,lambda:.82,oil:c(215),coolant:c(194),iat:c(85)});
-    scenarios.shift=Object.assign({}, scenarios.approved,{rpm:7200,gear:'4',speed:117/.621371});
+    scenarios.performance=Object.assign({}, scenarios.reference,{rpm:6500,gear:'4',speed:120/0.621371192237334,boost:bar(42.5),ethanol:70,lpfp:bar(76),throttle:100});
+    scenarios.approved=Object.assign({}, scenarios.reference,{rpm:4100,gear:'3',speed:62/0.621371192237334,boost:bar(12.4),ethanol:72,lpfp:bar(76),throttle:68,lambda:.82,oil:c(215),coolant:c(194),iat:c(85)});
+    scenarios.shift=Object.assign({}, scenarios.approved,{rpm:7200,gear:'4',speed:117/0.621371192237334});
     // Manual reconstructions of visible readings. Unobserved channels stay empty.
     const parked = {...Object.fromEntries(Object.keys(limits).map(k=>[k,null])),speed:0,gear:'P',throttle:0};
     scenarios.g80={...parked,rpm:0,lambda:1,oil:c(93),coolant:c(93),iat:c(90)};
@@ -106,6 +106,8 @@ function create(stage, fixtureFile) {
     function render(input={},report) {
         const p=input.preferences || {}, raw=input.telemetry || {}, layout=choose(p.layout,layouts,'phantom');
         const surface=choose(p.surface,surfaces,'dashboard'), metric=p.units==='metric';
+        const units=load('hz_units');
+        units.bind({get:k=>k==='mixtureUnit'?(p.mixture==='lambda'?'lambda':'afr'):(metric?units.metric:units.usa)[k]});
         const status=choose(p.status,statuses,'normal'), missing=status!=='normal';
         const num=(key)=>{
             const val=Object.prototype.hasOwnProperty.call(raw,key)?raw[key]:base[key];
@@ -135,7 +137,7 @@ function create(stage, fixtureFile) {
             cv.text('HEZIFIED layers shown   '+preview.shown+' / '+preview.expected,x,y+42*scale,21*scale,'#b0c9e1',center);
             return cv;
         }
-        const P=n=>finite(n,x=>metric?x:x*14.5038), T=n=>finite(n,x=>metric?x:x*9/5+32), V=n=>finite(n,x=>metric?x:x*.621371);
+        const P=n=>finite(n,x=>metric?x:x*14.503773773020923), T=n=>finite(n,x=>metric?x:x*9/5+32), V=n=>finite(n,x=>metric?x:x*0.621371192237334);
         const gaugeList=opts('dashGauge'+layout[0].toUpperCase()+layout.slice(1)).map(x=>x[0]);
         const accent=choose(p.accent,opts('appearanceAccent').map(x=>x[0]),'phantom');
         const profile=choose(p.profile,opts('displayProfile').map(x=>x[0]),'custom');
@@ -146,9 +148,9 @@ function create(stage, fixtureFile) {
         const options={G,P,T,V,pU:metric?'bar':'psi',pDec:metric?2:1,tU:metric?'°C':'°F',vU:metric?'km/h':'mph',
             red:7200,max:8000,boostMax:metric?2.55:37,playLayout:layout,
             gearText:x=>x.gear?{letter:'D',num:String(x.gear),est:false}:x.gearMode?{letter:x.gearMode,num:'',est:false}:null,
-            peakBoost:d.boost,xd:missing?null:{rear:70,nm:204},demo:true,torque:finite(d.torque,x=>metric?x:x/1.35582),
-            torqueU:metric?'Nm':'lb-ft',torqueMax:metric?902:665,power:finite(d.power,x=>metric?x:x/.7457),
-            powerU:metric?'kW':'hp',powerMax:metric?447:600,peakTorque:null,peakPower:null,peakG:null,
+            peakBoost:d.boost,xd:missing?null:{rear:70,nm:204},demo:true,torque:finite(d.torque,x=>metric?x:x/1.3558179483314004),
+            torqueU:metric?'Nm':'lb-ft',torqueMax:metric?902:665,power:finite(d.power,x=>metric?x:x/0.7456998715822702),
+            powerU:metric?'kW':'HP',powerMax:metric?447:600,peakTorque:null,peakPower:null,peakG:null,
             full:false,coldLimit:d.oil!=null&&d.oil<50?4500:null,contrast:p.theme==='day'?'day':'night',
             appearanceAccent:accent,displayProfile:profile,gaugeChoice:gauge,auxChoice:aux,
             shiftIndicator:'segments',graph,oilWarn:120,coolantWarn:110,gearboxWarn:115,iatWarn:60,

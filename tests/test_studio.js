@@ -24,7 +24,7 @@ try{
     for(const [key,pattern] of [['readFail',/unavailable/],['error',/Incomplete/],['held',/Paused/]]){
         scan.lights[key]=true;assert.match(L.summary(scan).state,pattern);delete scan.lights[key];
     }
-    const data={oil:100,boost:14.5038,boostMax:29.0076,pUnit:'psi',tUnit:'°C',hpfp:200};
+    const data={oil:100,boost:load('hz_units').PSI,boostMax:2*load('hz_units').PSI,pUnit:'psi',tUnit:'°C',hpfp:200};
     const q={dashGauge:'oil',unitA:'us',markA:'60'};
     const a=S.reading(data,q,0);
     assert.equal(a.text,'212');assert.equal(a.unit,'°F');assert(a.marked);assert(!a.hot);
