@@ -21,6 +21,9 @@
 // first: a throw in any timer (QM's or the kit's) is logged and QM goes on, never ended by it (qm_safe.js)
 const QMSafe = require('./qm_safe');
 QMSafe.install();
+const Support = require('./hz_support');
+let sessionDebug = null;
+try {
 const fs = require('fs');
 const path = require('path');
 const mgu = require('./kit/mgu');
@@ -29,7 +32,6 @@ const QM = require('./qm_dash');
 const Hold = require('./qm_hold');
 const Instruments = require('./hz_instruments');
 const Pro = require('./hz_pro');
-const Support = require('./hz_support');
 const Timers = require('./hz_timers');
 const Schedule = require('./hz_schedule');
 const { Freshness, readReportedEthanol, coherent } = require('./qm_freshness');
@@ -178,8 +180,20 @@ function modeOf(o) {
     return null;
 }
 
-mgu.run({
+const starting = mgu.run({
     async start(ctx) {
+        const debug = Support.attach(ctx);
+        ctx.debug = sessionDebug = debug;
+        try { return await startApplication(ctx,debug); }
+        catch(e) { debug.event('startupFailed',e); throw e; }
+    }
+});
+if (starting && typeof starting.catch==='function') starting.catch(e=>{
+    if(sessionDebug)sessionDebug.event('startupFailed',e);
+    else Support.earlyFailure(e,'startupFailed');
+    throw e; // preserve native rejection handling
+});
+async function startApplication(ctx,debug) {
         const { ui, settings, log } = ctx;
         const isolated = !!(ctx.session && ctx.session.isolated);
         const shareState = () => isolated ? {shared:false} : QMShare.state();
@@ -195,6 +209,7 @@ mgu.run({
             if(clusterOut)clusterOut.stop();
             if(wheel)wheel.stop();
             if(ambient)ambient.stop();
+            debug.shutdown();
             // The native app process owns the remaining SDK handles.
         });
         QMSafe.setLog(log);
@@ -941,7 +956,7 @@ mgu.run({
         settings.onChange(k => { if (k === 'portInjection') { ethanolConfirmed.clear(); telemetry.fail('ethanol'); } });
         const normalizeDashboardLayout = () => {
             const value = settings.get('playLayout'), valid = QM.normalizeLayout(value);
-            if (value !== valid) settings.set('playLayout', valid);
+            if (value !== valid) { debug.event('invalidSetting'); settings.set('playLayout', valid); }
         };
         const presentationKeys = ['appearanceAccent', 'displayProfile', 'shiftIndicator', 'dashGaugePhantom', 'dashGaugeApex', 'dashGaugeVelocity', 'dashGaugeStealth', 'dashGaugeCircuit'];
         for (const field of ctx.spec.settings) {
@@ -950,7 +965,7 @@ mgu.run({
         const presentationSpecs = new Map((ctx.spec.settings || []).filter((spec) => presentationKeys.includes(spec.key)).map((spec) => [spec.key, spec]));
         function normalizePresentation(key) {
             const spec = presentationSpecs.get(key); if (!spec) return;
-            if (!spec.options.some((option) => (Array.isArray(option) ? option[0] : option) === settings.get(key))) settings.set(key, spec.default);
+            if (!spec.options.some((option) => (Array.isArray(option) ? option[0] : option) === settings.get(key))) { debug.event('invalidSetting'); settings.set(key, spec.default); }
         }
         normalizeDashboardLayout();
         presentationKeys.forEach(normalizePresentation);
@@ -1092,7 +1107,7 @@ mgu.run({
             if (G.isNum(d.gLat) && G.isNum(d.gLong)) raise(pk, 'g', Math.hypot(d.gLat, d.gLong));
             const pu = settings.get('pressUnit'), bm = BOOST_MAX[settings.get('boostMax')] || BOOST_MAX['2.55'];
             const dashData = coherent(d, ['boost', 'boostTarget']) || d.boost == null ? d : Object.assign({}, d, { boostTarget: null });
-            QM.drawQm(cv, t, dashData, Object.assign({}, visualState(d), Instruments.presentation(settings, selected), {
+            try { QM.drawQm(cv, t, dashData, Object.assign({}, visualState(d), Instruments.presentation(settings, selected), {
                 G, P, pU: pU(), pDec: pressU()[2], T, tU: tU(), V, vU: settings.get('speedUnit') === 'mph' ? 'mph' : 'km/h',
                 red: engine.redline(), max: engine.scaleMax(), boostMax: pu === 'psi' ? bm[1] : pu === 'kpa' ? bm[2] : bm[0],
                 pro:Pro.settings(settings,selected), gearText, peakBoost: settings.get('peaks') && G.isNum(d.boost) ? pk.boost : null, xd: xdriveSplit(d), demo: usingDemo(),
@@ -1104,7 +1119,7 @@ mgu.run({
                 oilWarn: settings.get('oilWarn'), coldLimit: coldZone(d.oil, engine.redline()), powerEstimated: power(d).calc,
                 torque: TQ(d.torque), torqueU: tqU(), power: PW(power(d).kw), powerU: pwU(),
                 full: !trial && settings.get('dashFull') !== false, left: side ? side.w : 0, dy: QMMotion.dy(),
-            }));
+            })); } catch(e) { debug.event('layoutFailed',e);throw e; }
         }
 
         /* ---- Exhaust & Tune (qm_exhaust.js): the flap and the MHD tune ---- */
@@ -1237,7 +1252,7 @@ mgu.run({
             }
         });
         function drawSettingsPage(cv, t) {
-            const ui = { settings, state: setState, support:()=>support.snapshot(supportInput()),
+            const ui = { settings, state: setState, debug, support:()=>support.snapshot(supportInput()),
                 feedback:()=>support.exportLocal(supportInput()), feedbackStatus:support.status, trial:value=>{setState.trial=QM.normalizeLayout(value);}, presentationEdit: () => usingDemo() || data().speed === 0, previewDashboard: () => { showSet = false; page = 0; return render(); }, logger, ambient, cabin: cabin ? { status: () => cabin.status(), lookAgain: () => cabin.lookAgain() } : null, cluster: () => (clusterOut && clusterOut.health ? clusterOut.health() : null), wheel: () => (wheelView ? wheelView() : null), isolated, running: () => isolated ? { apps: [], tools: [], unavailable: true } : require('./qm_running').scan(), obd: () => (shareState().shared ? 'OBD shared with another tool' : ''), stopAll: () => (ctx.panic && ctx.panic.on ? 'ON (from ' + (ctx.panic.by === ctx.spec.id ? 'HEZIFIED' : ctx.panic.by) + '): press again to resume' : ''), openKit: () => { if (ctx.display && ctx.display.openSettings) ctx.display.openSettings(); } };
             if (!side) {
                 QMSet.drawSettings(cv,t,G,ui,{W:1600,bottom:G.BOTTOM});
@@ -1732,12 +1747,33 @@ mgu.run({
             }
         }
 
+        debug.event('renderer');
         async function render() {
             const frameStarted = telemetry.clock();
+            let ok=false;
+            try {
+                ok=await renderFrame();
+            } catch(e) {
+                support.error('render');
+                debug.event('renderFailed',e);
+                throw e;
+            } finally {
+                const ms=Math.max(0,telemetry.clock()-frameStarted);
+                support.frame(ms);
+                debug.frame(ms,ok);
+            }
+        }
+        async function renderFrame() {
             QMGlass.setLayout(settings.get('playLayout'));
             const t = ctx.theme(), d = data();
             const cv = ctx.canvas(W, H).clear(t.bg);
             if (page >= pageCount()) page = 0;
+            const surface=cv.place||{};
+            const debugPage=showSet?(setState.group==='Developer & Support'?'developer':'settings'):
+                page===supportIndex()?'support':page===0?'dash':PAGES[page]||'mix';
+            debug.view(settings.get('playLayout'),debugPage,surface.w||W,surface.h||H,
+                ctx.display&&ctx.display.gpu&&ctx.display.gpu.ready?'gpu':'software',
+                timers.size(),!!(ctx.display&&ctx.display.focusGone>=2),settings.listeners);
             side = sideRoom(cv);
             // the rail replaces the kit's header row (tabs, Settings), so the page moves up and grows into it
             if (ctx.display && ctx.display.setHeader) ctx.display.setHeader(!side);
@@ -1820,7 +1856,10 @@ mgu.run({
                     } : null;
                     cv.xf(s0, ox0, oy0); QMXmas.drawMain(cv, XW, XH, e, { logo, bg, image }); cv.xf(); } else xmasAt = 0; }
             if (!render.n) { render.n = 1; log.info('first frame drawn'); }
-            try { await ui.image('MAIN_GFX', cv); } catch (e) { support.error('render'); throw e; } finally { support.frame(Math.max(0,telemetry.clock()-frameStarted)); }
+            const blank=cv.recording&&cv.n<=2;
+            if(blank)debug.event('blank');
+            await ui.image('MAIN_GFX', cv);
+            return !blank;
         }
 
         ui.onClick('BTN_PAGE', () => { showSet=false; page = (page + 1) % pageCount(); return render(); });
@@ -1928,9 +1967,13 @@ mgu.run({
             if (want && !panic.on) { obdHold = true; panic.set(true); log.warn('obd share: the other apps stopped while the OBD tool uses the engine unit'); }
             else if (!want && obdHold) { obdHold = false; if (panic.on && panic.by === ctx.spec.id) panic.set(false); log.info('obd share: the other apps go on again'); }
         }, 2000).unref();
+        debug.event('ready');debug.flush();
         log.info('first render');
         const t0 = Date.now();
         render().then(() => log.info('first frame done ' + (Date.now() - t0) + ' ms')).catch((e) => log.warn('first render: ' + e));
-    },
-});
+}
+} catch (error) {
+    Support.earlyFailure(error,'moduleFailed');
+    throw error;
+}
 

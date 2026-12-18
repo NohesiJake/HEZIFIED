@@ -37,7 +37,7 @@ const SWATCH = ['#ff8a1e', '#ffd21e', '#8ee03c', '#28d7a0', '#2ec9ff', '#2f6bff'
  * each group that has some hidden says how many and flips it). Each setting keeps its app.json group (oldGroupOf):
  * the special cards (colour swatches, the cabin light's zones, the logger's channels, status lines) still go by that.
  */
-const SHOWN = ['Quick settings', 'Appearance', 'Screen & units', 'Exhaust & tune', 'Steering wheel', 'Live view', 'Gauges', 'Page tiles', 'Cluster', 'HUD', 'Boost light', 'Cabin light', 'Light show', 'Recording', 'Fuel mix', 'Car & safety', 'System', 'Diagnostics', 'About HEZIFIED'];
+const SHOWN = ['Quick settings', 'Appearance', 'Screen & units', 'Exhaust & tune', 'Steering wheel', 'Live view', 'Gauges', 'Page tiles', 'Cluster', 'HUD', 'Boost light', 'Cabin light', 'Light show', 'Recording', 'Fuel mix', 'Car & safety', 'System', 'Diagnostics', 'About HEZIFIED', 'Developer & Support'];
 /** one line under each group's title: what is in it, in plain words */
 const DESC = {
     'Quick settings': 'Everyday switches in one place',
@@ -217,7 +217,7 @@ function drawSettings(cv, t, G, ui, lay) {
     OFFX = lay.offX || 0;
     const st = ui.settings, S = ui.state, W = lay.W || 1600, top = G.TOP + 18, bot = (lay.bottom || G.BOTTOM) - 8;
     if (SHOWN.indexOf(S.group) < 0) S.group = SHOWN[0];
-    const groups = SHOWN.filter((g) => cards(ui, g).length > 0);
+    const groups = SHOWN.filter((g) => g==='Developer & Support' ? !!(ui.debug && ui.debug.info) : cards(ui, g).length > 0);
 
     /* ---- groups ---- */
     const gx = 24, gw = 250, gh = Math.min(50, (bot - top - 30) / groups.length);
@@ -226,12 +226,19 @@ function drawSettings(cv, t, G, ui, lay) {
         const y = top + 15 + i * gh, on = g === S.group;
         if (on) { cv.fillRect(gx, y + 4, 4, gh - 8, '#2f74ff'); cv.fillRect(gx + 4, y + 4, gw - 22, gh - 8, [47, 116, 255, 46]); }
         cv.text(g.toUpperCase(), gx + 24, y + gh / 2 + 6, 16, on ? '#ffffff' : '#9fb0cc', { font: 'bold', spacing: 0.2 });
-        target(cv, gx + 4, y + 4, gw - 16, gh - 8, () => { S.group = g; S.page = 0; S.pick = null; }, 'set.g.' + i, 6, 0, null, on);
+        target(cv, gx + 4, y + 4, gw - 16, gh - 8, () => {
+            S.group = g; S.page = 0; S.pick = null; S.debugLines=null; S.clearUntil=0;
+        }, g==='Developer & Support'?'set.developer':'set.g.' + i, 6, 0, null, on);
     });
 
     /* ---- the group's cards ---- */
     const rx = gx + gw + 24, rw = W - 24 - rx;
     panel(cv, rx, top, rw, bot - top);
+    if (S.group==='Developer & Support' && ui.debug && ui.debug.info) {
+        try {require('./hz_support').developer(cv,ui,rx,top,rw,bot-top,OFFX);}
+        catch(e){ui.debug.event('renderFailed',e);cv.text('Developer tools unavailable',rx+28,top+42,20,CREAM);}
+        return;
+    }
     cv.text(S.group.toUpperCase(), rx + 26, top + 42, 28, CREAM, { font: 'bold', spacing: 0.1 });
     if (DESC[S.group]) cv.text(fit(cv, DESC[S.group], 15, rw - 260, {}), rx + 26, top + 66, 15, DIM);
     const list = cards(ui, S.group);

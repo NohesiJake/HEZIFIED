@@ -180,6 +180,22 @@ function testOwnershipAndRecovery() {
     assert.strictEqual(h.cr.alerts().length, 2, 'rejected upload did not retry');
     h.stop();
 }
+function testObservedTransitions() {
+    const h=harness({clusterWidget:'on',clusterMode:'menu',hud:'on'});
+    const events=[],displays=[];
+    h.ctx.debug={event:code=>events.push(code),display:which=>displays.push(which)};
+    for(let i=0;i<5;i++)h.step();
+    h.cr.emit('target','hud','shown','hezified','ready');h.step();
+    h.cr.emit('target','hud','suspended','other','private text');h.step();
+    h.cr.emit('target','hud','shown','hezified','ready');h.step();
+    h.cr.disconnectNative();h.cr.readyNative();
+    for(let i=0;i<4;i++)h.step();
+    h.stop();
+    for(const k of ['connect','connected','hudInit','hudAcquired','hudReleased','hudRestored','disconnect','recovery','clusterClosed'])
+        assert(events.includes(k),k+' absent from '+events.join(','));
+    assert(!events.join('').includes('private'));
+    assert(displays.length>0);
+}
 function testLifecycle() {
     assert.equal(cluster.panoramaFor({driveName:'Sport'}).w,840);
     assert.equal(cluster.panoramaFor({driveName:'Comfort'}).w,1140);
@@ -311,7 +327,7 @@ function testVisuals() {
     picture('partial-report', 600, 470, (cv) => cluster.drawPopup(cv, { kind: 'pull', r: report() }), ['INSUFFICIENT DATA', 'CHECK DATA COVERAGE', 'SPOT ON'], ['CLEAN PULL']);
 }
 try {
-    testLifecycle(); testDefault(); testDisabled(); testOwnershipAndRecovery(); testPopupsAndSurfaces(); testDashboards(); testVisuals();
+    testObservedTransitions(); testLifecycle(); testDefault(); testDisabled(); testOwnershipAndRecovery(); testPopupsAndSurfaces(); testDashboards(); testVisuals();
     console.log('Cluster delivery, ownership, restart, popup priorities and extended display bounds checks passed');
 } finally {
     Date.now = original.now;

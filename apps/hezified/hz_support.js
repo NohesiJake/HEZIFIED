@@ -91,4 +91,138 @@ function draw(cv, info, options) {
     cv.text('SAVE LOCAL BETA FEEDBACK',W-196,y+21,14,ink,{font:'bold',align:'center'});
     if(cv.target && options.save)cv.target(W-360+(options.targetOffset||0),y,328,31,options.save,'support.feedback',7);
 }
-module.exports = { create, draw };
+
+// Software-only event sink. Never copy the kit's general log or UI objects.
+// A fatal observation runs ahead of the existing kit exit handler. It never
+// replaces the handler or changes startup, safe boot or shutdown policy.
+let Debug;
+try { Debug=require('./hz_debug'); } catch(e) { /* core screens remain available */ }
+function safeAttach(ctx) {
+    try {return attach(ctx);}
+    catch(e) {
+        try {ctx.log.warn('Software debug history unavailable');}catch(ignore){}
+        const noop=()=>{};
+        return {event:noop,frame:noop,view:noop,shutdown:noop,display:noop,flush:noop};
+    }
+}
+function attach(ctx){
+    const ui=ctx.ui || {}, log=ctx.log;
+    const d=Debug.create({spec:ctx.spec,dir:ctx.dataDir,isolated:!(ctx.session&&ctx.session.isolated===false),
+        platform:typeof ui.id8==='boolean'?(ui.id8?'ID8':'ID7'):'unknown'});
+    const fatal=e=>d.event('uncaught',e);
+    const originalWarn=log.warn,originalError=log.error;
+    const fatalHook=process.listenerCount('uncaughtException')>0;
+    if(fatalHook)process.prependListener('uncaughtException',fatal);
+    log.warn=function(message){
+        // Only known runtime event prefixes become fixed categories.
+        if(typeof message==='string'){
+            if(/^settings (save|history):/.test(message))d.event('settingsSave');
+            else if(/^image MAIN_GFX:|^no RHMI component/.test(message))d.event('resource');
+            else if(/^display: repaint/.test(message))d.event('rendererError');
+            else if(/still pending after \d+ ms|timed out/i.test(message.slice(0,128)))d.event('timeout');
+        }
+        return originalWarn.apply(this,arguments);
+    };
+    log.error=function(message,error){
+        if(message==='unhandled')d.event('rejection',error);
+        else if(message!=='app start')d.event('exception',error instanceof Error?error:message instanceof Error?message:null);
+        return originalError.apply(this,arguments);
+    };
+    const close=d.shutdown;
+    d.shutdown=()=>{
+        if(fatalHook)process.removeListener('uncaughtException',fatal);
+        log.warn=originalWarn;log.error=originalError;
+        close();
+    };
+    d.event('modules');
+    if(ctx.settings.readFailure)d.event('settingsCorrupt');
+    d.event('settings');
+    return d;
+}
+// Best effort if a required module fails before the kit supplies a context.
+// Only use the application's existing data directory, with USB disabled.
+function earlyFailure(e,code) {
+    try {
+        const root=path.resolve(__dirname,'..','..','data');
+        if(!fs.lstatSync(root).isDirectory())return;
+        const dir=path.join(root,'isolated-demo');
+        if(!fs.existsSync(dir))fs.mkdirSync(dir);
+        if(!fs.lstatSync(dir).isDirectory())return;
+        const d=Debug.create({spec:require('./kit/app-spec.json'),dir,isolated:true});
+        d.event(code,e);d.flush();
+    }catch(ignore){ /* no writable app context yet */ }
+}
+function developer(cv,ui,x,y,w,h,off){
+    const d=ui.debug, state=ui.state;
+    const info=d.info(),s=info.session,now=Date.now(),cw=w-48;
+    const white='#eef6ff',dim='#adbed1',blue='#5cb8ff',warn='#ffb64f',red='#ff6980';
+    const canEdit=()=>typeof ui.presentationEdit==='function'&&ui.presentationEdit();
+    function label(str,l,t,size,color,max) {
+        let value=String(str);
+        if(cv.textWidth(value,size,{font:'bold'})>max){
+            while(value.length>1&&cv.textWidth(value+'...',size,{font:'bold'})>max)value=value.slice(0,-1);
+            value+='...';
+        }
+        cv.text(value,x+l,y+t,size,color,{font:'bold',literal:true});
+    }
+    function button(key,name,l,t,b,action,locked,danger) {
+        cv.roundRect(x+l,y+t,b,43,6,locked?'#152333':danger?'#6c2333':'#0a3961');
+        label(name,l+13,t+28,16,locked?'#889aaa':white,b-26);
+        if(!locked && cv.target)cv.target(x+l+off,y+t,b,43,()=>{
+            try {if(key!=='clear')state.clearUntil=0;return action();}
+            catch(e){d.event('exception',e);}
+        },'debug.'+key,6);
+    }
+    label('DEVELOPER & SUPPORT',24,37,26,white,cw*.55);
+    label('S'+s.id+'  /  '+(info.offset?'HISTORY':'CURRENT')+'  /  '+s.status.toUpperCase(),w*.57,35,17,blue,w*.41);
+    const foot=h-60;
+    if(state.debugLines){
+        const per=Math.max(1,Math.floor((foot-66)/27)), count=Math.max(1,Math.ceil(state.debugLines.length/per));
+        const p=Math.min(count-1,Math.max(0,state.debugPage||0));
+        label(state.debugTitle+'   '+(p+1)+' / '+count,24,68,16,blue,cw);
+        state.debugLines.slice(p*per,(p+1)*per).forEach((line,i)=>label(line,24,95+i*27,17,white,cw));
+        button('back','BACK',24,foot,166,()=>{state.debugLines=null;});
+        button('previous','PREVIOUS',204,foot,170,()=>{state.debugPage=p-1;},p===0);
+        button('next','NEXT',388,foot,170,()=>{state.debugPage=p+1;},p===count-1);
+        return;
+    }
+    function show(title,lines){
+        state.debugTitle=title;state.debugPage=0;state.debugLines=[];
+        for(const text of lines){
+            let rest=text;
+            while(rest.length>98){state.debugLines.push(rest.slice(0,98));rest=rest.slice(98);}
+            state.debugLines.push(rest);
+        }
+        if(!state.debugLines.length)state.debugLines.push('No software events recorded');
+    }
+    const stats=[
+        ['BUILD  '+s.version+'  /  '+s.build,'SESSION  '+Math.floor(s.ms/1000)+' s  /  '+s.platform+'  /  '+s.layout.toUpperCase().replace(/PRO$/,' PRO')],
+        ['DISPLAY  '+s.width+' × '+s.height+'  /  '+s.renderer+'  /  '+s.display,'CLUSTER  '+s.cluster+'  /  PREVIOUS  '+info.previous],
+        ['FRAMES  '+s.frames+'  /  '+(s.frames?(s.total/s.frames).toFixed(1):'--')+' ms avg  /  '+s.max+' ms max',
+            'HEAP  '+(s.heap?s.heap+' MiB':'--')+'  /  APP TIMERS  '+s.timers],
+        ['WARNINGS  '+s.counts.WARNING+'  /  ERRORS  '+s.counts.ERROR+'  /  CRITICAL  '+s.counts.CRITICAL,
+            'LATEST  '+(s.lastError?Debug.line(s.lastError).split('ms ').slice(1).join('ms '):'No software errors')]
+    ];
+    stats.forEach((row,i)=>row.forEach((v,j)=>label(v,24+j*(cw/2+5),79+i*30,17,
+        i===3 && (s.counts.CRITICAL||s.counts.ERROR)?red:j?dim:white,cw/2-10)));
+    label(info.note,24,203,17,info.writable?blue:warn,cw);
+    const live=canEdit(), lock=!live||info.busy;
+    label(live?'Software events only. Log pages show newest events first.':'Park or enter isolated demo to manage reports.',24,230,15,live?dim:warn,cw);
+    const b=(cw-30)/4, xx=i=>24+(b+10)*i,first=foot-56;
+    button('toggle',info.enabled?'DISABLE DEBUG LOGGING':'ENABLE DEBUG LOGGING',xx(0),first,b,()=>{if(canEdit())d.toggle();},lock);
+    button('log','VIEW SOFTWARE LOG',xx(1),first,b,()=>show('SOFTWARE LOG',s.timeline.slice().reverse().map(Debug.line)),lock);
+    button('mark','MARK SOFTWARE ISSUE',xx(2),first,b,()=>d.mark(),!info.enabled||info.busy);
+    button('report','GENERATE CODEX REPORT',xx(3),first,b,()=>{
+        d.event('generate');show('CODEX REPORT',d.files()[Debug.names[0]].split('\n'));
+    },lock);
+    button('local','EXPORT DEBUG REPORT',xx(0),foot,b,()=>{if(canEdit())d.exportLocal();},lock);
+    button('usb',info.isolated?'USB OFF IN ISOLATED DEMO':'EXPORT TO USB',xx(1),foot,b,()=>{if(canEdit())return d.exportUsb();},lock||info.isolated);
+    button('session','SESSION  '+(info.offset+1)+' / '+info.count+'  ·  NEXT',xx(2),foot,b,()=>d.select((info.offset+1)%info.count),lock||info.count<2);
+    const armed=state.clearUntil>now;
+    button('clear',armed?'CONFIRM CLEAR IN 5 S':'CLEAR DEBUG HISTORY',xx(3),foot,b,()=>{
+        if(!canEdit())return;
+        if(armed&&state.clearUntil>Date.now()){state.clearUntil=0;d.clear();}
+        else state.clearUntil=Date.now()+5000;
+    },lock,true);
+}
+module.exports={create,draw,attach:safeAttach,earlyFailure,developer};

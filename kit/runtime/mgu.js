@@ -157,7 +157,8 @@ class Settings {
         this.listeners = [];
         for (const s of this.schema) this.values[s.key] = s.default;
         if (this.memoryOnly) return;
-        try { Object.assign(this.values, JSON.parse(fs.readFileSync(this.file, 'utf8'))); } catch (e) {}
+        try { Object.assign(this.values, JSON.parse(fs.readFileSync(this.file, 'utf8'))); }
+        catch (e) { this.readFailure = !!e && e.code !== 'ENOENT'; }
         // "aliases": { old value: new value } - a value saved before the setting's values were renamed
         for (const s of this.schema) {
             if (s.aliases && Object.prototype.hasOwnProperty.call(s.aliases, this.values[s.key])) this.values[s.key] = s.aliases[this.values[s.key]];
@@ -185,7 +186,8 @@ class Settings {
     /** Leave memory-only (safe mode, started normally again): the saved settings back. */
     load() {
         this.memoryOnly = false;
-        try { Object.assign(this.values, JSON.parse(fs.readFileSync(this.file, 'utf8'))); } catch (e) {}
+        try { Object.assign(this.values, JSON.parse(fs.readFileSync(this.file, 'utf8'))); }
+        catch (e) { this.readFailure = !!e && e.code !== 'ENOENT'; }
     }
     /**
      * by: who made the change, for Settings history: 'user' (a settings screen), 'app' (the app itself, e.g. a value
