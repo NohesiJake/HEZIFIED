@@ -117,6 +117,10 @@ function create(stage, fixtureFile) {
         d.brakeOn=missing?null:!!raw.brakeOn; d.awd=missing?null:'_4WD_ALTERNATIV';
         d.powerCalc=d.power; d.freshness=Object.fromEntries(Object.keys(d).map(k=>[k,{status:d[k]==null?(status==='stale'?'STALE':status==='invalid'?'INVALID':'UNAVAILABLE'):'SIMULATED',
             ageMs:d[k]==null?(status==='stale'?20000:null):0,source:'Synthetic simulator'}]));
+        // The desktop canvas models a fresh RPM signal only in normal mode.
+        // Keep the source and DEMO label explicit. Never ship a simulated
+        // signal exception in the app or light the strip for missing samples.
+        if(!missing && Number.isFinite(d.rpm))d.freshness.rpm.status='VALID';
         const preview = input.transport ? simulatedOutput(diag,surface,input.transport,
             {speed:d.speed,rpm:d.rpm,gear}) : null;
         if (preview && report) report(preview);

@@ -1258,7 +1258,7 @@ function start(ctx, src) {
         if (!th.face.layer) themeDrop();
     }
     const shiftKey = (s) => s.shiftCall ? [s.shiftCall.word, s.shiftCall.tone, s.shiftCall.rpm, s.shiftCall.from, s.shiftCall.to].join('/') : '';
-    const styleKey = (s) => [s.appearanceAccent,s.contrast,s.coolantWarn,s.gearboxWarn,s.oilWarn,s.iatWarn,s.shiftIndicator, s.displayProfile, s.coldLimit, s.red].join('|');
+    const styleKey = (s) => [s.appearance?s.appearance.key:'',s.appearanceAccent,s.contrast,s.coolantWarn,s.gearboxWarn,s.oilWarn,s.iatWarn,s.shiftIndicator, s.displayProfile, s.coldLimit, s.red].join('|');
     const Pro = require('./hz_pro');
     function proKey(s,layout) {
         if(!Pro.isPro(layout)) return '';

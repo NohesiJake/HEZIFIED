@@ -1098,11 +1098,17 @@ async function startApplication(ctx,debug) {
         }
 
         const sampleTrace = Instruments.history(), started = telemetry.clock();
-        function visualState(d) {
-            const layout = settings.get('playLayout');
+        const Appearance = require('./hz_appearance');
+        const startup = require('./hz_startup').create(settings,()=>telemetry.clock(),started);
+        function visualState(d,cluster,selected) {
+            const layout = selected || settings.get('playLayout');
+            const display=ctx.display;
+            const night=display && typeof display.isNight==='boolean' ? display.isNight : null;
+            const appearance=Appearance.settings(settings,night,!!cluster);
             return Object.assign(Instruments.presentation(settings,layout), {
+                appearance, contrast:appearance.contrast,
                 graph:sampleTrace(d,telemetry.clock(),settings.get('traceChannel'),settings.get('traceWindow'),false),
-                intro:settings.get('dashIntro')==='on' && settings.get('dashMotion')!=='reduced' && (!G.isNum(d.speed) || d.speed===0) ? (telemetry.clock()-started)/1500 : 1
+                intro:cluster||!isActive()||stopAllOn||showSet?1:startup.intro(d.speed)
             });
         }
         function drawQmPage(cv, t, d, trial) {
@@ -1117,7 +1123,7 @@ async function startApplication(ctx,debug) {
             if (G.isNum(d.gLat) && G.isNum(d.gLong)) raise(pk, 'g', Math.hypot(d.gLat, d.gLong));
             const pu = settings.get('pressUnit'), bm = BOOST_MAX[settings.get('boostMax')] || BOOST_MAX['2.55'];
             const dashData = coherent(d, ['boost', 'boostTarget']) || d.boost == null ? d : Object.assign({}, d, { boostTarget: null });
-            try { QM.drawQm(cv, t, dashData, Object.assign({}, visualState(d), Instruments.presentation(settings, selected), {
+            try { QM.drawQm(cv, t, dashData, Object.assign({}, visualState(d,false,selected), {
                 G, P, pU: pU(), pDec: pressU()[2], T, tU: tU(), V, vU: settings.get('speedUnit') === 'mph' ? 'mph' : 'km/h',
                 red: engine.redline(), max: engine.scaleMax(), boostMax: pu === 'psi' ? bm[1] : pu === 'kpa' ? bm[2] : bm[0],
                 pro:Pro.settings(settings,selected), gearText, peakBoost: settings.get('peaks') && G.isNum(d.boost) ? pk.boost : null, xd: xdriveSplit(d),
@@ -1260,6 +1266,9 @@ async function startApplication(ctx,debug) {
             }
         });
         const presentationEdit = () => !isActive() || data().speed === 0;
+        const profiles = require('./hz_profiles').create(settings,ctx.dataDir,presentationEdit);
+        const ProfilePage = require('./hz_profile_page');
+        let profilePage=null;
         const clusterDiagnostics = () => clusterOut && clusterOut.diagnostics ? clusterOut.diagnostics() : null;
         function restoreCluster() {
             const off = { clusterTheme7:'car', clusterWidget:'off', hud:'off', clusterGuide:'off', popups:false, pullPopup:false, popupStart:false };
@@ -1270,6 +1279,8 @@ async function startApplication(ctx,debug) {
         let healthPage = null, initializedAt = 0, recoveredAt = 0, healthCache = null;
         const Health = require('./hz_health');
         function settingsContent(cv,t,ui,lay) {
+            if (profilePage) return ProfilePage.draw(cv,profilePage,profiles,ui,Object.assign({top:G.TOP},lay),
+                render,()=>{profilePage=null;return render();});
             if (!healthPage) return QMSet.drawSettings(cv,t,G,ui,lay);
             const now = Date.now();
             if (!healthCache || now < healthCache.at || now - healthCache.at >= 500) {
@@ -1286,6 +1297,7 @@ async function startApplication(ctx,debug) {
             const ui = { settings, state: setState, debug, support:()=>support.snapshot(supportInput()),
                 feedback:()=>support.exportLocal(supportInput()), feedbackStatus:support.status, trial:value=>{setState.trial=QM.normalizeLayout(value);}, presentationEdit, platform, deviceStatus, clusterDiagnostics, restoreCluster,
                 retryCluster:()=>isActive() && clusterOut ? clusterOut.retry() : 'HEZIFIED inactive',
+                openProfiles:()=>{profilePage={index:0};return render();},
                 openHealth: tab=>{ healthPage={tab,offset:0}; return render(); },
                 previewDashboard: () => { showSet = false; page = 0; return render(); }, logger, ambient, cabin: cabin ? { status: () => cabin.status(), lookAgain: () => cabin.lookAgain() } : null, cluster: () => (clusterOut && clusterOut.health ? clusterOut.health() : null), wheel: () => (wheelView ? wheelView() : null), running: () => !isActive() ? { apps: [], tools: [], unavailable: true } : require('./qm_running').scan(), obd: () => (shareState().shared ? 'OBD shared with another tool' : ''), stopAll: () => (ctx.panic && ctx.panic.on ? 'ON (from ' + (ctx.panic.by === ctx.spec.id ? 'HEZIFIED' : ctx.panic.by) + '): press again to resume' : ''), openKit: () => { if (ctx.display && ctx.display.openSettings) ctx.display.openSettings(); } };
             if (!side) {
@@ -1834,7 +1846,7 @@ async function startApplication(ctx,debug) {
             QMGlass.setLayout(settings.get('playLayout'));
             const t = ctx.theme(), d = data();
             const cv = ctx.canvas(W, H).clear(t.bg);
-            if (!showSet) healthPage = null;
+            if (!showSet) { healthPage = null; profilePage = null; }
             if (!(page >= 0 && page < pageCount())) page = 0;
             const surface=cv.place||{};
             const debugPage=showSet?(setState.group==='Developer & Support'?'developer':'settings'):
@@ -1891,6 +1903,10 @@ async function startApplication(ctx,debug) {
                 const x=frame.touchX,y=G.TOP+frame.touchY;
                 cv.target(x+18,y,205,37,()=>{showSet=true;setState.group='Appearance';setState.page=0;setState.pick=null;return render();},'dash.settings',5);
             }
+            if (!startup.done())
+                startup.draw(cv,{dashboard:!setState.trial && page===0 && !showSet && !xmasAt,active:isActive(),held:stopAllOn,speed:d.speed,top:G.TOP,
+                    frame:QM.dashboardFrame(cv.place,settings.get('dashFull'),side?side.w:0),
+                    dy:QMMotion.dy(),layout:settings.get('playLayout')});
             if (!setState.trial) drawSidePage(cv);
             header(cv, t);
             // the egg's wallpaper made ahead: one strip a frame recorded and sent (blitted where nothing shows)
@@ -1971,7 +1987,7 @@ async function startApplication(ctx,debug) {
                 if (fast) { engineSeen = Date.now(); kickFuel(); }   // also keeps the gearbox (EGS) read going
                 const d = data(), pu = settings.get('pressUnit'), bm = BOOST_MAX[settings.get('boostMax')] || BOOST_MAX['2.55'];
                 const gr = gearText(d);
-                return Object.assign({}, visualState(d), ClusterDiag.selector(d,gr), {
+                return Object.assign({}, visualState(d,true), ClusterDiag.selector(d,gr), {
                     proFor:name=>Pro.settings(settings,name),
                     lpfp:d.lpfp,hpfp:d.hpfp,timing:d.timing,gLat:d.gLat,gLong:d.gLong,
                     power:PW(power(d).kw),powerEstimated:power(d).calc,powerU:pwU(),powerMax:PW(settings.get('maxPower')),

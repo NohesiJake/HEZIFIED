@@ -11,8 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 APP_ID = 'hezified'
 APP = ROOT / 'apps' / APP_ID
 STAGE = ROOT / 'dist' / APP_ID
-VERSION = '0.3.4'
-RELEASE_VERSION = '0.3.4'
+VERSION = '0.4.0'
+RELEASE_VERSION = '0.4.0'
 
 def read(path):
     return path.read_text(encoding='utf-8-sig')
@@ -134,7 +134,11 @@ def validate_build(package, full_gallery=False):
     run('node', 'tools/test_play.js', STAGE, 'preview/validation')
     run(sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_*.py')
     for test in sorted((ROOT / 'tests').glob('test_*.js')):
-        run('node', test, STAGE, ROOT/'preview'/'tests'/test.stem)
+        if test.stem == 'test_profile_navigation':
+            for platform in ('ID7', 'ID8'):
+                run('node', test, STAGE, platform)
+        else:
+            run('node', test, STAGE, ROOT/'preview'/'tests'/test.stem)
     run(sys.executable, 'tools/offline_preview.py')
     if full_gallery:
         fixtures = load(ROOT / 'tests/telemetry-fixtures.json')

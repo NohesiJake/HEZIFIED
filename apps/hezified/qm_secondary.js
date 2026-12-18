@@ -32,19 +32,31 @@ function value(cv, text, unit, x, y, w, preferred, color, unitColor = C.muted) {
 }
 /** Draw history only across consecutive valid points; gaps stay blank and do not imply zero. */
 function trace(cv, series, color, x, y, w, h, range) {
-    const valid = series.filter(num); if (valid.length < 2 || h < 8) return;
-    let lo = range ? range[0] : Math.min(...valid), hi = range ? range[1] : Math.max(...valid);
+    if (!Array.isArray(series) || series.length < 2 || h < 8) return;
+    let lo = Infinity, hi = -Infinity;
+    if (range && num(range[0]) && num(range[1])) {
+        lo = range[0]; hi = range[1];
+    } else {
+        for (const sample of series) {
+            if (!num(sample)) continue;
+            lo = Math.min(lo, sample); hi = Math.max(hi, sample);
+        }
+        if (lo === Infinity) return;
+    }
     if (hi - lo < 1e-8) { lo--; hi++; }
     let run = [];
     const flush = () => { if (run.length > 1) cv.polyline(run, 1.7, color); run = []; };
-    series.forEach((v, i) => {
-        if (!num(v)) { flush(); return; }
+    // Indexed iteration sees holes in a sparse series as missing samples.
+    for (let i = 0; i < series.length; i++) {
+        const v = series[i];
+        if (!num(v)) { if (run.length) flush(); continue; }
         const fraction = Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
         run.push([x + i / Math.max(1, series.length - 1) * w, y + h - fraction * h]);
-    }); flush();
+    }
+    flush();
 }
-function stateFor(g, G, t) {
-    if (!num(g.value)) return { text: g.status || 'UNAVAILABLE', color: g.status === 'STALE' || g.status === 'INVALID' ? C.amber : C.muted };
+function stateFor(g, has) {
+    if (!has) return { text: g.status && g.status !== 'VALID' ? g.status : 'UNAVAILABLE', color: g.status === 'STALE' || g.status === 'INVALID' ? C.amber : C.muted };
     const zones = (g.zones || []).filter(z => g.value >= z.from && g.value <= z.to);
     const zone = zones[zones.length - 1];
     if (zone && zone.color === 'crit') return { text: 'CHECK', color: C.red };
@@ -53,14 +65,16 @@ function stateFor(g, G, t) {
     return { text: 'READING', color: C.sky };
 }
 function stat(cv, t, G, r, g) {
-    const { x, y, w, h } = r, pad = 18, state = stateFor(g, G, t), has = num(g.value);
+    const has = num(g.value) && (g.status == null || g.status === 'VALID');
+    const { x, y, w, h } = r, pad = 18, state = stateFor(g, has);
+    const reading = has ? (g.text == null ? String(g.value) : g.text) : '--';
     panel(cv, x, y, w, h, state.color);
     const bw = Math.min(126, Math.round(w * .34));
     heading(cv, g.label, x + pad, y + 36, w - pad * 2 - bw - 10);
     badge(cv, state.text, x + w - pad - bw, y + 16, bw, state.color);
     const rawColor = has ? G.zoneColor(t, g, g.value, g.valueColor || t.text) : t.dim;
     const vColor = state.text === 'CHECK' || state.text === 'CAUTION' ? state.color : rawColor;
-    value(cv, g.text, g.unit, x + pad, y + h * .57, w - pad * 2, w > 500 && h > 210 ? 96 : h > 210 ? 82 : h > 145 ? 58 : 40, vColor);
+    value(cv, reading, g.unit, x + pad, y + h * .57, w - pad * 2, w > 500 && h > 210 ? 96 : h > 210 ? 82 : h > 145 ? 58 : 40, vColor);
     const traceTop = y + h * .69, traceHeight = h - (traceTop - y) - 43;
     if (traceHeight >= 15) {
         cv.line(x + pad, traceTop + traceHeight, x + w - pad, traceTop + traceHeight, 1, C.edge);

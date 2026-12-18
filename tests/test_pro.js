@@ -10,8 +10,8 @@ const fields=sim.schema.proFields;
 const val=k=>fields.find(f=>f.key===k).options.map(q=>q[0]);
 const close=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' vs '+b);
 const sets=load('kit/app-spec.json').settings;
-assert.equal(sets.length,190);
-assert.equal(sets.reduce((n,k)=>n+(k.options||[]).length,0),1111);
+assert.equal(sets.length,205);
+assert.equal(sets.reduce((n,k)=>n+(k.options||[]).length,0),1342);
 assert.equal(sim.schema.layouts.length,10);
 assert.deepStrictEqual(sim.schema.layouts.slice(-2),['twinpro','racepro']);
 assert.deepStrictEqual([performance.rpm,performance.gear,performance.ethanol,performance.throttle],[6500,'4',70,100]);
@@ -56,7 +56,7 @@ for(const k of ['proRpm','proSpeed'])for(const v of val(k))for(const vUnit of ['
     ticks.forEach((t,i)=>{close(t.a,187+259*t.v/max);if(i)assert(t.v>ticks[i-1].v);});
 }
 const themes=['phantom','yellow','crimson','purple','green','white','orange','pink'];
-assert.deepStrictEqual(val('dashAccent'),themes);
+assert.deepStrictEqual(val('dashAccent'),['phantom', 'yellow', 'crimson', 'purple', 'green', 'white', 'orange', 'pink', 'inherit', 'ice', 'midnight', 'gray', 'cobalt']);
 assert.deepStrictEqual(themes.map(dashAccent=>Pro.config({...s,pro:{dashAccent}}).colors[0]),
     ['#0088ff','#ffd500','#ff2545','#963cff','#70ff00','#f2f7ff','#ff7900','#ff299d']);
 const chosen=Pro.config({...s,pro:{dashAccent:'yellow',proNeedle:'cyan',proFace:'green',proBar:'orange',

@@ -91,6 +91,7 @@ for (const id of ['twinpro','racepro']) for (const prefix of PRO.fields) PRESENT
 const layoutKeys = ['Phantom','Apex','Velocity','Stealth','Circuit','Drag','Twin','Trace'];
 for (const suffix of layoutKeys) for (const prefix of ['dashAux','dashAccent','dashGauge']) PRESENTATION.add(prefix+suffix);
 for (const k of ['appearanceAccent','dashTheme','dashIntro','dashMotion','traceChannel','traceWindow','coolantAlert','gearboxAlert','iatAlert']) PRESENTATION.add(k);
+for (const k of ["secondaryAccent", "gaugeNeedle", "gaugeOutline", "rpmBarColor", "dashboardHighlight", "clusterHighlight", "shiftLow", "shiftMid", "shiftHigh", "startupStyle", "appearanceBackground", "clusterTheme", "shiftPattern", "shiftColorMode", "shiftIntensity"]) PRESENTATION.add(k);
 for (const k of PRESENTATION) NEW_OF_KEY[k]='Appearance';
 NEW_OF_KEY.logQuality='Recording';
 const ClusterPage = require('./hz_cluster_page');
@@ -178,6 +179,8 @@ function cards(ui, groupShown, probe) {
         if (hidden) out.push(true);
         return out;
     }
+    if (group==='Appearance' && ui.openProfiles)
+        out.unshift({kind:'link',label:'Driver profiles',value:'Save, switch or restore your layout',key:'profiles'});
     if (group==='System' || group==='Diagnostics') {
         if (ui.openHealth) out.unshift(
             {kind:'link', label:'System Health', value:'Software and display status', key:'system'},
@@ -360,6 +363,7 @@ function drawSettings(cv, t, G, ui, lay) {
             target(cv,x,y,w,h,()=>{
                 if (c.key==='clusterDetails') { S.clusterDetails=true; S.clusterAction=''; }
                 else if (c.key==='factory') { S.clusterAction=ui.restoreCluster && ui.restoreCluster(); S.clusterActionUntil=Date.now()+5000; S.clusterDetails=true; }
+                else if (c.key==='profiles') ui.openProfiles();
                 else ui.openHealth(c.key);
             },'set.'+c.key);
             return;

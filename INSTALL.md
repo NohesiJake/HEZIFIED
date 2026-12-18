@@ -1,8 +1,8 @@
 # HEZIFIED
 
-## Testing 0.3.4
+## Testing 0.4.0
 
-The 0.3.4 candidate is available for offline review. Keep your current source until the first customer release is announced. Verify the revision in **Settings → Developer & Support**. The dashboard uses vehicle data only. No demo setting or session change is needed.
+The 0.4.0 candidate is available for offline review. Keep your current source until the first customer release is announced. Verify the revision in **Settings → Developer & Support**. The dashboard uses vehicle data only. No demo setting or session change is needed.
 
 ## Set up the customer source once after launch
 

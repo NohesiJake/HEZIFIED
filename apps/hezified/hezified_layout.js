@@ -1,6 +1,7 @@
 'use strict';
 const Hold = require('./qm_hold');
 const Pro = require('./hz_pro');
+const Appearance = require('./hz_appearance');
 const { HMI7 } = require('./kit/display');
 
 // HEZIFIED Phantom Blue cockpit. This module draws telemetry supplied by the app;
@@ -11,19 +12,26 @@ const P = {
     green: '#41d8a5', amber: '#ffad45', red: '#ff4056', track: '#203249',
 };
 const owns = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
-const ACCENT_PRESETS = { phantom: ['#0088ff', '#64b5ff'], ice: ['#38a8ff', '#8ed7ff'], cobalt: ['#2460e8', '#82acff'] };
 function setAccent(name) {
-    const accent = owns(ACCENT_PRESETS, name) ? ACCENT_PRESETS[name] : ACCENT_PRESETS.phantom;
-    P.blue = accent[0]; P.ice = accent[1];
+    P.blue = name==='cobalt'?'#2460e8':Appearance.color(name,'#0088ff');
+    P.ice = P.blue==='#0088ff'?'#64b5ff':Appearance.color(name,'#64b5ff',1);
 }
 function palette(s) {
-    const day=s.contrast==='day';
+    const a=s.appearance||{},day=(a.contrast||s.contrast)==='day';
     P.bg=day?'#020509':'#050a12'; P.panel=day?'#142a40':'#081321';
+    P.bg=Appearance.background(a.background,P.bg);
+    P.panel=Appearance.background(a.background,P.panel);
     P.text=day?'#ffffff':'#f4f8ff'; P.dim=day?'#c4daef':'#9eb5cc';
     P.line=day?'#456783':'#233852'; P.track=day?'#344a60':'#162b41';
     P.amber='#ffb340'; P.red='#ff354d'; P.green='#30d695';
-    setAccent(s.accentFor?s.accentFor(normalizeLayout(s.playLayout)):s.appearanceAccent);
+    setAccent((s.accentFor?s.accentFor(normalizeLayout(s.playLayout)):s.appearanceAccent)||a.primary);
     if (P.blue==='#0088ff') P.ice=day?'#9be0ff':'#7dccff';
+    P.ice=Appearance.color(a.secondary,P.ice,1);
+    P.needle=Appearance.color(a.needle,P.text,1);
+    P.outline=Appearance.color(a.outline,P.line,1);
+    P.highlight=Appearance.color(a.highlight,P.ice,1);
+    P.bar=Appearance.color(a.bar,P.blue);
+    P.band=Appearance.color(a.bar,P.ice,1);
 }
 const isNum = (v) => typeof v === 'number' && isFinite(v);
 const fmt = (v, digits = 0) => isNum(v) ? v.toFixed(digits) : '--';
@@ -49,7 +57,7 @@ function warning(s) {
     if(hot('gearbox',s.gearboxWarn||115))return 'GEARBOX HOT';
     if(hot('iat',s.iatWarn||60))return 'INTAKE HOT';
     if(isNum(s.boostMax)&&hot('boost',s.boostMax*.97))return 'BOOST HIGH';
-    if(isNum(s.red)&&hot('rpm',s.red))return 'SHIFT';
+    if(isNum(s.red)&&hot('rpm',s.red)&&(!s.appearance&&!s.freshness || Appearance.validRpm(s)))return 'SHIFT';
     return '';
 }
 function critical(s, max, oilWarn = 120) {
@@ -100,7 +108,7 @@ function headerInfo(cv, W, y, d, o) {
     const extra = extraGauge(d, o);
     if (extra) fit(cv, extra.name + ' ' + extra.value, W * .635, y + 26, 16, W * .17, extra.warn ? P.red : extra.available ? P.ice : P.dim, { font: 'bold', align: 'center' });
     if (isNum(o.coldLimit)) fit(cv, 'COLD LIMIT ' + fmt(o.coldLimit), W * .79, y + 26, 14, W * .12, P.amber, { font: 'bold', align: 'center' });
-    const notice = shiftNotice(cv, Object.assign({}, d, { coolantWarn:o.coolantWarn,iatWarn:o.iatWarn,gearboxWarn:o.gearboxWarn,shiftCall: o.shiftCall, red: o.red, boostMax: o.boostMax, boost: o.P(d.boost), oilWarn: o.oilWarn }), W * .295, y + 26, 17, W * .22);
+    const notice = shiftNotice(cv, Object.assign({}, d, { appearance:o.appearance,redlineAvailable:o.redlineAvailable,coolantWarn:o.coolantWarn,iatWarn:o.iatWarn,gearboxWarn:o.gearboxWarn,shiftCall: o.shiftCall, red: o.red, boostMax: o.boostMax, boost: o.P(d.boost), oilWarn: o.oilWarn }), W * .295, y + 26, 17, W * .22);
     if (!notice) {
         const aux=extraGauge(d,Object.assign({},o,{displayProfile:'custom',gaugeChoice:o.auxChoice||'off'}));
         const diag=o.displayProfile==='diagnostics' && d.freshness && d.freshness.boost;
@@ -109,11 +117,9 @@ function headerInfo(cv, W, y, d, o) {
             o.replay?'REPLAY':!isNum(d.speed)&&!isNum(d.rpm)?'NO DATA':'';
         if(line)fit(cv,line,W*.295,y+26,16,W*.22,aux&&aux.warn?P.red:P.ice,{font:'bold',align:'center'});
     }
-    if(isNum(o.intro)&&o.intro>=0&&o.intro<1){
-        // Decorative initialization bar only. It never replaces a live
-        // gauge value or the warning/shift text in the row above.
+    if(!notice && Appearance.sweep(o)){
         const f=1-Math.pow(1-o.intro,3), segments=32, step=(W-50)/segments;
-        const sweep=Math.max(0,Math.min(1,Math.sin(Math.PI*o.intro)));
+        const sweep=Math.sin(Math.PI*o.intro);
         for(let i=0;i<segments;i++){
             const lit=(i+1)/segments<=f;
             const pulse=Math.abs(i/(segments-1)-sweep)<.065;
@@ -138,7 +144,7 @@ function label(cv, value, x, y, align = 'left') {
 }
 function panel(cv, x, y, w, h) {
     cv.roundRect(x, y, w, h, 13, P.panel);
-    cv.strokeRoundRect(x, y, w, h, 13, 1, P.line);
+    cv.strokeRoundRect(x, y, w, h, 13, 1, P.outline);
 }
 function meter(cv, x, y, w, h, value, max, color) {
     cv.roundRect(x, y, w, h, h / 2, P.track);
@@ -147,7 +153,7 @@ function meter(cv, x, y, w, h, value, max, color) {
 }
 
 // The slanted H mark is independent of the original app's crest.
-function mark(cv, x, y, size, color = P.ice) {
+function mark(cv, x, y, size, color = P.highlight || P.ice) {
     const pt = (xx, yy) => [x + size * xx, y + size * yy];
     const shape = (pts) => cv.fill(pts.map(([a, b]) => pt(a, b)), color);
     shape([[.28,.12],[.48,.12],[.29,.88],[.09,.88]]);
@@ -171,20 +177,18 @@ function revBand(cv, x, y, w, h, rpm, max, red, count) {
     for (let i = 0; i < count; i++) {
         const threshold = (i + 1) * max / count;
         const on = isNum(rpm) && rpm >= threshold - max / (count * 2);
-        const col = rpmColor(threshold, red);
+        const col = threshold < red*.82 ? P.band : rpmColor(threshold, red);
         const inactive = threshold >= red ? '#542934' : P.track;
         cv.roundRect(x + i * step, y, sw, h, 2, on ? col : inactive);
     }
 }
-function shiftLights(cv, x, y, w, rpm, red, style) {
+function shiftLights(cv, x, y, w, s) {
     const count = 10, gap = 8, step = (w + gap) / count;
-    const f = isNum(rpm) ? clamp((rpm / red - .60) / .40) : 0;
-    const atRedline = isNum(rpm) && rpm >= red, flash = (Date.now() % 240) < 120;
+    const lit=Appearance.strip(s,count,[P.blue,P.amber]);
+    const flash=s.rpm>=s.red && !(s.appearance && s.appearance.reduced) && Date.now()%240>=120;
     for (let i = 0; i < count; i++) {
-        const index = style === 'split' ? (i < count / 2 ? i * 2 : (count - 1 - i) * 2 + 1) : i;
-        const c = index < 5 ? P.blue : index < 8 ? P.amber : P.red;
-        const color = atRedline ? (flash ? P.red : P.track) : index < Math.round(f * count) ? c : P.track;
-        if (style === 'dots') cv.circle(x + i * step + (step - gap) / 2, y + 4.5, Math.min(4.5, (step - gap) / 2), color);
+        const color=flash?P.track:lit[i]||P.track;
+        if (s.shiftIndicator === 'dots') cv.circle(x + i * step + (step - gap) / 2, y + 4.5, Math.min(4.5, (step - gap) / 2), color);
         else cv.roundRect(x + i * step, y, step - gap, 9, 3, color);
     }
 }
@@ -193,10 +197,20 @@ function tempColor(v, hot, cold) {
     return !isNum(v) ? P.dim : v >= hot ? P.red : cold && v < 50 ? P.ice : P.text;
 }
 function tempRow(cv, x, y, w, name, v, value, unit, hot, cold) {
-    label(cv, name, x, y + 19);
-    text(cv, held('temp.' + name, value, 0, tempColor(v, hot, cold)) + ' ' + unit, x + w, y + 20, 25, tempColor(v, hot, cold), { font: 'num', align: 'right' });
+    const color = tempColor(v, hot, cold);
+    const reading = held('temp.' + name, value, 0, color) + ' ' + unit;
     const state = !isNum(v) ? 'NO DATA' : v >= hot ? 'HOT' : cold && v < 50 ? 'COLD' : 'OK';
-    text(cv, state, x + w * .46, y + 19, 12, state === 'OK' ? P.green : tempColor(v, hot, cold), { font: 'bold', align: 'center' });
+    // Keep both the reading and status legible before fitting a translated label.
+    const gap = 10, nameStyle = { font: 'bold', spacing: .3 };
+    const stateWidth = cv.textWidth(state, 12, font);
+    const limit = w - cv.textWidth(reading, 25, num) - gap - stateWidth;
+    let size = 15, width = cv.textWidth(name, size, nameStyle);
+    while (size > 10 && width + gap > limit) width = cv.textWidth(name, --size, nameStyle);
+    const stateLeft = Math.min(limit, Math.max(width + gap, w * .46 - stateWidth / 2));
+    text(cv, name, x, y + 19, size, P.dim, nameStyle);
+    text(cv, reading, x + w, y + 20, 25, color, { font: 'num', align: 'right' });
+    text(cv, state, x + stateLeft + stateWidth / 2, y + 19, 12,
+        state === 'OK' ? P.green : color, { font: 'bold', align: 'center' });
     const max = name === 'OIL' ? 150 : name === 'COOLANT' ? 125 : name === 'GEARBOX' ? 140 : 80;
     meter(cv, x, y + 31, w, 3, v, max, state === 'HOT' ? P.red : state === 'COLD' ? P.ice : P.blue);
 }
@@ -324,7 +338,7 @@ function drawPhantom(cv, W, y, bottom, d, o) {
     // Speed and gear are the largest elements, separated for rapid reading.
     const split = mx + mw * .64, speedX = (mx + split) / 2, gearX = (split + mx + mw) / 2;
     const gear = o.gearText(d), gText = gear ? gear.num || gear.letter : '--';
-    shiftLights(cv, mx + 52, cy + 22, mw - 104, rpm, red, o.shiftIndicator);
+    shiftLights(cv, mx + 52, cy + 22, mw - 104,o);
     const labelY = cy + 66, numberY = cy + ch * .76;
     label(cv, 'SPEED', speedX, labelY, 'center');
     label(cv, 'GEAR', gearX, labelY, 'center');
@@ -414,13 +428,13 @@ function tachometer(cv, cx, cy, r, rpm, red, max, ticks = true) {
     cv.arc(cx, cy, r - 12, r + 4, start, end, P.track);
     cv.arc(cx, cy, r - 12, r + 4, a(red), end, '#542934');
     if (isNum(rpm) && rpm > 0) {
-        [[0, red * .82, P.blue], [red * .82, red * .96, P.amber], [red * .96, max, P.red]].forEach(([lo, hi, c]) => {
+        [[0, red * .82, P.bar], [red * .82, red * .96, P.amber], [red * .96, max, P.red]].forEach(([lo, hi, c]) => {
             if (rpm > lo) cv.arc(cx, cy, r - 12, r + 4, a(lo), a(Math.min(rpm, hi)), c);
         });
     }
     if (isNum(rpm)) {
         const theta=a(rpm)*Math.PI/180, sx=Math.sin(theta), sy=-Math.cos(theta);
-        cv.line(cx+sx*(r-26),cy+sy*(r-26),cx+sx*(r+9),cy+sy*(r+9),4,P.text);
+        cv.line(cx+sx*(r-26),cy+sy*(r-26),cx+sx*(r+9),cy+sy*(r+9),4,P.needle);
     }
     if (!ticks) return;
     for (let n = 0; n <= max; n += 500) {
@@ -443,7 +457,7 @@ function drawApex(cv, W, y, bottom, d, o) {
     rightTarget(cv, right + 18, cy + 150, side - 36, h - 165, d, o);
     const cx = W / 2, r = Math.min(167, (h - 20) / 2), mid = cy + h * .49;
     tachometer(cv, cx, mid, r, d.rpm, o.red, o.max);
-    shiftLights(cv,cx-90,mid-88,180,d.rpm,o.red,o.shiftIndicator);
+    shiftLights(cv,cx-90,mid-88,180,o);
     const gr=o.gearText(d);
     fit(cv,gr?gr.num||gr.letter:'--',cx,mid+41,143,168,rpmColor(d.rpm,o.red),{font:'gear',align:'center'});
     label(cv,gr&&gr.est?'GEAR EST.':'GEAR',cx,mid+68,'center');
@@ -465,19 +479,19 @@ function drawVelocity(cv, W, y, bottom, d, o) {
     const filled = w * fraction(d.rpm, o.max), redX = x + w * fraction(o.red, o.max);
     cv.fillRect(redX, top, x + w - redX, barH, '#542934');
     if (filled > 0) {
-        [[0, o.red * .82, P.blue], [o.red * .82, o.red * .96, P.amber], [o.red * .96, o.max, P.red]].forEach(([lo, hi, c]) => {
+        [[0, o.red * .82, P.bar], [o.red * .82, o.red * .96, P.amber], [o.red * .96, o.max, P.red]].forEach(([lo, hi, c]) => {
             const a = w * fraction(lo, o.max), b = Math.min(filled, w * fraction(hi, o.max));
             if (b > a) cv.fillRect(x + a, top, b - a, barH, c);
         });
     }
     for(let j=1;j<64;j++)cv.fillRect(x+j*w/64,top,j%8===0?4:2,barH,P.bg);
-    if (isNum(d.rpm)) cv.fillRect(x + filled - 2, top - 3, 4, barH + 6, P.text);
+    if (isNum(d.rpm)) cv.fillRect(x + filled - 2, top - 3, 4, barH + 6, P.needle);
     for (let n = 0; n <= o.max; n += 1000) {
         const px = x + w * n / o.max;
         cv.fillRect(px, top + barH, 1, 7, P.dim);
         text(cv, n / 1000, px, top + barH + 25, 17, n >= o.red ? P.red : P.dim, { font: 'num', align: n === 0 ? 'left' : n === o.max ? 'right' : 'center' });
     }
-    shiftLights(cv, x, top + barH + 34, w, d.rpm, o.red, o.shiftIndicator);
+    shiftLights(cv, x, top + barH + 34, w,o);
     const cy = top + barH + 55, h = bottom - cy - 54, lw = w * .33, rw = w * .27, mx = x + lw + 18, rx = W - x - rw, mw = rx - mx - 18;
     panel(cv, x, cy, lw, h); speedGear(cv,x+12,cy+5,lw-24,h-57,d,o,124);
     const fuelLine='E · '+fmt(d.ethanol,1)+'%    LP '+fmt(o.P(d.lpfp),o.pDec)+'    HP '+fmt(o.P(d.hpfp))+' '+o.pU;
@@ -498,7 +512,7 @@ function drawStealth(cv, W, y, bottom, d, o) {
     text(cv, held('rpm', d.rpm, 0, rpmColor(d.rpm, o.red)), cx, cy + 59, 45, rpmColor(d.rpm, o.red), { font: 'num', align: 'center' });
     meter(cv, middleX + 20, cy + 77, middleW - 40, 5, d.rpm, o.max, rpmColor(d.rpm, o.red));
     cv.fillRect(middleX + 20 + (middleW - 40) * fraction(o.red, o.max), cy + 71, 2, 17, P.red);
-    shiftLights(cv, middleX + 40, cy + 94, middleW - 80, d.rpm, o.red, o.shiftIndicator);
+    shiftLights(cv, middleX + 40, cy + 94, middleW - 80,o);
     speedGear(cv, middleX, cy + 123, middleW, h - 134, d, o, 158);
     pedals(cv, W, bottom, d);
 }
@@ -527,7 +541,7 @@ function drawCircuit(cv, W, y, bottom, d, o) {
     cv.fillRect(42, cy + h * .49, lw - 34, 1, P.line);
     label(cv, 'RPM', 42, cy + h * .57); text(cv, held('rpm', d.rpm, 0, rpmColor(d.rpm, o.red)), 25 + lw - 17, cy + h * .58, 29, rpmColor(d.rpm, o.red), { font: 'num', align: 'right' });
     revBand(cv, 42, cy + h * .63, lw - 34, 21, d.rpm, o.max, o.red, 18);
-    shiftLights(cv, 42, cy + h * .76, lw - 34, d.rpm, o.red, o.shiftIndicator);
+    shiftLights(cv, 42, cy + h * .76, lw - 34,o);
     lambda(cv, 42, cy + h - 22, lw - 34, d);
     const cell = (mw - 16) / 3;
     verticalGauge(cv, mx + 8, cy + 15, cell, h - 25, 'BOOST', o.P(d.boost), o.boostMax, o.P(o.peakBoost), o.P(d.boostTarget), o.pU, o.pDec, P.ice);
@@ -579,7 +593,7 @@ function drawDrag(cv,W,y,bottom,d,o){
             cv.fillRect(px-25,top+h-24-j*h/15,50,17,t<=fraction(d.rpm,o.red)?rpmColor(t*o.red,o.red):P.track);
         }
     }
-    shiftLights(cv,cx-184,top,368,d.rpm,o.red,o.shiftIndicator);
+    shiftLights(cv,cx-184,top,368,o);
     fit(cv,gr?gr.num||gr.letter:'--',cx,top+200,224,284,rpmColor(d.rpm,o.red),{font:'gear',align:'center'});
     label(cv,gr&&gr.est?'GEAR EST.':'GEAR',cx,top+231,'center');
     fit(cv,held('speed',o.V(d.speed))+' '+o.vU,cx,top+h-19,66,W*.30,P.text,{font:'num',align:'center'});
@@ -595,7 +609,7 @@ function drawTwin(cv,W,y,bottom,d,o){
     label(cv,'RPM x 1000',l,cy+47,'center');
     speedDial(cv,r,cy,rad,o.V(d.speed),limit,o.vU);
     const gr=o.gearText(d);
-    shiftLights(cv,W*.5-84,cy-121,168,d.rpm,o.red,o.shiftIndicator);
+    shiftLights(cv,W*.5-84,cy-121,168,o);
     fit(cv,gr?gr.num||gr.letter:'--',W*.5,cy+45,146,W*.109,rpmColor(d.rpm,o.red),{font:'gear',align:'center'});
     label(cv,gr&&gr.est?'GEAR EST.':'GEAR',W*.5,cy+78,'center');
     engineRows(cv,25,y+60,W*.195,bottom-y-170,d,o);
@@ -618,7 +632,7 @@ function drawTrace(cv,W,y,bottom,d,o){
     variantHeader(cv,W,y,'TRACE',d,o);
     const x=25,top=y+55,h=bottom-top-63,w=W*.28,m=W*.33,r=W*.75;
     speedGear(cv,x,top,w,h*.53,d,o,104);
-    shiftLights(cv,x,top+h*.56,w,d.rpm,o.red,o.shiftIndicator);
+    shiftLights(cv,x,top+h*.56,w,o);
     metric(cv,x,top+h*.62,w,h*.37,'BOOST',o.P(d.boost),o.pU,o.boostMax,o.P(o.peakBoost),o.P(d.boostTarget),o.pDec);
     graph(cv,o.graph,m,top,W*.38,h-62);
     lambda(cv,m,top+h-14,W*.38,d);
@@ -632,6 +646,7 @@ function proFace(cv,s,box) {
 }
 function drawQm(cv, t, d, o) {
     o = Object.assign({}, o, {
+        rpm:d.rpm,speed:d.speed,freshness:d.freshness,redlineAvailable:isNum(o.red) && o.red>0,
         red: isNum(o.red) && o.red > 0 ? o.red : 7000,
         max: isNum(o.max) && o.max > 0 ? o.max : 8000,
         boostMax: isNum(o.boostMax) && o.boostMax > 0 ? o.boostMax : 37,
@@ -661,7 +676,7 @@ function drawQm(cv, t, d, o) {
                 fit(cv,copy,W*.976,y+27,16,W*.18,P.dim,{font:'bold',align:'right'});
             }});
         }
-        cv.fillRect(0, y, W, bottom - y, selection === 'stealth' ? '#05090f' : P.bg);
+        cv.fillRect(0, y, W, bottom - y, selection === 'stealth' ? Appearance.background(o.appearance && o.appearance.background,'#05090f') : P.bg);
         ({ apex: drawApex, velocity: drawVelocity, stealth: drawStealth, circuit: drawCircuit, drag:drawDrag, twin:drawTwin, trace:drawTrace })[selection](cv, W, y, bottom, d, o);
     } finally { if (full) cv.xf(); }
 }
@@ -682,7 +697,7 @@ function widgetRpm(cv, s, x, y, w, h, segments = false) {
     if (segments) revBand(cv, x, y + 12, w, h, s.rpm, s.red, s.red, 22);
     else meter(cv, x, y + 12, w, h, s.rpm, s.red, rpmColor(s.rpm, s.red));
     if (isNum(s.coldLimit)) cv.fillRect(x + w * fraction(s.coldLimit, s.red) - 1, y + 8, 2, h + 8, P.amber);
-    shiftLights(cv, x + 5, y + h + 20, w - 10, s.rpm, s.red, s.shiftIndicator);
+    shiftLights(cv, x + 5, y + h + 20, w - 10,s);
 }
 function boostBox(cv, s, x, y, w, h) {
     const warn = isNum(s.boost) && s.boost >= s.boostMax * .9;
@@ -723,6 +738,7 @@ function widgetFooter(cv, s, x, W, H) {
 function widgetState(s) {
     palette(s);
     return Object.assign({}, s, {
+        redlineAvailable:isNum(s.red) && s.red>0,
         red: isNum(s.red) && s.red > 0 ? s.red : 7000,
         boostMax: isNum(s.boostMax) && s.boostMax > 0 ? s.boostMax : 37,
         T: s.T || ((n) => n),
@@ -736,7 +752,7 @@ function drawWidget(cv, s) {
     if(Pro.isPro(layout)) return proFace(cv,s,{w:W,h:H});
     scope('cluster.widget.', [layout, W, H, s.vUnit, s.tUnit, s.pUnit]);
     cv.clear([0, 0, 0, 0]);
-    if (layout === 'stealth') cv.roundRect(1, 1, W - 2, H - 2, 5, '#05080c');
+    if (layout === 'stealth') cv.roundRect(1, 1, W - 2, H - 2, 5, Appearance.background(s.appearance && s.appearance.background,'#05080c'));
     else if (layout === 'velocity' || layout === 'circuit') {
         cv.fillRect(1, 1, W - 2, H - 2, P.bg);
         cv.strokeRoundRect(1, 1, W - 2, H - 2, 3, 1, P.line);
@@ -762,7 +778,7 @@ function drawWidget(cv, s) {
     } else if (layout === 'apex') {
         const cx = W * (large ? .30 : wide ? .35 : .33), cy = 191, r = wide ? 139 : 123;
         tachometer(cv,cx,cy,r,s.rpm,s.red,Math.ceil(s.red/1000)*1000,true);
-        shiftLights(cv,cx-62,cy-59,124,s.rpm,s.red,s.shiftIndicator);
+        shiftLights(cv,cx-62,cy-59,124,s);
         widgetGear(cv,s,cx,cy+22,r*.9,91);
         fit(cv,'RPM x 1000',cx,cy+72,15,120,P.dim,{font:'bold',align:'center'});
         fit(cv,held('speed',s.speed)+' '+s.vUnit,cx,cy+128,38,r*1.84,P.text,{font:'num',align:'center'});
@@ -784,7 +800,7 @@ function drawWidget(cv, s) {
         label(cv, 'RPM', x, 94);
         fit(cv, held('rpm', s.rpm, 0, rpmColor(s.rpm, s.red)), x, 133, 46, W * .24, rpmColor(s.rpm, s.red));
         meter(cv, x, 141, W * .22, 4, s.rpm, s.red, rpmColor(s.rpm, s.red));
-        shiftLights(cv, x, 154, W * .22, s.rpm, s.red, s.shiftIndicator);
+        shiftLights(cv, x, 154, W * .22,s);
         boostBox(cv, s, x, 200, W * .35, bottom - 203);
         const tx = W * .44;
         label(cv, 'THROTTLE INPUT', tx, 287);
@@ -798,7 +814,7 @@ function drawWidget(cv, s) {
                 for(let i=0;i<12;i++)cv.fillRect(px-7,314-21*i,14,15,(i+1)/12<=fraction(s.rpm,s.red)?rpmColor((i+1)*s.red/12,s.red):P.track);
             }
             widgetGear(cv,s,W/2,226,W*.218,141);
-            shiftLights(cv,W/2-64,106,128,s.rpm,s.red,s.shiftIndicator);
+            shiftLights(cv,W/2-64,106,128,s);
             fit(cv,held('rpm',s.rpm)+' RPM',W/2,302,22,W*.24,P.ice,{font:'num',align:'center'});
             boostBox(cv,s,W*.68,98,W*.32-pad,205);
         } else if(layout==='twin'){
@@ -808,7 +824,7 @@ function drawWidget(cv, s) {
             label(cv,'RPM',W*.22,cy+35,'center');
             speedDial(cv,W*.78,cy,r,s.speed,s.vUnit==='mph'?200:320,s.vUnit||'km/h');
             widgetGear(cv,s,W/2,cy+25,W*.15,89);
-            shiftLights(cv,W/2-52,cy-60,104,s.rpm,s.red,s.shiftIndicator);
+            shiftLights(cv,W/2-52,cy-60,104,s);
             fit(cv,'BOOST '+held('boost',s.boost,1)+' '+s.pUnit+'    TARGET '+held('target',s.boostTarget,1)+'    PEAK '+held('pk',s.peak,1),W/2,314,20,width,P.ice,{font:'bold',align:'center'});
         } else if(layout==='trace'){
             widgetRpm(cv,s,x,73,width,12);
@@ -824,7 +840,7 @@ function drawWidget(cv, s) {
         cv.fillRect(cell, 52, 1, bottom - 55, P.line);
         verticalGauge(cv, right, 53, mid - 8, bottom - 59, 'BOOST', s.boost, s.boostMax, s.peak, s.boostTarget, s.pUnit, 1, P.ice);
         verticalGauge(cv, right + mid, 53, mid - 8, bottom - 76, 'RPM', s.rpm, s.red, null, s.coldLimit, 'RPM', 0, rpmColor(s.rpm, s.red));
-        shiftLights(cv, right + mid + 12, bottom - 12, mid - 32, s.rpm, s.red, s.shiftIndicator);
+        shiftLights(cv, right + mid + 12, bottom - 12, mid - 32,s);
     }
     }
     widgetFooter(cv, s, pad, W, H);
@@ -838,7 +854,7 @@ function drawPanel7(cv, s, part) {
     const layout = normalizeLayout(s.playLayout);
     if(Pro.isPro(layout)) return proFace(cv,s,{w:W*3,h:H,offset:W*['left','centre','right'].indexOf(part)});
     scope('cluster.id7.' + part + '.', [layout, s.vUnit, s.tUnit, s.pUnit]);
-    cv.clear(layout === 'stealth' ? '#05080c' : P.bg);
+    cv.clear(layout === 'stealth' ? Appearance.background(s.appearance && s.appearance.background,'#05080c') : P.bg);
     if (layout === 'phantom' || layout === 'apex') panel(cv, 10, 24, W - 20, H - 48);
     if (layout === 'circuit') cv.strokeRoundRect(10, 24, W - 20, H - 48, 3, 1, P.line);
     if (part === 'left') {
@@ -876,7 +892,7 @@ function drawPanel7(cv, s, part) {
         if (isNum(s.coldLimit)) text(cv, 'COLD LIMIT ' + fmt(s.coldLimit), cx, 58, 15, P.amber, { font: 'bold', align: 'center' });
         if (layout === 'apex') {
             tachometer(cv, cx, 261, 173, s.rpm, s.red, s.red, true);
-            shiftLights(cv, cx - 95, 162, 190, s.rpm, s.red, s.shiftIndicator);
+            shiftLights(cv, cx - 95, 162, 190,s);
             widgetGear(cv, s, cx, 318, 208, 125);
             fit(cv, held('rpm', s.rpm, 0, rpmColor(s.rpm, s.red)) + ' RPM', cx, 400, 28, inner, rpmColor(s.rpm, s.red), { font: 'num', align: 'center' });
         } else if(layout==='drag'){
@@ -884,11 +900,11 @@ function drawPanel7(cv, s, part) {
                 const v=(j+1)/15;
                 cv.fillRect(cx+side*183-17,394-j*21,34,15,fraction(s.rpm,s.red)>=v?rpmColor(v*s.red,s.red):P.track);
             }
-            shiftLights(cv,cx-112,106,224,s.rpm,s.red,s.shiftIndicator);
+            shiftLights(cv,cx-112,106,224,s);
             widgetGear(cv,s,cx,300,259,189);
             fit(cv,held('rpm',s.rpm)+' RPM',cx,392,32,294,P.text,{font:'num',align:'center'});
         } else if(layout==='twin'){
-            shiftLights(cv,pad,105,inner,s.rpm,s.red,s.shiftIndicator);
+            shiftLights(cv,pad,105,inner,s);
             widgetGear(cv,s,cx,311,inner,236);
             widgetRpm(cv,s,pad,382,inner,14,true);
         } else if(layout==='trace'){
@@ -904,7 +920,7 @@ function drawPanel7(cv, s, part) {
         } else if (layout === 'circuit') {
             verticalGauge(cv, pad, 105, 185, 284, 'RPM', s.rpm, s.red, null, s.coldLimit, 'RPM', 0, rpmColor(s.rpm, s.red));
             widgetGear(cv, s, W * .73, 299, W * .40, 112);
-            shiftLights(cv, pad, 407, inner, s.rpm, s.red, s.shiftIndicator);
+            shiftLights(cv, pad, 407, inner,s);
         } else {
             widgetRpm(cv, s, pad, 110, inner, 25, true);
             widgetGear(cv, s, cx, 350, inner, 146);
@@ -950,6 +966,8 @@ function drawPanel7(cv, s, part) {
 // user's independent boost, shift, temperature and logo visibility options.
 function drawHud(cv, state, opts, flash) {
     const s = widgetState(state), W = cv.w, H = cv.h, layout = normalizeLayout(s.playLayout);
+    if(s.appearance && s.appearance.reduced)flash=true;
+    if(!Appearance.validRpm(s))opts=Object.assign({},opts,{shift:false});
     scope('cluster.hud.', [layout, W, H, s.vUnit, s.pUnit, s.tUnit]);
     cv.clear([0, 0, 0, 0]);
     if (opts.splash) { wordmark(cv, W / 2, H / 2, Math.min(42, W / 8), 'center'); return; }
@@ -973,7 +991,7 @@ function drawHud(cv, state, opts, flash) {
         if (opts.shift !== false) {
             meter(cv, x, y + 5, w, layout === 'stealth' ? 3 : 7, activeRed && !flash ? null : s.rpm, s.red, shiftColor);
             if (isNum(s.coldLimit)) cv.fillRect(x + w * fraction(s.coldLimit, s.red), y + 3, 2, 11, P.amber);
-            if (s.shiftIndicator !== 'segments' && w > 110) shiftLights(cv, x, y + 15, w, s.rpm, s.red, s.shiftIndicator);
+            if (s.shiftIndicator !== 'segments' && w > 110) shiftLights(cv, x, y + 15, w,s);
         }
     }
     function boost(x, y, w, align) {

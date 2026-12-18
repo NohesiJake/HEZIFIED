@@ -105,7 +105,7 @@ def check():
             staged = json.loads(member("javascript/kit/app-spec.json"))
             assert staged["settings"] == spec["settings"]
             keys = {item["key"] for item in staged["settings"]}
-            assert len(keys) == len(staged["settings"]) == 190
+            assert len(keys) == len(staged["settings"]) == 205
             assert "hezifiedActive" in keys and keys.isdisjoint({"demo", "vehicleSession"})
             assert not any(name.endswith(("/demo.js", "/sim.js")) for name in package.getnames())
             assert len(spec["signals"]) == 16

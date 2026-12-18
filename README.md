@@ -6,7 +6,7 @@
 
 A configurable dashboard, engine monitor and logger for BMW MGU head units with iDrive 7 or iDrive 8.
 
-**0.3.4 · candidate for offline testing**
+**0.4.0 · candidate for offline testing**
 
 [Customer setup and updates](INSTALL.md) · [Test checklist](docs/HARDWARE-033.md)
 

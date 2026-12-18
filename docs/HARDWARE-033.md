@@ -8,7 +8,7 @@ Paths start at **HEZIFIED → Settings** unless they name a different app. Photo
 
 ## A · HEZIFIED alone
 
-Select **System → HEZIFIED active → On** with no competing display request. Start from **Cluster → Restore factory display**. Open **System Health**. Expect a dashboard and a data status. Missing signals should show dashes. Photograph System Health if data appears invented, screens go blank or errors accumulate. Return to BMW.
+Select **System → HEZIFIED active → On** with no competing display request. Start from **Cluster → Restore factory display**. Open **System Health**. Expect a dashboard and a data status. Check that missing signals show dashes and stale readings are not presented as current. Photograph System Health if data appears invented, screens go blank or errors accumulate. Return to BMW.
 
 ## B · Queensland installed and inactive
 

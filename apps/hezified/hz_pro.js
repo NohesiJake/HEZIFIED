@@ -15,17 +15,8 @@ const num = (n, decimals) => finite(n) ? n.toFixed(decimals || 0) : '--';
 const scale = (n, max) => finite(n) && max > 0 ? clamp(n / max) : null;
 const PSI = 14.5038;
 const WHITE = '#f7faff', RED = '#ff172d';
-const palettes = {
-    phantom: ['#0088ff','#26cfff','#75faff','#0041f3'],
-    yellow: ['#ffd500','#fff065','#ffed7a','#e66a00'],
-    crimson: ['#ff2545','#ff7890','#ffafba','#b52951'],
-    purple: ['#963cff','#c48dff','#e2c4ff','#7641cf'],
-    green: ['#70ff00','#b6ff66','#c6ff84','#479400'],
-    white: ['#f2f7ff','#ceeafe','#f2f7ff','#768da7'],
-    orange: ['#ff7900','#ffb64e','#ffcd89','#c16113'],
-    pink: ['#ff299d','#ff79c7','#ffafdb','#b61373']
-};
-const palette=(id,base)=>Object.prototype.hasOwnProperty.call(palettes,id)?palettes[id]:base;
+const Appearance = require('./hz_appearance');
+const {palette,color}=Appearance;
 // Only the PC simulator can supply free-form colours. Keep black graduations
 // and light foregrounds legible. Warning ink never uses these overrides.
 function customPalette(hex,fallback) {
@@ -47,14 +38,15 @@ function settings(st, layout) {
 }
 function config(s) {
     const p = (s.proFor ? s.proFor(s.playLayout) : s.pro) || {};
-    const theme = p.dashAccent || s.appearanceAccent;
-    const base=palette(theme,palettes.phantom), custom=p.custom||{};
-    const pick=(name,key)=>customPalette(custom[name],palette(p[key],base));
+    const a=s.appearance || {};
+    // A saved face choice wins. Inheriting follows the current global palette.
+    const base=palette(p.dashAccent,palette(a.primary||s.appearanceAccent,palette('phantom')));
+    const custom=p.custom||{};
+    const pick=(name,key,global)=>customPalette(custom[name],palette(p[key],palette(global,base)));
     const colors=pick('face','proFace'), shift=pick('shift','proShift');
-    const day=p.proTheme==='day'||(p.proTheme!=='night'&&s.contrast==='day');
-    const ink=p.proNeedle==='white'?WHITE:p.proNeedle==='cyan'?'#37faff':palette(p.proNeedle,['#ff1616'])[0];
-    const bg=p.proBackground==='black'?'#000000':p.proBackground==='dim'?'#090e13':
-        p.proBackground==='bright'?'#192639':day?'#10151c':'#010204';
+    const day=p.proTheme==='day'||(p.proTheme!=='night'&&(a.contrast||s.contrast)==='day');
+    const ink=p.proNeedle==='white'?WHITE:p.proNeedle==='cyan'?'#37faff':color(p.proNeedle,color(a.needle,'#ff1616'));
+    const bg=Appearance.background(p.proBackground,Appearance.background(a.background,day?'#10151c':'#010204'));
     const race = s.playLayout === 'racepro';
     const mph = valid(p.proSpeed,[160,180,200,220],160);
     const psi = valid(p.proBoost,[20,30,40,50,60],50);
@@ -63,8 +55,11 @@ function config(s) {
     return {
         race, colors, rpm, red, speed: s.vUnit === 'km/h' ? Math.round(mph / .621371) : mph,
         boost: s.pUnit === 'bar' ? psi / PSI : s.pUnit === 'kPa' ? psi * 100 / PSI : psi,
-        needle:customPalette(custom.needle,[ink])[0], bar:pick('bar','proBar'), value:pick('value','proValue')[2],
-        accent:pick('accent','proAccent')[1], shift, showStrip:!!custom.shift||!!palette(p.proShift,null),
+        needle:customPalette(custom.needle,[ink])[0], bar:pick('bar','proBar'), value:pick('value','proValue',a.secondary)[2],
+        outline:color(a.outline,'#aab1b6',1), band:color(a.bar,colors[1],1),
+        accent:pick('accent','proAccent',a.highlight)[1], shift,
+        showStrip:!!custom.shift||!!palette(p.proShift,null)||[a.low,a.mid,a.high].some(v=>palette(v,null))||
+            !!(a.single||a.pattern && a.pattern!=='outside'||a.intensity && a.intensity!==100),
         slots: slots.map((k,i) => p[k] || defaults[i]),
         bg, day
     };
@@ -153,7 +148,7 @@ function radial(cv,x,y,r,a,from,to,w,color) {
 const faces = new Map();
 function dial(cv, x, y, r, c, speed, unit) {
     const max = speed ? c.speed : c.rpm;
-    const key = [r,max,speed,c.red,c.colors[0],c.colors[1],unit].join('/');
+    const key = [r,max,speed,c.red,c.colors[0],c.colors[1],unit,c.outline,c.band].join('/');
     const pad = r+2;
     if (x+pad<=0 || x-pad>=cv.w) return;
     let face=faces.get(key);
@@ -166,9 +161,9 @@ function dial(cv, x, y, r, c, speed, unit) {
                 for(const a of [-42,120])arc(k-.006,k,a,a+83,'#858b90');
             }
             b.circle(pad,pad,r*.948,'#030406');
-            arc(.922,.932,0,360,'#aab1b6');
+            arc(.922,.932,0,360,c.outline);
             arc(.594,.921,180,454,c.colors[0]);
-            arc(.584,.606,180,454,c.colors[1]);
+            arc(.584,.606,180,454,speed?c.colors[1]:c.band);
             arc(.55,.568,175,464,'#34414f');
             arc(.558,.564,-115,100,'#a4bdcc');
             if(!speed && c.red<max) {
@@ -272,16 +267,15 @@ function bank(cv,x,y,w,h,right,s,c,count) {
 }
 function lights(cv,x,y,w,h,s,c) {
     const n=32, pitch=w/n, gap=Math.max(1,pitch*.09);
-    const power=scale(s.rpm,s.red);
-    const active=power==null?0:Math.floor(power*16);
+    const colors=Appearance.strip(s,n,c.shift,true);
     for(let i=0;i<n;i++) {
-        const idx=Math.min(i,n-i-1), lit=idx<active;
-        const hue=idx<5?c.shift[0]:idx<10?c.shift[1]:idx<13?'#ffc329':RED;
+        const hue=colors[i];
         const px=x+i*pitch;
-        if(s.shiftIndicator==='dots')cv.circle(px+pitch/2,y+h/2,h*.46,lit?hue:'#253040');
+        if(s.shiftIndicator==='dots')cv.circle(px+pitch/2,y+h/2,Math.min(h*.46,pitch*.45),hue||'#253040');
         else {
-            cv.roundRect(px,y,pitch-gap,h,Math.max(1,h*.23),lit?hue:'#1b2331');
-            if(lit)cv.fillRect(px+1,y+h*.41,pitch-gap-2,Math.max(1,h*.15),'#fff4d9');
+            cv.roundRect(px,y,pitch-gap,h,Math.max(1,h*.23),hue||'#1b2331');
+            if(hue && (!s.appearance || s.appearance.intensity===100))
+                cv.fillRect(px+1,y+h*.41,pitch-gap-2,Math.max(1,h*.15),'#fff4d9');
         }
     }
 }
@@ -296,7 +290,7 @@ function draw(cv,s,options) {
     const header=Math.round(Math.min(41,H*.085));
     const alarm=options.alarm;
     const missing=!finite(s.rpm) || !finite(s.speed);
-    const sweep=!missing && !alarm && !s.shiftCall && !finite(s.coldLimit) && finite(s.intro) && s.intro>=0 && s.intro<1;
+    const sweep=!missing&&!alarm&&Appearance.sweep(s);
     const message=alarm || (missing?'NO DATA':finite(s.coldLimit)?'COLD LIMIT '+num(s.coldLimit):
         options.coach || (sweep?'STARTUP SWEEP':''));
     const r=Math.floor(Math.min((H-header-8)*.5,W*(c.race?(compact ? .292:.242):(compact ? .235:W<900 ? .177:.170))));

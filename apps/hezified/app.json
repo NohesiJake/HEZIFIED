@@ -1,8 +1,8 @@
 {
   "id": "hezified",
   "title": "HEZIFIED",
-  "description": "HEZIFIED v0.3.4 for BMW MGU iDrive 7 and 8 with ten selectable dashboards and Queensland Motorsport functionality.",
-  "version": "0.3.4",
+  "description": "HEZIFIED v0.4.0 for BMW MGU iDrive 7 and 8 with ten selectable dashboards and Queensland Motorsport functionality.",
+  "version": "0.4.0",
   "requires": {
     "mgu-inputgate": "1.1.0"
   },
@@ -231,6 +231,42 @@
         [
           "cobalt",
           "Cobalt"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "crimson",
+          "Motorsport Red"
+        ],
+        [
+          "purple",
+          "Electric Purple"
+        ],
+        [
+          "green",
+          "Toxic Green"
+        ],
+        [
+          "yellow",
+          "Amber Gold"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "orange",
+          "Competition Orange"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "pink",
+          "Pink"
         ]
       ],
       "group": "Appearance"
@@ -3077,6 +3113,10 @@
         [
           "day",
           "Day · high contrast"
+        ],
+        [
+          "auto",
+          "Automatic · night fallback"
         ]
       ],
       "group": "Appearance",
@@ -3335,7 +3375,7 @@
       "options": [
         [
           "inherit",
-          "Use global accent"
+          "Follow accent"
         ],
         [
           "phantom",
@@ -3348,6 +3388,42 @@
         [
           "cobalt",
           "Cobalt"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "crimson",
+          "Motorsport Red"
+        ],
+        [
+          "purple",
+          "Electric Purple"
+        ],
+        [
+          "green",
+          "Toxic Green"
+        ],
+        [
+          "yellow",
+          "Amber Gold"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "orange",
+          "Competition Orange"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "pink",
+          "Pink"
         ]
       ],
       "group": "Appearance",
@@ -3417,7 +3493,7 @@
       "options": [
         [
           "inherit",
-          "Use global accent"
+          "Follow accent"
         ],
         [
           "phantom",
@@ -3430,6 +3506,42 @@
         [
           "cobalt",
           "Cobalt"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "crimson",
+          "Motorsport Red"
+        ],
+        [
+          "purple",
+          "Electric Purple"
+        ],
+        [
+          "green",
+          "Toxic Green"
+        ],
+        [
+          "yellow",
+          "Amber Gold"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "orange",
+          "Competition Orange"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "pink",
+          "Pink"
         ]
       ],
       "group": "Appearance",
@@ -3499,7 +3611,7 @@
       "options": [
         [
           "inherit",
-          "Use global accent"
+          "Follow accent"
         ],
         [
           "phantom",
@@ -3512,6 +3624,42 @@
         [
           "cobalt",
           "Cobalt"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "crimson",
+          "Motorsport Red"
+        ],
+        [
+          "purple",
+          "Electric Purple"
+        ],
+        [
+          "green",
+          "Toxic Green"
+        ],
+        [
+          "yellow",
+          "Amber Gold"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "orange",
+          "Competition Orange"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "pink",
+          "Pink"
         ]
       ],
       "group": "Appearance",
@@ -3581,7 +3729,7 @@
       "options": [
         [
           "inherit",
-          "Use global accent"
+          "Follow accent"
         ],
         [
           "phantom",
@@ -3594,6 +3742,42 @@
         [
           "cobalt",
           "Cobalt"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "crimson",
+          "Motorsport Red"
+        ],
+        [
+          "purple",
+          "Electric Purple"
+        ],
+        [
+          "green",
+          "Toxic Green"
+        ],
+        [
+          "yellow",
+          "Amber Gold"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "orange",
+          "Competition Orange"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "pink",
+          "Pink"
         ]
       ],
       "group": "Appearance",
@@ -3663,7 +3847,7 @@
       "options": [
         [
           "inherit",
-          "Use global accent"
+          "Follow accent"
         ],
         [
           "phantom",
@@ -3676,6 +3860,42 @@
         [
           "cobalt",
           "Cobalt"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "crimson",
+          "Motorsport Red"
+        ],
+        [
+          "purple",
+          "Electric Purple"
+        ],
+        [
+          "green",
+          "Toxic Green"
+        ],
+        [
+          "yellow",
+          "Amber Gold"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "orange",
+          "Competition Orange"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "pink",
+          "Pink"
         ]
       ],
       "group": "Appearance",
@@ -3800,7 +4020,7 @@
       "options": [
         [
           "inherit",
-          "Use global accent"
+          "Follow accent"
         ],
         [
           "phantom",
@@ -3813,6 +4033,42 @@
         [
           "cobalt",
           "Cobalt"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "crimson",
+          "Motorsport Red"
+        ],
+        [
+          "purple",
+          "Electric Purple"
+        ],
+        [
+          "green",
+          "Toxic Green"
+        ],
+        [
+          "yellow",
+          "Amber Gold"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "orange",
+          "Competition Orange"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "pink",
+          "Pink"
         ]
       ],
       "group": "Appearance",
@@ -3937,7 +4193,7 @@
       "options": [
         [
           "inherit",
-          "Use global accent"
+          "Follow accent"
         ],
         [
           "phantom",
@@ -3950,6 +4206,42 @@
         [
           "cobalt",
           "Cobalt"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "crimson",
+          "Motorsport Red"
+        ],
+        [
+          "purple",
+          "Electric Purple"
+        ],
+        [
+          "green",
+          "Toxic Green"
+        ],
+        [
+          "yellow",
+          "Amber Gold"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "orange",
+          "Competition Orange"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "pink",
+          "Pink"
         ]
       ],
       "group": "Appearance",
@@ -4074,7 +4366,7 @@
       "options": [
         [
           "inherit",
-          "Use global accent"
+          "Follow accent"
         ],
         [
           "phantom",
@@ -4087,6 +4379,42 @@
         [
           "cobalt",
           "Cobalt"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "crimson",
+          "Motorsport Red"
+        ],
+        [
+          "purple",
+          "Electric Purple"
+        ],
+        [
+          "green",
+          "Toxic Green"
+        ],
+        [
+          "yellow",
+          "Amber Gold"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "orange",
+          "Competition Orange"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "pink",
+          "Pink"
         ]
       ],
       "group": "Appearance",
@@ -4097,7 +4425,7 @@
       "key": "dashAccentTwinpro",
       "label": "TWIN PRO · Gauge theme",
       "type": "choice",
-      "default": "phantom",
+      "default": "inherit",
       "options": [
         [
           "phantom",
@@ -4105,19 +4433,19 @@
         ],
         [
           "yellow",
-          "Motorsport Yellow"
+          "Amber Gold"
         ],
         [
           "crimson",
-          "Crimson Red"
+          "Motorsport Red"
         ],
         [
           "purple",
-          "Midnight Purple"
+          "Electric Purple"
         ],
         [
           "green",
-          "Acid Green"
+          "Toxic Green"
         ],
         [
           "white",
@@ -4125,11 +4453,31 @@
         ],
         [
           "orange",
-          "Racing Orange"
+          "Competition Orange"
         ],
         [
           "pink",
-          "Neon Pink"
+          "Pink"
+        ],
+        [
+          "inherit",
+          "Follow accent"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
         ]
       ],
       "group": "Appearance",
@@ -5376,7 +5724,7 @@
       "key": "dashAccentRacepro",
       "label": "RACE PRO · Gauge theme",
       "type": "choice",
-      "default": "phantom",
+      "default": "inherit",
       "options": [
         [
           "phantom",
@@ -5384,19 +5732,19 @@
         ],
         [
           "yellow",
-          "Motorsport Yellow"
+          "Amber Gold"
         ],
         [
           "crimson",
-          "Crimson Red"
+          "Motorsport Red"
         ],
         [
           "purple",
-          "Midnight Purple"
+          "Electric Purple"
         ],
         [
           "green",
-          "Acid Green"
+          "Toxic Green"
         ],
         [
           "white",
@@ -5404,11 +5752,31 @@
         ],
         [
           "orange",
-          "Racing Orange"
+          "Competition Orange"
         ],
         [
           "pink",
-          "Neon Pink"
+          "Pink"
+        ],
+        [
+          "inherit",
+          "Follow accent"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
         ]
       ],
       "group": "Appearance",
@@ -6650,6 +7018,727 @@
       "group": "Appearance",
       "hidden": true,
       "cockpitOnly": true
+    },
+    {
+      "key": "secondaryAccent",
+      "label": "Secondary accent",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Follow accent"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "crimson",
+          "Motorsport Red"
+        ],
+        [
+          "purple",
+          "Electric Purple"
+        ],
+        [
+          "green",
+          "Toxic Green"
+        ],
+        [
+          "yellow",
+          "Amber Gold"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "orange",
+          "Competition Orange"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
+        ],
+        [
+          "pink",
+          "Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "gaugeNeedle",
+      "label": "Gauge needles",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Follow accent"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "crimson",
+          "Motorsport Red"
+        ],
+        [
+          "purple",
+          "Electric Purple"
+        ],
+        [
+          "green",
+          "Toxic Green"
+        ],
+        [
+          "yellow",
+          "Amber Gold"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "orange",
+          "Competition Orange"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
+        ],
+        [
+          "pink",
+          "Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "gaugeOutline",
+      "label": "Gauge outlines",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Follow accent"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "crimson",
+          "Motorsport Red"
+        ],
+        [
+          "purple",
+          "Electric Purple"
+        ],
+        [
+          "green",
+          "Toxic Green"
+        ],
+        [
+          "yellow",
+          "Amber Gold"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "orange",
+          "Competition Orange"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
+        ],
+        [
+          "pink",
+          "Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "rpmBarColor",
+      "label": "RPM bars",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Follow accent"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "crimson",
+          "Motorsport Red"
+        ],
+        [
+          "purple",
+          "Electric Purple"
+        ],
+        [
+          "green",
+          "Toxic Green"
+        ],
+        [
+          "yellow",
+          "Amber Gold"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "orange",
+          "Competition Orange"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
+        ],
+        [
+          "pink",
+          "Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "dashboardHighlight",
+      "label": "Dashboard highlight",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Follow accent"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "crimson",
+          "Motorsport Red"
+        ],
+        [
+          "purple",
+          "Electric Purple"
+        ],
+        [
+          "green",
+          "Toxic Green"
+        ],
+        [
+          "yellow",
+          "Amber Gold"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "orange",
+          "Competition Orange"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
+        ],
+        [
+          "pink",
+          "Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "clusterHighlight",
+      "label": "Cluster highlight",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Follow accent"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "crimson",
+          "Motorsport Red"
+        ],
+        [
+          "purple",
+          "Electric Purple"
+        ],
+        [
+          "green",
+          "Toxic Green"
+        ],
+        [
+          "yellow",
+          "Amber Gold"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "orange",
+          "Competition Orange"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
+        ],
+        [
+          "pink",
+          "Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "shiftLow",
+      "label": "Shift lights · low",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Follow accent"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "crimson",
+          "Motorsport Red"
+        ],
+        [
+          "purple",
+          "Electric Purple"
+        ],
+        [
+          "green",
+          "Toxic Green"
+        ],
+        [
+          "yellow",
+          "Amber Gold"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "orange",
+          "Competition Orange"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
+        ],
+        [
+          "pink",
+          "Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "shiftMid",
+      "label": "Shift lights · middle",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Follow accent"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "crimson",
+          "Motorsport Red"
+        ],
+        [
+          "purple",
+          "Electric Purple"
+        ],
+        [
+          "green",
+          "Toxic Green"
+        ],
+        [
+          "yellow",
+          "Amber Gold"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "orange",
+          "Competition Orange"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
+        ],
+        [
+          "pink",
+          "Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "shiftHigh",
+      "label": "Shift lights · high",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Follow accent"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "crimson",
+          "Motorsport Red"
+        ],
+        [
+          "purple",
+          "Electric Purple"
+        ],
+        [
+          "green",
+          "Toxic Green"
+        ],
+        [
+          "yellow",
+          "Amber Gold"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "orange",
+          "Competition Orange"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
+        ],
+        [
+          "pink",
+          "Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "startupStyle",
+      "label": "Startup design",
+      "type": "choice",
+      "default": "phantom",
+      "options": [
+        [
+          "phantom",
+          "PHANTOM"
+        ],
+        [
+          "motorsport",
+          "MOTORSPORT"
+        ],
+        [
+          "stealth",
+          "STEALTH"
+        ],
+        [
+          "minimal",
+          "MINIMAL"
+        ],
+        [
+          "off",
+          "OFF"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "appearanceBackground",
+      "label": "Background",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Follow theme"
+        ],
+        [
+          "black",
+          "Black"
+        ],
+        [
+          "dim",
+          "Dim"
+        ],
+        [
+          "bright",
+          "Bright"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "clusterTheme",
+      "label": "Cluster contrast",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Follow display"
+        ],
+        [
+          "night",
+          "Night"
+        ],
+        [
+          "day",
+          "Day"
+        ],
+        [
+          "auto",
+          "Automatic · night fallback"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "shiftPattern",
+      "label": "Shift light pattern",
+      "type": "choice",
+      "default": "outside",
+      "options": [
+        [
+          "outside",
+          "Outside in"
+        ],
+        [
+          "center",
+          "Center out"
+        ],
+        [
+          "progressive",
+          "Progressive"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "shiftColorMode",
+      "label": "Shift light colors",
+      "type": "choice",
+      "default": "multi",
+      "options": [
+        [
+          "multi",
+          "Three zones"
+        ],
+        [
+          "single",
+          "Single color"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "shiftIntensity",
+      "label": "Shift light intensity",
+      "type": "choice",
+      "default": "100",
+      "options": [
+        [
+          "100",
+          "100%"
+        ],
+        [
+          "75",
+          "75%"
+        ],
+        [
+          "50",
+          "50%"
+        ],
+        [
+          "25",
+          "25%"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
     }
   ],
   "config": {
@@ -7212,6 +8301,6 @@
   },
   "author": "HEZIFIED",
   "internet": true,
-  "releaseVersion": "0.3.4",
-  "buildRevision": "0.3.4"
+  "releaseVersion": "0.4.0",
+  "buildRevision": "0.4.0"
 }

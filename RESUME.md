@@ -1,6 +1,6 @@
-# HEZIFIED 0.3.4 candidate
+# HEZIFIED 0.4.0 candidate
 
-Source base b68190c. Recover any newer Windows-only changes independently before promotion. The settings regression covers safe mode when observed by session.active() or a gated settings read. Preserve Stop All. Check the signed-off test revision and avoid reusing 0.3.4 if another build has already been distributed. Require independent stationary verification of upgrades, display priority, restoration, and exact release approval. Earlier entries are historical.
+Source base b68190c. Recover any newer Windows-only changes independently before promotion. The settings regression covers safe mode when observed by session.active() or a gated settings read. Preserve Stop All. Check the signed-off test revision and avoid reusing 0.4.0 if another build has already been distributed. Require independent stationary verification of upgrades, display priority, restoration, and exact release approval. Earlier entries are historical.
 
 # HEZIFIED v0.3.3-beta.3
 
