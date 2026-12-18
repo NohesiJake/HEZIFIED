@@ -32,7 +32,7 @@ async function until(fn,limit=200){
         ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(jobs.has(m.id)){const [ok,bad]=jobs.get(m.id);jobs.delete(m.id);m.error?bad(Error(m.error.message)):ok(m.result);}});
         const call=(method,params={})=>new Promise((ok,bad)=>{const id=++serial;jobs.set(id,[ok,bad]);ws.send(JSON.stringify({id,method,params}));});
         const js=async expression=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.text);return r.result.value;};
-        await until(()=>js("document.querySelector('#frame').naturalWidth===1600 && document.querySelectorAll('#layouts button').length===10"));
+        await until(()=>js("document.querySelector('#frame').naturalWidth===1600 && document.querySelectorAll('#layouts button').length===12"));
         assert(await js("prefs.layout==='racepro'&&state.rpm===4100&&state.gear==='3'"));
         await js("scenario('performance');true");
         await until(()=>js("!pending&&!rendering&&Math.abs(state.boost*14.5038-42.5)<.01&&state.rpm===6500"));

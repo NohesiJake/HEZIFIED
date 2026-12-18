@@ -77,7 +77,7 @@ const NEW_OF_KEY = {
     lightsEnable: 'Light show', lightsRest: 'Light show', lightsBudget: 'Light show',
 };
 /** the everyday switches, in this order */
-const QUICK = ['hezifiedActive','playLayout', 'clusterWidget', 'hud', 'arm', 'tuner', 'wheelHold', 'wheelAction', 'portInjection', 'ambientBoost', 'cabinMode', 'logAuto', 'pullCoach', 'speedUnit'];
+const QUICK = ['hezifiedActive','playLayout', 'clusterWidget','clusterTheme7', 'hud', 'arm', 'tuner', 'wheelHold', 'wheelAction', 'portInjection', 'ambientBoost', 'cabinMode', 'logAuto', 'pullCoach', 'speedUnit'];
 /** shown only with "Show all settings" on */
 const EXPERT = ['renderer', 'speedRate', 'layout', 'logoSweep', 'programSteady', 'flipLong', 'peakHold', 'boostSource', 'powerSource', 'maxTorqueKgm', 'rpmScale',
     'platform', 'closeLimit', 'flapHandback', 'lightsRest', 'lightsBudget', 'clusterLayout', 'clusterBg', 'hudGrow', 'cabinOrder', 'cabinSpeed',
@@ -88,6 +88,8 @@ const oldGroupOf = (s) => GROUP_OF[s.key] || GROUP_OF[s.group] || s.group || 'Sy
 const PRESENTATION = new Set(['displayProfile', 'dashGaugePhantom', 'dashGaugeApex', 'dashGaugeVelocity', 'dashGaugeStealth', 'dashGaugeCircuit', 'shiftIndicator']);
 const PRO = require('./hz_pro');
 for (const id of ['twinpro','racepro']) for (const prefix of PRO.fields) PRESENTATION.add(prefix+PRO.suffix(id));
+const Studio=require('./hz_studio');
+for(const id of Studio.layouts)for(const prefix of Studio.fields)PRESENTATION.add(prefix+Studio.suffix(id));
 const layoutKeys = ['Phantom','Apex','Velocity','Stealth','Circuit','Drag','Twin','Trace'];
 for (const suffix of layoutKeys) for (const prefix of ['dashAux','dashAccent','dashGauge']) PRESENTATION.add(prefix+suffix);
 for (const k of ['appearanceAccent','dashTheme','dashIntro','dashMotion','traceChannel','traceWindow','coolantAlert','gearboxAlert','iatAlert']) PRESENTATION.add(k);
@@ -138,12 +140,12 @@ function prev(settings, s) {
 function cards(ui, groupShown, probe) {
     const st = ui.settings, out = [], quick = groupShown === 'Quick settings';
     let hidden = 0;
-    const platform=groupShown==='Cluster'?ClusterPage.platform(ui):'unknown';
+    const platform=groupShown==='Cluster'||quick?ClusterPage.platform(ui):'unknown';
     const schema = quick ? QUICK.map((k) => (st.schema || []).filter((x) => x.key === k)[0]).filter(Boolean) : (st.schema || []);
     schema.forEach((s) => {
         if (/^(dash(Gauge|Accent|Aux)|pro[A-Z])/.test(s.key) && !s.key.toLowerCase().endsWith(st.get('playLayout'))) return;
         if ((s.hidden && !s.cockpitOnly) || (!quick && groupOf(s) !== groupShown)) return;
-        if (platform==='ID8' && s.key==='clusterTheme7') return;
+        if (s.key==='clusterTheme7' && (platform==='ID8'||(quick&&platform!=='ID7')))return;
         if (platform==='ID7' && /^(clusterMode|clusterLayout|clusterBg)$/.test(s.key)) return;
         if (s.key === 'statsShare') return;
         if (!active(ui) && s.key!=='hezifiedActive' && s.key!=='stopAll') {
@@ -179,6 +181,10 @@ function cards(ui, groupShown, probe) {
         if (hidden) out.push(true);
         return out;
     }
+    if(group==='Appearance' && ui.openStudio){
+        if(ui.presentationEdit()&&!st.memoryOnly)out.unshift({kind:'link',label:'Dashboard designer',value:'Vector and Halo · preview before saving',key:'studio'});
+        else out.unshift({kind:'diag',label:'Dashboard designer',value:'Park before editing a dashboard'});
+    }
     if (group==='Appearance' && ui.openProfiles)
         out.unshift({kind:'link',label:'Driver profiles',value:'Save, switch or restore your layout',key:'profiles'});
     if ((group==='Appearance' || quick) && ui.openHealth)
@@ -200,7 +206,11 @@ function cards(ui, groupShown, probe) {
             {kind:'link',label:'Restore factory display',value:'Return the cluster and HUD to BMW',key:'factory'});
     }
     if (group === 'Boost light' && active(ui) && ui.ambient && ui.ambient.state) out.unshift({ kind: 'status' });
-    if (group === 'Cabin light' && active(ui) && ui.cabin) out.unshift({ kind: 'cabin' });
+    if (group === 'Cabin light') {
+        const info=require('./hz_lighting').summary(active(ui)&&ui.cabin&&ui.cabin.snapshot?ui.cabin.snapshot():null,st.get('cabinKnown'));
+        out.unshift({kind:'diag',label:'LIGHTS FOUND',value:info.count},{kind:'diag',label:'BODY MODULE',value:info.state});
+        if(active(ui)&&ui.cabin)out.unshift({kind:'cabin'});
+    }
     if ((group === 'Cluster' || group === 'HUD') && ui.cluster) out.unshift({ kind: 'cluster' });
     // the steering-wheel shortcut's line just before its settings, once it is on
     if (group === 'Steering wheel' && ui.wheel && ui.settings.get('wheelHold') && ui.settings.get('wheelHold') !== 'off') {
@@ -257,13 +267,19 @@ function drawSettings(cv, t, G, ui, lay) {
     if (ui.openHealth) groups.push('System Health');
 
     /* ---- groups ---- */
-    const gx = 24, gw = 250, gh = Math.min(50, (bot - top - 30) / groups.length);
-    panel(cv, gx, top, gw, bot - top);
+    // Keep the original controller order. Split long lists into two columns
+    // so every section stays directly reachable with a larger touch target.
+    const cols=groups.length>12?2:1, rows=Math.ceil(groups.length/cols);
+    const startX=24, rail=cols===2?376:250, gw=rail/cols;
+    const gh=Math.min(50,(bot-top-20)/rows);
+    panel(cv,startX,top,rail,bot-top);
     groups.forEach((g, i) => {
-        const y = top + 15 + i * gh, on = g === S.group;
+        const gx=startX+Math.floor(i/rows)*gw;
+        const y=top+10+(i%rows)*gh, on=g===S.group;
         if (on) { cv.fillRect(gx, y + 4, 4, gh - 8, '#2f74ff'); cv.fillRect(gx + 4, y + 4, gw - 22, gh - 8, [47, 116, 255, 46]); }
-        const labelSize=Math.min(16,Math.max(12,Math.floor(gh-4)));
-        cv.text(fit(cv,g.toUpperCase(),labelSize,gw-40,{font:'bold',spacing:0.2}), gx + 24, y + gh / 2 + labelSize*0.36, labelSize, on ? '#ffffff' : '#9fb0cc', { font: 'bold', spacing: 0.2 });
+        let labelSize=16;
+        while(labelSize>12&&cv.textWidth(g.toUpperCase(),labelSize,{font:'bold',spacing:.2})>gw-26)--labelSize;
+        cv.text(fit(cv,g.toUpperCase(),labelSize,gw-26,{font:'bold',spacing:0.2}), gx + 14, y + gh / 2 + labelSize*0.36, labelSize, on ? '#ffffff' : '#9fb0cc', { font: 'bold', spacing: 0.2 });
         target(cv, gx + 4, y, gw - 16, gh, () => {
             if (g==='System Health') return ui.openHealth('system');
             S.clusterHelp=false; S.clusterDetails=false; S.clusterAction='';
@@ -272,7 +288,7 @@ function drawSettings(cv, t, G, ui, lay) {
     });
 
     /* ---- the group's cards ---- */
-    const rx = gx + gw + 24, rw = W - 24 - rx;
+    const rx = startX + rail + 20, rw = W - 24 - rx;
     panel(cv, rx, top, rw, bot - top);
     if (S.group==='Cluster' && S.clusterDetails) {
         ClusterPage.draw(cv,ui,rx,top,rw,bot-top,target,fit);
@@ -365,6 +381,7 @@ function drawSettings(cv, t, G, ui, lay) {
             target(cv,x,y,w,h,()=>{
                 if (c.key==='clusterDetails') { S.clusterHelp=false; S.clusterDetails=true; S.clusterAction=''; }
                 else if (c.key==='factory') { S.clusterAction=ui.restoreCluster && ui.restoreCluster(); S.clusterActionUntil=Date.now()+5000; S.clusterHelp=false; S.clusterDetails=true; }
+                else if (c.key==='studio') ui.openStudio();
                 else if (c.key==='profiles') ui.openProfiles();
                 else ui.openHealth(c.key);
             },'set.'+c.key);
@@ -424,7 +441,7 @@ function drawSettings(cv, t, G, ui, lay) {
             if (canEditPresentation(ui)) target(cv,x,y,w,h,()=>{
                 if (!canEditPresentation(ui)) return;
                 const suffix=st.get('playLayout');
-                st.schema.filter(q=>/^(dash(Gauge|Accent|Aux)|pro[A-Z])/.test(q.key)&&q.key.toLowerCase().endsWith(suffix)).forEach(q=>st.set(q.key,q.default,'user'));
+                st.schema.filter(q=>PRESENTATION.has(q.key)&&q.key.toLowerCase().endsWith(suffix)).forEach(q=>st.set(q.key,q.default,'user'));
             },'set.currentReset');
             return;
         }
@@ -547,7 +564,12 @@ function valuesOf(st, s) {
 function layoutThumbnail(cv, name, x, y) {
     const w = 90, h = 36, blue = '#0088ff', track = '#26394d';
     cv.roundRect(x, y, w, h, 3, '#080d16');
-    if (name === 'apex') {
+    if (Studio.has(name)) {
+        for(const i of [5,65])for(const j of [5,20])cv.fillRect(x+i,y+j,20,11,track);
+        if(name==='halo')cv.arc(x+45,y+18,10,13,-126,126,'#ffad41');
+        else for(let j=0;j<9;j++)cv.fillRect(x+28+j*4,y+7,3,6,blue);
+        cv.fillRect(x+37,y+17,16,6,'#d4efff');
+    } else if (name === 'apex') {
         cv.arc(x + 45, y + 19, 10, 14, -135, 135, blue);
         cv.fillRect(x + 5, y + 7, 16, 23, track); cv.fillRect(x + 69, y + 7, 16, 23, track);
     } else if (name === 'velocity') {

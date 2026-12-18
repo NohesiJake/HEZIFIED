@@ -6,7 +6,7 @@ const { headUnit } = require('../kit/tools/hu-stub');
 const stage = path.resolve(process.argv[2] || 'dist/hezified');
 const output = path.resolve(process.argv[3] || 'preview/validation');
 const load = (name) => require(path.join(stage, 'source', 'javascript', name));
-const layouts = ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace', 'twinpro', 'racepro'];
+const layouts = ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace', 'twinpro', 'racepro', 'vector', 'halo'];
 // Freeze only this test's wall clock and feed the production subscriptions
 // using in-process signal callbacks. There is no vehicle connection.
 const clock = require('./fixture_clock').createFixtureClock();
@@ -100,6 +100,7 @@ async function test() {
             assert.strictEqual(reopened.settings.get(key),prefix==='dashAccent'?(layout.endsWith('pro')?'yellow':'phantom'):'oil');
         }
     }
+    hu.settings.set('playLayout','racepro','user');
     for(const key of ['proL2','proL3','proL4','proR2','proR3','proR4','proRpm','proRed','proSpeed','proBoost','proNeedle','proFace','proValue','proBar','proAccent','proShift','proBackground','proTheme']){
         const k=key+'Racepro', field=hu.settings.schema.find(f=>f.key===k);
         const before=hu.settings.get(k), index=before===field.options[0][0]?1:0;
@@ -132,7 +133,7 @@ async function test() {
     assert.strictEqual(hu.settings.get('displayProfile'),'custom');
     assert.strictEqual(hu.settings.get('dashGaugePhantom'),'gearbox');
     assert.strictEqual(hu.settings.get('arm'),'off');
-    console.log('ten layout choices and persisted selection: passed');
+    console.log('twelve layout choices and persisted selection: passed');
     const legacyDir = fs.mkdtempSync(path.join(output, 'legacy-settings-'));
     fs.writeFileSync(path.join(legacyDir, 'settings.json'), JSON.stringify({playLayout:'circuit', appearanceAccent:'blue',
         arm:'off', statsShare:'off', futurePreference:'preserve-me'}));
@@ -303,7 +304,7 @@ async function test() {
     timings.sort((a,b)=>a-b);
     fs.writeFileSync(path.join(output,'app-performance.json'), JSON.stringify({startupMs,layoutFrameMedianMs:timings[Math.floor(timings.length/2)],
         layoutFrameMaxMs:timings[timings.length-1],rapidPageSwitches:18,navigationMs,rssBytes:process.memoryUsage().rss},null,2));
-    console.log('all ten dashboards, eight secondary pages, optional fuel mix, controller focus, rapid navigation and missing-data screen: passed through emulator');
+    console.log('all twelve dashboards, eight secondary pages, optional fuel mix, controller focus, rapid navigation and missing-data screen: passed through emulator');
 }
 
 test().then(() => process.exit(0), (e) => { console.error(e); process.exit(1); });

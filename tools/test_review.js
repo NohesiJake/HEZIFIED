@@ -25,7 +25,7 @@ for(const filename of process.argv.slice(2)){
     const {surface,scene,tabs,other,all,grid}=elements;
     const compare=html.includes('<title>HEZIFIED · Before and after</title>');
     const count=tabs.children.length;
-    assert(compare?[5,8,10].includes(count):count===10);
+    assert(compare?[5,8,10,12].includes(count):count===12);
     if(!compare){
         // Performance presets are exclusive to this offline gallery. Production
         // startup and an expired reading are captured by the head-unit stub.

@@ -34,7 +34,7 @@ style.install(G); style.enable(true); swap.install(); swap.enable(true);
 const H = load('hezified_layout'), A = load('hz_appearance'), Hold = load('qm_hold');
 const spec = load('kit/app-spec.json').settings, defaults = Object.fromEntries(spec.map(i => [i.key, i.default]));
 const layouts = spec.find(i => i.key === 'playLayout').options.map(i => i[0]);
-assert.equal(new Set(layouts).size, 10);
+assert.equal(new Set(layouts).size, 12);
 const surfaces = [['dash',1600,520],['compact',600,470],['big',840,480],['wide',1140,480],
     ['left',480,540],['centre',480,540],['right',480,540],['hud',352,203]];
 const high = {rpm:10000, speed:360, gear:'10', boost:4.2, boostTarget:4, lpfp:15, hpfp:400, oil:155,

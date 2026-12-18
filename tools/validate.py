@@ -11,8 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 APP_ID = 'hezified'
 APP = ROOT / 'apps' / APP_ID
 STAGE = ROOT / 'dist' / APP_ID
-VERSION = '0.4.2'
-RELEASE_VERSION = '0.4.2'
+VERSION = '0.5.0'
+RELEASE_VERSION = '0.5.0'
 
 def read(path):
     return path.read_text(encoding='utf-8-sig')
@@ -92,7 +92,7 @@ def validate_source():
             require(item['default'] in item['options'], 'slot default')
         for key in ('clusterTheme7','clusterDesign'):
             require('hez_'+name in settings[key]['options'], 'missing independent display')
-    require(settings['playLayout']['options'] == ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace', 'twinpro', 'racepro'], 'ten selectable layouts')
+    require(settings['playLayout']['options'] == ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace', 'twinpro', 'racepro', 'vector', 'halo'], 'twelve selectable layouts')
     require(settings['arm']['default'] == 'off' and settings['tuner']['default'] == 'off' and settings['wheelHold']['default'] == 'off', 'control features must start disarmed')
     # Pull and tune analysis are intentionally upgraded in 0.2.0. Dedicated
     # regression tests cover them; transport, write allowlists and safety
@@ -146,7 +146,7 @@ def validate_build(package, full_gallery=False):
             run('node', 'tools/display_matrix.js', STAGE, 'preview/matrix', scenario)
             if scenario != 'comparison':
                 run('node', 'tools/preview_layouts.js', STAGE, 'preview/scenarios/' + scenario, scenario)
-    for name in ('phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace', 'twinpro', 'racepro', 'compare'):
+    for name in ('phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace', 'twinpro', 'racepro', 'vector', 'halo', 'compare'):
         require((ROOT / 'preview' / 'layouts' / (name + '.png')).stat().st_size > 1000, f'missing dashboard render {name}')
     if package:
         require(all((ROOT / 'oap-sdk' / name).is_file() for name in ('index.js', 'package.json')), 'SDK unavailable; obtain it from the vehicle you own')

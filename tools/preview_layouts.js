@@ -1,5 +1,5 @@
 'use strict';
-// Identical, deterministic simulated vehicle values for all ten layouts.
+// Identical, deterministic simulated vehicle values for all twelve layouts.
 const fs = require('fs');
 const path = require('path');
 const stage = path.resolve(process.argv[2] || 'dist/hezified');
@@ -47,7 +47,7 @@ const spec = JSON.parse(fs.readFileSync(path.join(stage, 'source', 'javascript',
 const upstream = spec.id === 'qm_motorsport';
 try { load('qm_hold').setOn(false); } catch (error) { if (!upstream) throw error; }
 const fixtureKeys = Object.keys(d);
-d.freshness = Object.fromEntries(fixtureKeys.map(key => [key, {status: d[key] == null ? (scenario==='invalid'?'INVALID':scenario==='stale'?'STALE':scenario==='unsupported'?'UNSUPPORTED':'UNAVAILABLE') : 'SIMULATED', ageMs: d[key] == null ? null : 0, source:'Synthetic fixture'}]));
+d.freshness = Object.fromEntries(fixtureKeys.map(key => [key, {status: d[key] == null ? (scenario==='invalid'?'INVALID':scenario==='stale'?'STALE':scenario==='unsupported'?'UNSUPPORTED':'UNAVAILABLE') : 'VALID', ageMs: d[key] == null ? null : 0, source:'Synthetic fixture'}]));
 if (!upstream) {
     const sample=load('hz_instruments').history();
     for(let i=0;i<=64;i++){
@@ -60,12 +60,12 @@ if (!upstream) {
         torque:map(o.torque,n=>n*1.35582),torqueU:'Nm',torqueMax:902,peakTorque:map(o.peakTorque,n=>n*1.35582)});
     Date.now=()=>scenario==='flashOff'?180:0;
 }
-const layouts = upstream ? ['upstream'] : ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace', 'twinpro', 'racepro'];
+const layouts = upstream ? ['upstream'] : ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace', 'twinpro', 'racepro', 'vector', 'halo'];
 module.exports={d,o,layouts,f,load,Canvas,scenario};
 if(require.main===module){
 const tabs = ['Dash', 'Exhaust & Tune', 'Live view', 'Thermals', 'Fuel & ignition', 'Datalogger', 'Tune Analyser', 'Fault codes'];
-if (!upstream && ['0.2.0','0.3.0','0.3.1','0.3.2','0.3.3','0.3.4','0.4.0','0.4.1','0.4.2'].includes(spec.version)) tabs.push('Sensors');
-if (!upstream && ['0.3.1','0.3.2','0.3.3','0.3.4','0.4.0','0.4.1','0.4.2'].includes(spec.version)) tabs.push('Support');
+if (!upstream && ['0.2.0','0.3.0','0.3.1','0.3.2','0.3.3','0.3.4','0.4.0','0.4.1','0.4.2','0.5.0'].includes(spec.version)) tabs.push('Sensors');
+if (!upstream && ['0.3.1','0.3.2','0.3.3','0.3.4','0.4.0','0.4.1','0.4.2','0.5.0'].includes(spec.version)) tabs.push('Support');
 fs.mkdirSync(output, { recursive: true });
 const sheet = new Canvas(3240, 2970);
 sheet.clear('#080d16');

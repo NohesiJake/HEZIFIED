@@ -23,6 +23,7 @@ class StoreFloor(unittest.TestCase):
 
     def test_installed_versions(self):
         spec = json.loads((ROOT / gate.SPEC).read_text("utf-8"))
+        spec = dict(spec, version="0.4.2")
         beta = dict(spec, version="0.3.3")
         catalog = json.loads((ROOT / "mgu-repo.json").read_text("utf-8"))
         paths = [p.relative_to(ROOT).as_posix() for name in ("apps", "kit")

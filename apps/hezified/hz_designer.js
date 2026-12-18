@@ -1,0 +1,100 @@
+'use strict';
+// Draft settings live only while this page is open. Save rechecks both the current
+// session and the full schema before the existing presentation transaction runs.
+const D=require('./hz_studio');
+const palette=['#081425','#112744','#064979','#53dcff','#f4f9ff','#aec4d9','#ffbe81'];
+function open(st) {
+    const id=st.get('playLayout');
+    return {id:D.has(id)?id:'vector',slot:0,drafts:{},note:'',confirm:'',revision:0};
+}
+function draw(cv,state,ui,lay,render,close,alive) {
+    const [bg,tile,on,accent,ink,soft,amber]=palette;
+    const st=ui.settings, id=state.id, suffix=D.suffix(id);
+    const can=()=>alive() && ui.presentationEdit()===true && !st.memoryOnly && !st.readFailure;
+    const revision=++state.revision;
+    const W=lay.W||1600, top=lay.top+8, H=lay.bottom-top-9;
+    const part=state.slot, pos=D.positions[part];
+    const q=state.drafts[id]||(state.drafts[id]=D.settings(st,id));
+    const field=k=>st.item(k+suffix);
+    const title=k=>{const pair=field(k).options.find(o=>o[0]===q[k]);return pair?pair[1]:'Reset required';};
+    const label=(s,x,y,w,size,color,align='left')=>{
+        const o={font:'bold',align};
+        const n=cv.textWidth(s,size,o);
+        cv.text(s,x,y,Math.min(size,Math.floor(size*w/Math.max(1,n))),color,o);
+    };
+    const enabled=can();
+    function button(key,name,x,y,w,h,run,selected=false,available=true){
+        const allow=key==='cancel'||(enabled&&available);
+        cv.roundRect(x,y,w,h,5,selected?on:tile);
+        if(selected)cv.fillRect(x,y+h-3,w,3,accent);
+        label(name,x+w/2,y+h/2+6,w-16,18,allow?ink:soft,'center');
+        if(allow)cv.target(x+(lay.offX||0),y,w,h,()=>{
+            if(!alive() || revision!==state.revision || (key!=='cancel'&&!can()))return;
+            state.note='';
+            if(key!=='save'&&key!=='reset')state.confirm='';
+            return run();
+        },'design.'+key,5);
+    }
+    const next=(k,dir)=>{
+        const values=field(k).options.map(o=>o[0]);
+        q[k]=values[(values.indexOf(q[k])+dir+values.length)%values.length];
+        state.confirm='';return render();
+    };
+    const confirm=(key,fn)=>{
+        if(state.confirm!==key||Date.now()>=state.until){
+            state.confirm=key;state.until=Date.now()+5000;return render();
+        }
+        state.confirm='';return fn();
+    };
+    const ask=key=>state.confirm===key && Date.now()<state.until;
+    cv.fillRect(12,top,W-24,H,bg);
+    label('DASHBOARD DESIGNER',34,top+33,286,22,accent);
+    const gap=10, left=30, right=W*.527, width=W-right-30;
+    for(const [i,name] of D.layouts.entries())button(name,name.toUpperCase(),338+i*144,top+6,135,42,()=>{
+        state.id=name;return render();
+    },name===id);
+    button('reset',ask('reset')?'Confirm reset':'Reset draft',W-570,top+6,168,42,()=>confirm('reset',()=>{
+        for(const k of D.fields)q[k]=field(k).default;
+        state.note='Default preview. Save to apply.';return render();
+    }));
+    button('cancel','Cancel',W-392,top+6,153,42,()=>close(false));
+    button('save',ask('save')?'Confirm save':'Save & use',W-229,top+6,197,42,()=>confirm('save',()=>{
+        const values={};
+        for(const k of D.fields)values[k+suffix]=q[k];
+        const result=ui.saveDesign(id,values);
+        if(result.ok)return close(true);
+        state.note=result.message;return render();
+    }),true);
+    const start=top+62, col=right-left-23, region=H-120;
+    const row=region/6, btnH=row-6;
+    const data=ui.studioPreview(id,q);
+    const previewH=Math.min(col*.355,region-row-10),previewW=Math.min(col,previewH*3.2);
+    D.draw(cv,data,{x:left+(col-previewW)/2,y:start,w:previewW,h:previewH,alarm:data.alarm});
+    const options=Object.keys(D.presets);
+    options.forEach((name,i)=>button('preset'+i,name,left+i*col/4,start+region-row,col/4-8,btnH,()=>{
+        D.signals.forEach((k,j)=>{ q[k]=D.presets[name][j];q['mark'+D.positions[j]]='off'; });
+        state.note='Gauge set changed. Custom upper markers cleared.';return render();
+    }));
+    const positions=['A  Top left','B  Bottom left','C  Top right','D  Bottom right'];
+    positions.forEach((name,i)=>button('pos'+i,name,right+i*width/4,start,width/4-gap,btnH,()=>{
+        state.slot=i;return render();
+    },part===i));
+    const measure=D.reading(data,q,part);
+    function setting(j,key,name,x=right,w=width,available=true) {
+        const yy=start+j*row, bw=Math.min(64,w*.15);
+        button(key+'prev','<',x,yy,bw,btnH,()=>next(key,-1),false,available);
+        button(key,available?name+'    '+title(key):name+'    Fixed',x+bw+5,yy,w-2*bw-20,btnH,()=>next(key,1),false,available);
+        button(key+'next','>',x+w-bw-10,yy,bw,btnH,()=>next(key,1),false,available);
+    }
+    setting(1,D.signals[part],'Reading');
+    setting(2,'ink'+pos,'Gauge color');
+    setting(3,'unit'+pos,'Units',right,width,D.thermal.includes(measure.key)||D.pressure.includes(measure.key));
+    setting(4,'mark'+pos,'Upper marker   '+measure.limit);
+    setting(5,'studioScale','RPM scale',right,width/2);
+    setting(5,'dashAccent','Accent',right+width/2,width/2);
+    const msg=!enabled?'Park to edit. Confirm settings are available.':state.note||
+        (ask('save')?'Save switches the active dashboard. Save a driver profile separately to keep a copy.':
+        'Preview uses available readings. Markers use % of gauge range and never change vehicle warnings.');
+    label(msg,left,top+H-16,W-60,17,state.note||!enabled?amber:soft);
+}
+module.exports={open,draw};

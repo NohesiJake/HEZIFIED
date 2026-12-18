@@ -60,6 +60,9 @@ nav button[data-value$="pro"]{min-width:116px;white-space:nowrap}
 <label><span id="auxLabel">Auxiliary slot</span><select id="aux"></select></label>
 <label>TRACE channel<select id="trace"></select></label>
 </div>
+<details id="studioControls" hidden open><summary>Dashboard designer</summary>
+<p>A and B are on the left. C and D are on the right. Upper markers highlight a fraction of the gauge scale. The HUD keeps its compact readout.</p>
+<div id="designSets"></div><div class="controls" id="studioFields"></div></details>
 <details id="proControls" hidden><summary>Instrument scales, colors and side slots</summary><div class="controls" id="proFields"></div></details>
 <details id="proCustom" hidden>
 <summary>Custom RGB colors · simulator only</summary>
@@ -235,18 +238,20 @@ function buildColors(){
 }
 function selectLayout(v){
  prefs.layout=v;delete prefs.custom;Object.assign(prefs,slots[v]);
- const pro=v.endsWith('pro');
+ const pro=v.endsWith('pro'), studio=schema.studioLayouts.includes(v);
+ $('studioControls').hidden=!studio;
+ if(studio)for(const field of schema.studioFields.filter(f=>!f.key.startsWith('dash')))$(field.key).value=prefs[field.key];
  $('proControls').hidden=!pro;$('proCustom').hidden=!pro;
  for(const [key] of colorFields)showColor(key);
- $('trace').parentNode.hidden=pro;
- $('profile').parentNode.hidden=pro;
- $('gaugeLabel').textContent=pro?'Left 1':'Primary slot';
- $('auxLabel').textContent=pro?'Right 1':'Auxiliary slot';
+ $('trace').parentNode.hidden=pro||studio;
+ $('profile').parentNode.hidden=pro||studio;
+ $('gaugeLabel').textContent=pro?'Left 1':studio?'A · Top left':'Primary slot';
+ $('auxLabel').textContent=pro?'Right 1':studio?'B · Bottom left':'Auxiliary slot';
  $('accentLabel').textContent=pro?'Gauge theme':'Accent';
- const list=k=>schema.proFields.find(f=>f.key===k).options;
- fill('gauge',pro?list('dashGauge'):schema.gauges,prefs.gauge);
- fill('aux',pro?list('dashAux'):schema.gauges,prefs.aux);
- fill('accent',pro?list('dashAccent'):schema.accents,prefs.accent);
+ const list=k=>(studio?schema.studioFields:schema.proFields).find(f=>f.key===k).options;
+ fill('gauge',pro||studio?list('dashGauge'):schema.gauges,prefs.gauge);
+ fill('aux',pro||studio?list('dashAux'):schema.gauges,prefs.aux);
+ fill('accent',pro||studio?list('dashAccent'):schema.accents,prefs.accent);
  if(pro)for(const field of schema.proFields.filter(f=>f.key.startsWith('pro')))$(field.key).value=prefs[field.key];
 }
 let recoveryTimer=null;
@@ -298,6 +303,22 @@ function bindTransport(){
 async function init(){
  schema=await (await fetch('/schema')).json();$('version').textContent='v'+schema.version+' beta · Interactive desktop simulator';
  slots=structuredClone(schema.layoutDefaults);state={...schema.scenarios.reference};prefs={layout:'phantom',surface:'dashboard',units:'imperial',theme:'night',accent:'phantom',profile:'custom',gauge:'gearbox',aux:'off',trace:'boost',status:'normal'};
+ for(const [name,values] of Object.entries({...schema.studioPresets,'Reset design':null})){
+   const b=document.createElement('button');b.textContent=name;
+   b.onclick=()=>{const v=prefs.layout;
+     if(!values)slots[v]=structuredClone(schema.layoutDefaults[v]);
+     else ['gauge','aux','studioC','studioD'].forEach((k,i)=>{slots[v][k]=values[i];slots[v]['mark'+'ABCD'[i]]='off'});
+     selectLayout(v);refresh();request()};
+   $('designSets').append(b);
+ }
+ for(const field of schema.studioFields.filter(f=>!f.key.startsWith('dash'))){
+   const label=document.createElement('label'),sel=document.createElement('select');
+   label.textContent=({studioC:'C · Top right',studioD:'D · Bottom right',studioScale:'RPM scale'})[field.key]||
+     field.key.slice(-1)+' · '+({unit:'Units',mark:'Upper marker',ink:'Color'})[field.key.slice(0,-1)];
+   sel.id=field.key;label.append(sel);$('studioFields').append(label);
+   fill(sel.id,field.options,field.options[0][0]);
+   sel.onchange=()=>{prefs[sel.id]=slots[prefs.layout][sel.id]=sel.value;refresh();request()};
+ }
  for(const v of schema.layouts){const b=document.createElement('button');b.textContent=titleFor(v);b.dataset.value=v;b.onclick=()=>{selectLayout(v);refresh();request()};$('layouts').append(b)}
  fill('surface',schema.surfaces.map(x=>[x,names[x]]),'dashboard');fill('accent',schema.accents,'phantom');fill('profile',schema.profiles,'custom');
  fill('gauge',schema.gauges,'gearbox');fill('aux',schema.gauges,'off');fill('trace',schema.traces,'boost');

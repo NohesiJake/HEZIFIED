@@ -1293,6 +1293,8 @@ function start(ctx, src) {
     const styleKey = (s) => [s.appearance?s.appearance.key:'',s.appearanceAccent,s.contrast,s.coolantWarn,s.gearboxWarn,s.oilWarn,s.iatWarn,s.shiftIndicator, s.displayProfile, s.coldLimit, s.red].join('|');
     const Pro = require('./hz_pro');
     function proKey(s,layout) {
+        if(require('./hz_studio').has(layout))return [JSON.stringify(s.studioFor?s.studioFor(layout):s.studio),
+            s.lpfp,s.hpfp,s.ethanol,s.gearEstimated,s.max].join('|');
         if(!Pro.isPro(layout)) return '';
         const cfg=s.proFor?s.proFor(layout):s.pro;
         return [JSON.stringify(cfg),s.ethanol,s.lpfp,s.hpfp,s.timing,s.power,s.powerU,s.powerMax,
@@ -1317,7 +1319,7 @@ function start(ctx, src) {
         const parts = Object.keys(keys);
         // The Pro instruments cross the seams. Honor all dependencies on every
         // panel and let the existing dirty-band uploader elide unchanged rows.
-        if(Pro.isPro(s.playLayout)) {
+        if(s.playLayout==='strata'||Pro.isPro(s.playLayout)||require('./hz_studio').has(s.playLayout)) {
             const revision=telemetryKey(s);
             parts.forEach(part=>keys[part].push(revision));
         }
@@ -1335,10 +1337,11 @@ function start(ctx, src) {
         }
     }
     function themeFrame(s, now) {
-        const v = settings.get('clusterTheme7'), style = v === 'hezified' || /^hez_/.test(v) ? 'hezified' : v === 'dials' ? 'dials' : v === 'ring' ? 'modern' : 'race';
+        const v = settings.get('clusterTheme7'), style = v === 'm' || v === 'hezified' || /^hez_/.test(v) ? 'hezified' : v === 'dials' ? 'dials' : v === 'ring' ? 'modern' : 'race';
         const revision = v === 'hezified' ? s.playLayout : v;
         th.revision = revision;
         if (!th.on) { th.on = true; th.style = style; log.info('cluster: QM cluster theme (' + style + ') on the panel'); }
+        if (v === 'm') return themeHezified(Object.assign({},s,{playLayout:'strata'}),now);
         if (style === 'hezified') return themeHezified(/^hez_/.test(v) ? Object.assign({}, s, { playLayout: v.slice(4) }) : s, now);
         if (style === 'race') return themeRace(s, now);
         if (style === 'modern') return themeModern(s, now);

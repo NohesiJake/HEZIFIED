@@ -2,7 +2,7 @@
 // Desktop software renderer. All instrument faces are the staged production JS.
 const fs = require('fs');
 const path = require('path');
-const layouts = ['phantom','apex','velocity','stealth','circuit','drag','twin','trace','twinpro','racepro'];
+const layouts = ['phantom','apex','velocity','stealth','circuit','drag','twin','trace','twinpro','racepro','vector','halo'];
 const limits = {
     rpm:[0,10000,50],speed:[0,360,1],boost:[-1,4.2,.05],boostTarget:[-1,4,.05],
     oil:[-30,155,1],coolant:[-30,145,1],gearbox:[-30,155,1],iat:[-30,120,1],
@@ -69,7 +69,7 @@ function create(stage, fixtureFile) {
     const load = name => require(path.join(stage,'source/javascript',name));
     const spec = JSON.parse(fs.readFileSync(path.join(stage,'source/javascript/kit/app-spec.json'),'utf8'));
     const {Canvas}=load('kit/canvas'), {Recorder,play}=load('kit/record'), G=load('kit/gauges');
-    const style=load('qm_mstyle'), fonts=load('qm_fontswap'), dash=load('qm_dash'), faces=load('hezified_layout'), cluster=load('qm_cluster');
+    const Studio=load('hz_studio'), style=load('qm_mstyle'), fonts=load('qm_fontswap'), dash=load('qm_dash'), faces=load('hezified_layout'), cluster=load('qm_cluster');
     style.install(G); style.enable(true); fonts.install(); fonts.enable(true); dash.registerTheme(load('kit/themes'));
     load('qm_hold').setOn(false);
     const theme=load('kit/themes').theme('qm_msport');
@@ -115,7 +115,7 @@ function create(stage, fixtureFile) {
         const gear=missing?null:choose(String(Object.prototype.hasOwnProperty.call(raw,'gear')?raw.gear:base.gear),['P','R','N','D','1','2','3','4','5','6','7','8','9','10'],null);
         d.gear=gear && /^\d+$/.test(gear)?Number(gear):null; d.gearMode=gear && d.gear==null?gear:d.gear==null?null:'D';
         d.brakeOn=missing?null:!!raw.brakeOn; d.awd=missing?null:'_4WD_ALTERNATIV';
-        d.powerCalc=d.power; d.freshness=Object.fromEntries(Object.keys(d).map(k=>[k,{status:d[k]==null?(status==='stale'?'STALE':status==='invalid'?'INVALID':'UNAVAILABLE'):'SIMULATED',
+        d.powerCalc=d.power; d.freshness=Object.fromEntries(Object.keys(d).map(k=>[k,{status:d[k]==null?(status==='stale'?'STALE':status==='invalid'?'INVALID':'UNAVAILABLE'):'VALID',
             ageMs:d[k]==null?(status==='stale'?20000:null):0,source:'Synthetic simulator'}]));
         // The desktop canvas models a fresh RPM signal only in normal mode.
         // Keep the source and DEMO label explicit. Never ship a simulated
@@ -153,16 +153,17 @@ function create(stage, fixtureFile) {
             appearanceAccent:accent,displayProfile:profile,gaugeChoice:gauge,auxChoice:aux,
             shiftIndicator:'segments',graph,oilWarn:120,coolantWarn:110,gearboxWarn:115,iatWarn:60,
             intro:Number.isFinite(p.intro)?Math.max(0,Math.min(1,p.intro)):1};
-        if(Pro.isPro(layout)){
+        if(Pro.isPro(layout)||Studio.has(layout)){
             const st={get(key){
                 const field=settings.get(key);
                 const k=key.slice(0,-layout.length);
                 const value=({dashAccent:p.accent,dashGauge:p.gauge,dashAux:p.aux})[k] || p[k];
                 return choose(value,field.options.map(x=>x[0]),field.default);
             }};
-            options.pro=Pro.settings(st,layout);
+            if(Studio.has(layout))options.studio=Studio.settings(st,layout);
+            else options.pro=Pro.settings(st,layout);
             const custom=customColors(p.custom);
-            if(Object.keys(custom).length)options.pro.custom=custom;
+            if(options.pro && Object.keys(custom).length)options.pro.custom=custom;
         }
         faces.setAccent(accent);
         if(surface==='dashboard'){
@@ -199,7 +200,13 @@ function create(stage, fixtureFile) {
     for(const layout of layouts.filter(Pro.isPro))for(const k of Pro.fields.filter(k=>k.startsWith('pro')))
         layoutDefaults[layout][k]=settings.get(k+Pro.suffix(layout)).default;
     for(const layout of layouts.filter(Pro.isPro))layoutDefaults[layout].custom={};
-    const schema={proFields,version:spec.version,build:spec.buildRevision,layouts,surfaces,limits,scenarios,layoutDefaults,
+    const studioFields=Studio.fields.map(key=>{
+        const f=settings.get(key+'Vector');
+        return {key,label:f.label,options:f.options};
+    });
+    for(const layout of Studio.layouts)for(const k of Studio.fields.filter(k=>!k.startsWith('dash')))
+        layoutDefaults[layout][k]=settings.get(k+Studio.suffix(layout)).default;
+    const schema={studioFields,studioLayouts:Studio.layouts,studioPresets:Studio.presets,proFields,version:spec.version,build:spec.buildRevision,layouts,surfaces,limits,scenarios,layoutDefaults,
         accents:opts('appearanceAccent'),gauges:opts('dashGaugePhantom'),profiles:opts('displayProfile'),traces:opts('traceChannel')};
     return {render,schema};
 }

@@ -4,7 +4,7 @@
 // The old application still executes its historical presentation branches.
 const assert=require('assert'),fs=require('fs'),os=require('os'),path=require('path'),net=require('net');
 const {headUnit}=require('../kit/tools/hu-stub');
-const layouts=['phantom','apex','velocity','stealth','circuit','drag','twin','trace','twinpro','racepro'];
+const layouts=['phantom','apex','velocity','stealth','circuit','drag','twin','trace','twinpro','racepro','vector','halo'];
 const pages=['dash','exhaust','live','thermal','fuel','logger','tune','faults','sensors'];
 const now=()=>Number(process.hrtime.bigint())/1e6;
 const round=v=>Math.round(v*100)/100;

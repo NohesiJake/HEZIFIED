@@ -286,7 +286,7 @@ function testProtocol0911() {
     h.cr.target('panel','shown','us');assert(h.app.health().ok);
     h.cr.disconnectNative();h.cr.readyNative('id8');h.frames();
     assert.equal(h.diag().generation,'conflict');assert.equal(h.cr.layers.size,0);h.stop();
-    for(const design of ['qm','ring','dials','hez_racepro','hez_twinpro']) {
+    for(const design of ['qm','ring','dials','m','hez_racepro','hez_twinpro','hez_vector','hez_halo']) {
         h=make(targets,{clusterTheme7:design});h.frames();
         h.cr.target('panel','shown','us');
         for (const ref of h.refs('panel'))h.cr.event({ev:'layer',ref,state:'shown'});
@@ -590,7 +590,7 @@ function testLifecycle() {
     assert.equal(cluster.panoramaFor({driveName:'Sport'}).w,840);
     assert.equal(cluster.panoramaFor({driveName:'Comfort'}).w,1140);
     assert.equal(cluster.panoramaFor({}).w,840);
-    for (const layout of layouts.concat(['racepro','twinpro'])) {
+    for (const layout of layouts.concat(['racepro','twinpro','vector','halo'])) {
         const h=harness({clusterTheme7:'hez_'+layout,hud:'on'},'map:1088x480 panel:1920x720 hud:800x480');
         h.data.playLayout=layout;
         for(let j=0;j<6;j++)h.step();
@@ -734,7 +734,7 @@ function testSurfaceExtremes() {
         {speed:null,rpm:null,gear:'',boost:null,oil:null,coolant:null,gearbox:null,iat:null,throttle:null}
     ];
     let n=0;
-    for (const playLayout of layouts.concat(['twinpro','racepro'])) for(let i=0;i<cases.length;i++) {
+    for (const playLayout of layouts.concat(['twinpro','racepro','vector','halo'])) for(let i=0;i<cases.length;i++) {
         const s=Object.assign({},sample,cases[i],{playLayout,shiftCall:null});
         const id=playLayout+'-'+i;
         for(const [w,h] of [[600,470],[780,480],[840,480],[1140,480]]) {

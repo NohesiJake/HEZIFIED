@@ -73,7 +73,7 @@ function exercise(W,bottom,offX,model) {
         }
     };
     draw();assert(strings.includes('CLUSTER RENDERER'));
-    if(model===base)assert(strings.some(line=>line.includes('0.4.2-R02-LAB')));
+    if(model===base)assert(strings.some(line=>line.includes('0.5.0-DEV01')));
     const tap=k=>{const fn=hits['health.'+k];assert(fn,k);fn();draw();};
     tap('signal'); const signalLabels=new Set();
     for(let i=0;i<20;i++) {
@@ -84,7 +84,8 @@ function exercise(W,bottom,offX,model) {
     for(const r of rows)assert(signalLabels.has(r.label),'unreachable '+r.label);
     tap('prev');tap('help');assert.equal(state.offset,0);
     assert(strings.includes('Getting started'));assert(strings.some(v=>v.includes('cluster-render 0.9.11')));tap('next');assert(strings.includes('iDrive 8'));
-    tap('next');assert(strings.includes('Restore settings'));assert(!hits['health.next']);
+    tap('next');assert(strings.includes('Restore settings'));tap('next');
+    assert(strings.includes('Dashboard designer')&&strings.includes('Dependencies'));assert(!hits['health.next']);
     tap('system');assert.equal(state.offset,0);assert(called>6);
     hits['health.back']();assert.equal(closed,1);
 }

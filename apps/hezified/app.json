@@ -1,8 +1,8 @@
 {
   "id": "hezified",
   "title": "HEZIFIED",
-  "description": "HEZIFIED v0.4.2 for BMW MGU iDrive 7 and 8 with ten selectable dashboards and Queensland Motorsport functionality.",
-  "version": "0.4.2",
+  "description": "HEZIFIED v0.5.0 local development preview with twelve dashboards and a parked dashboard designer for iDrive 7 and 8.",
+  "version": "0.5.0",
   "requires": {
     "mgu-inputgate": "1.1.0"
   },
@@ -210,6 +210,14 @@
         [
           "racepro",
           "RACE PRO"
+        ],
+        [
+          "vector",
+          "VECTOR"
+        ],
+        [
+          "halo",
+          "HALO"
         ]
       ],
       "group": "Appearance"
@@ -2078,6 +2086,18 @@
         [
           "hez_racepro",
           "RACE PRO"
+        ],
+        [
+          "hez_vector",
+          "VECTOR"
+        ],
+        [
+          "hez_halo",
+          "HALO"
+        ],
+        [
+          "m",
+          "STRATA · Sport panel"
         ]
       ],
       "group": "Cluster & HUD"
@@ -2147,6 +2167,14 @@
         [
           "hez_racepro",
           "RACE PRO"
+        ],
+        [
+          "hez_vector",
+          "VECTOR"
+        ],
+        [
+          "hez_halo",
+          "HALO"
         ]
       ],
       "group": "Cluster & HUD",
@@ -7739,6 +7767,1708 @@
       "group": "Appearance",
       "hidden": true,
       "cockpitOnly": true
+    },
+    {
+      "key": "dashAccentVector",
+      "label": "Vector accent",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Follow accent"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "crimson",
+          "Motorsport Red"
+        ],
+        [
+          "purple",
+          "Electric Purple"
+        ],
+        [
+          "green",
+          "Toxic Green"
+        ],
+        [
+          "yellow",
+          "Amber Gold"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "orange",
+          "Competition Orange"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "pink",
+          "Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "studioScaleVector",
+      "label": "Vector tachometer",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "AUTO"
+        ],
+        [
+          "7000",
+          "7000"
+        ],
+        [
+          "8000",
+          "8000"
+        ],
+        [
+          "9000",
+          "9000"
+        ],
+        [
+          "10000",
+          "10000"
+        ],
+        [
+          "12000",
+          "12000"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "dashGaugeVector",
+      "label": "Vector gauge A",
+      "type": "choice",
+      "default": "boost",
+      "options": [
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "oil",
+          "Oil temperature"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "gearbox",
+          "Gearbox"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Ethanol"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "lpfp",
+          "Low pressure"
+        ],
+        [
+          "hpfp",
+          "High pressure"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "inkAVector",
+      "label": "Vector color A",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Follow accent"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "crimson",
+          "Motorsport Red"
+        ],
+        [
+          "purple",
+          "Electric Purple"
+        ],
+        [
+          "green",
+          "Toxic Green"
+        ],
+        [
+          "yellow",
+          "Amber Gold"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "orange",
+          "Competition Orange"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "pink",
+          "Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "unitAVector",
+      "label": "Vector units A",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Follow car"
+        ],
+        [
+          "metric",
+          "Metric"
+        ],
+        [
+          "us",
+          "US"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "markAVector",
+      "label": "Vector upper marker A",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "50",
+          "50%"
+        ],
+        [
+          "60",
+          "60%"
+        ],
+        [
+          "70",
+          "70%"
+        ],
+        [
+          "75",
+          "75%"
+        ],
+        [
+          "80",
+          "80%"
+        ],
+        [
+          "85",
+          "85%"
+        ],
+        [
+          "90",
+          "90%"
+        ],
+        [
+          "95",
+          "95%"
+        ],
+        [
+          "100",
+          "100%"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "dashAuxVector",
+      "label": "Vector gauge B",
+      "type": "choice",
+      "default": "oil",
+      "options": [
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "oil",
+          "Oil temperature"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "gearbox",
+          "Gearbox"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Ethanol"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "lpfp",
+          "Low pressure"
+        ],
+        [
+          "hpfp",
+          "High pressure"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "inkBVector",
+      "label": "Vector color B",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Follow accent"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "crimson",
+          "Motorsport Red"
+        ],
+        [
+          "purple",
+          "Electric Purple"
+        ],
+        [
+          "green",
+          "Toxic Green"
+        ],
+        [
+          "yellow",
+          "Amber Gold"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "orange",
+          "Competition Orange"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "pink",
+          "Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "unitBVector",
+      "label": "Vector units B",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Follow car"
+        ],
+        [
+          "metric",
+          "Metric"
+        ],
+        [
+          "us",
+          "US"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "markBVector",
+      "label": "Vector upper marker B",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "50",
+          "50%"
+        ],
+        [
+          "60",
+          "60%"
+        ],
+        [
+          "70",
+          "70%"
+        ],
+        [
+          "75",
+          "75%"
+        ],
+        [
+          "80",
+          "80%"
+        ],
+        [
+          "85",
+          "85%"
+        ],
+        [
+          "90",
+          "90%"
+        ],
+        [
+          "95",
+          "95%"
+        ],
+        [
+          "100",
+          "100%"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "studioCVector",
+      "label": "Vector gauge C",
+      "type": "choice",
+      "default": "coolant",
+      "options": [
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "oil",
+          "Oil temperature"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "gearbox",
+          "Gearbox"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Ethanol"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "lpfp",
+          "Low pressure"
+        ],
+        [
+          "hpfp",
+          "High pressure"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "inkCVector",
+      "label": "Vector color C",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Follow accent"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "crimson",
+          "Motorsport Red"
+        ],
+        [
+          "purple",
+          "Electric Purple"
+        ],
+        [
+          "green",
+          "Toxic Green"
+        ],
+        [
+          "yellow",
+          "Amber Gold"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "orange",
+          "Competition Orange"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "pink",
+          "Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "unitCVector",
+      "label": "Vector units C",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Follow car"
+        ],
+        [
+          "metric",
+          "Metric"
+        ],
+        [
+          "us",
+          "US"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "markCVector",
+      "label": "Vector upper marker C",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "50",
+          "50%"
+        ],
+        [
+          "60",
+          "60%"
+        ],
+        [
+          "70",
+          "70%"
+        ],
+        [
+          "75",
+          "75%"
+        ],
+        [
+          "80",
+          "80%"
+        ],
+        [
+          "85",
+          "85%"
+        ],
+        [
+          "90",
+          "90%"
+        ],
+        [
+          "95",
+          "95%"
+        ],
+        [
+          "100",
+          "100%"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "studioDVector",
+      "label": "Vector gauge D",
+      "type": "choice",
+      "default": "iat",
+      "options": [
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "oil",
+          "Oil temperature"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "gearbox",
+          "Gearbox"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Ethanol"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "lpfp",
+          "Low pressure"
+        ],
+        [
+          "hpfp",
+          "High pressure"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "inkDVector",
+      "label": "Vector color D",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Follow accent"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "crimson",
+          "Motorsport Red"
+        ],
+        [
+          "purple",
+          "Electric Purple"
+        ],
+        [
+          "green",
+          "Toxic Green"
+        ],
+        [
+          "yellow",
+          "Amber Gold"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "orange",
+          "Competition Orange"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "pink",
+          "Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "unitDVector",
+      "label": "Vector units D",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Follow car"
+        ],
+        [
+          "metric",
+          "Metric"
+        ],
+        [
+          "us",
+          "US"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "markDVector",
+      "label": "Vector upper marker D",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "50",
+          "50%"
+        ],
+        [
+          "60",
+          "60%"
+        ],
+        [
+          "70",
+          "70%"
+        ],
+        [
+          "75",
+          "75%"
+        ],
+        [
+          "80",
+          "80%"
+        ],
+        [
+          "85",
+          "85%"
+        ],
+        [
+          "90",
+          "90%"
+        ],
+        [
+          "95",
+          "95%"
+        ],
+        [
+          "100",
+          "100%"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "dashAccentHalo",
+      "label": "Halo accent",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Follow accent"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "crimson",
+          "Motorsport Red"
+        ],
+        [
+          "purple",
+          "Electric Purple"
+        ],
+        [
+          "green",
+          "Toxic Green"
+        ],
+        [
+          "yellow",
+          "Amber Gold"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "orange",
+          "Competition Orange"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "pink",
+          "Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "studioScaleHalo",
+      "label": "Halo tachometer",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "AUTO"
+        ],
+        [
+          "7000",
+          "7000"
+        ],
+        [
+          "8000",
+          "8000"
+        ],
+        [
+          "9000",
+          "9000"
+        ],
+        [
+          "10000",
+          "10000"
+        ],
+        [
+          "12000",
+          "12000"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "dashGaugeHalo",
+      "label": "Halo gauge A",
+      "type": "choice",
+      "default": "boost",
+      "options": [
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "oil",
+          "Oil temperature"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "gearbox",
+          "Gearbox"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Ethanol"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "lpfp",
+          "Low pressure"
+        ],
+        [
+          "hpfp",
+          "High pressure"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "inkAHalo",
+      "label": "Halo color A",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Follow accent"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "crimson",
+          "Motorsport Red"
+        ],
+        [
+          "purple",
+          "Electric Purple"
+        ],
+        [
+          "green",
+          "Toxic Green"
+        ],
+        [
+          "yellow",
+          "Amber Gold"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "orange",
+          "Competition Orange"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "pink",
+          "Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "unitAHalo",
+      "label": "Halo units A",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Follow car"
+        ],
+        [
+          "metric",
+          "Metric"
+        ],
+        [
+          "us",
+          "US"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "markAHalo",
+      "label": "Halo upper marker A",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "50",
+          "50%"
+        ],
+        [
+          "60",
+          "60%"
+        ],
+        [
+          "70",
+          "70%"
+        ],
+        [
+          "75",
+          "75%"
+        ],
+        [
+          "80",
+          "80%"
+        ],
+        [
+          "85",
+          "85%"
+        ],
+        [
+          "90",
+          "90%"
+        ],
+        [
+          "95",
+          "95%"
+        ],
+        [
+          "100",
+          "100%"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "dashAuxHalo",
+      "label": "Halo gauge B",
+      "type": "choice",
+      "default": "oil",
+      "options": [
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "oil",
+          "Oil temperature"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "gearbox",
+          "Gearbox"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Ethanol"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "lpfp",
+          "Low pressure"
+        ],
+        [
+          "hpfp",
+          "High pressure"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true,
+      "cockpitOnly": true
+    },
+    {
+      "key": "inkBHalo",
+      "label": "Halo color B",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Follow accent"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "crimson",
+          "Motorsport Red"
+        ],
+        [
+          "purple",
+          "Electric Purple"
+        ],
+        [
+          "green",
+          "Toxic Green"
+        ],
+        [
+          "yellow",
+          "Amber Gold"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "orange",
+          "Competition Orange"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "pink",
+          "Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "unitBHalo",
+      "label": "Halo units B",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Follow car"
+        ],
+        [
+          "metric",
+          "Metric"
+        ],
+        [
+          "us",
+          "US"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "markBHalo",
+      "label": "Halo upper marker B",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "50",
+          "50%"
+        ],
+        [
+          "60",
+          "60%"
+        ],
+        [
+          "70",
+          "70%"
+        ],
+        [
+          "75",
+          "75%"
+        ],
+        [
+          "80",
+          "80%"
+        ],
+        [
+          "85",
+          "85%"
+        ],
+        [
+          "90",
+          "90%"
+        ],
+        [
+          "95",
+          "95%"
+        ],
+        [
+          "100",
+          "100%"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "studioCHalo",
+      "label": "Halo gauge C",
+      "type": "choice",
+      "default": "coolant",
+      "options": [
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "oil",
+          "Oil temperature"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "gearbox",
+          "Gearbox"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Ethanol"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "lpfp",
+          "Low pressure"
+        ],
+        [
+          "hpfp",
+          "High pressure"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "inkCHalo",
+      "label": "Halo color C",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Follow accent"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "crimson",
+          "Motorsport Red"
+        ],
+        [
+          "purple",
+          "Electric Purple"
+        ],
+        [
+          "green",
+          "Toxic Green"
+        ],
+        [
+          "yellow",
+          "Amber Gold"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "orange",
+          "Competition Orange"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "pink",
+          "Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "unitCHalo",
+      "label": "Halo units C",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Follow car"
+        ],
+        [
+          "metric",
+          "Metric"
+        ],
+        [
+          "us",
+          "US"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "markCHalo",
+      "label": "Halo upper marker C",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "50",
+          "50%"
+        ],
+        [
+          "60",
+          "60%"
+        ],
+        [
+          "70",
+          "70%"
+        ],
+        [
+          "75",
+          "75%"
+        ],
+        [
+          "80",
+          "80%"
+        ],
+        [
+          "85",
+          "85%"
+        ],
+        [
+          "90",
+          "90%"
+        ],
+        [
+          "95",
+          "95%"
+        ],
+        [
+          "100",
+          "100%"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "studioDHalo",
+      "label": "Halo gauge D",
+      "type": "choice",
+      "default": "iat",
+      "options": [
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "oil",
+          "Oil temperature"
+        ],
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "iat",
+          "Intake air"
+        ],
+        [
+          "gearbox",
+          "Gearbox"
+        ],
+        [
+          "lambda",
+          "Lambda"
+        ],
+        [
+          "ethanol",
+          "Ethanol"
+        ],
+        [
+          "throttle",
+          "Throttle"
+        ],
+        [
+          "lpfp",
+          "Low pressure"
+        ],
+        [
+          "hpfp",
+          "High pressure"
+        ],
+        [
+          "boostTarget",
+          "Boost target"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "inkDHalo",
+      "label": "Halo color D",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Follow accent"
+        ],
+        [
+          "phantom",
+          "Phantom Blue"
+        ],
+        [
+          "ice",
+          "Ice Blue"
+        ],
+        [
+          "cobalt",
+          "Cobalt"
+        ],
+        [
+          "white",
+          "Arctic White"
+        ],
+        [
+          "crimson",
+          "Motorsport Red"
+        ],
+        [
+          "purple",
+          "Electric Purple"
+        ],
+        [
+          "green",
+          "Toxic Green"
+        ],
+        [
+          "yellow",
+          "Amber Gold"
+        ],
+        [
+          "midnight",
+          "Midnight Cyan"
+        ],
+        [
+          "orange",
+          "Competition Orange"
+        ],
+        [
+          "gray",
+          "Stealth Gray"
+        ],
+        [
+          "pink",
+          "Pink"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "unitDHalo",
+      "label": "Halo units D",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Follow car"
+        ],
+        [
+          "metric",
+          "Metric"
+        ],
+        [
+          "us",
+          "US"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "markDHalo",
+      "label": "Halo upper marker D",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "50",
+          "50%"
+        ],
+        [
+          "60",
+          "60%"
+        ],
+        [
+          "70",
+          "70%"
+        ],
+        [
+          "75",
+          "75%"
+        ],
+        [
+          "80",
+          "80%"
+        ],
+        [
+          "85",
+          "85%"
+        ],
+        [
+          "90",
+          "90%"
+        ],
+        [
+          "95",
+          "95%"
+        ],
+        [
+          "100",
+          "100%"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
     }
   ],
   "config": {
@@ -8301,6 +10031,6 @@
   },
   "author": "HEZIFIED",
   "internet": true,
-  "releaseVersion": "0.4.2",
-  "buildRevision": "0.4.2"
+  "releaseVersion": "0.5.0",
+  "buildRevision": "0.5.0"
 }

@@ -10,10 +10,10 @@ const fields=sim.schema.proFields;
 const val=k=>fields.find(f=>f.key===k).options.map(q=>q[0]);
 const close=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' vs '+b);
 const sets=load('kit/app-spec.json').settings;
-assert.equal(sets.length,205);
-assert.equal(sets.reduce((n,k)=>n+(k.options||[]).length,0),1342);
-assert.equal(sim.schema.layouts.length,10);
-assert.deepStrictEqual(sim.schema.layouts.slice(-2),['twinpro','racepro']);
+assert.equal(sets.length,241);
+assert.equal(sets.reduce((n,k)=>n+(k.options||[]).length,0),1683);
+assert.equal(sim.schema.layouts.length,12);
+assert.deepStrictEqual(sim.schema.layouts.slice(8,10),['twinpro','racepro']);
 assert.deepStrictEqual([performance.rpm,performance.gear,performance.ethanol,performance.throttle],[6500,'4',70,100]);
 close(performance.speed*.621371,120);close(performance.boost*14.5038,42.5);close(performance.lpfp*14.5038,76);
 const s={playLayout:'racepro',rpm:4100,gear:'3',speed:62,vUnit:'mph',red:7200,boost:12.4,peak:25,boostMax:37,

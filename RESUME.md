@@ -1,3 +1,9 @@
+# HEZIFIED 0.5.0-DEV01 · Local development
+
+Forked from 05281e7. R02 remains frozen at b4d0c07. This experimental branch has no customer channel. Keep all physical qualification, approved publishing, Store migration and recovery gates in AGENTS.md. The earlier LAB and testing notes below describe previous revisions only.
+
+Vector and Halo use the parked dashboard designer. A save selects one layout. A driver profile or presentation backup preserves both designs. Profile format 3 reads formats 1 and 2. Keep original files when evaluating upgrades. STRATA is an ID7 panel option only. No offline image verifies a visible cluster.
+
 # Local engineering follow-up to R02
 
 This branch is offline only. Reference b4d0c07 stays frozen. The local display label ends in -LAB and the Store version is deliberately unchanged. Never distribute these lab files as R02. Future proposals require a new numeric version, refreshed metadata and validation, both stationary qualifications and owner approval.

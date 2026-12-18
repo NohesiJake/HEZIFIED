@@ -2,10 +2,11 @@
 // Presentation documents never contain a full settings object, arbitrary
 // labels, vehicle state, warning thresholds or permission-bearing switches.
 const fs = require('fs'), path = require('path');
-const PRODUCT = 'HEZIFIED', VERSION = 2, MAX_BYTES = 32768;
+const Studio=require('./hz_studio');
+const PRODUCT = 'HEZIFIED', VERSION = 3, MAX_BYTES = 32768;
 const SLOTS = ['STREET', 'PERFORMANCE', 'TRACK', 'DRAG', 'CUSTOM 1', 'CUSTOM 2'];
 const NAMES = Object.freeze(SLOTS.concat(['DAILY', 'SPORT', 'TOURING', 'SPRINT', 'DAY', 'NIGHT', 'RAIN', 'COMFORT']));
-const LAYOUTS = ['phantom','apex','velocity','stealth','circuit','drag','twin','trace','twinpro','racepro'];
+const LAYOUTS = ['phantom','apex','velocity','stealth','circuit','drag','twin','trace','twinpro','racepro','vector','halo'];
 const GLOBAL = [
     'playLayout','displayProfile','appearanceAccent','dashTheme','dashIntro','dashMotion','startupStyle',
     'tempUnit','speedUnit','pressUnit','powerUnit','torqueUnit','shiftIndicator',
@@ -25,7 +26,7 @@ function exact(o,keys) {
 function layoutKeys(id) {
     check(LAYOUTS.includes(id));
     const suffix = id[0].toUpperCase()+id.slice(1);
-    const keys = id==='twinpro' || id==='racepro' ? PER_LAYOUT.concat(PRO) : PER_LAYOUT;
+    const keys = Studio.has(id)?Studio.fields:id==='twinpro' || id==='racepro' ? PER_LAYOUT.concat(PRO) : PER_LAYOUT;
     return keys.map(k => k+suffix).concat(id==='trace' ? ['traceChannel','traceWindow'] : []);
 }
 function emptySlots() { return SLOTS.map(name => ({name,values:null})); }
@@ -83,22 +84,23 @@ function create(st,dir,canEdit) {
         fields.forEach((_,k)=>{ const v=st.get(k); check(valid(k,v)); out[k]=v; });
         return out;
     }
-    function values(input,legacy) {
+    const added = new Set(Studio.layouts.flatMap(layoutKeys));
+    function values(input,version) {
+        const legacy=version===1;
         check(record(input) && own(input,'playLayout'));
         const result={};
         for (const k of Object.keys(input)) {
             let v=input[k];
             // V1 permitted partial presentation records and uppercase temperature units.
             if (legacy && k==='tempUnit' && (v==='C' || v==='F')) v=v.toLowerCase();
-            check(valid(k,v));
+            check(valid(k,v) && (version===VERSION || !added.has(k)));
             result[k]=v;
         }
-        if (!legacy) check(Object.keys(result).length===fields.size);
+        if (!legacy) for(const key of fields.keys())check(own(result,key)||(version===2&&added.has(key)));
         return Object.assign({},defaults,result);
     }
     function decode(doc,library) {
-        check(doc.product===PRODUCT && (doc.version===1 || doc.version===VERSION));
-        const legacy=doc.version===1;
+        check(doc.product===PRODUCT && [1,2,VERSION].includes(doc.version));
         const keys=['product','version','profiles'];
         if (!library) keys.push('current');
         exact(doc,keys);
@@ -107,9 +109,9 @@ function create(st,dir,canEdit) {
         const slots=doc.profiles.map(p=>{
             exact(p,['name','values']);
             check(NAMES.includes(p.name) && !used.has(p.name)); used.add(p.name);
-            return {name:p.name, values:p.values===null ? null : values(p.values,legacy)};
+            return {name:p.name, values:p.values===null ? null : values(p.values,doc.version)};
         });
-        return {profiles:slots, current:library ? null : values(doc.current,legacy)};
+        return {profiles:slots, current:library ? null : values(doc.current,doc.version)};
     }
     function write(target,profiles,current) {
         const doc={product:PRODUCT,version:VERSION,profiles};
@@ -208,6 +210,13 @@ function create(st,dir,canEdit) {
     }
     return {
         names:NAMES, list, status:()=>last,
+        saveDesign:(id,draft)=>run('Dashboard saved',()=>{
+            check(Studio.has(id));
+            const keys=layoutKeys(id);
+            exact(draft,keys);
+            for(const k of keys)check(valid(k,draft[k]));
+            apply(Object.assign(capture(),draft,{playLayout:id}));
+        }),
         save:i=>run('Profile saved',()=>replace(i,capture())),
         apply:i=>run('Profile applied',()=>{ const p=at(i); check(p.values); apply(p.values); }),
         duplicate:(from,to)=>run('Profile copied',()=>{

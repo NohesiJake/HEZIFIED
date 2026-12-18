@@ -363,7 +363,7 @@ function drawPhantom(cv, W, y, bottom, d, o) {
     pedal(cv, edge + half + 38, py, half, d.brakeOn ? 'BRAKE ACTIVE' : 'BRAKING', decel, 1, held('braking', decel, 2) + (isNum(decel) ? ' g' : ''), P.red);
 }
 
-const LAYOUTS = ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace', 'twinpro', 'racepro'];
+const LAYOUTS = ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace', 'twinpro', 'racepro', 'vector', 'halo'];
 const normalizeLayout = (value) => LAYOUTS.includes(value) ? value : 'phantom';
 function variantHeader(cv, W, y, name, d, o) {
     mark(cv, 25, y + 3, 32); wordmark(cv, 65, y + 26, 25);
@@ -639,9 +639,11 @@ function drawTrace(cv,W,y,bottom,d,o){
     sideBank(cv,r,top,W-r-25,h,d,o);
     pedals(cv,W,bottom,d);
 }
+const Studio = require('./hz_studio');
 function proFace(cv,s,box) {
     box.alarm = warning(s);
     box.coach = shiftLabel(s.shiftCall);
+    if(Studio.has(s.playLayout))return Studio.draw(cv,s,box);
     return Pro.draw(cv,s,box);
 }
 function drawQm(cv, t, d, o) {
@@ -663,6 +665,13 @@ function drawQm(cv, t, d, o) {
     if (full) cv.xf(pl.scale, left * pl.scale, pl.oy + (o.dy || 0) * pl.scale);
     try {
         if (selection === 'phantom') return drawPhantom(cv, W, y, bottom, d, o);
+        if(Studio.has(selection)){
+            rightRect={x:W*.739+o.frame.touchX,y:y+.68*(bottom-y)+o.frame.touchY,w:W*.24,h:.295*(bottom-y)};
+            const rear=o.xd&&o.xd.rear;
+            const detail=showDrive?'xDRIVE   '+(isNum(rear)?fmt(100-rear)+'% F':'--'):
+                'G-FORCE   '+(isNum(d.gLat)&&isNum(d.gLong)?fmt(Math.hypot(d.gLat,d.gLong),2):'--');
+            return proFace(cv,Pro.dashboard(d,o),{w:W,h:bottom-y,y,detail});
+        }
         if (Pro.isPro(selection)) {
             const s=Pro.dashboard(d,o);
             const part = W*.18;
@@ -749,7 +758,7 @@ function drawWidget(cv, s) {
     s = widgetState(s);
     const W = cv.w, H = cv.h, pad = 22, width = W - 2 * pad;
     const layout = normalizeLayout(s.playLayout), wide = W >= 780, large = W >= 840;
-    if(Pro.isPro(layout)) return proFace(cv,s,{w:W,h:H});
+    if(Studio.has(layout)||Pro.isPro(layout)) return proFace(cv,s,{w:W,h:H});
     scope('cluster.widget.', [layout, W, H, s.vUnit, s.tUnit, s.pUnit]);
     cv.clear([0, 0, 0, 0]);
     if (layout === 'stealth') cv.roundRect(1, 1, W - 2, H - 2, 5, Appearance.background(s.appearance && s.appearance.background,'#05080c'));
@@ -852,7 +861,8 @@ function drawPanel7(cv, s, part) {
     s = widgetState(s);
     const W = cv.w, H = cv.h, pad = 30, inner = W - pad * 2, cx = W / 2;
     const layout = normalizeLayout(s.playLayout);
-    if(Pro.isPro(layout)) return proFace(cv,s,{w:W*3,h:H,offset:W*['left','centre','right'].indexOf(part)});
+    if(s.playLayout==='strata')return require('./hz_strata').draw(cv,s,part,warning(s),shiftLabel(s.shiftCall));
+    if(Studio.has(layout)||Pro.isPro(layout)) return proFace(cv,s,{w:W*3,h:H,offset:W*['left','centre','right'].indexOf(part)});
     scope('cluster.id7.' + part + '.', [layout, s.vUnit, s.tUnit, s.pUnit]);
     cv.clear(layout === 'stealth' ? Appearance.background(s.appearance && s.appearance.background,'#05080c') : P.bg);
     if (layout === 'phantom' || layout === 'apex') panel(cv, 10, 24, W - 20, H - 48);
@@ -999,7 +1009,19 @@ function drawHud(cv, state, opts, flash) {
         hLabel('BOOST ' + (s.pUnit || 'psi'), x, y - 20, align);
         read('boost', s.boost, x, y, 25, w, boostColor, align, 1);
     }
-    if(Pro.isPro(layout)) {
+    if(Studio.has(layout)){
+        const halo=layout==='halo';
+        // Preserve the standard thermal / logo band. Use only the negotiated HUD area.
+        if(halo && opts.shift!==false){
+            cv.arc(W*.51,79,49,55,-124,124,P.track);
+            if(isNum(s.rpm)&&s.rpm>0&&(!activeRed||flash))cv.arc(W*.51,79,49,55,-124,-124+248*fraction(s.rpm,s.red),shiftColor);
+        }
+        if(!halo)rpm(14,27,W-28);
+        speed(W*.198,halo?93:111,47,W*.32);
+        gear(W*.51,halo?93:111,54,W*.23);
+        boost(W*.831,halo?95:107,W*.272,'center');
+        if(halo)fit(cv,fmt(s.rpm)+' RPM',W*.51,146,16,W*.38,shiftColor,{font:'bold',align:'center'});
+    } else if(Pro.isPro(layout)) {
         const c=Pro.config(s), tint=c.shift[1];
         if (layout==='racepro') {
             if(opts.shift!==false) {
@@ -1091,4 +1113,4 @@ function drawHud(cv, state, opts, flash) {
     if (opts.logo) wordmark(cv, W / 2, H - 5, Math.min(feedback ? 15 : 22, opts.logoSize || 15), 'center');
 }
 
-module.exports = { P, mark, wordmark, drawBrand, dashboardFrame, drawQm, drawWidget, drawPanel7, drawHud, shiftTone, toggleRight, rightIsXdrive, hitRight, normalizeLayout, setAccent };
+module.exports = { warning, P, mark, wordmark, drawBrand, dashboardFrame, drawQm, drawWidget, drawPanel7, drawHud, shiftTone, toggleRight, rightIsXdrive, hitRight, normalizeLayout, setAccent };

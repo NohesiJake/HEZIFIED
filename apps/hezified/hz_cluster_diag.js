@@ -3,7 +3,7 @@
 // text, app identifiers, pixel data, instrument readings or layer references.
 const names = ('panel map hud widget popup guide hzifiedart hzifiedblack1 hzifiedblack4 hzifiedblack5 hzifiedblack6').split(' ');
 const states = ('idle acquiring parked shown lingering waiting unavailable loading loaded suspended disabled refused error missing').split(' ');
-const designs = ('car hezified qm ring dials classic gauge digital race hez_phantom hez_apex hez_velocity hez_stealth hez_circuit hez_drag hez_twin hez_trace hez_twinpro hez_racepro').split(' ');
+const designs = ('car hezified qm ring dials classic gauge digital race hez_phantom hez_apex hez_velocity hez_stealth hez_circuit hez_drag hez_twin hez_trace hez_twinpro hez_racepro hez_vector hez_halo m').split(' ');
 const phases = ('off stopped quarantine incompatible missing connecting disconnected discovering available unsupported invalid priority occupied blocked '+
     'registered waiting menu submitted shown suspended failed signals conflict unavailable recovery').split(' ');
 const owners = ['free','renderer','factory','competing','unknown'];

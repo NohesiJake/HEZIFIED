@@ -81,6 +81,28 @@ async function test() {
         assert(target('dash.settings')&&!target('profile.save'),'Preview must return to the dashboard');
         await tap('dash.settings');
         assert(target('set.profiles')&&!target('profile.back'),'Profile page survived a dashboard visit');
+        await tap('set.studio');
+        const stale=target('design.halo');
+        await tap('design.pos2');await stale.run();await app.loopFn();
+        assert(target('design.inkC'),'stale button changed draft');
+        await tap('design.halo');await tap('design.preset2');await tap('design.inkC');
+        await tap('design.save');await tap('design.cancel');
+        assert.equal(app.settings.get('playLayout'),'twinpro');
+        await tap('set.studio');await tap('design.halo');await tap('design.preset2');
+        await tap('design.reset');await tap('design.reset');await tap('design.preset1');
+        await tap('design.pos2');await tap('design.markC');await tap('design.unitC');
+        await tap('design.save');assert.equal(app.settings.get('playLayout'),'twinpro');
+        // The desktop harness separates isolated-demo from the parent settings directory.
+        // Refuse a cross-directory save, then exercise the production directory contract in isolation.
+        await tap('design.save');assert.equal(app.settings.get('playLayout'),'twinpro');
+        app.settings.file=path.join(app.ctx.dataDir,'settings.json');
+        await tap('design.save');await tap('design.save');
+        assert.equal(app.settings.get('playLayout'),'halo');
+        assert.equal(JSON.parse(fs.readFileSync(app.settings.file)).playLayout,'halo');
+        assert.equal(app.settings.get('studioCHalo'),'boost');
+        assert.equal(app.settings.get('markCHalo'),'50');
+        assert.equal(app.settings.get('unitCHalo'),'metric');
+        assert.equal(JSON.parse(fs.readFileSync(bank)).profiles[4].values.playLayout,'twinpro');
         const session=app.ctx.debug.info().session;
         assert(!session.lastError && !session.timeline.some(e=>['renderFailed','layoutFailed','rejection'].includes(e.code)));
         assert.deepStrictEqual(app.ctx.session.counters,{watch:0,proxy:0,set:0,call:0});

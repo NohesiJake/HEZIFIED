@@ -57,7 +57,7 @@ input[type=range]{flex:1;min-width:160px;accent-color:#0088ff}img{width:100%;bor
 small{color:#acbcd0}
 </style><main><h1>HEZIFIED · REPLAY</h1>
 <div class="controls"><button id="play">Play</button><button id="start">Restart</button>
-<label>Layout <select id="layout"><option>phantom</option><option>apex</option><option>velocity</option><option>stealth</option><option>circuit</option><option>drag</option><option>twin</option><option>trace</option><option>twinpro</option><option>racepro</option></select></label>
+<label>Layout <select id="layout"><option>phantom</option><option>apex</option><option>velocity</option><option>stealth</option><option>circuit</option><option>drag</option><option>twin</option><option>trace</option><option>twinpro</option><option>racepro</option><option>vector</option><option>halo</option></select></label>
 <label>Speed <select id="rate"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
 <input type="range" id="seek" min="0" step="0.01" aria-label="Elapsed replay time"><output id="clock"></output></div>
 <p id="sample"></p><img id="frame" alt="Native HEZIFIED replay rendering"><p><small>Offline recorded telemetry. Playback uses sampled frames and marks long acquisition gaps as missing data.</small></p></main>

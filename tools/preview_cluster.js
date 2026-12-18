@@ -38,7 +38,14 @@ render('cluster-no-data', cluster.WIDGET.w, cluster.WIDGET.h, (cv) => cluster.dr
 render('hud', 352, 203, (cv) => cluster.drawHud(cv, s, hud, false));
 Date.now=()=>0;
 const { drawPanel7 } = load('hezified_layout');
-for (const layout of ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace', 'twinpro', 'racepro']) {
+render('id7-strata',1440,540,cv=>{
+    ['left','centre','right'].forEach((part,i)=>{
+        const layer=new Canvas(480,540);
+        drawPanel7(layer,{...s,playLayout:'strata'},part);
+        cv.blit(layer,i*480,0);
+    });
+});
+for (const layout of ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace', 'twinpro', 'racepro', 'vector', 'halo']) {
     const data = Object.assign({}, s, { playLayout: layout, graph:require('./preview_layouts').o.graph });
     render('id7-' + layout, 1440, 540, (cv) => {
         ['left', 'centre', 'right'].forEach((part, i) => {

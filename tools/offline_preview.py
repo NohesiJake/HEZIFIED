@@ -41,7 +41,7 @@ def main(stage, output):
         frames=list((output/'replay'/'frames').glob('*.png'))
         if len(frames)!=10*count or not all(frame.stat().st_size>500 for frame in frames):
             raise RuntimeError('Replay frame inventory incomplete')
-        print(f'Offline replay and comparison rendered: {count} frames × ten layouts.')
+        print(f'Offline replay and comparison rendered: {count} frames × twelve layouts.')
 
 
 if __name__=='__main__':

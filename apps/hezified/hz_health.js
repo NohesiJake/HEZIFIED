@@ -175,7 +175,13 @@ const help=[
     ['Restore settings','Open Settings > Appearance for layout and presentation resets.',
         'Settings > System > Kit settings provides history and reset options.'],
     ['Return to the factory display','Select Settings > Cluster > Restore factory display.',
-        'While parked, verify that the original instruments and HUD return.']
+        'While parked, verify that the original instruments and HUD return.'],
+    ['Dashboard designer','Choose Vector or Halo and a corner. Set the reading, units and color.',
+        'Save & use changes your dash. Save a copy in Driver profiles.'],
+    ['Display markers','The upper marker is a percentage of the gauge scale.',
+        'It only highlights the reading. Factory warnings still have priority.'],
+    ['Dependencies','In Store check MGU Inputgate 1.1.0 or later for controls.',
+        'Only a renderer response confirms a link. Check the display separately.'],
 ];
 function draw(cv,state,lay,model,render,close) {
     const W=lay.W||1600, top=(lay.top==null?44:lay.top)+10, end=(lay.bottom||512)-8;
@@ -200,7 +206,7 @@ function draw(cv,state,lay,model,render,close) {
     }
     const bw=Math.min(185,(width-470)/4),titleWidth=width-bw*4-42;
     const version=/^\d+\.\d+\.\d+$/.test(model.version)?model.version:'';
-    const build=/^(?:0\.4\.2-R02-LAB|\d{1,2}\.\d{1,2}\.\d{1,2}(?:-beta\.\d{1,4}|-R\d{2})?)$/.test(model.build)?model.build:'unknown';
+    const build=/^(?:0\.5\.0-DEV01|0\.4\.2-R02-LAB|\d{1,2}\.\d{1,2}\.\d{1,2}(?:-beta\.\d{1,4}|-R\d{2})?)$/.test(model.build)?model.build:'unknown';
     text('HEZIFIED  '+version+'   /   BUILD  '+build,left,top+28,19,blue,titleWidth,true);
     tabs.forEach(([key,name],i)=>button(key,name,right-(4-i)*(bw+10)+10,top,bw,()=>{
         state.tab=key;state.offset=0;return render();

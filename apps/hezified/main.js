@@ -1108,6 +1108,7 @@ async function startApplication(ctx,debug) {
             const appearance=Appearance.settings(settings,night,!!cluster);
             return Object.assign(Instruments.presentation(settings,layout), {
                 appearance, contrast:appearance.contrast,
+                studioFor:name=>require('./hz_studio').settings(settings,name),
                 graph:sampleTrace(d,telemetry.clock(),settings.get('traceChannel'),settings.get('traceWindow'),false),
                 intro:cluster||!isActive()||stopAllOn||showSet?1:startup.intro(d.speed)
             });
@@ -1270,7 +1271,20 @@ async function startApplication(ctx,debug) {
         const presentationEdit = () => !isActive() || data().speed === 0;
         const profiles = require('./hz_profiles').create(settings,ctx.dataDir,presentationEdit);
         const ProfilePage = require('./hz_profile_page');
-        let profilePage=null;
+        let profilePage=null,studioPage=null;
+        const Designer=require('./hz_designer');
+        function studioPreview(id,q) {
+            const d=data(),g=gearText(d),pu=settings.get('pressUnit'),bm=BOOST_MAX[settings.get('boostMax')]||BOOST_MAX['2.55'];
+            const s=Object.assign({},d,Instruments.presentation(settings,id),{
+                playLayout:id,studio:q,contrast:Appearance.settings(settings,ctx.display && ctx.display.isNight,false).contrast,
+                speed:V(d.speed),vUnit:settings.get('speedUnit')==='mph'?'mph':'km/h',gear:g?(g.est?'~':'')+(g.num||g.letter):'',
+                boost:P(d.boost),boostTarget:coherent(d,['boost','boostTarget'])?P(d.boostTarget):null,
+                boostMax:pu==='psi'?bm[1]:pu==='kpa'?bm[2]:bm[0],pUnit:pU(),tUnit:tU(),
+                red:engine.redline(),max:engine.scaleMax(),coldLimit:coldZone(d.oil,engine.redline())
+            });
+            s.alarm=require('./hezified_layout').warning(s);
+            return s;
+        }
         const clusterDiagnostics = () => clusterOut && clusterOut.diagnostics ? clusterOut.diagnostics() : null;
         function restoreCluster() {
             const off = { clusterTheme7:'car', clusterWidget:'off', hud:'off', clusterGuide:'off', popups:false, pullPopup:false, popupStart:false };
@@ -1281,6 +1295,14 @@ async function startApplication(ctx,debug) {
         let healthPage = null, initializedAt = 0, recoveredAt = 0, healthCache = null;
         const Health = require('./hz_health');
         function settingsContent(cv,t,ui,lay) {
+            if(studioPage){
+                const draft=studioPage;
+                return Designer.draw(cv,draft,ui,Object.assign({top:G.TOP},lay),render,saved=>{
+                    studioPage=null;
+                    if(saved){showSet=false;page=0;}
+                    return render();
+                },()=>showSet&&studioPage===draft);
+            }
             if (profilePage) return ProfilePage.draw(cv,profilePage,profiles,ui,Object.assign({top:G.TOP},lay),
                 render,()=>{profilePage=null;return render();});
             if (!healthPage) return QMSet.drawSettings(cv,t,G,ui,lay);
@@ -1299,9 +1321,11 @@ async function startApplication(ctx,debug) {
             const ui = { settings, state: setState, debug, support:()=>support.snapshot(supportInput()),
                 feedback:()=>support.exportLocal(supportInput()), feedbackStatus:support.status, trial:value=>{setState.trial=QM.normalizeLayout(value);}, presentationEdit, platform, deviceStatus, clusterDiagnostics, restoreCluster,
                 retryCluster:()=>isActive() && clusterOut ? clusterOut.retry() : 'HEZIFIED inactive',
+                openStudio:()=>{if(showSet&&presentationEdit()){studioPage=Designer.open(settings);return render();}},
+                studioPreview,saveDesign:profiles.saveDesign,
                 openProfiles:()=>{profilePage={index:0};return render();},
                 openHealth: tab=>{ healthPage={tab,offset:0}; return render(); },
-                previewDashboard: () => { showSet = false; page = 0; return render(); }, logger, ambient, cabin: cabin ? { status: () => cabin.status(), lookAgain: () => cabin.lookAgain() } : null, cluster: () => (clusterOut && clusterOut.health ? clusterOut.health() : null), wheel: () => (wheelView ? wheelView() : null), running: () => !isActive() ? { apps: [], tools: [], unavailable: true } : require('./qm_running').scan(), obd: () => (shareState().shared ? 'OBD shared with another tool' : ''), stopAll: () => (ctx.panic && ctx.panic.on ? 'ON (from ' + (ctx.panic.by === ctx.spec.id ? 'HEZIFIED' : ctx.panic.by) + '): press again to resume' : ''), openKit: () => { if (ctx.display && ctx.display.openSettings) ctx.display.openSettings(); } };
+                previewDashboard: () => { showSet = false; page = 0; return render(); }, logger, ambient, cabin: cabin ? { snapshot:()=>cabin, status: () => cabin.status(), lookAgain: () => cabin.lookAgain() } : null, cluster: () => (clusterOut && clusterOut.health ? clusterOut.health() : null), wheel: () => (wheelView ? wheelView() : null), running: () => !isActive() ? { apps: [], tools: [], unavailable: true } : require('./qm_running').scan(), obd: () => (shareState().shared ? 'OBD shared with another tool' : ''), stopAll: () => (ctx.panic && ctx.panic.on ? 'ON (from ' + (ctx.panic.by === ctx.spec.id ? 'HEZIFIED' : ctx.panic.by) + '): press again to resume' : ''), openKit: () => { if (ctx.display && ctx.display.openSettings) ctx.display.openSettings(); } };
             if (!side) {
                 settingsContent(cv,t,ui,{W:1600,bottom:G.BOTTOM});
                 return;
@@ -1861,7 +1885,7 @@ async function startApplication(ctx,debug) {
             QMGlass.setLayout(settings.get('playLayout'));
             const t = ctx.theme(), d = data();
             const cv = ctx.canvas(W, H).clear(t.bg);
-            if (!showSet) { healthPage = null; profilePage = null; }
+            if (!showSet) { healthPage = null; profilePage = null; studioPage=null; }
             if (!(page >= 0 && page < pageCount())) page = 0;
             const surface=cv.place||{};
             const debugPage=showSet?(setState.group==='Developer & Support'?'developer':'settings'):
