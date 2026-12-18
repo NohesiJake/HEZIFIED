@@ -236,10 +236,12 @@ function testProtocol0911() {
     assert.deepEqual(h.refs('panel'),[1,2,3]);
     assert.equal(h.refs('map').length,0);
     assert(!h.app.health().ok && !events.includes('panelAcquired'));
+    assert.equal(h.app.health().state,'waiting');
     assert.equal(h.diag().reason,'awaiting target shown');
     assert.deepEqual([...h.cr.layers.values()].map(o=>[o.x,o.y,o.w,o.h]),[[0,0,640,720],[640,0,640,720],[1280,0,640,720]]);
     h.cr.target('panel','shown','us');h.step();
     assert.equal(h.diag().reason,'acknowledged');assert(h.app.health().ok);
+    assert.equal(h.app.health().state,'acknowledged');
     assert(events.includes('panelAcquired') && h.diag().lastFrame>0 && h.diag().layerAcks===3);
     h.data.rpm=1234;h.step();assert(!h.diag().refusals);
     const prev=h.cr.frames.length;
@@ -321,6 +323,32 @@ function testProtocol0911() {
     console.log('0.9.11 handshake, all ID7 panel paths, map fallback, warning release, ACKs and X3 inset passed');
 }
 
+function testSupport() {
+    const h = harness({clusterMode:'menu'});
+    assert.strictEqual(h.app.health(), null);
+    h.prefs.clusterWidget = 'on';
+    assert.equal(h.app.health().state, 'connecting');
+    h.step();
+    h.cr.target('widget','acquiring'); h.step();
+    assert.equal(h.app.health().state, 'waiting');
+    h.cr.target('widget'); h.step();
+    assert.equal(h.app.health().state, 'menu');
+    h.cr.target('widget','shown','us'); h.step();
+    assert.equal(h.app.health().state, 'acknowledged');
+    h.cr.target('widget','parked','stock'); h.step();
+    assert.equal(h.app.health().state, 'blocked');
+    h.ctx.panic.on = true;
+    assert.equal(h.app.health().state, 'stopped');
+    h.stop();
+    const support = load('hz_support').create({}, output);
+    for (const key of ['isolated','off','connecting','acknowledged','blocked','signals','menu']) {
+        const entry = support.snapshot({renderer:true, cluster:key});
+        assert.equal(entry.cluster,key);
+        assert.equal(entry.renderer,'available');
+    }
+    for (const key of ['__proto__','RAW INFO',true,{state:'off'}])
+        assert.equal(support.snapshot({cluster:key}).cluster, 'inactive-or-unavailable');
+}
 function testObservedTransitions() {
     const h=harness({clusterWidget:'on',clusterMode:'menu',hud:'on'});
     const events=[],displays=[];
@@ -434,6 +462,29 @@ function testDashboards() {
         power: 470, peakPower: 520, powerMax: 600, powerU: 'hp', torque: 450, peakTorque: 480, torqueMax: 640, torqueU: 'lb-ft',
         peakBoost: 1.9, peakG: .8, xd: { rear: 70, nm: 204 }, shiftCall: sample.shiftCall, full: false, demo: false,
     };
+    // Apply the actual PRO draw transform before the kit masks the native Back column.
+    const { Recorder } = load('kit/record');
+    const { HMI7 } = load('kit/display');
+    for (const pl of [
+        {w:1920,h:720,x:0,y:0,scale:1.164,ox:70,oy:57,full:true},
+        {w:2880,h:764,x:0,y:76,scale:1.5,ox:240,oy:0,full:true}
+    ]) {
+        const cv = new Recorder(pl.w,pl.h);
+        const rail = pl.y ? 148 : 0, limit = pl.y ? rail * pl.scale : HMI7.left;
+        let tx = 0, scale = 1, title = false;
+        const xf = cv.xf.bind(cv), text = cv.text.bind(cv);
+        cv.place = pl;
+        cv.xf = (...args) => { scale = args[0] || 1; tx = args[1] || 0; return xf(...args); };
+        cv.text = (value,x,...rest) => {
+            if (value === 'TWIN PRO') {
+                assert(tx + x * scale >= limit + 8,'PRO header overlaps native navigation');
+                title = true;
+            }
+            return text(value,x,...rest);
+        };
+        HZ.drawQm(cv,{},D,Object.assign({},O,{playLayout:'twinpro',full:true,left:rail}));
+        assert(title,'TWIN PRO header missing');
+    }
     for (const playLayout of layouts) {
         const o = Object.assign({}, O, { playLayout, gaugeChoice: 'ethanol' });
         if (HZ.rightIsXdrive()) HZ.toggleRight();
@@ -468,7 +519,7 @@ function testVisuals() {
     picture('partial-report', 600, 470, (cv) => cluster.drawPopup(cv, { kind: 'pull', r: report() }), ['INSUFFICIENT DATA', 'CHECK DATA COVERAGE', 'SPOT ON'], ['CLEAN PULL']);
 }
 try {
-    testProtocol0911(); testObservedTransitions(); testLifecycle(); testDefault(); testDisabled(); testOwnershipAndRecovery(); testPopupsAndSurfaces(); testDashboards(); testVisuals();
+    testProtocol0911(); testSupport(); testObservedTransitions(); testLifecycle(); testDefault(); testDisabled(); testOwnershipAndRecovery(); testPopupsAndSurfaces(); testDashboards(); testVisuals();
     console.log('Cluster delivery, ownership, restart, popup priorities and extended display bounds checks passed');
 } finally {
     Date.now = original.now;

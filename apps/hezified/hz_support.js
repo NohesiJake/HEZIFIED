@@ -6,6 +6,15 @@ const path = require('path');
 const LAYOUTS = ['phantom','apex','velocity','stealth','circuit','drag','twin','trace','twinpro','racepro'];
 const PROFILES = ['custom','daily','performance','track','diagnostics'];
 const STATES = ['VALID','SIMULATED','ESTIMATED','STALE','INVALID','UNAVAILABLE','UNSUPPORTED'];
+const CLUSTER = {
+    isolated: 'Off in isolated demo', off: 'Off · enable in Cluster settings',
+    missing: 'Cluster-render client unavailable', connecting: 'Waiting for cluster-render',
+    waiting: 'Waiting for display acknowledgement', acknowledged: 'Renderer acknowledged · verify visually',
+    menu: 'Waiting · check the cluster widget menu', blocked: 'Output blocked · see Cluster Diagnostics',
+    absent: 'Display target unavailable', signals: 'Waiting for speed, RPM or gear',
+    failed: 'Output error · see Cluster Diagnostics', id8: 'ID8 uses the cluster widget',
+    stopped: 'Stopped', conflict: 'Display generation mismatch'
+};
 const ERRORS = ['render','settings','display','diagnostics','recording','other'];
 function create(spec, dir, clock) {
     clock = clock || Date.now;
@@ -36,7 +45,8 @@ function create(spec, dir, clock) {
             profile: PROFILES.includes(input.profile) ? input.profile : 'unknown',
             session: input.isolated ? 'isolated-demo' : 'vehicle',
             nextLaunchPending: !!input.pending, renderer: input.renderer === true ? 'available' : 'inactive-or-unavailable',
-            cluster: input.cluster === true ? 'available' : 'inactive-or-unavailable',
+            cluster: typeof input.cluster === 'string' && Object.prototype.hasOwnProperty.call(CLUSTER, input.cluster)
+                ? input.cluster : 'inactive-or-unavailable',
             dependencies: { inputgate: 'required; installed version unverified', sdk: 'target runtime' },
             freshness: states,
             errors: Object.assign({},counts), recent: recent.slice(),
@@ -66,8 +76,8 @@ function draw(cv, info, options) {
         ['BUILD',info.version+' / '+info.build],
         ['ACTIVE SESSION',(info.session==='isolated-demo'?'Isolated demo':'Vehicle session')+(info.nextLaunchPending?' · restart pending':'')],
         ['DISPLAY PROFILE',info.layout.toUpperCase()+' / '+info.profile],
-        ['RENDERER',info.renderer==='available'?'Available':'Inactive / unverified'],
-        ['CLUSTER / HUD',info.cluster==='available'?'Available':'Inactive / unverified'],
+        ['CENTER DISPLAY GPU',info.renderer==='available'?'Available':'Inactive / unverified'],
+        ['CLUSTER / HUD',CLUSTER[info.cluster] || 'Inactive / unverified'],
         ['DEPENDENCIES','Input gate / SDK · target unverified'],
         ['DATA FRESHNESS','Valid '+info.freshness.VALID+'  |  Sim '+info.freshness.SIMULATED+'  |  Stale '+info.freshness.STALE],
         ['UNAVAILABLE / INVALID',info.freshness.UNAVAILABLE+' / '+info.freshness.INVALID],

@@ -38,6 +38,8 @@ function draw(cv, t, G, data, st, layout, o) {
         let v = value, u = unit;
         if (unit === 'pressure') { v = o.P(v); u = o.pU; }
         else if (unit === 'temp') { v = o.T(v); u = o.tU; }
+        else if (unit === 'Nm' && o.TQ) { v = o.TQ(v); u = o.tqU; }
+        else if (unit === 'kW' && o.PW) { v = o.PW(v); u = o.pwU; }
         else if (unit === 'speed') { v = o.V(v); u = o.vU; }
         const text = G.isNum(v) ? G.fmt(v, key==='ethanol'?1:['pressure', 'g', ''].includes(unit) && !['gear', 'rpm'].includes(key) ? 2 : 0) + (u ? ' ' + u : '') : '--';
         const age = meta.ageMs == null ? '--' : meta.ageMs < 1000 ? meta.ageMs + ' ms' : (meta.ageMs / 1000).toFixed(1) + ' s';
@@ -54,4 +56,5 @@ function draw(cv, t, G, data, st, layout, o) {
     if (st.page > 0) Secondary.button(cv, G, t, x + 18, bottom - 59, 158, 39, 'Previous', () => { st.page--; return o.render(); }, { key: 'sensors.prev' });
     if (st.page + 1 < pages) Secondary.button(cv, G, t, x + w - 176, bottom - 59, 158, 39, 'Next', () => { st.page++; return o.render(); }, { key: 'sensors.next' });
 }
-module.exports = { draw, rows };
+const visibleKeys = page => rows.slice(page * PAGE_ROWS, (page + 1) * PAGE_ROWS).map(row => row[0]);
+module.exports = { draw, rows, visibleKeys };

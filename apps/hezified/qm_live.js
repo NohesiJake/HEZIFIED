@@ -1,4 +1,5 @@
 'use strict';
+const Measurements = require('./hz_measurements');
 /**
  * qm_live.js - the Queensland Motorsport "Live view" page: QM's own drawings of the turbo and the intake manifold,
  * moving with the car (in place of the old Engine page). Two tabs, so the app doesn't grow a page per picture:
@@ -266,7 +267,8 @@ function drawTurbo(cv, t, d, st, o, box, cols) {
     // the flow's clock: faster with revs and boost
     st.flow = ((st.flow || 0) + dt * (d.rpm > 400 ? 0.18 + d.rpm / 9000 + (isNum(d.boost) ? Math.max(0, d.boost) : 0) * 0.5 : 0)) % 1;
     const heat = heatOf(d, st, dt), hl = Math.round(heat);
-    const wgT = wgEstimate(d);
+    const paused = Measurements.enginePause(d.rpm);
+    const wgT = paused ? null : wgEstimate(d);
     st.wg = isNum(wgT) ? (isNum(st.wg) ? st.wg + (wgT - st.wg) * Math.min(1, dt * 5) : wgT) : null;
     let F = null;
     if (art) {
@@ -309,11 +311,11 @@ function drawTurbo(cv, t, d, st, o, box, cols) {
     }
     // left: what goes in (boost and its target, pressure ratio, intake air, oil to the turbo)
     const [c1, c2] = cols, gap = 10, ch = (c1.h - 3 * gap) / 4, Y = (i) => c1.y + i * (ch + gap);
-    const tg = d.boostTarget, diff = isNum(d.boost) && isNum(tg) ? d.boost - tg : null;
+    const tg = d.boostTarget, diff = !paused && isNum(d.boost) && isNum(tg) ? d.boost - tg : null;
     card(cv, c1.x, Y(0), c1.w, ch, { label: 'BOOST', value: fmt(o.P(d.boost), o.pDec), unit: o.pU, color: GOLD, sub: isNum(tg) ? 'target ' + fmt(o.P(tg), o.pDec) : '', bar: isNum(d.boost) ? d.boost / 2 : null });
     card(cv, c1.x, Y(1), c1.w, ch, { label: 'PRESSURE RATIO', value: isNum(pr) ? pr.toFixed(2) : '--', unit: ': 1', sub: (o.baroEstimated ? 'est. baro ' : 'baro ') + Math.round(o.baro || 101.3) + ' kPa', bar: isNum(pr) ? (pr - 1) / 2.5 : null, barColor: CYAN });
     const iatHot = isNum(d.iat) && d.iat > 55;
-    card(cv, c1.x, Y(2), c1.w, ch, { label: 'INTAKE AIR (IAT)', value: fmt(o.T(d.iat), 0), unit: o.tU, color: iatHot ? ORANGE : CREAM, sub: iatHot ? 'heat soak' : isNum(d.iat) && isNum(d.ambient) ? '+' + Math.round(d.iat - d.ambient) + '° over outside' : '', bar: isNum(d.iat) ? (d.iat + 10) / 80 : null, barColor: iatHot ? ORANGE : CYAN });
+    card(cv, c1.x, Y(2), c1.w, ch, { label: 'INTAKE AIR (IAT)', value: fmt(o.T(d.iat), 0), unit: o.tU, color: iatHot ? ORANGE : CREAM, sub: iatHot ? 'heat soak' : Measurements.intakeCaption(d.iat, d.ambient, o.tU), bar: isNum(d.iat) ? (d.iat + 10) / 80 : null, barColor: iatHot ? ORANGE : CYAN });
     const oilCold = isNum(d.oil) && d.oil < 70;
     card(cv, c1.x, Y(3), c1.w, ch, { label: 'TURBO OIL', value: fmt(o.T(d.oil), 0), unit: o.tU, color: oilCold ? CYAN : isNum(d.oil) && d.oil > 125 ? RED : CREAM, sub: oilCold ? 'cold: go easy' : 'engine oil feed', bar: isNum(d.oil) ? d.oil / 150 : null, barColor: oilCold ? CYAN : GOLD });
     // right: the turbo and the exhaust side (shaft speed worked out, wastegate estimated, boost against target, lambda)
@@ -322,8 +324,8 @@ function drawTurbo(cv, t, d, st, o, box, cols) {
     const onT = isNum(diff) && Math.abs(diff) <= 0.1;
     card(cv, c2.x, Y(2), c2.w, ch, { label: 'BOOST VS TARGET', value: isNum(diff) ? (diff >= 0 ? '+' : '-') + fmt(Math.abs(o.P(diff)), o.pDec) : '--', unit: isNum(diff) ? o.pU : '',
         color: isNum(diff) && !onT ? ORANGE : CREAM, center: isNum(diff) ? diff / 0.5 : null, barColor: onT ? GREEN : ORANGE,
-        sub: !isNum(diff) ? (isNum(d.boost) ? 'no target from this engine unit' : '') : onT ? 'on target' : diff > 0 ? 'over target' : 'under target' });
-    const lam = d.lambda, lean = isNum(lam) && lam > 0.92 && isNum(d.boost) && d.boost > 0.6;
+        sub: paused || (!isNum(diff) ? (isNum(d.boost) ? 'no target from this engine unit' : '') : onT ? 'on target' : diff > 0 ? 'over target' : 'under target') });
+    const lam = d.lambda, lean = !paused && isNum(lam) && lam > 0.92 && isNum(d.boost) && d.boost > 0.6;
     card(cv, c2.x, Y(3), c2.w, ch, { label: 'LAMBDA', value: fmt(lam, 2), color: lean ? RED : CREAM, bar: isNum(lam) ? (1.2 - lam) / 0.5 : null, barColor: lean ? RED : GREEN, sub: !isNum(lam) ? '' : lean ? 'lean under boost' : lam < 0.95 ? 'rich · full power' : 'stoich' });
 }
 
@@ -475,7 +477,7 @@ function drawPort(cv, t, d, st, o, box, cols) {
     // left: low pressure fuel, high pressure (direct injection rail), boost
     const [c1, c2] = cols, gap = 12, ch = (c1.h - 2 * gap) / 3;
     const fd = o.pU === 'bar' ? 1 : 0;
-    const lpLow = isNum(d.lpfp) && d.lpfp < 4.5;
+    const lpLow = !Measurements.enginePause(d.rpm) && isNum(d.lpfp) && d.lpfp < 4.5;
     card(cv, c1.x, c1.y, c1.w, ch, { label: 'LOW PRESSURE FUEL', value: fmt(o.P(d.lpfp), fd), unit: o.pU, color: lpLow ? ORANGE : CREAM, bar: isNum(d.lpfp) ? d.lpfp / 7 : null, barColor: lpLow ? ORANGE : CYAN, sub: !isNum(d.lpfp) && o.lpWhy ? o.lpWhy : lpLow ? 'low reported pressure' : 'in-tank pump' });
     card(cv, c1.x, c1.y + ch + gap, c1.w, ch, { label: 'HIGH PRESSURE · DI RAIL', value: fmt(o.P(d.hpfp), 0), unit: o.pU, bar: isNum(d.hpfp) ? d.hpfp / 350 : null, barColor: CYAN, sub: 'direct injection' });
     card(cv, c1.x, c1.y + 2 * (ch + gap), c1.w, ch, { label: 'BOOST', value: fmt(o.P(d.boost), o.pDec), unit: o.pU, color: GOLD, bar: isNum(d.boost) ? d.boost / 2 : null });
@@ -485,8 +487,10 @@ function drawPort(cv, t, d, st, o, box, cols) {
         panel(cv, c2.x, c2.y, c2.w, hk);
         label(cv, 'PORT INJECTION', c2.x + 20, c2.y + 32);
         cv.text('NOT FITTED', c2.x + 20, c2.y + 76, 30, '#6b6f76', { font: 'bold', spacing: 0.1 });
-        const lines = ['Direct injection only:', 'the DI rail is on the left.', 'Port injection fitted?', 'Settings > Live view.'];
-        lines.forEach((l, i) => cv.text(l, c2.x + 20, c2.y + 104 + i * 19, 14, i < 2 ? CREAM : DIM));
+        const reported = isNum(d.ethanol);
+        const detail = reported ? fmt(d.ethanol, 1) + '% · ' + (o.demo ? 'Simulated' : 'Engine-reported') : o.etWhy || 'No reported ethanol';
+        Secondary.fit(cv, 'ENGINE ETHANOL', c2.x + 20, c2.y + hk - 46, 16, DIM, c2.w - 40);
+        Secondary.fit(cv, detail, c2.x + 20, c2.y + hk - 18, 18, reported ? CYAN : CREAM, c2.w - 40);
         const lam = d.lambda;
         card(cv, c2.x, c2.y + hk + gap, c2.w, rh, { label: 'LAMBDA', value: fmt(lam, 2), bar: isNum(lam) ? (1.2 - lam) / 0.5 : null, barColor: GREEN });
         card(cv, c2.x, c2.y + hk + rh + 2 * gap, c2.w, rh, { label: 'INTAKE AIR (IAT)', value: fmt(o.T(d.iat), 0), unit: o.tU, bar: isNum(d.iat) ? (d.iat + 10) / 80 : null, barColor: CYAN });

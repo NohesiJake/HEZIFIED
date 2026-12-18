@@ -1449,26 +1449,40 @@ function start(ctx, src) {
         xmas: () => { xmasAt = Date.now(); if (!eggTimer) { eggTimer = setInterval(safe('egg', () => eggFrame(Date.now())), 50); if (eggTimer.unref) eggTimer.unref(); } },
         diagnostics,
         status: () => (cr ? (connected ? 'cluster-render connected' : 'connecting to cluster-render') : 'off'),
-        // for the settings page: where the widget and the HUD stand (null: both off)
+        // Fixed status codes for Support. Only requested, persistent outputs are assessed.
         health: () => {
             const w = want();
-            if (!w.widget && w.hud === 'off' && !w.theme) return null;
-            if (!ClusterRender || !cr) return { ok: false, warn: true, text: 'cluster-render is not installed (MGU Store: Cluster Render)' };
-            if (!connected) return { ok: false, warn: true, text: 'cluster-render is not running: waiting for it' };
+            if (!w.widget && w.hud === 'off' && !w.theme && w.guide === 'off') return null;
+            if (ctx.panic && ctx.panic.on) return { ok: false, warn: true, state: 'stopped', text: 'Cluster output stopped' };
+            if (!ClusterRender) return { ok: false, warn: true, state: 'missing', text: 'cluster-render is not installed (MGU Store: Cluster Render)' };
+            if (!cr || !connected) return { ok: false, warn: true, state: 'connecting', text: 'Waiting for cluster-render' };
+            if (generation === 'conflict') return { ok: false, warn: true, state: 'conflict', text: 'Display generation mismatch' };
+            let state = 'waiting';
+            const block = reason => {
+                if (/factory priority|competing owner|disabled|unknown owner|renderer refused/.test(reason)) state = 'blocked';
+                else if (/absent|invalid dimensions|unavailable/.test(reason)) state = 'absent';
+                else if (reason === 'missing core') state = 'signals';
+                else if (/rejected|timeout|failure|stalled/.test(reason)) state = 'failed';
+            };
             const part = (label,name,o) => {
-                if (!sizes[name]) return label + ' target absent';
+                if (!sizes[name]) { block('absent'); return label + ' target absent'; }
                 if (shown(o,name)) return label + ' shown';
                 const t = targetState[name];
-                return label + ' ' + (CD.block(t) || (t.state === 'shown' ? 'awaiting layer' : t.state));
+                const reason = CD.block(t) || (t.state === 'shown' ? 'awaiting layer' : t.state);
+                block(reason);
+                if (state === 'waiting' && name === 'widget' && (reason === 'parked' || reason === 'idle')) state = 'menu';
+                return label + ' ' + reason;
             };
             const parts = [], d = diagnostics();
+            if (w.theme && !known8) block(d.reason);
             if (w.theme && !known8) parts.push('Panel ' + (d.reason === 'acknowledged' ? 'shown' :
                 d.reason === 'missing core' ? 'missing ' + Object.keys(core).filter(k => !core[k]).join('/') : d.reason));
             if (!themeOn && w.widget) parts.push(part(id7?'Map':'Widget',wTarget(),out.widget));
+            if (w.guide !== 'off' && !(id7 && w.widget) && !themeOn) parts.push(part('Guide',id7?'map':'guide',out.guide));
             if (w.hud !== 'off') parts.push(part('HUD','hud',out.hud));
-            if (!parts.length) return null;
-            const ok = parts.every(p => /^(Panel|Map|Widget|HUD) shown$/.test(p));
-            return { ok, warn: !ok, text: parts.join(' · ') };
+            if (!parts.length) return { ok: false, warn: true, state: 'id8', text: 'ID8 uses the cluster widget' };
+            const ok = parts.every(p => /^(Panel|Map|Widget|Guide|HUD) shown$/.test(p));
+            return { ok, warn: !ok, state: ok ? 'acknowledged' : state, text: parts.join(' · ') };
         },
         // for previews: draw the pictures without a renderer
         _draw: { drawWidget, drawGlow, drawFlash, drawHud, drawHudTest, drawGuide },

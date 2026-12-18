@@ -23,6 +23,7 @@ const QMSafe = require('./qm_safe');
 QMSafe.install();
 const Support = require('./hz_support');
 const Cost = require('./hz_cost');
+const Measurements = require('./hz_measurements');
 const ClusterDiag = require('./hz_cluster_diag');
 let sessionDebug = null;
 try {
@@ -566,7 +567,7 @@ async function startApplication(ctx,debug) {
             v.freshness.powerCalc = { status: G.isNum(v.powerCalc) ? 'ESTIMATED' : 'UNAVAILABLE', ageMs: G.isNum(v.powerCalc) ? age : null, source: 'Calculated from RPM and torque' };
             v.freshness.power = v.freshness.powerCalc;
             if (v.gearGuess != null && !coherent(v, ['rpm', 'speed'])) { v.gearGuess = null; v.freshness.gearGuess.status = 'UNAVAILABLE'; }
-            if (settings.get('portInjection') !== 'fitted') { v.ethanol = null; v.freshness.ethanol.status = 'UNSUPPORTED'; }
+            if (!(dme.ethanol || []).length) { v.ethanol = null; v.freshness.ethanol.status = 'UNSUPPORTED'; }
             return v;
         };
         /** Boost from the source the setting asks for; Auto: the sport display if it works, else the engine unit. */
@@ -614,6 +615,7 @@ async function startApplication(ctx,debug) {
         let showSet = false;     // the QM settings page open (page menu: SETTINGS)
         const setState = { group: 'Quick settings', page: 0 };     // the Datalogger (set up with the pages below)
         const fuelT = {}, fuelFail = {}, fuelTry = {};
+        let sensorSeen = 0, sensorRound = 0;
         let fuelSeen = 0, qmSeen = 0, engineSeen = 0, liveSeen = 0, fuelTimer = null, fuelBusy = false, fuelLast = 0;
         let baro = 101.3, baroT = 0, baroValidAt = null;
         const baroEstimated = () => baroValidAt == null || telemetry.clock() - baroValidAt >= 120000 || telemetry.clock() < baroValidAt;                                       // outside air pressure, kPa
@@ -819,22 +821,29 @@ async function startApplication(ctx,debug) {
             // oil temperature from the engine unit while the car's own signal has none (a 330e sends none)
             const needOil = (dme.oil || []).length > 0 && (now - oilCarT > 15000 || !telemetry.fresh('oil'));
             // a value set to Hide is not asked for at all
-            const want = (k) => settings.get(SHOW[k]) !== 'off' && (k === 'misfire' ? !!dme.misfire : (dme[PAIR[k] ? PAIR[k][0] : k] || []).length > 0);
-            const onFuelPage = now - fuelSeen < 1500;
+            const want = (k) => (!SHOW[k] || settings.get(SHOW[k]) !== 'off') && (k === 'misfire' ? !!dme.misfire : (dme[PAIR[k] ? PAIR[k][0] : k] || []).length > 0);
+            const visible = (name, at) => !showSet && PAGES[page] === name && now - at < 1500;
+            const onFuelPage = visible('fuel', fuelSeen), onSensors = visible('sensors', sensorSeen);
+            const ethanolAvailable = (dme.ethanol || []).length > 0;
+            const allowed = k => {
+                if (k === 'oil') return needOil;
+                if (k === 'throttle' && now - pedalAt < 2000) return false;
+                return want(k) && (!PAIR[k] || (dme[PAIR[k][1]] || []).length > 0);
+            };
             // transfer case: only on the Chassis page with the xDrive card shown, and only while the car's own split is missing
             const onChassis = now - chassisSeen < 1500 && xcfg.front.length > 0 && settings.get('xdrive') !== 'off'
                 && !telemetry.fresh('splitRear');
             // bank 2 is compared with bank 1 from the same identifier, so the master's is read too
             const engineKeys = [(needBoost || needB2) && 'boost', needB2 && 'boost2'].filter(Boolean);
             // the Dash page: boost (when from the engine unit), intake air, lambda and throttle
-            const qmKeys = now - qmSeen < 1500 ? engineKeys.concat(['iat', 'lambda', 'throttle'].filter((k) => (dme[k] || []).length > 0 && !(k === 'throttle' && now - pedalAt < 2000))) : null;
+            const qmKeys = visible('qm', qmSeen) ? engineKeys.concat(['iat', 'lambda', 'throttle'].filter(allowed)) : null;
             // the Live view page: boost (when from the engine unit), boost target, intake air, lambda, throttle, fuel pressures
-            const liveKeys = now - liveSeen < 1500 ? engineKeys.concat(['iat', 'lambda', 'throttle', 'boostCtl', 'lpfp', 'hpfp'].filter((k) => want(k) && !(k === 'throttle' && now - pedalAt < 2000)),
-                settings.get('portInjection') === 'fitted' && (dme.ethanol || []).length ? ['ethanol'] : []) : null;
+            const liveKeys = visible('live', liveSeen) ? engineKeys.concat(['iat', 'lambda', 'throttle', 'boostCtl', 'lpfp', 'hpfp'].filter(allowed),
+                liveSt.tab === 'port' && ethanolAvailable ? ['ethanol'] : []) : null;
             const pulling = pulls && pulls.active();
-            const logging = logger && (logger.rec || now - loggerSeen < 1500 || pulling);
+            const logging = logger && (logger.rec || visible('logger', loggerSeen) || pulling);
             const logKeys = logging ? engineKeys.concat(['iat', 'lambda', 'throttle', 'timing', 'hpfp', 'lpfp', 'egs', 'ethanol'].filter((k) => (logger.channels().indexOf(k === 'egs' ? 'gearbox' : k) >= 0 || (pulling && ['iat', 'lambda', 'throttle', 'timing', 'hpfp', 'lpfp'].indexOf(k) >= 0))
-                && (dme[k] || []).length > 0 && !(k === 'throttle' && now - pedalAt < 2000) && !(k === 'ethanol' && settings.get('portInjection') !== 'fitted'))) : null;
+                && (dme[k] || []).length > 0 && !(k === 'throttle' && now - pedalAt < 2000))) : null;
             if (logKeys && pulling && (dme.boostTarget || []).length && logKeys.indexOf('boostCtl') < 0) logKeys.push('boostCtl');
             if (logKeys && pulling && (dme.loadTarget || []).length && logKeys.indexOf('load') < 0) logKeys.push('load');
             let fast = logKeys && logKeys.length ? logKeys : onFuelPage ? FUEL.filter(want) : liveKeys && liveKeys.length ? liveKeys : qmKeys && qmKeys.length ? qmKeys : now - engineSeen < 1500 && engineKeys.length ? engineKeys : onChassis ? ['lmv'] : null;
@@ -845,6 +854,12 @@ async function startApplication(ctx,debug) {
                 fast = logKeys && logKeys.length ? logKeys : onFuelPage ? FUEL.filter(want) : liveKeys && liveKeys.length ? liveKeys : engineKeys.length && (now - engineSeen < 1500 || now - qmSeen < 1500) ? engineKeys : null;
                 if (!fast && (pollFuel.n || 0) % 6 !== 0) { pollFuel.n = (pollFuel.n || 0) + 1; fuelBusy = false; fuelTimer = timers.later(pollFuel, 5000); return; }
             }
+            // Diagnostics on Sensors use the same serialized timer and retry policy.
+            // Logging, pulls, and other users of the link retain priority.
+            if (onSensors && !sharing && !logging) {
+                const keys = Schedule.sensors(Sensors.visibleKeys(sensorState.page), sensorRound++, allowed);
+                if (keys.length) fast = engineKeys.concat(keys);
+            }
             if (qmKeys && !sharing && !pulling && !onFuelPage && !liveKeys) {
                 const get = k => settings.get(k), layout = String(get('playLayout'));
                 const suffix = layout.charAt(0).toUpperCase() + layout.slice(1);
@@ -853,11 +868,11 @@ async function startApplication(ctx,debug) {
                 fast = Schedule.select(fast || [], {
                     round: pollFuel.dashRound || 0, dashboard:true, recording:!!logKeys,
                     shared:sharing, pulling, stopped:stopAllOn, available:link.available,
-                    ethanol:get('portInjection') === 'fitted' && (chosen.includes('ethanol') || ['drag','velocity'].includes(layout)),
+                    ethanol:chosen.includes('ethanol') || ['drag','velocity'].includes(layout),
                     pressure:chosen.some(k=>k==='lpfp'||k==='hpfp') || get('displayProfile')==='performance' || ['drag','velocity','apex'].includes(layout),
-                    allowed:k=>k==='ethanol' ? (dme.ethanol || []).length > 0 : want(k) && (k!=='boostCtl'||(dme.boostActual||[]).length>0)
+                    allowed
                 });
-                pollFuel.dashRound = ((pollFuel.dashRound || 0)+1)%10;
+                pollFuel.dashRound = (pollFuel.dashRound || 0) + 1;
             }
             // misfire counts change slowly: every 4th fast round on its page (~2 s), every slow round otherwise
             pollFuel.n = (pollFuel.n || 0) + 1;
@@ -955,7 +970,6 @@ async function startApplication(ctx,debug) {
             if (settings.get('theme') !== 'qm_msport') settings.set('theme', 'qm_msport');
         };
         applyStyle();
-        settings.onChange(k => { if (k === 'portInjection') { ethanolConfirmed.clear(); telemetry.fail('ethanol'); } });
         const normalizeDashboardLayout = () => {
             const value = settings.get('playLayout'), valid = QM.normalizeLayout(value);
             if (value !== valid) { debug.event('invalidSetting'); settings.set('playLayout', valid); }
@@ -1243,7 +1257,7 @@ async function startApplication(ctx,debug) {
                 layout: settings.get('playLayout'), profile: settings.get('displayProfile'),
                 isolated: usingDemo(), pending: !!(ctx.session && ctx.session.pending()),
                 renderer: !!(ctx.display && ctx.display.gpu && ctx.display.gpu.ready),
-                cluster: !!(clusterOut && clusterOut.health && (clusterOut.health() || {}).ok),
+                cluster: isolated ? 'isolated' : clusterOut && clusterOut.health ? (clusterOut.health() || { state: 'off' }).state : 'waiting',
                 freshness: data().freshness
             });
         if (settings.get('betaFeedback')) settings.set('betaFeedback',false);
@@ -1292,19 +1306,30 @@ async function startApplication(ctx,debug) {
         }
         const sensorState = { page: 0 };
         let lastHoldView = null;
+        const displayUnits = () => ({
+            P, T, V, TQ, PW, pU: pU(), pDec: pressU()[2], tU: tU(), tqU: tqU(), pwU: pwU(),
+            vU: settings.get('speedUnit') === 'mph' ? 'mph' : 'km/h'
+        });
         function drawSensorPage(cv, t, d) {
+            const now = Date.now();
+            if (now - sensorSeen >= 1500 || sensorState.lastPage !== sensorState.page) {
+                sensorState.lastPage = sensorState.page;
+                sensorRound = 0;
+                if (!isolated && !shareState().shared) kickFuel();
+            }
+            sensorSeen = now;
             const L = side && { W: Math.max(1600, side.W - side.w), bottom: side.bottom, offX: side.w - side.mL };
             if (side) { cv.xf(side.s, side.w * side.s, side.oy); QMGlass.frame(cv, L.W, G.TOP, side.bottom); }
-            Sensors.draw(cv, t, G, d, sensorState, L, { P, T, V, pU: pU(), tU: tU(), vU: settings.get('speedUnit') === 'mph' ? 'mph' : 'km/h', channels: logger.channels(), loggingChannels: QMLog.CHANNELS.map((row) => row[0]), render });
+            Sensors.draw(cv, t, G, d, sensorState, L, Object.assign(displayUnits(), { channels: logger.channels(), loggingChannels: QMLog.CHANNELS.map((row) => row[0]), render }));
             if (side) cv.xf();
         }
         function drawLoggerPage(cv, t) {
             loggerSeen = Date.now();
             if (side) {
                 { cv.xf(side.s, side.w * side.s, side.oy + QMMotion.dy() * side.s); QMGlass.frame(cv, Math.max(1600, side.W - side.w), G.TOP, side.bottom); }
-                QMLog.drawLogger(cv, t, logger, G, { W: Math.max(1600, side.W - side.w), bottom: side.bottom, offX: side.w - side.mL });
+                QMLog.drawLogger(cv, t, logger, G, { units: displayUnits(), W: Math.max(1600, side.W - side.w), bottom: side.bottom, offX: side.w - side.mL });
                 cv.xf();
-            } else QMLog.drawLogger(cv, t, logger, G);
+            } else QMLog.drawLogger(cv, t, logger, G, { units: displayUnits() });
         }
         /* ---- Lights (qm_lights.js): a tab on the Exhaust page, private property only ---- */
         lights = new QMLights.Lights({ signals: ctx.signals, log, settings,
@@ -1568,8 +1593,8 @@ async function startApplication(ctx,debug) {
          */
         function pairTile(cv, t, x, y, w, h, g) {
             const a = g.actual, tg = g.target, has = G.isNum(a), C = Secondary.C;
-            const gap = has && G.isNum(tg) && g.comparable !== false ? a - tg : null, judged = G.isNum(gap) && tg > g.idle;
-            const col = judged && Math.abs(gap) >= g.tol ? gap > 0 ? C.red : C.amber : has ? t.text : C.muted;
+            const comparison = Measurements.comparison(g);
+            const col = comparison.gap ? comparison.gap > 0 ? C.red : C.amber : has ? t.text : C.muted;
             Secondary.panel(cv, x, y, w, h, col === C.red || col === C.amber ? col : C.blue);
             Secondary.heading(cv, g.label, x + 18, y + 36, w - 36);
             const span = (w - 54) / 2, right = x + 36 + span, base = y + (h > 180 ? 116 : 86);
@@ -1583,10 +1608,7 @@ async function startApplication(ctx,debug) {
                 Secondary.trace(cv, ha, C.blue, x + 18, base + 8, w - 36, th - 8, range);
                 Secondary.trace(cv, ht, C.muted, x + 18, base + 8, w - 36, th - 8, range);
             }
-            const sub = !G.isNum(tg) ? g.why : !has ? 'Target available · actual unavailable' : !judged ? 'Idle or different sample times'
-                : Math.abs(gap) < g.tol ? 'Within tolerance · ' + (gap >= 0 ? '+' : '') + G.fmt(gap, g.decimals) + ' ' + g.unit
-                : (gap > 0 ? '+' : '') + G.fmt(gap, g.decimals) + ' ' + g.unit + (gap > 0 ? ' above target' : ' below target');
-            Secondary.fit(cv, sub, x + 18, y + h - 16, 19, judged && Math.abs(gap) >= g.tol ? col : C.muted, w - 36);
+            Secondary.fit(cv, comparison.text, x + 18, y + h - 16, 19, comparison.gap ? col : C.muted, w - 36);
         }
 
         function drawFuel(cv, t, d) {
@@ -1594,9 +1616,9 @@ async function startApplication(ctx,debug) {
             kickFuel();
             const pu = pU(), pd = pressU(), running = G.isNum(d.rpm) && d.rpm > 500;
             const val = (k) => d[k];
-            const dT = (x) => (G.isNum(x) ? (settings.get('tempUnit') === 'f' ? x * 1.8 : x) : null);
+            const dT = (x) => Measurements.temperatureDelta(x, tU());
             const iatRise = G.isNum(val('iat')) && G.isNum(d.ambient) ? d.iat - d.ambient : null;
-            const off = running ? '' : '  ·  engine off';
+            const off = running ? '' : '  ·  ' + Measurements.enginePause(d.rpm);
             drawTiles(cv, t, [
                 shown('hpfp') && { label: 'High pressure fuel', status: d.freshness.hpfp.status, value: P(val('hpfp')), unit: pu, decimals: 0, history: hist.hpfp.map(P),
                     zones: running ? [{ from: -99, to: P(20), color: 'crit' }] : [],
@@ -1613,11 +1635,11 @@ async function startApplication(ctx,debug) {
                 shown('timing') && { label: 'Ignition timing (before TDC)', status: d.freshness.timing.status, value: val('timing'), unit: '°', decimals: 1, history: hist.timing,
                     sub: G.isNum(val('timing')) ? mm(hist.timing, (x) => x, 1) : fuelWhy('timing') },
                 shown('boostCtl') && { draw: (c, th, x, y, w, h) => pairTile(c, th, x, y, w, h, {
-                    label: 'Boost: target vs actual', targetLabel: 'Target', comparable: coherent(d, ['boostTarget', 'boostActual']), actual: P(val('boostActual')), target: P(val('boostTarget')),
+                    label: 'Boost: target vs actual', targetLabel: 'Target', rpm: d.rpm, comparable: coherent(d, ['boostTarget', 'boostActual']), actual: P(val('boostActual')), target: P(val('boostTarget')),
                     unit: pu, decimals: pd[2], tol: P(0.15), idle: P(0.2), why: fuelWhy('boostCtl'),
                     histA: hist.boostActual.map(P), histT: hist.boostTarget.map(P) }) },
                 shown('load') && { draw: (c, th, x, y, w, h) => pairTile(c, th, x, y, w, h, {
-                    label: 'Air charge vs request', targetLabel: 'Requested', comparable: coherent(d, ['loadTarget', 'loadActual']), actual: val('loadActual'), target: val('loadTarget'),
+                    label: 'Air charge vs request', targetLabel: 'Requested', rpm: d.rpm, comparable: coherent(d, ['loadTarget', 'loadActual']), actual: val('loadActual'), target: val('loadTarget'),
                     unit: '%', decimals: 0, tol: 10, idle: 40, why: fuelWhy('load'),
                     histA: hist.loadActual, histT: hist.loadTarget }) },
                 shown('misfire') && { draw: (c, th, x, y, w, h) => misfireTile(c, th, x, y, w, h, d.misfire) },

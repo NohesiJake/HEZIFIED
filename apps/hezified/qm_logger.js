@@ -241,6 +241,9 @@ function drawLogger(cv, t, L, G, lay) {
     OFFX = lay.offX || 0;
     const W = lay.W || 1600, top = G.TOP + 18, bot = (lay.bottom || G.BOTTOM) - 8, now = Date.now();
     const on = L.channels(), rec = L.rec;
+    // Only convert the readout and labels. Graph samples, scales and CSV stay canonical.
+    const units = lay.units || {}, pressure = units.pU || 'bar';
+    const display = { bar: pressure, '°C': units.tU, 'km/h': units.vU, Nm: units.tqU, kW: units.pwU };
 
     /* ---- left: channels ---- */
     const lx = 24, lw = Math.min(660, Math.round(W * 0.39));
@@ -282,7 +285,7 @@ function drawLogger(cv, t, L, G, lay) {
         if (sel) cv.polyline([[x + 16, y + chh / 2], [x + 21, y + chh / 2 + 5], [x + 29, y + chh / 2 - 6]], 3, U.text);
         const title = c[1].replace('PRESSURES', 'PRESS').replace('LOW FUEL PRESS', 'LP FUEL').replace('OUTSIDE TEMP', 'OUTSIDE').replace('GEARBOX TEMP', 'GEARBOX');
         cv.text(UI.trim(cv, title, 15, cw - 50, UI.FONT.label), x + 42, y + Math.min(18, chh * 0.42), 15, sel ? U.text : U.dim, UI.FONT.label);
-        cv.text(UI.trim(cv, CHANNEL_UNITS[c[0]], 11, cw - 50), x + 42, y + Math.min(33, chh - 4), 11, U.dim);
+        cv.text(UI.trim(cv, display[CHANNEL_UNITS[c[0]]] || CHANNEL_UNITS[c[0]], 11, cw - 50), x + 42, y + Math.min(33, chh - 4), 11, U.dim);
         if (!rec && typeof cv.target === 'function') cv.target(x + OFFX, y, cw, chh, () => L.toggle(c[0]), 'log.c.' + c[0], 4);
     });
     const auto = L.settings.get('logAuto') === true;
@@ -303,10 +306,12 @@ function drawLogger(cv, t, L, G, lay) {
     } else cv.text('READY', rx + rw - 22, top + 31, 16, U.dim, { font: 'bold', align: 'right' });
     // Current logged values also identify graph traces and units.
     const H = L.hist, last = H[H.length - 1], recent = last && now - last[0] <= 1000 && now >= last[0];
-    const scales = [['RPM', 'rpm', 0, 8000, U.red, 0], ['BOOST', 'bar', -1, 2.5, '#e6f3ff', 2], ['LAMBDA', 'ratio', 0.6, 1.4, '#46caff', 2]];
+    const scales = [['RPM', 'rpm', 0, 8000, U.red, 0], ['BOOST', pressure, -1, 2.5, '#e6f3ff', units.pDec == null ? 2 : units.pDec], ['LAMBDA', 'ratio', 0.6, 1.4, '#46caff', 2]];
     const mw = (rw - 60) / 3;
     scales.forEach((s, i) => {
-        const value = recent && Number.isFinite(last[i + 1]) ? last[i + 1].toFixed(s[5]) : '--';
+        const raw = recent ? last[i + 1] : null;
+        const shown = Number.isFinite(raw) && i === 1 && units.P ? units.P(raw) : raw;
+        const value = Number.isFinite(shown) ? shown.toFixed(s[5]) : '--';
         UI.metric(cv, rx + 20 + (mw + 10) * i, top + 42, mw, 52, s[0], value, s[1], s[4]);
     });
     const px = rx + 26, py = top + 105, pw = rw - 52, ph = Math.max(38, rh - 188);
@@ -343,7 +348,7 @@ function drawLogger(cv, t, L, G, lay) {
 
     /* ---- saved logs + export ---- */
     panel(cv, rx, ry2, rw, savH);
-    label(cv, 'SAVED LOGS', rx + 24, ry2 + 30);
+    label(cv, 'SAVED LOGS  ·  METRIC CSV', rx + 24, ry2 + 30);
     const files = L.list().filter((f) => !(rec && f.name === path.basename(rec.file))).slice(0, 2);
     const ew = 270;
     files.forEach((f, i) => {
