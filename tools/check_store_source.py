@@ -103,7 +103,11 @@ def check():
             assert member("javascript/NOTICE") == (app / "NOTICE").read_bytes()
             assert member("node_modules/oap-sdk/index.js") == marker
             staged = json.loads(member("javascript/kit/app-spec.json"))
-            assert len(staged["settings"]) == len(spec["settings"]) == 191
+            assert staged["settings"] == spec["settings"]
+            keys = {item["key"] for item in staged["settings"]}
+            assert len(keys) == len(staged["settings"]) == 190
+            assert "hezifiedActive" in keys and keys.isdisjoint({"demo", "vehicleSession"})
+            assert not any(name.endswith(("/demo.js", "/sim.js")) for name in package.getnames())
             assert len(spec["signals"]) == 16
             manifest = json.loads(member("manifest.json"))
             assert set(spec["signals"]).issubset(manifest["proxies"])
