@@ -16,7 +16,7 @@ function draw(cv,state,ui,lay,render,close,alive) {
     const part=state.slot, pos=D.positions[part];
     const q=state.drafts[id]||(state.drafts[id]=D.settings(st,id));
     const field=k=>st.item(k+suffix);
-    const title=k=>{const pair=field(k).options.find(o=>o[0]===q[k]);return pair?pair[1]:'Reset required';};
+    const title=k=>{if(k==='dashAccent'&&q[k]==='inherit')return 'Dashboard';const pair=field(k).options.find(o=>o[0]===q[k]);return pair?pair[1]:'Reset required';};
     const label=(s,x,y,w,size,color,align='left')=>{
         const o={font:'bold',align};
         const n=cv.textWidth(s,size,o);
@@ -38,6 +38,10 @@ function draw(cv,state,ui,lay,render,close,alive) {
     const next=(k,dir)=>{
         const values=field(k).options.map(o=>o[0]);
         q[k]=values[(values.indexOf(q[k])+dir+values.length)%values.length];
+        if(k===D.signals[part]){
+            q['mark'+pos]='off';
+            state.note='Reading changed. Set an upper marker for the new gauge if needed.';
+        }
         state.confirm='';return render();
     };
     const confirm=(key,fn)=>{
@@ -89,7 +93,7 @@ function draw(cv,state,ui,lay,render,close,alive) {
     setting(1,D.signals[part],'Reading');
     setting(2,'ink'+pos,'Gauge color');
     setting(3,'unit'+pos,'Units',right,width,D.thermal.includes(measure.key)||D.pressure.includes(measure.key));
-    setting(4,'mark'+pos,'Upper marker   '+measure.limit);
+    setting(4,'mark'+pos,measure.trip===null?'Upper marker':'Upper marker   '+measure.limit);
     setting(5,'studioScale','RPM scale',right,width/2);
     setting(5,'dashAccent','Accent',right+width/2,width/2);
     const msg=!enabled?'Park to edit. Confirm settings are available.':state.note||

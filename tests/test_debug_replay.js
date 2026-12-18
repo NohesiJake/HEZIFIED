@@ -58,6 +58,13 @@ async function run(){
         await oldNext.run();
         assert.strictEqual(counters().submissions,fresh,'old action crossed a Sensors visit');
         assert(!app.display.pageTargets.some(t=>t.key==='sensors.prev'));
+        for(const layout of ['vector','halo']){
+            app.settings.set('playLayout',layout,'user');
+            await nav(0,offset+20);await nav(8,offset+20);
+            const reads=counters().submissions;
+            await oldNext.run();
+            assert.equal(counters().submissions,reads,'stale event after design switch');
+        }
         const initial=counters();
         assert.strictEqual(initial.errors,0);assert.strictEqual(initial.attempts,0);
         assert.strictEqual(d.info().session.lastError,null,'unexpected exception with partial data');

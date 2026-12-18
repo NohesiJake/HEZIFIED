@@ -241,7 +241,7 @@ function quick(raw) {
         r.build+'   /   '+r.platform+'   /   '+r.mode+'   /   '+r.renderer+'   /   '+r.width+' x '+r.height,
         'Cluster  '+ack(phase)+'   /   HUD  '+ack(hud)+'   /   Recovery  '+r.recovery,
         'Retries  '+(d?d.retries:'--')+'   /   Reconnects  '+(d?d.reconnects:'--')+'   /   Last warning  '+(warning?warning.code:'none in history'),
-        'Errors  '+r.counts.ERROR+'   /   Critical  '+r.counts.CRITICAL+'   /   Warnings  '+r.counts.WARNING,
+        'Layout  '+layoutName(r.layout)+'   /   Errors  '+r.counts.ERROR+'   /   Critical  '+r.counts.CRITICAL+'   /   Warnings  '+r.counts.WARNING,
         'Latest  '+code,
         'Source  '+(err?errorSite(err):'unavailable'),
         'Operation  '+(e?(e.operation||'unknown')+'   /   '+(e.page||'unknown')+'   /   +'+e.ms+' ms'+(e.pageMs!=null?' ('+e.pageMs+' ms on page)':''):'none'),

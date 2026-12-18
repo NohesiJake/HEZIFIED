@@ -1,6 +1,12 @@
 'use strict';
 // Presentation only. A marker is a percentage of a drawing scale, never a control threshold.
 const A=require('./hz_appearance');
+const {TTL}=require('./qm_freshness');
+function ready(s,key){
+    const f=s.freshness&&s.freshness[key];
+    // Internal render calls may already supply filtered values without metadata.
+    return !f||(f.status==='VALID' && finite(f.ageMs) && f.ageMs>=0 && f.ageMs<TTL[key]);
+}
 const layouts=['vector','halo'];
 const has=id=>layouts.includes(id);
 const positions=['A','B','C','D'];
@@ -34,8 +40,7 @@ function reading(s,q,i){
     const tag=positions[i], key=Object.prototype.hasOwnProperty.call(labels,q[signals[i]])?q[signals[i]]:defaults[i];
     const mode=pick(['us','metric'],q['unit'+tag],'auto');
     const mark=pick(marks,q['mark'+tag],null);
-    const status=s.freshness && s.freshness[key];
-    const v=status && status.status!=='VALID'?null:s[key];
+    const v=ready(s,key)&&finite(s[key])?s[key]:key==='gearbox'&&ready(s,'egs')?s.egs:null;
     const u=pick(['bar','psi','kPa'],s.pUnit,'psi');
     let n=finite(v)?v:null, hi=cap[key], hot=false, unit='',digits=0;
     if(thermal.includes(key)){
@@ -93,14 +98,13 @@ function draw(cv,s,box) {
         text(cv,t,px,y+H*cy,W*w,Math.min(H*h,W*h*.69),c,font);
     };
     const rect=(a,b,w,h,c)=>cv.fillRect(x+W*a,y+H*b,W*w,H*h,c);
-    const ready=key=>!s.freshness||!s.freshness[key]||s.freshness[key].status==='VALID';
-    const rpm=ready('rpm')&&finite(s.rpm)&&s.rpm>=0&&s.rpm<=12000?s.rpm:null;
-    const speed=ready('speed')&&finite(s.speed)&&s.speed>=0&&s.speed<1000?s.speed:null;
+    const rpm=ready(s,'rpm')&&finite(s.rpm)&&s.rpm>=0&&s.rpm<=12000?s.rpm:null;
+    const speed=ready(s,'speed')&&finite(s.speed)&&s.speed>=0&&s.speed<1000?s.speed:null;
     const limit=s.redlineAvailable!==false&&finite(s.red)&&s.red>0&&s.red<=12000?s.red:null;
     const scale=Math.max(limit||0,Number(pick(['7000','8000','9000','10000','12000'],q.studioScale,'0'))||
         (finite(s.max)&&s.max>=6000&&s.max<=12000?s.max:8000));
     const level=clamp(rpm/scale);
-    const gear=/^~?(?:[1-9]|10|[DNRPS])$/.test(String(s.gear))?(s.gearEstimated&&!String(s.gear).startsWith('~')?'~':'')+s.gear:'--';
+    const gear=/^~?(?:[1-9]|10|[DNRPSM])$/.test(String(s.gear))?(s.gearEstimated&&!String(s.gear).startsWith('~')?'~':'')+s.gear:'--';
     const alarm=box.alarm||(limit&&rpm>=limit?'REDLINE':'');
     rect(0,0,1,1,base);
     label('HEZIFIED',.122,.059,.19,.045,tint,'mslant');
@@ -158,4 +162,4 @@ function draw(cv,s,box) {
         if(m.marked||m.hot)rect(a,b,width,.009,m.hot?red:warn);
     }
 }
-module.exports={has,layouts,positions,signals,fields,presets,settings,suffix,reading,draw,thermal,pressure};
+module.exports={has,layouts,positions,signals,fields,presets,settings,suffix,reading,ready,draw,thermal,pressure};

@@ -2,6 +2,8 @@
 
 Windows: run Launch-HEZIFIED-Simulator.cmd. In a repository checkout first run python kit/tools/build.py --preview-only hezified. The standalone simulator package has an already-staged software runtime, so it only needs the existing Node.js installation. The launcher opens a local browser window. If it prints a URL without opening the browser, open that loopback URL.
 
+Choose **VECTOR** or **HALO** for the four-position designer. Use Street, Track, Engine or Turbo, then choose the readings at A through D. Gauge colors, display units, RPM scale and upper markers are independent per layout. The marker is a visual percentage of the gauge range. The HUD retains its compact presentation. Reset design restores the selected layout. Browser edits last for this session. Use Driver profiles in the application to save a design.
+
 The simulator opens on RACE PRO. Choose **TWIN PRO** for the dual analog design. **Gauge theme** changes the face. Expand **Instrument scales, colors and side slots** to edit each layout. **Design reference**, **42.5 PSI demo** and **Shift lights** are simulated presets. The red sector setting only paints the scale. The independent shift warning retains its own threshold.
 
 Pick a layout, surface, units, contrast and accent. Choose either gauge slot, display profile and the TRACE channel. Scenarios animate acceleration and gear changes, or set static cold, idle, normal, high-RPM, warning, missing, stale, disconnected or recovered states. Every numeric input is editable and uses the selected display units. Pause motion before changing a value. Save PNG exports the current native bitmap, Fullscreen expands the preview and Reset restores the reference state. Startup sweep is decorative and leaves the data visible.

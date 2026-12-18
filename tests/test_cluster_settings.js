@@ -48,6 +48,9 @@ function check(platform,W,H) {
         assert(!strings.some(t=>/demo|simulat|taken by none/i.test(t)));
     };
     const has=s=>strings.some(t=>t.includes(s));
+    ui.state.group='Quick settings';draw('shortcuts');
+    assert.equal(!!taps['set.clusterTheme7'],platform==='ID7');
+    ui.state.group='Cluster';
     draw('cluster-menu'); assert(taps['set.clusterDetails'] && taps['set.factory']);
     assert(taps['set.clusterWidget']);assert.equal(!!taps['set.clusterMode'],platform==='ID8');
     assert.equal(!!taps['set.clusterTheme7'],platform==='ID7');

@@ -206,7 +206,7 @@ function create(stage, fixtureFile) {
     });
     for(const layout of Studio.layouts)for(const k of Studio.fields.filter(k=>!k.startsWith('dash')))
         layoutDefaults[layout][k]=settings.get(k+Studio.suffix(layout)).default;
-    const schema={studioFields,studioLayouts:Studio.layouts,studioPresets:Studio.presets,proFields,version:spec.version,build:spec.buildRevision,layouts,surfaces,limits,scenarios,layoutDefaults,
+    const schema={studioFields,studioLayouts:Studio.layouts,studioPresets:Studio.presets,proFields,version:spec.version,build:load('hz_build').label(spec),layouts,surfaces,limits,scenarios,layoutDefaults,
         accents:opts('appearanceAccent'),gauges:opts('dashGaugePhantom'),profiles:opts('displayProfile'),traces:opts('traceChannel')};
     return {render,schema};
 }

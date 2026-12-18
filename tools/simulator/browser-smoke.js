@@ -51,6 +51,14 @@ async function until(fn,limit=200){
         await setColor('hex-bar','#22');
         assert(await js("prefs.custom.bar==='#aa44ee'&&document.getElementById('hex-bar').getAttribute('aria-invalid')==='true'"));
         await until(()=>js("!pending&&!rendering&&!document.querySelector('#message').textContent"));
+        await js("selectLayout('vector');document.querySelectorAll('#designSets button')[1].click();true");
+        assert(await js("!document.querySelector('#studioControls').hidden && prefs.gauge==='oil' && prefs.studioC==='boost'"));
+        await js("const el=document.querySelector('#inkD');el.value='purple';el.dispatchEvent(new Event('change'));selectLayout('halo');true");
+        assert(await js("prefs.inkD==='inherit'"));
+        await js("selectLayout('vector');true");
+        assert(await js("prefs.inkD==='purple'"));
+        await js("document.querySelector('#designSets button:last-child').click();true");
+        assert(await js("prefs.inkD==='inherit' && prefs.gauge==='boost'"));
         await js("document.querySelectorAll('#layouts button')[8].click();true");
         assert(await js("prefs.layout==='twinpro' && prefs.accent==='phantom'"));
         assert(await js("!Object.keys(prefs.custom).length&&!document.getElementById('hex-needle').value"));

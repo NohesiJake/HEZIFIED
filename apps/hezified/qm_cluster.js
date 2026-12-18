@@ -1291,10 +1291,13 @@ function start(ctx, src) {
     }
     const shiftKey = (s) => s.shiftCall ? [s.shiftCall.word, s.shiftCall.tone, s.shiftCall.rpm, s.shiftCall.from, s.shiftCall.to].join('/') : '';
     const styleKey = (s) => [s.appearance?s.appearance.key:'',s.appearanceAccent,s.contrast,s.coolantWarn,s.gearboxWarn,s.oilWarn,s.iatWarn,s.shiftIndicator, s.displayProfile, s.coldLimit, s.red].join('|');
-    const Pro = require('./hz_pro');
+    const Pro = require('./hz_pro'), Studio=require('./hz_studio');
+    const studioSignals=['rpm','speed','boost','boostTarget','gearbox','egs','oil','coolant','iat','lpfp','hpfp','throttle','lambda','ethanol'];
     function proKey(s,layout) {
-        if(require('./hz_studio').has(layout))return [JSON.stringify(s.studioFor?s.studioFor(layout):s.studio),
-            s.lpfp,s.hpfp,s.ethanol,s.gearEstimated,s.max].join('|');
+        if(Studio.has(layout))return [JSON.stringify(s.studioFor?s.studioFor(layout):s.studio),
+            s.lpfp,s.hpfp,s.ethanol,s.gearEstimated,s.max,s.redlineAvailable,
+            // Include validity transitions without making age alone trigger a full repaint.
+            studioSignals.reduce((bits,k)=>bits*2+Number(Studio.ready(s,k)),0),s.egs].join('|');
         if(!Pro.isPro(layout)) return '';
         const cfg=s.proFor?s.proFor(layout):s.pro;
         return [JSON.stringify(cfg),s.ethanol,s.lpfp,s.hpfp,s.timing,s.power,s.powerU,s.powerMax,
@@ -1319,7 +1322,7 @@ function start(ctx, src) {
         const parts = Object.keys(keys);
         // The Pro instruments cross the seams. Honor all dependencies on every
         // panel and let the existing dirty-band uploader elide unchanged rows.
-        if(s.playLayout==='strata'||Pro.isPro(s.playLayout)||require('./hz_studio').has(s.playLayout)) {
+        if(s.playLayout==='strata'||Pro.isPro(s.playLayout)||Studio.has(s.playLayout)) {
             const revision=telemetryKey(s);
             parts.forEach(part=>keys[part].push(revision));
         }

@@ -20,7 +20,7 @@ function memory(force) {
     return {rssMiB:mib(m.rss),heapMiB:mib(m.heapUsed),externalMiB:mib(m.external)};
 }
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-async function boot(stage) {
+async function boot(stage,platform='ID7') {
     const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hz033-profile-'));
     const load=k=>require(path.join(stage,'source/javascript',k));
     let attempts=0,errors=0,submissions=0,app;
@@ -48,7 +48,8 @@ async function boot(stage) {
         const {Freshness}=load('qm_freshness'),snapshot=Freshness.prototype.snapshot;
         Freshness.prototype.snapshot=function(){return snapshot.call(this,{});};
         if(fs.existsSync(path.join(stage,'source/javascript/demo.js')))load('demo').prototype.sample=()=>({});
-        app.ui.id8=false;
+        assert(['ID7','ID8'].includes(platform));
+        app.ui.id8=platform==='ID8';
         app.start();
         for(let i=0;i<300&&(!app.handlers.BTN_PAGE||!app.ctx.lifecycle);i++)await delay(10);
         assert(app.handlers.BTN_PAGE&&app.ctx.lifecycle,'startup did not complete');

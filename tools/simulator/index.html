@@ -301,7 +301,7 @@ function bindTransport(){
  };
 }
 async function init(){
- schema=await (await fetch('/schema')).json();$('version').textContent='v'+schema.version+' beta · Interactive desktop simulator';
+ schema=await (await fetch('/schema')).json();$('version').textContent='v'+schema.build+' · Interactive desktop simulator';
  slots=structuredClone(schema.layoutDefaults);state={...schema.scenarios.reference};prefs={layout:'phantom',surface:'dashboard',units:'imperial',theme:'night',accent:'phantom',profile:'custom',gauge:'gearbox',aux:'off',trace:'boost',status:'normal'};
  for(const [name,values] of Object.entries({...schema.studioPresets,'Reset design':null})){
    const b=document.createElement('button');b.textContent=name;
