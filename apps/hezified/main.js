@@ -40,6 +40,7 @@ const Timers = require('./hz_timers');
 const Schedule = require('./hz_schedule');
 const { Freshness, readReportedEthanol, coherent } = require('./qm_freshness');
 const Sensors = require('./qm_sensors');
+const Observations = require('./hz_observations');
 const Secondary = require('./qm_secondary');
 const QMCluster = require('./qm_cluster');
 const QMStrip = require('./qm_strip');
@@ -140,6 +141,8 @@ const BOOST_MAX = { '2.55': [2.55, 37, 255], '2.0': [2, 30, 200], '2.5': [2.5, 3
  * kPa reads in whole numbers like psi (1 bar = 100 kPa = 14.5038 psi).
  */
 const PRESS = { bar: [1, 'bar', 2, 1, 1], psi: [Units.PSI, 'psi', 1, 0, 0], kpa: [100, 'kPa', 0, 0, 0] };
+// Display scale only. Native plausibility limits and protected operations stay unchanged.
+for (const psi of [60,70,80]) BOOST_MAX[String(psi/Units.PSI)] = [psi/Units.PSI,psi,100*psi/Units.PSI];
 // (the EGS reading is a real gearbox unit value, with its own plausible range in config.dme: not held back until it moves,
 // which a gearbox idling in P can take a long time to do)
 const MOVE = { gearbox: 1, boostFes: 0.03, boostDme: 0.03 };
@@ -566,6 +569,11 @@ async function startApplication(ctx,debug) {
             v.freshness.powerCalc = { status: G.isNum(v.powerCalc) ? 'ESTIMATED' : 'UNAVAILABLE', ageMs: G.isNum(v.powerCalc) ? age : null, source: 'Calculated from RPM and torque' };
             v.freshness.power = v.freshness.powerCalc;
             if (v.gearGuess != null && !coherent(v, ['rpm', 'speed'])) { v.gearGuess = null; v.freshness.gearGuess.status = 'UNAVAILABLE'; }
+            Observations.deviation(v);
+            if (!baroEstimated()) {
+                v.atmosphere=baro/100;
+                v.freshness.atmosphere={status:'VALID',ageMs:Math.round(telemetry.clock()-baroValidAt),source:'Barometer'};
+            }
             if (!(dme.ethanol || []).length) { v.ethanol = null; v.freshness.ethanol.status = 'UNSUPPORTED'; }
             return v;
         };
@@ -601,6 +609,10 @@ async function startApplication(ctx,debug) {
         link.quiet = true;
         const guardedSend = link.send.bind(link);
         link.send = (...args) => isActive() && !stopAllOn ? guardedSend(...args) : Promise.resolve(null);
+        const observations=Observations.create();
+        // A rail reading relative to the manifold is not LPFP. Absolute rail pressure
+        // needs measured atmospheric pressure before it can be reported as gauge.
+        dme.lpfp=(dme.lpfp||[]).filter(c=>c.did!=='F422');
         const rd = new DidReader(link, { ecu: dme.ecu });
         // a V8 with a second engine unit (0x13, bank 2): its misfire monitors after the master's (kit/twin_dme.js)
         const twin = new TwinDme(link, { dataDir: ctx.dataDir, log, vin: false });
@@ -859,7 +871,17 @@ async function startApplication(ctx,debug) {
             // Diagnostics on Sensors use the same serialized timer and retry policy.
             // Logging, pulls, and other users of the link retain priority.
             if (onSensors && !sharing && !logging) {
-                const keys = Schedule.sensors(Sensors.visibleKeys(sensorState.page), sensorRound++, allowed);
+                const rows=Sensors.visibleKeys(sensorState.page);
+                const keys = Schedule.sensors(rows, sensorRound++, allowed);
+                // Use a single extra Sensors slot only on the requested page.
+                // A boost pair costs two. Keep the original schedule elsewhere.
+                if(rows.includes('maf')||rows.includes('lambdaCmd')){
+                    if(rows.includes('boostDelta')){
+                        if(sensorRound%2 && allowed('boostCtl'))keys.push('boostCtl');
+                        else if(allowed('lambda'))keys.push('lambda');
+                    }
+                    keys.push('observations');
+                }
                 if (keys.length) fast = engineKeys.concat(keys);
             }
             if (qmKeys && !sharing && !pulling && !onFuelPage && !liveKeys) {
@@ -889,12 +911,30 @@ async function startApplication(ctx,debug) {
                         if (!isActive() || token !== subscriptions.generation() || stopAllOn || !link.available || (!sharing && shareState().shared)) break;
                         if ((fuelFail[k] || 0) >= 3 && Date.now() - (fuelTry[k] || 0) < 30000) continue;
                         fuelTry[k] = Date.now();
+                        if (k === 'observations') {
+                            const visit=sensorVisit,selectedPage=sensorState.page;
+                            const current=()=>isActive() && !stopAllOn && token===subscriptions.generation() &&
+                                sensorVisit===visit && selectedPage===sensorState.page && !showSet && PAGES[page]==='sensors' &&
+                                Date.now()>=sensorSeen && Date.now()-sensorSeen<1500 && link.available && !shareState().shared &&
+                                !(logger&&logger.rec) && !(pulls&&pulls.active()) && !(faults&&faults.busy) &&
+                                !(lights&&(lights.running||lights.finding)) && !tuneBusy();
+                            await observations.step(rd,Sensors.visibleKeys(selectedPage),token+'/'+visit+'/'+selectedPage,current,
+                                (key,value,status,at)=>{
+                                    if(value===null)telemetry.fail(key,status,'OBD supported PIDs');
+                                    else put(key,value,'OBD engine',{at});
+                                },()=>telemetry.clock());
+                            continue;
+                        }
                         if (k === 'lmv') { await readLmv(token); continue; }
                         if (k === 'ethanol' && !telemetry.fresh(k)) ethanolConfirmed.clear();
-                        const v = k === 'ethanol' ? await readReportedEthanol(rd, dme.ethanol, ethanolConfirmed) : k === 'boost' ? await readBoost() : k === 'boost2' ? await readBoost2() : k === 'misfire' ? await readMisfire() : PAIR[k] ? await readPair(k) : await rd.value(k, dme[k]);
+                        let v = k === 'ethanol' ? await readReportedEthanol(rd, dme.ethanol, ethanolConfirmed) : k === 'boost' ? await readBoost() : k === 'boost2' ? await readBoost2() : k === 'misfire' ? await readMisfire() : PAIR[k] ? await readPair(k) : await rd.value(k, dme[k]);
                         if (!isActive() || token !== subscriptions.generation()) { ethanolConfirmed.clear(); break; }
                         if (k === 'oil' && Date.now() - oilCarT < 15000 && telemetry.fresh('oil') && telemetry.state('oil').source === 'Vehicle signal') continue;      // the car's own value came meanwhile
                         const selected = Array.isArray(dme[k]) ? dme[k][rd.pick[k] || 0] : null;
+                        if (k==='hpfp' && v!==null && selected && selected.did==='F459'){
+                            v=baroEstimated()?null:v-selected.offset-baro/100;
+                            if(v!==null && v<0)v=null;
+                        }
                         if (k === 'throttle' && Date.now() - pedalAt < 2000 && telemetry.fresh('throttle') && telemetry.state('throttle').source === 'Accelerator pedal') continue;
                         const source = k === 'ethanol' ? (selected && selected.obd ? 'Engine-reported (OBD)' : 'Engine-reported (DME)') : k === 'egs' ? 'Gearbox unit' : k === 'lpfp' && selected ? 'Engine unit (' + DidReader.label(selected) + ')' : ['boost', 'boost2', 'boostCtl'].includes(k) && baroEstimated() ? 'Engine unit (baro estimated)' : 'Engine unit';
                         if (v === null) {

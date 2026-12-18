@@ -71,8 +71,8 @@ async function test(){
     fail();
     assert(logged.includes('HEZIFIED timer setTimeout PROPERTY_READ'));
     assert(!logged.some(message=>String(message).includes('untrusted-probe')));
-    assert.equal(state().build,'0.5.0-DEV01');
-    assert(JSON.stringify(d.files()).includes('0.5.0-DEV01'));
+    assert.equal(state().build,'0.5.0-DEV02');
+    assert(JSON.stringify(d.files()).includes('0.5.0-DEV02'));
     const event=state().lastError;
     assert.equal(event.operation,'setTimeout');assert.equal(event.page,'sensors');
     assert.equal(event.error.stack[0],'qm_sensors.js:25:11');

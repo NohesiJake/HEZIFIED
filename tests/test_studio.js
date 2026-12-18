@@ -62,5 +62,5 @@ try{
     }
     ok(p.exportLocal());ok(p.resetDefaults());ok(p.importLocal());
     assert.equal(st.get('inkCVector'),'crimson');assert.equal(st.get('markDHalo'),'85');
-    console.log('Designer passed. Four presets, all positions, 36 fields, invalid drafts, stationary guard, two profiles, reset, backup, restart, units, thresholds, stale data and passive light summary.');
+    console.log('Designer passed. Four presets, all positions, 48 fields, invalid drafts, stationary guard, two profiles, reset, backup, restart, units, thresholds, stale data and passive light summary.');
 }finally{fs.rmSync(tmp,{recursive:true,force:true});}

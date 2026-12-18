@@ -90,7 +90,10 @@ async function test() {
         assert.equal(app.settings.get('playLayout'),'twinpro');
         await tap('set.studio');await tap('design.halo');await tap('design.preset2');
         await tap('design.reset');await tap('design.reset');await tap('design.preset1');
-        await tap('design.pos2');await tap('design.markC');await tap('design.unitC');
+        await tap('design.pos2');
+        for(let i=0;i<5;i++)await tap('design.rangeC');
+        await tap('design.studioShift');await tap('design.studioTone');
+        await tap('design.markC');await tap('design.unitC');
         await tap('design.save');assert.equal(app.settings.get('playLayout'),'twinpro');
         // The desktop harness separates isolated-demo from the parent settings directory.
         // Refuse a cross-directory save, then exercise the production directory contract in isolation.
@@ -100,6 +103,9 @@ async function test() {
         assert.equal(app.settings.get('playLayout'),'halo');
         assert.equal(JSON.parse(fs.readFileSync(app.settings.file)).playLayout,'halo');
         assert.equal(app.settings.get('studioCHalo'),'boost');
+        assert.equal(app.settings.get('rangeCHalo'),'5');
+        assert.equal(app.settings.get('studioShiftHalo'),'progressive');
+        assert.equal(app.settings.get('studioToneHalo'),'day');
         assert.equal(app.settings.get('markCHalo'),'50');
         assert.equal(app.settings.get('unitCHalo'),'metric');
         assert.equal(JSON.parse(fs.readFileSync(bank)).profiles[4].values.playLayout,'twinpro');

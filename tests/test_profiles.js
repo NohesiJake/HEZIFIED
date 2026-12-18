@@ -74,7 +74,7 @@ function test() {
     ok(p.exportLocal());
     assert(fs.statSync(backup).size<32768);
     const original=read(backup),doc=JSON.parse(original);
-    assert.equal(doc.version,4);assert.equal(doc.product,'HEZIFIED');
+    assert.equal(doc.version,5);assert.equal(doc.product,'HEZIFIED');
     assert.equal(doc.profiles.length,6);
     const keys=Object.keys(doc.current);
     for(const k of ['playLayout','speedUnit','shiftIndicator','shiftIntensity','hudTemps','clusterSize','startupStyle','proR4Twinpro',
@@ -86,7 +86,12 @@ function test() {
     assert(!/TESTONLY|PRIVATE_TEST/.test(original+read(bank)));
 
     // The complete six-slot R02 format must migrate without erasing older customizations.
-    const studioBackup=JSON.parse(original);studioBackup.version=3;
+    const dev01=JSON.parse(original);dev01.version=4;
+    for(const values of [dev01.current,...dev01.profiles.map(o=>o.values)])
+        for(const k of Object.keys(values))if(/^(studioTone|studioShift|range[A-D])(Halo|Vector)$/.test(k))delete values[k];
+    fs.writeFileSync(backup,JSON.stringify(dev01));ok(p.importLocal());
+    assert.equal(st.get('rangeAHalo'),'auto');assert.equal(st.get('studioShiftVector'),'inherit');
+    const studioBackup=JSON.parse(JSON.stringify(dev01));studioBackup.version=3;
     for(const values of [studioBackup.current,...studioBackup.profiles.map(o=>o.values)]){
         for(const k of ['distanceUnit','shortUnit','volumeUnit','economyUnit','massUnit','flowUnit','mixtureUnit','customUnits'])delete values[k];
         values.tempUnit='c';values.speedUnit='kmh';values.pressUnit='bar';
@@ -144,7 +149,7 @@ function test() {
     assert.equal(st.get('playLayout'),'apex');assert.equal(st.get('tempUnit'),'f');
     assert.equal(st.get('proR4Twinpro'),'iat');
     ok(p.apply(3));assert.equal(st.get('playLayout'),'drag');assert.equal(st.get('tempUnit'),'c');
-    ok(p.exportLocal());assert.equal(json(backup).version,4);
+    ok(p.exportLocal());assert.equal(json(backup).version,5);
     grants();
 
     const snapshots=()=>[read(settingsFile),read(bank),read(prior),read(history),JSON.stringify(st.values),JSON.stringify(p.list()),events.length];
@@ -156,9 +161,9 @@ function test() {
         assert.deepStrictEqual(snapshots(),before);grants();
     }
     for(const text of ['',null,'{}','{','"text"','[]','\0',' '.repeat(32769),'['.repeat(4000)+']'.repeat(4000),
-        original.replace('"version":4','"version":5,"version":4'),original.replace('"current":','"__proto__":{},"current":'),
+        original.replace('"version":5','"version":5,"version":5'),original.replace('"current":','"__proto__":{},"current":'),
         original.replace('"playLayout"', '"\\u0070layLayout"')]) reject(String(text));
-    for(const mutate of [d=>d.version='2',d=>d.version=5,d=>d.product='other',d=>delete d.current.playLayout,
+    for(const mutate of [d=>d.version='2',d=>d.version=6,d=>d.product='other',d=>delete d.current.playLayout,
         d=>delete d.current.proR3Racepro,d=>d.current.tempUnit='F',d=>d.current.hudTemps=1,d=>d.current.playLayout=['drag'],
         d=>d.current.dashGaugeTrace='not-a-source',d=>d.current.startupStyle='alert()',d=>d.current.speedUnit=null,
         d=>d.profiles.pop(),d=>d.profiles.push(d.profiles[0]),d=>d.profiles[0].name='TESTONLY012345678',

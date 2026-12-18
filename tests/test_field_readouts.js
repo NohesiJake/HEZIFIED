@@ -158,6 +158,26 @@ async function replay() {
     await next();calls.length=0;
     for(let i=0;i<5;i++){await round();await app.loopFn();}
     assert(calls.includes('iat') && calls.includes('loadActual') && !calls.includes('lpfp'));
+    const pids=[];
+    DidReader.prototype.read=async function(c){
+        pids.push(c.obd);clock.advance(15);
+        return ({'00':0xffffffff,'20':1,'40':0x10000000,'10':34.6,'0B':1.01,
+            '06':2,'07':-4,'08':5,'09':0,'44':1})[c.obd];
+    };
+    for(let i=0;i<3;i++)await next();
+    for(let i=0;i<15;i++){await round();await app.loopFn();}
+    assert.equal(snapshot.maf,34.6);assert.equal(snapshot.mapAbs,1.01);
+    assert.deepEqual([snapshot.stft1,snapshot.stft2,snapshot.ltft1,snapshot.ltft2],[2,5,-4,0]);
+    sharing=true;const count=pids.length;
+    await round();assert.equal(pids.length,count);
+    // The shared slow timer can be five seconds away. Keep the foreground
+    // Sensor page drawing as the real UI does during that interval.
+    sharing=false;clock.advance(1700);await next();await app.loopFn();
+    for(let i=0;i<12;i++){await round();await app.loopFn();}
+    assert.equal(snapshot.lambdaCmd,1);assert.equal(snapshot.lambda,1.02);
+    assert(Math.abs(snapshot.boostDelta+.05)<1e-6);
+    const end=pids.length;await app.ctx.display.onTab(0);
+    await round();assert.equal(pids.length,end);
     app.shutdown();
     console.log('Field readouts, both display widths, 61-second sensor refresh, retry and source recovery passed.');
 }

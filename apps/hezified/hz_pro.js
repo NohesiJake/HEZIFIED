@@ -51,12 +51,13 @@ function config(s) {
     const bg=Appearance.background(p.proBackground,Appearance.background(a.background,day?'#10151c':'#010204'));
     const race = s.playLayout === 'racepro';
     const mph = valid(p.proSpeed,[160,180,200,220],160);
-    const psi = valid(p.proBoost,[20,30,40,50,60],50);
+    const psi = valid(p.proBoost,[20,30,40,50,60,70,80],50);
     const rpm = valid(p.proRpm,[7000,7500,8000,8500,9000,10000],race ? 9000 : 8000);
     const red = valid(p.proRed,[5500,6000,6500,7000,7500,8000,8500,9000],s.red || 7200);
     return {
         race, colors, rpm, red, speed: s.vUnit === 'km/h' ? Math.round(mph / 0.621371192237334) : mph,
         boost: s.pUnit === 'bar' ? psi / PSI : s.pUnit === 'kPa' ? psi * 100 / PSI : psi,
+        digitInk:parseInt(colors[0].slice(1,3),16)*.2126+parseInt(colors[0].slice(3,5),16)*.7152+parseInt(colors[0].slice(5),16)*.0722<117?WHITE:'#00040c',
         needle:customPalette(custom.needle,[ink])[0], bar:pick('bar','proBar'), value:pick('value','proValue',a.secondary)[2],
         outline:color(a.outline,'#aab1b6',1), band:color(a.bar,colors[1],1),
         accent:pick('accent','proAccent',a.highlight)[1], shift,
@@ -178,7 +179,7 @@ function dial(cv, x, y, r, c, speed, unit) {
                 if (t.label) {
                     const p=pt(pad,pad,r*.718,t.a);
                     const value = speed ? t.v : t.v/1000;
-                    text(b,value,p[0],p[1]+r*(speed ? .041:.051),r*(speed ? .148:.19),r*(speed ? .282:.274),hot?WHITE:'#00040c');
+                    text(b,value,p[0],p[1]+r*(speed ? .041:.051),r*(speed ? .152:.195),r*(speed ? .305:.293),hot?WHITE:c.digitInk);
                 }
             }
             text(b,'HEZIFIED',pad,pad-r*.205,r*.091,r*.81,WHITE,'mslant');
@@ -195,9 +196,9 @@ function dial(cv, x, y, r, c, speed, unit) {
 function needle(cv,x,y,r,v,m,c) {
     const a=angle(v,m);
     if(a!=null) {
-        radial(cv,x+1,y+2,r,a,-.04,.82,r*.054,'#060609');
-        radial(cv,x,y,r,a,-.04,.82,r*.041,c.needle);
-        radial(cv,x-1,y-1,r,a,.08,.811,Math.max(1,r*.007),'#fffcdf');
+        radial(cv,x+1,y+2,r,a,-.04,.849,Math.max(3,r*.058),'#060609');
+        radial(cv,x,y,r,a,-.04,.849,Math.max(2,r*.039),c.needle);
+        radial(cv,x-1,y-1,r,a,.08,.84,Math.max(1,r*.007),'#fffcdf');
     }
     cv.circle(x,y,r*.092,'#08090b');
     cv.circle(x,y,r*.079,'#424347');

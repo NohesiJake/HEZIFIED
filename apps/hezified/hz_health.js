@@ -55,6 +55,9 @@ const fieldMap=[
     ['boost','Selected boost'],['boostFes','Sport display boost','statusSwitchDriveDynamicSport2'],
     ['boostDme','Engine boost'],['boostTarget','Boost target'],['boostActual','Actual boost'],
     ['boost2','Second boost sensor'],['lambda','Lambda / AFR'],['ethanol','Ethanol'],
+    ['mapAbs','Manifold absolute'],['atmosphere','Barometric pressure'],['boostDelta','Boost deviation'],
+    ['maf','Mass air flow'],['stft1','Short trim bank 1'],['stft2','Short trim bank 2'],
+    ['ltft1','Long trim bank 1'],['ltft2','Long trim bank 2'],['lambdaCmd','Commanded mixture'],
     ['lpfp','LPFP'],['hpfp','HPFP Actual'],['timing','Ignition timing'],
     ['powerPct','Power share','statusVehicleDynamicEngine'],['torquePct','Torque share','statusVehicleDynamicEngine'],
     ['torque','Engine torque','statusActualValueTorque2'],['powerCalc','Calculated power'],
@@ -206,7 +209,7 @@ function draw(cv,state,lay,model,render,close) {
     }
     const bw=Math.min(185,(width-470)/4),titleWidth=width-bw*4-42;
     const version=/^\d+\.\d+\.\d+$/.test(model.version)?model.version:'';
-    const build=/^(?:0\.5\.0-DEV01|0\.4\.2-R02-LAB|\d{1,2}\.\d{1,2}\.\d{1,2}(?:-beta\.\d{1,4}|-R\d{2})?)$/.test(model.build)?model.build:'unknown';
+    const build=/^(?:0\.5\.0-DEV0[12]|0\.4\.2-R02-LAB|\d{1,2}\.\d{1,2}\.\d{1,2}(?:-beta\.\d{1,4}|-R\d{2})?)$/.test(model.build)?model.build:'unknown';
     text('HEZIFIED  '+version+'   /   BUILD  '+build,left,top+28,19,blue,titleWidth,true);
     tabs.forEach(([key,name],i)=>button(key,name,right-(4-i)*(bw+10)+10,top,bw,()=>{
         state.tab=key;state.offset=0;return render();

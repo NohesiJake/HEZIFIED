@@ -17,7 +17,7 @@ function draw(cv,state,ui,lay,render,close,alive) {
     const part=state.slot, pos=D.positions[part];
     const q=state.drafts[id]||(state.drafts[id]=D.settings(st,id));
     const field=k=>st.item(k+suffix);
-    const title=k=>{if(q[k]==='lambda')return Units.name();if(k==='dashAccent'&&q[k]==='inherit')return 'Dashboard';const pair=field(k).options.find(o=>o[0]===q[k]);return pair?pair[1]:'Reset required';};
+    const title=k=>{if(k==='range'+pos)return (q[k]==='auto'?'Auto  ':'')+measure.maximum;if(q[k]==='lambda')return Units.name();if(k==='dashAccent'&&q[k]==='inherit')return 'Dashboard';const pair=field(k).options.find(o=>o[0]===q[k]);return pair?pair[1]:'Reset required';};
     const label=(s,x,y,w,size,color,align='left')=>{
         const o={font:'bold',align};
         const n=cv.textWidth(s,size,o);
@@ -40,8 +40,12 @@ function draw(cv,state,ui,lay,render,close,alive) {
         const values=field(k).options.map(o=>o[0]);
         q[k]=values[(values.indexOf(q[k])+dir+values.length)%values.length];
         if(k===D.signals[part]){
-            q['mark'+pos]='off';
+            q['range'+pos]='auto';q['mark'+pos]='off';
             state.note='Reading changed. Set an upper marker for the new gauge if needed.';
+        }
+        if(k==='range'+pos && q['mark'+pos]!=='off'){
+            q['mark'+pos]='off';
+            state.note='Scale changed. Choose a new visual warning for this range.';
         }
         state.confirm='';return render();
     };
@@ -71,13 +75,13 @@ function draw(cv,state,ui,lay,render,close,alive) {
         state.note=result.message;return render();
     }),true);
     const start=top+62, col=right-left-23, region=H-120;
-    const row=region/6, btnH=row-6;
+    const row=region/7, btnH=row-6;
     const data=ui.studioPreview(id,q);
     const previewH=Math.min(col*.355,region-row-10),previewW=Math.min(col,previewH*3.2);
     D.draw(cv,data,{x:left+(col-previewW)/2,y:start,w:previewW,h:previewH,alarm:data.alarm});
     const options=Object.keys(D.presets);
     options.forEach((name,i)=>button('preset'+i,name,left+i*col/4,start+region-row,col/4-8,btnH,()=>{
-        D.signals.forEach((k,j)=>{ q[k]=D.presets[name][j];q['mark'+D.positions[j]]='off'; });
+        D.signals.forEach((k,j)=>{ q[k]=D.presets[name][j];q['mark'+D.positions[j]]='off';q['range'+D.positions[j]]='auto'; });
         state.note='Gauge set changed. Custom upper markers cleared.';return render();
     }));
     const positions=['A  Top left','B  Bottom left','C  Top right','D  Bottom right'];
@@ -92,11 +96,14 @@ function draw(cv,state,ui,lay,render,close,alive) {
         button(key+'next','>',x+w-bw-10,yy,bw,btnH,()=>next(key,1),false,available);
     }
     setting(1,D.signals[part],'Reading');
-    setting(2,'ink'+pos,'Gauge color');
-    setting(3,'unit'+pos,'Units',right,width,D.thermal.includes(measure.key)||D.pressure.includes(measure.key));
-    setting(4,'mark'+pos,measure.trip===null?'Upper marker':'Upper marker   '+measure.limit);
+    setting(2,'ink'+pos,'Color',right,width/2);
+    setting(2,'unit'+pos,'Units',right+width/2,width/2,D.thermal.includes(measure.key)||D.pressure.includes(measure.key));
+    setting(3,'range'+pos,'Gauge maximum');
+    setting(4,'mark'+pos,measure.trip===null?'Visual warning':'Visual warning   '+measure.limit);
     setting(5,'studioScale','RPM scale',right,width/2);
     setting(5,'dashAccent','Accent',right+width/2,width/2);
+    setting(6,'studioShift','Lights',right,width/2);
+    setting(6,'studioTone','Theme',right+width/2,width/2);
     const msg=!enabled?'Park to edit. Confirm settings are available.':state.note||
         (ask('save')?'Save switches the active dashboard. Save a driver profile separately to keep a copy.':
         'Preview uses available readings. Markers use % of gauge range and never change vehicle warnings.');

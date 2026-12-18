@@ -182,7 +182,7 @@ function decode(raw) {
     const r=raw||{},counts={};
     Object.keys(levels).forEach(k=>{counts[k]=number(r.counts&&r.counts[k],1e9);});
     return {id:number(r.id,999999999),version:typeof r.version==='string'&&/^\d{1,2}\.\d{1,2}\.\d{1,2}$/.test(r.version)?r.version:'unknown',
-        build:typeof r.build==='string'&&/^(?:0\.5\.0-DEV01|0\.4\.2-R02-LAB|\d{1,2}\.\d{1,2}\.\d{1,2}(?:-beta\.\d{1,4}|-R\d{2})?)$/.test(r.build)?r.build:'unknown',
+        build:typeof r.build==='string'&&/^(?:0\.5\.0-DEV0[12]|0\.4\.2-R02-LAB|\d{1,2}\.\d{1,2}\.\d{1,2}(?:-beta\.\d{1,4}|-R\d{2})?)$/.test(r.build)?r.build:'unknown',
         started:time(r.started),ms:number(r.ms,1e12),status:pick(r.status,states),mode:pick(r.mode,['active','inactive']),metrics:metrics(r.metrics),platform:pick(r.platform,['ID7','ID8']),
         display:pick(r.display,displays),layout:pick(r.layout,layouts),page:pick(r.page,pages),beforeMenu:pick(r.beforeMenu,pages),
         renderer:pick(r.renderer,renderers),width:number(r.width,8192),height:number(r.height,8192),

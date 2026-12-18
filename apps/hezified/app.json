@@ -768,6 +768,18 @@
         [
           "3.5",
           "3.5 bar / 50 psi"
+        ],
+        [
+          "4.136854375901017",
+          "60 psi"
+        ],
+        [
+          "4.8263301052178535",
+          "70 psi"
+        ],
+        [
+          "5.51580583453469",
+          "80 psi"
         ]
       ]
     },
@@ -5406,6 +5418,14 @@
         [
           "60",
           "60 / 4.14"
+        ],
+        [
+          "70",
+          "70 psi"
+        ],
+        [
+          "80",
+          "80 psi"
         ]
       ],
       "group": "Appearance",
@@ -6705,6 +6725,14 @@
         [
           "60",
           "60 / 4.14"
+        ],
+        [
+          "70",
+          "70 psi"
+        ],
+        [
+          "80",
+          "80 psi"
         ]
       ],
       "group": "Appearance",
@@ -9613,6 +9641,374 @@
       ],
       "hidden": true,
       "group": "Units"
+    },
+    {
+      "key": "rangeAVector",
+      "label": "Vector rangeA",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Auto"
+        ],
+        [
+          "1",
+          "Scale 1"
+        ],
+        [
+          "2",
+          "Scale 2"
+        ],
+        [
+          "3",
+          "Scale 3"
+        ],
+        [
+          "4",
+          "Scale 4"
+        ],
+        [
+          "5",
+          "Scale 5"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "rangeBVector",
+      "label": "Vector rangeB",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Auto"
+        ],
+        [
+          "1",
+          "Scale 1"
+        ],
+        [
+          "2",
+          "Scale 2"
+        ],
+        [
+          "3",
+          "Scale 3"
+        ],
+        [
+          "4",
+          "Scale 4"
+        ],
+        [
+          "5",
+          "Scale 5"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "rangeCVector",
+      "label": "Vector rangeC",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Auto"
+        ],
+        [
+          "1",
+          "Scale 1"
+        ],
+        [
+          "2",
+          "Scale 2"
+        ],
+        [
+          "3",
+          "Scale 3"
+        ],
+        [
+          "4",
+          "Scale 4"
+        ],
+        [
+          "5",
+          "Scale 5"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "rangeDVector",
+      "label": "Vector rangeD",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Auto"
+        ],
+        [
+          "1",
+          "Scale 1"
+        ],
+        [
+          "2",
+          "Scale 2"
+        ],
+        [
+          "3",
+          "Scale 3"
+        ],
+        [
+          "4",
+          "Scale 4"
+        ],
+        [
+          "5",
+          "Scale 5"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "studioShiftVector",
+      "label": "Vector studioShift",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Global"
+        ],
+        [
+          "progressive",
+          "Sweep"
+        ],
+        [
+          "center",
+          "Centre out"
+        ],
+        [
+          "outside",
+          "Edges in"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "studioToneVector",
+      "label": "Vector studioTone",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Global"
+        ],
+        [
+          "day",
+          "Day"
+        ],
+        [
+          "night",
+          "Night"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "rangeAHalo",
+      "label": "Halo rangeA",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Auto"
+        ],
+        [
+          "1",
+          "Scale 1"
+        ],
+        [
+          "2",
+          "Scale 2"
+        ],
+        [
+          "3",
+          "Scale 3"
+        ],
+        [
+          "4",
+          "Scale 4"
+        ],
+        [
+          "5",
+          "Scale 5"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "rangeBHalo",
+      "label": "Halo rangeB",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Auto"
+        ],
+        [
+          "1",
+          "Scale 1"
+        ],
+        [
+          "2",
+          "Scale 2"
+        ],
+        [
+          "3",
+          "Scale 3"
+        ],
+        [
+          "4",
+          "Scale 4"
+        ],
+        [
+          "5",
+          "Scale 5"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "rangeCHalo",
+      "label": "Halo rangeC",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Auto"
+        ],
+        [
+          "1",
+          "Scale 1"
+        ],
+        [
+          "2",
+          "Scale 2"
+        ],
+        [
+          "3",
+          "Scale 3"
+        ],
+        [
+          "4",
+          "Scale 4"
+        ],
+        [
+          "5",
+          "Scale 5"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "rangeDHalo",
+      "label": "Halo rangeD",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Auto"
+        ],
+        [
+          "1",
+          "Scale 1"
+        ],
+        [
+          "2",
+          "Scale 2"
+        ],
+        [
+          "3",
+          "Scale 3"
+        ],
+        [
+          "4",
+          "Scale 4"
+        ],
+        [
+          "5",
+          "Scale 5"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "studioShiftHalo",
+      "label": "Halo studioShift",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Global"
+        ],
+        [
+          "progressive",
+          "Sweep"
+        ],
+        [
+          "center",
+          "Centre out"
+        ],
+        [
+          "outside",
+          "Edges in"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
+    },
+    {
+      "key": "studioToneHalo",
+      "label": "Halo studioTone",
+      "type": "choice",
+      "default": "inherit",
+      "options": [
+        [
+          "inherit",
+          "Global"
+        ],
+        [
+          "day",
+          "Day"
+        ],
+        [
+          "night",
+          "Night"
+        ]
+      ],
+      "group": "Appearance",
+      "hidden": true
     }
   ],
   "config": {

@@ -16,6 +16,11 @@ const rows = [
     ['tFL', 'Tyre temperature · FL', 'temp'], ['tFR', 'Tyre temperature · FR', 'temp'], ['tRL', 'Tyre temperature · RL', 'temp'], ['tRR', 'Tyre temperature · RR', 'temp'],
     ['ptFL', 'Tyre target · FL', 'pressure'], ['ptFR', 'Tyre target · FR', 'pressure'], ['ptRL', 'Tyre target · RL', 'pressure'], ['ptRR', 'Tyre target · RR', 'pressure'],
     ['oilPressure', 'Oil pressure', 'pressure'], ['batteryVoltage', 'Battery voltage', 'V'], ['portDuty', 'Port injection duty', '%'], ['cylinderCorrections', 'Cylinder timing corrections', '°'],
+    ['maf','Mass air flow','flow'], ['mapAbs','Manifold absolute','pressure'],
+    ['stft1','Short trim · bank 1','trim'], ['ltft1','Long trim · bank 1','trim'],
+    ['stft2','Short trim · bank 2','trim'], ['ltft2','Long trim · bank 2','trim'],
+    ['lambdaCmd','Target',''], ['boostDelta','Boost deviation','pressure'],
+    ['atmosphere','Atmospheric absolute','pressure'],
 ];
 const PAGE_ROWS = 8;
 const { TTL } = require('./qm_freshness');
@@ -44,7 +49,9 @@ function draw(cv, t, G, data, st, layout, o) {
     const x = 28, y = G.TOP + 14, w = W - 56, pages = Math.ceil(rows.length / PAGE_ROWS);
     st.page = Math.max(0, Math.min(pages - 1, st.page || 0));
     Secondary.panel(cv, x, y, w, bottom - y - 12);
-    Secondary.heading(cv, 'Sensor availability', x + 20, y + 36, w * .55);
+    const actual=reading(data,'lambda');
+    const title=visibleKeys(st.page).includes('lambdaCmd')?'Actual '+Units.name()+'   '+(actual.valid?Units.ratio(actual.value):'--'):'Sensor availability';
+    Secondary.heading(cv, title, x + 20, y + 36, w * .55);
     const allStates = rows.map(([key]) => reading(data, key)), valid = allStates.filter(s => s.valid).length;
     Secondary.fit(cv, valid + ' valid · ' + (rows.length - valid) + ' unavailable or expired', x + w - 20, y + 36, 20, C.muted, w * .47, { align: 'right' });
     const start = st.page * PAGE_ROWS, top = y + 84, h = (bottom - top - 70) / PAGE_ROWS;
@@ -56,17 +63,20 @@ function draw(cv, t, G, data, st, layout, o) {
         const meta = allStates[start + i];
         const value = meta.value, yy = top + i * h;
         if (i % 2 === 0) cv.roundRect(x + 12, yy + 1, w - 24, h - 2, 4, C.raised);
-        let v = key==='lambda'?Units.mix(value):value, u = unit;
+        const mixture=key==='lambda'||key==='lambdaCmd';
+        let v = mixture?Units.mix(value):value, u = unit;
+        if(unit==='flow'){v=Units.convert(value,'flowUnit');u=Units.unit('flowUnit');}
+        if(unit==='trim')u='%';
         if (unit === 'pressure') { v = o.P(v); u = o.pU; }
         else if (unit === 'temp') { v = o.T(v); u = o.tU; }
         else if (unit === 'Nm' && o.TQ) { v = o.TQ(v); u = o.tqU; }
         else if (unit === 'kW' && o.PW) { v = o.PW(v); u = o.pwU; }
         else if (unit === 'speed') { v = o.V(v); u = o.vU; }
-        const text = meta.valid && G.isNum(v) ? G.fmt(v, unit==='pressure'?(o.pU==='psi'?(key==='hpfp'?0:1):2):key==='ethanol'||key==='timing'?1:['g', ''].includes(unit) && !['gear', 'rpm'].includes(key) ? 2 : 0) + (u ? ' ' + u : '') : '--';
+        const text = meta.valid && G.isNum(v) ? G.fmt(v, unit==='flow'?2:unit==='trim'?1:unit==='pressure'?(o.pU==='psi'?(key==='hpfp'?0:1):2):key==='ethanol'||key==='timing'?1:['g', ''].includes(unit) && !['gear', 'rpm'].includes(key) ? 2 : 0) + (u ? ' ' + u : '') : '--';
         const age = meta.ageMs == null ? '--' : meta.ageMs < 1000 ? meta.ageMs + ' ms' : (meta.ageMs / 1000).toFixed(1) + ' s';
         const channel = logKey || key;
         const log = Array.isArray(o.channels) && o.channels.includes(channel) ? 'Selected' : Array.isArray(o.loggingChannels) && o.loggingChannels.includes(channel) ? 'Not selected' : '--';
-        const values = [key==='lambda'?(Units.name()==='AFR'?'Lambda (AFR)':'Lambda'):title, key==='lambda'&&meta.valid?Units.ratio(value):text, meta.source || '--', meta.status, age, log];
+        const values = [key==='lambda'?(Units.name()==='AFR'?'Lambda (AFR)':'Lambda'):key==='lambdaCmd'?'Commanded '+Units.name():title, mixture&&meta.valid?Units.ratio(value):text, meta.source || '--', meta.status, age, log];
         const col = meta.status === 'VALID' ? C.green : meta.status === 'ESTIMATED' ? C.sky : meta.status === 'INVALID' || meta.status === 'STALE' ? C.amber : C.muted;
         values.forEach((str, j) => {
             if (j === 3) { Secondary.badge(cv, str, columns[j], yy + (h - 24) / 2, widths[j] - 5, col); return; }

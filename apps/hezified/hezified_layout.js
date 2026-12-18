@@ -23,8 +23,8 @@ function palette(s) {
     P.bg=day?'#020509':'#050a12'; P.panel=day?'#142a40':'#081321';
     P.bg=Appearance.background(a.background,P.bg);
     P.panel=Appearance.background(a.background,P.panel);
-    P.text=day?'#ffffff':'#f4f8ff'; P.dim=day?'#c4daef':'#9eb5cc';
-    P.line=day?'#456783':'#233852'; P.track=day?'#344a60':'#162b41';
+    P.text=day?'#ffffff':'#f4f8ff'; P.dim=day?'#c4daef':'#b0c8df';
+    P.line=day?'#456783':'#304663'; P.track=day?'#344a60':'#162b41';
     P.amber='#ffb340'; P.red='#ff354d'; P.green='#30d695';
     setAccent((s.accentFor?s.accentFor(normalizeLayout(s.playLayout)):s.appearanceAccent)||a.primary);
     if (P.blue==='#0088ff') P.ice=day?'#9be0ff':'#7dccff';
@@ -378,9 +378,9 @@ function metric(cv, x, y, w, h, name, v, unit, max, pk, target, dec = 0, color =
     if (name === 'BOOST' && isNum(v) && v >= max * .9) color = P.red;
     label(cv, name, x, y + 16);
     text(cv, unit || '', x + w, y + 16, 12, P.dim, { font: 'bold', align: 'right' });
-    fit(cv, held('metric.' + name, v, dec, name === 'BOOST' && isNum(v) && v >= max * .9), x, y + 18 + val, val, w, color);
+    fit(cv, held('metric.' + name, v, dec, name === 'BOOST' && isNum(v) && v >= max * .9), x, y + 18 + val, val, isNum(pk)?w*.53:w, color, {font:'num'});
     const peakText = held('peak.' + name, pk, dec), targetText = held('target.' + name, target, dec);
-    if (isNum(pk)) text(cv, 'PEAK ' + peakText, x + w, y + 18 + val, 15, P.dim, { font: 'bold', align: 'right' });
+    if (isNum(pk)) fit(cv, 'PEAK ' + peakText, x + w, y + 18 + val, 16, w*.44, P.dim, { font: 'bold', align: 'right' });
     meter(cv, x, by, w, 8, v, max, color);
     if (isNum(target)) cv.fillRect(x + w * fraction(target, max) - 1, by - 3, 2, 14, P.text);
     if (isNum(pk)) cv.fillRect(x + w * fraction(pk, max) - 1, by, 2, 8, P.text);

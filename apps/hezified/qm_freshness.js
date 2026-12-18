@@ -10,6 +10,8 @@ const TTL = {
     oil: DIAGNOSTIC, coolant: DIAGNOSTIC, iat: DIAGNOSTIC, gearbox: DIAGNOSTIC, egs: DIAGNOSTIC,
     ambient: 60000, hpfp: 5000, lpfp: 5000, timing: 5000, lambda: 3000,
     ethanol: DIAGNOSTIC, boostTarget: 3000, boostActual: 3000, loadTarget: 3000,
+    maf:5000, mapAbs:5000, stft1:5000, ltft1:5000, stft2:5000, ltft2:5000,
+    lambdaCmd:3000, boostDelta:3000, atmosphere:120000,
     loadActual: 3000, misfire: 30000,
     tFL: 25000, tFR: 25000, tRL: 25000, tRR: 25000, pFL: 25000, pFR: 25000, pRL: 25000, pRR: 25000,
     ptFL: 25000, ptFR: 25000, ptRL: 25000, ptRR: 25000,
