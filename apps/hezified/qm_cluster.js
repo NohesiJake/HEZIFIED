@@ -723,6 +723,9 @@ function start(ctx, src) {
     const stats = {targetEvents:0, targetAcks:0, layerEvents:0, layerAcks:0, refusals:0,
         rejection:'none', lastFrame:0, lastOutput:'none', retries:0, reconnects:0, disconnects:0,
         allocations:0, releases:0, lastDrawMs:0, lastHudMs:0};
+    // There is no authoritative ignition transition in this client.
+    // Keep the native loss guard latched for the lifetime of this instance.
+    let quarantined=false;
     let retryAfter=0, ended=false, linkError=false, linkDeadline=0, degraded=false;
     let otherHud=false, peerCheck=0;
     const recovery=Object.create(null);
@@ -833,6 +836,7 @@ function start(ctx, src) {
     function phaseOf(name,part,gate,panel) {
         if (held() || ended) return 'stopped';
         if (!name || name==='none') return 'off';
+        if (quarantined) return 'quarantine';
         if (!ClusterRender) return 'missing';
         if ((linkError || degraded) && !connected) return 'failed';
         if (!connected) return observed.lostLink?'recovery':'connecting';
@@ -962,10 +966,15 @@ function start(ctx, src) {
     }
     function connect() {
         if (!ClusterRender && !observed.missing) { observed.missing = true; debugEvent('unavailable'); log.warn('cluster: no cluster-render client'); }
-        if (cr || !ClusterRender || degraded) return;
+        if (cr || !ClusterRender || degraded || quarantined) return;
         linkDeadline=mono()+45000;
         debugEvent('connect');
         cr = new ClusterRender(appId);
+        cr.on('quarantine', safe('quarantine', () => {
+            quarantined=true;
+            disconnect();
+            log.warn('cluster: renderer protection active');
+        }));
         cr.on('ready', safe('ready', () => {
             withdrawAll();
             if (observed.lostLink) { stats.reconnects++; stats.lastRecovery=Date.now(); }
@@ -1616,6 +1625,7 @@ function start(ctx, src) {
         suspend,
         retry() {
             if (ended || held() || settings.get('hezifiedActive')===false) return 'Stopped. Resume HEZIFIED first.';
+            if (quarantined) return 'Wait for the next ignition cycle.';
             if (!ClusterRender) return 'Renderer client unavailable';
             const d=diagnostics();
             if (d.requestedTarget==='none') return 'Enable a display first';
@@ -1632,12 +1642,13 @@ function start(ctx, src) {
         },
         xmas: () => { if(ended || held()) return; xmasAt = Date.now(); if (!eggTimer) { eggTimer = setInterval(safe('egg', () => eggFrame(Date.now())), 50); if (eggTimer.unref) eggTimer.unref(); } },
         diagnostics,
-        status: () => (cr ? (connected ? 'cluster-render connected' : 'connecting to cluster-render') : 'off'),
+        status: () => quarantined?'Renderer protection active':(cr ? (connected ? 'cluster-render connected' : 'connecting to cluster-render') : 'off'),
         // Fixed status codes for Support. Only requested, persistent outputs are assessed.
         health: () => {
             const w = want();
             if (!w.widget && w.hud === 'off' && !w.theme && w.guide === 'off') return null;
             if (ended || held()) return { ok: false, warn: true, state: 'stopped', text: 'Cluster output stopped' };
+            if (quarantined) return {ok:false,warn:true,state:'quarantine',text:'Renderer paused until next ignition cycle.'};
             if (!ClusterRender) return { ok: false, warn: true, state: 'missing', text: 'Cluster renderer client unavailable' };
             if (degraded || (linkError && !connected)) return {ok:false,warn:true,state:'failed',text:'Renderer unavailable. Retry in Diagnostics.'};
             if (!cr || !connected) return { ok: false, warn: true, state: 'connecting', text: 'Waiting for cluster-render' };

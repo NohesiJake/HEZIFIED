@@ -22,6 +22,7 @@ const claims = [];
 // Exercise the pinned client decoder with real length-prefixed JSON records.
 // No socket is ever opened. Only layer creation and the service are emulated.
 const Native = load('cluster_render_client').ClusterRender;
+let guardResponse=false;
 class MockRenderer extends EventEmitter {
     constructor(id) {
         super();
@@ -37,6 +38,8 @@ class MockRenderer extends EventEmitter {
             this.backend=this.wire.backend; this.targets=this.wire.targets; this.emit('ready');
         });
         for(const name of ['target','layer','refused'])this.wire.on(name,(...args)=>this.emit(name,...args,this.wire.targetRendering));
+        this.wire.on('quarantine',(...args)=>{assert.equal(args.length,0);this.emit('quarantine');});
+        if(guardResponse) return this.event({ev:'quarantine',reason:'private-service-detail'});
         this.readyNative();
         if (holder) this.emit('target', 'popup', 'suspended', holder, 'factory priority');
     }
@@ -455,6 +458,29 @@ function testDeliveryEvidence() {
     h.stop();assert.equal(h.app.diagnostics().allocations,h.app.diagnostics().releases);
     console.log('ID8 ownership sentinels, menu/focus, HUD peer, 100 conflicts and 100 suspension/resume cycles passed');
 }
+function testRendererGuard() {
+    for(const config of [{clusterWidget:'on'},{hud:'on'},{clusterTheme7:'hez_twinpro'}]) {
+        const h=harness(config);
+        guardResponse=true;
+        try {
+            h.step();
+            const first=h.cr;
+            assert(first && first.closed, 'close when renderer guard replaces hello');
+            first.readyNative(); // late frame must not reopen the session
+            assert(!first.wire.ready);
+            assert.equal(h.app.health().state,'quarantine');
+            assert.equal(h.app.diagnostics().phase,'quarantine');
+            assert(!h.app.diagnostics().connected);
+            assert(!JSON.stringify([h.logs,h.app.diagnostics()]).includes('private-service-detail'));
+            assert(/ignition cycle/.test(h.app.retry()));
+            h.step(90000);h.app.suspend();h.step(90000);
+            assert.equal(instances.length,1);
+            assert.equal(first.created.length,0);
+            assert.equal(h.app.diagnostics().retries,0);
+        } finally { guardResponse=false;h.stop(); }
+    }
+}
+
 function testRecoveryBounds() {
     const real=process.hrtime;
     try {
@@ -726,7 +752,7 @@ function testVisuals() {
     picture('partial-report', 600, 470, (cv) => cluster.drawPopup(cv, { kind: 'pull', r: report() }), ['INSUFFICIENT DATA', 'CHECK DATA COVERAGE', 'SPOT ON'], ['CLEAN PULL']);
 }
 try {
-    testMissingRenderer(); testProtocol0911(); testDeliveryEvidence(); testRecoveryBounds(); testSupport(); testObservedTransitions(); testSubscriptionEvidence(); testLifecycle(); testDefault(); testDisabled(); testOwnershipAndRecovery(); testPopupsAndSurfaces(); testDashboards(); testVisuals(); testSurfaceExtremes();
+    testRendererGuard(); testMissingRenderer(); testProtocol0911(); testDeliveryEvidence(); testRecoveryBounds(); testSupport(); testObservedTransitions(); testSubscriptionEvidence(); testLifecycle(); testDefault(); testDisabled(); testOwnershipAndRecovery(); testPopupsAndSurfaces(); testDashboards(); testVisuals(); testSurfaceExtremes();
     console.log('Cluster delivery, ownership, restart, popup priorities and extended display bounds checks passed');
 } finally {
     Date.now = original.now;

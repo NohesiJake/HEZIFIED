@@ -61,6 +61,11 @@ function check(platform,W,H) {
     assert(has(platform==='ID7'?'gear':'widget menu'));
     assert(!taps['set.cluster.retry'] && !taps['set.cluster.restore']);
     taps['set.cluster.details']();draw();
+    const beforeGuard=Object.assign({},diag);
+    Object.assign(diag,{phase:'quarantine',hudPhase:'quarantine',connected:false,targets:{}});
+    draw('guard');assert(!taps['set.cluster.retry'] && has('ignition cycle'));
+    taps['set.cluster.help']();draw('guard-help');assert(has('Renderer protection active') && has('ignition cycle'));
+    taps['set.cluster.details']();Object.assign(diag,beforeGuard);draw();
     taps['set.cluster.retry']();assert.equal(retries,0);edit=true;taps['set.cluster.retry']();assert.equal(retries,1);
     taps['set.cluster.restore']();assert.equal(restores,1);
     taps['set.cluster.back']();draw();assert(taps['set.clusterDetails']);
