@@ -1,3 +1,9 @@
+# Local engineering follow-up to R02
+
+This branch is offline only. Reference b4d0c07 stays frozen. The local display label ends in -LAB and the Store version is deliberately unchanged. Never distribute these lab files as R02. Future proposals require a new numeric version, refreshed metadata and validation, both stationary qualifications and owner approval.
+
+The lab respects renderer loss protection, blocks incompatible welcomes, separates stack evidence, and closes inactive UI paths. The release preflight now rejects 0.4.2 even against a tooling-only stable base. CI runs the trusted **base** copy, so require the updated check independently until the owner approves a tooling update. Check upgrades against both beta.3 and R02. No physical display, install or customer promotion is established here.
+
 # HEZIFIED 0.4.2 testing candidate
 
 Reserve 0.4.2-R02 for the tree described in [the tester guide](docs/RELEASE-042.md). Retain f4d222e and 8b1e45f as possible prior installations. Confirm build identity, all offline gates and both parked qualifications before requesting stable approval. Never reuse a distributed numeric version. No stable promotion has been authorized.
