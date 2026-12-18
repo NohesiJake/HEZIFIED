@@ -182,8 +182,24 @@ class Canvas {
         r = Math.min(r, w / 2, h / 2);
         const x0 = Math.max(0, Math.floor(x)), y0 = Math.max(0, Math.floor(y));
         const x1 = Math.min(this.w, Math.ceil(x + w)), y1 = Math.min(this.h, Math.ceil(y + h));
+        // Only skip pixels guaranteed fully inside the straight middle.
+        // Retain signed-distance coverage on borders and all translucent fills.
+        const left = Math.max(x0, Math.ceil(x + r + 1)), right = Math.min(x1, Math.floor(x + w - r - 1));
+        const solid = c[3] === 255 && r >= 0 && right - left >= 32;
+        const d = this.d;
+        let source = -1;
         for (let py = y0; py < y1; py++) {
+            const span = solid && py >= y + 1 && py + 2 <= y + h;
+            if (span) {
+                const start = (py * this.w + left) * 4, bytes = (right - left) * 4;
+                if (source < 0) {
+                    source = start;
+                    d[start] = c[0]; d[start+1] = c[1]; d[start+2] = c[2]; d[start+3] = 255;
+                    for (let n = 4; n < bytes; n *= 2) d.copyWithin(start+n, start, start+Math.min(n, bytes-n));
+                } else d.copyWithin(start, source, source+bytes);
+            }
             for (let px = x0; px < x1; px++) {
+                if (span && px === left) { px = right - 1; continue; }
                 const cx = px + 0.5, cy = py + 0.5;
                 const dist = rrDist(cx - (x + w / 2), cy - (y + h / 2), w / 2, h / 2, r);
                 const cov = clamp01(0.5 - dist);
@@ -199,8 +215,13 @@ class Canvas {
         r = Math.min(r, w / 2, h / 2);
         const x0 = Math.max(0, Math.floor(x - 1)), y0 = Math.max(0, Math.floor(y - 1));
         const x1 = Math.min(this.w, Math.ceil(x + w + 1)), y1 = Math.min(this.h, Math.ceil(y + h + 1));
+        // Inside the inner edge coverage is exactly zero, including on alpha layers.
+        const pad = Math.max(r, width) + 1;
+        const left = Math.max(x0, Math.ceil(x + pad)), right = Math.min(x1, Math.floor(x + w - pad));
         for (let py = y0; py < y1; py++) {
+            const span = r >= 0 && width >= 0 && right > left && py >= y + width + 1 && py + width + 2 <= y + h;
             for (let px = x0; px < x1; px++) {
+                if (span && px === left) { px = right - 1; continue; }
                 const cx = px + 0.5, cy = py + 0.5;
                 const dist = rrDist(cx - (x + w / 2), cy - (y + h / 2), w / 2, h / 2, r);      // <0 inside
                 const cov = clamp01(0.5 - dist) * clamp01(dist + width + 0.5);

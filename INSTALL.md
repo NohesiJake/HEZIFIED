@@ -8,7 +8,7 @@ The 0.4.0 candidate is available for offline review. Keep your current source un
 
 With the car parked and MGU Store online, open **Sources → Add source**. Enter `NohesiJake/HEZIFIED`, then choose **Branch → stable**. Check that HEZIFIED and the announced version appear before selecting **Install**.
 
-Already using a beta? Keep the app installed. Back up settings and reports first. Change the existing source to **stable** if the Store offers that choice. Otherwise, after migration is qualified, remove only the repository entry in **Sources**, then add the same repository with **Branch → stable**. Stop if offered a second app, an older version or an uninstall prompt. Keep shared components installed.
+Already using a beta? Keep the app installed. Back up settings and reports first. An explicit development branch stays selected. After the first migration is confirmed on a test unit and announced, open **Sources**, select the old HEZIFIED repository entry and remove the source only. Add the same repository again with **Branch → stable**. The reviewed Store offers channel selection during setup. Do this once and keep a single HEZIFIED source. Stop if offered a second app, an older version or an uninstall prompt. Keep shared components installed.
 
 ## Update
 

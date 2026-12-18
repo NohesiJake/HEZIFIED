@@ -1,13 +1,13 @@
-# HEZIFIED v0.4.0-alpha
+# HEZIFIED 0.4.0 presentation controls
 
-This local development branch builds on v0.3.3-beta.3 at b68190c. Beta release documents and the ID7 and ID8 field observations describe earlier revisions. Verify the revision in the software report before comparing results. This branch has no approved public or vehicle release.
+These controls were developed in the local alpha. The 0.4.0 candidate remains subject to separate release approval.
 
 ## Try the controls offline
 
 1. Open Settings → Appearance. Choose a dashboard and its supported gauge slots. The available choices depend on the layout. Use the existing unit controls. Unknown readings remain unavailable.
 2. Choose Driver profiles and a slot. Save current stores the presentation for that slot. Tap the highlighted action again within five seconds to confirm. Apply profile recalls a saved presentation. Preview current shows the current configuration. Return with Back to settings.
 3. Duplicate copies a saved configuration to a chosen slot. Rename offers a fixed list of unique names. Reset profile stores the default presentation. Delete profile clears the selected slot. Reset layout changes the current dashboard's layout-specific choices.
-4. Under Backup and restore, Export locally saves the six slots and the active presentation in the app data directory as `hezified-presentation.json`. Import backup restores both. Restore slot and Restore layout apply only that part of the backup. Undo import reads `hezified-before-import.json`. Keep the local files together. The alpha has no USB importer.
+4. Under Backup and restore, Export locally saves the six slots and the active presentation in the app data directory as `hezified-presentation.json`. Import backup restores both. Restore slot and Restore layout apply only that part of the backup. Undo import reads `hezified-before-import.json`. Keep the local files together. Presentation backups are local only.
 5. Try the five startup styles, reduced motion, gauge accents, separate dashboard and cluster themes, and shift illumination options. The shift display requires fresh valid RPM and an available redline. It preserves the over-limit color. Day and Night work manually. Auto needs a supported boolean display state and otherwise uses Night.
 
 ## Boundaries and tests
