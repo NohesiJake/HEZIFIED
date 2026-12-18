@@ -7,7 +7,7 @@ This is an offline candidate. The permanent customer source is **NohesiJake/HEZI
 - Cluster diagnostics distinguish the renderer waiting for a display subscription from layer status. Unknown fields stay unknown. An owner token, a subscription or a layer event cannot prove what the driver sees. The new observation never causes a claim, a layer retry or a change to factory priority.
 - The Sensors page withholds inconsistent samples and ignores actions that outlive a page visit. Support reports record time spent on the active page with a bounded error category. They exclude raw messages and unrecognized source paths. The previously reported exception remains unexplained.
 - The first Appearance and Quick settings pages link directly to setup help. Help identifies the optional renderer and explains missing readings. Reports remain available without enabling optional controls.
-- The software renderer uses native pixel fills and simplifies blending over opaque pixels. Deterministic reference tests cover fractional geometry, translucent sources, clipped polygons and unaligned pixel storage.
+- The software renderer keeps the original doubling copies for clearing the canvas and simplifies blending over opaque pixels. Deterministic reference tests cover fractional geometry, translucent sources, clipped polygons and unaligned pixel storage.
 
 ## Release evidence
 

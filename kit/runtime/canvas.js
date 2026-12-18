@@ -54,16 +54,11 @@ class Canvas {
 
     clear(c) {
         const v = rgba(c || [0, 0, 0, 0]);
-        // Broadcast the actual first pixel in native byte order. No endian assumption.
+        // one pixel, then doubling copies: a few memcpys instead of 4 writes per pixel
         const d = this.d, n = d.length;
         if (!n) return this;
         d[0] = v[0]; d[1] = v[1]; d[2] = v[2]; d[3] = v[3];
-        if (d.byteOffset % 4 === 0 && n % 4 === 0) {
-            const pixels = new Uint32Array(d.buffer, d.byteOffset, n / 4);
-            pixels.fill(pixels[0]);
-        } else {
-            for (let len = 4; len < n; len *= 2) d.copyWithin(len, 0, Math.min(len, n - len));
-        }
+        for (let len = 4; len < n; len *= 2) d.copyWithin(len, 0, Math.min(len, n - len));
         return this;
     }
 
