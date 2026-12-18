@@ -78,7 +78,7 @@ function extraGauge(d, o) {
         coolant: ['COOLANT', d.coolant, o.T, o.tU, 0, o.coolantWarn || 110],
         iat: ['INTAKE', d.iat, o.T, o.tU, 0, o.iatWarn || 60],
         lambda: ['LAMBDA', d.lambda, (v) => v, '', 2],
-        ethanol: [o.demo ? 'ETOH · DEMO' : 'ETOH · ENGINE', d.ethanol, (v) => v, '%', 1],
+        ethanol: ['ETOH · ENGINE', d.ethanol, (v) => v, '%', 1],
         boostTarget: ['BOOST TARGET', d.boostTarget, o.P, o.pU, o.pDec],
         lpfp: ['LP FUEL',d.lpfp,o.P,o.pU,o.pDec],
         hpfp: ['HP FUEL',d.hpfp,o.P,o.pU,0],
@@ -106,7 +106,7 @@ function headerInfo(cv, W, y, d, o) {
         const diag=o.displayProfile==='diagnostics' && d.freshness && d.freshness.boost;
         const line=diag?'BOOST · '+diag.status+(isNum(diag.ageMs)?' '+diag.ageMs+' ms':''):
             aux?aux.name+' '+aux.value:o.displayProfile==='performance'?'HP FUEL '+fmt(o.P(d.hpfp))+' '+o.pU:
-            o.replay?'REPLAY':o.demo?'SIMULATED':!isNum(d.speed)&&!isNum(d.rpm)?'NO DATA':'';
+            o.replay?'REPLAY':!isNum(d.speed)&&!isNum(d.rpm)?'NO DATA':'';
         if(line)fit(cv,line,W*.295,y+26,16,W*.22,aux&&aux.warn?P.red:P.ice,{font:'bold',align:'center'});
     }
     if(isNum(o.intro)&&o.intro>=0&&o.intro<1){
@@ -638,7 +638,7 @@ function drawQm(cv, t, d, o) {
     });
     palette(o);
     const selection = normalizeLayout(o.playLayout);
-    scope('dash.', [selection, o.vU, o.tU, o.pU, o.powerU, o.torqueU, o.gaugeChoice, o.displayProfile, o.demo]);
+    scope('dash.', [selection, o.vU, o.tU, o.pU, o.powerU, o.torqueU, o.gaugeChoice, o.displayProfile]);
     o.shiftIndicator = shiftStyle(o.displayProfile, o.shiftIndicator);
     const pl = cv.place;
     o.frame = dashboardFrame(pl, o.full, o.left);
@@ -658,7 +658,7 @@ function drawQm(cv, t, d, o) {
                 const split = o.xd && o.xd.rear;
                 const copy=showDrive ? 'xDRIVE SPLIT   FRONT '+(isNum(split)?fmt(100-split)+'%':'--') :
                     'G-FORCE   '+(valid?fmt(Math.hypot(d.gLat,d.gLong),2)+' G':'--');
-                fit(cv,copy,W*.976-(s.demo?65:0),y+27,16,W*.18,P.dim,{font:'bold',align:'right'});
+                fit(cv,copy,W*.976,y+27,16,W*.18,P.dim,{font:'bold',align:'right'});
             }});
         }
         cv.fillRect(0, y, W, bottom - y, selection === 'stealth' ? '#05090f' : P.bg);
@@ -734,7 +734,7 @@ function drawWidget(cv, s) {
     const W = cv.w, H = cv.h, pad = 22, width = W - 2 * pad;
     const layout = normalizeLayout(s.playLayout), wide = W >= 780, large = W >= 840;
     if(Pro.isPro(layout)) return proFace(cv,s,{w:W,h:H});
-    scope('cluster.widget.', [layout, W, H, s.vUnit, s.tUnit, s.pUnit, s.demo]);
+    scope('cluster.widget.', [layout, W, H, s.vUnit, s.tUnit, s.pUnit]);
     cv.clear([0, 0, 0, 0]);
     if (layout === 'stealth') cv.roundRect(1, 1, W - 2, H - 2, 5, '#05080c');
     else if (layout === 'velocity' || layout === 'circuit') {
@@ -743,12 +743,10 @@ function drawWidget(cv, s) {
     } else panel(cv, 1, 1, W - 2, H - 2);
     mark(cv, pad, 9, 29);
     wordmark(cv, pad + 35, 32, 22);
-    if (s.demo) text(cv, 'DEMO', W - pad, 32, 15, P.amber, { font: 'bold', align: 'right' });
-    else if (isNum(s.coldLimit)) fit(cv, 'COLD LIMIT ' + fmt(s.coldLimit), W - pad, 32, 15, width * .29, P.amber, { font: 'bold', align: 'right' });
+    if (isNum(s.coldLimit)) fit(cv, 'COLD LIMIT ' + fmt(s.coldLimit), W - pad, 32, 15, width * .29, P.amber, { font: 'bold', align: 'right' });
     const x = pad, bottom = H - 132;
     const hasNotice = shiftNotice(cv, s, W * .60, 32, 15, width * .34);
-    if (!hasNotice && s.demo && isNum(s.coldLimit)) fit(cv, 'COLD LIMIT ' + fmt(s.coldLimit), W * .60, 32, 14, width * .34, P.amber, { font: 'bold', align: 'center' });
-    else if (!hasNotice && wide) label(cv, layout.toUpperCase(), W * .59, 32, 'center');
+    if (!hasNotice && wide) label(cv, layout.toUpperCase(), W * .59, 32, 'center');
     if (layout === 'phantom') {
         const split = W * (large ? .53 : .56), right = split + 15;
         panel(cv, x, 49, split - x - 9, bottom - 49);
@@ -839,13 +837,12 @@ function drawPanel7(cv, s, part) {
     const W = cv.w, H = cv.h, pad = 30, inner = W - pad * 2, cx = W / 2;
     const layout = normalizeLayout(s.playLayout);
     if(Pro.isPro(layout)) return proFace(cv,s,{w:W*3,h:H,offset:W*['left','centre','right'].indexOf(part)});
-    scope('cluster.id7.' + part + '.', [layout, s.vUnit, s.tUnit, s.pUnit, s.demo]);
+    scope('cluster.id7.' + part + '.', [layout, s.vUnit, s.tUnit, s.pUnit]);
     cv.clear(layout === 'stealth' ? '#05080c' : P.bg);
     if (layout === 'phantom' || layout === 'apex') panel(cv, 10, 24, W - 20, H - 48);
     if (layout === 'circuit') cv.strokeRoundRect(10, 24, W - 20, H - 48, 3, 1, P.line);
     if (part === 'left') {
         mark(cv, pad, 45, 29); wordmark(cv, pad + 36, 68, 25);
-        if (s.demo) text(cv, 'DEMO', W - pad, 68, 16, P.amber, { font: 'bold', align: 'right' });
         if(layout==='drag'){
             label(cv,'ROAD SPEED',cx,132,'center');
             widgetSpeed(cv,s,cx,265,inner,148);
@@ -953,7 +950,7 @@ function drawPanel7(cv, s, part) {
 // user's independent boost, shift, temperature and logo visibility options.
 function drawHud(cv, state, opts, flash) {
     const s = widgetState(state), W = cv.w, H = cv.h, layout = normalizeLayout(s.playLayout);
-    scope('cluster.hud.', [layout, W, H, s.vUnit, s.pUnit, s.tUnit, s.demo]);
+    scope('cluster.hud.', [layout, W, H, s.vUnit, s.pUnit, s.tUnit]);
     cv.clear([0, 0, 0, 0]);
     if (opts.splash) { wordmark(cv, W / 2, H / 2, Math.min(42, W / 8), 'center'); return; }
     const shiftColor = rpmColor(s.rpm, s.red), activeRed = isNum(s.rpm) && s.rpm >= s.red;
@@ -1073,7 +1070,6 @@ function drawHud(cv, state, opts, flash) {
         fit(cv, 'GHOST ' + fmt(s.ghost.delta, 2) + 's', W / 2, H - 24, 14, W - 20, s.ghost.delta <= 0 ? P.green : P.amber, { font: 'bold', align: 'center' });
         feedback = true;
     }
-    if(s.demo)fit(cv,'DEMO',8,H-6,12,54,P.amber,font);
     if (opts.logo) wordmark(cv, W / 2, H - 5, Math.min(feedback ? 15 : 22, opts.logoSize || 15), 'center');
 }
 

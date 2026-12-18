@@ -1,3 +1,9 @@
+# HEZIFIED v0.3.3-beta.3
+
+Working on development/v0.3.3 from verified 2486b32. Use git log -1 for the current checkpoint. The first full offline gallery and 23 sleep checks passed. Final clean-source checks, entitlement-free packaging, recovery verification and the private coordination checklist remain in progress. Real-only startup, pause, cluster/HUD handling, health, local reports and simulator controls are integrated. No public push or hardware access for this round.
+
+The original delayed exception remains unexplained. Confirm visibility, restoration and timing separately using docs/HARDWARE-033.md. Continue with migration/retry tests, final offline tests and privacy audit, then package. Keep optional changes separate.
+
 # HEZIFIED 0.3.3-beta.2
 
 The runtime checkpoint for this build is `43a5223` on `development/v0.3.3`. It corrects dashboard and logger readouts, adds visible sensor refresh, separates engine ethanol from port injection and clarifies cluster status. The numeric Store version remains 0.3.3. See [offline evidence](TEST_RESULTS.md) and [qualification plan](BETA_TEST_PLAN.md). Physical widget and panel visibility, real ethanol source availability and in-car refresh still require observation.

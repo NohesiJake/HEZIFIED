@@ -318,7 +318,7 @@ function draw(cv,s,options) {
         lights(cv,left+W*(1-width)/2,top+header*.26,W*width,header*.44,s,c);
     } else text(cv,'HEZIFIED',mid,top+header*.77,header*.695,W*.3,WHITE,'mslant');
     text(cv,c.race?'RACE PRO':'TWIN PRO',left+pad,top+header*.735,header*.46,W*.127,c.accent,'mslant','left');
-    const status=s.demo?'SIM':'';
+    const status='';
     if (status) text(cv,status,left+W-pad,top+header*.735,header*.49,W*.077,WHITE,'mslant','right');
     const instruments=c.race ? [mid] : [mid-sep,mid+sep];
     const unit=(s.vUnit || 'mph').toUpperCase();

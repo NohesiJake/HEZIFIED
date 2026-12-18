@@ -24,8 +24,8 @@ function draw(cv, t, G, data, st, layout, o) {
     st.page = Math.max(0, Math.min(pages - 1, st.page || 0));
     Secondary.panel(cv, x, y, w, bottom - y - 12);
     Secondary.heading(cv, 'Sensor availability', x + 20, y + 36, w * .55);
-    const allStates = rows.map(([key]) => (data.freshness || {})[key] || {}), valid = allStates.filter(s => ['VALID','ESTIMATED'].includes(s.status)).length, sim = allStates.filter(s => s.status === 'SIMULATED').length;
-    Secondary.fit(cv, valid + ' valid · ' + sim + ' simulated · ' + (rows.length - valid - sim) + ' unavailable or expired', x + w - 20, y + 36, 20, C.muted, w * .47, { align: 'right' });
+    const allStates = rows.map(([key]) => (data.freshness || {})[key] || {}), valid = allStates.filter(s => ['VALID','ESTIMATED'].includes(s.status)).length;
+    Secondary.fit(cv, valid + ' valid · ' + (rows.length - valid) + ' unavailable or expired', x + w - 20, y + 36, 20, C.muted, w * .47, { align: 'right' });
     const start = st.page * PAGE_ROWS, top = y + 84, h = (bottom - top - 70) / PAGE_ROWS;
     const columns = [0, 0.24, 0.40, 0.64, 0.78, 0.89].map((fraction) => x + 20 + fraction * (w - 40));
     const labels = ['SENSOR', 'VALUE', 'SOURCE', 'STATUS', 'AGE', 'LOG'];
@@ -46,7 +46,7 @@ function draw(cv, t, G, data, st, layout, o) {
         const channel = logKey || key;
         const log = Array.isArray(o.channels) && o.channels.includes(channel) ? 'Selected' : Array.isArray(o.loggingChannels) && o.loggingChannels.includes(channel) ? 'Available' : '--';
         const values = [title, text, meta.source || '--', meta.status, age, log];
-        const col = meta.status === 'VALID' ? C.green : ['SIMULATED','ESTIMATED'].includes(meta.status) ? C.sky : meta.status === 'INVALID' || meta.status === 'STALE' ? C.amber : C.muted;
+        const col = meta.status === 'VALID' ? C.green : meta.status === 'ESTIMATED' ? C.sky : meta.status === 'INVALID' || meta.status === 'STALE' ? C.amber : C.muted;
         values.forEach((str, j) => {
             if (j === 3) { Secondary.badge(cv, str, columns[j], yy + (h - 24) / 2, widths[j] - 5, col); return; }
             fit(cv, str, columns[j], yy + h * .7, j === 1 ? 23 : 19, j === 1 ? (G.isNum(v) ? t.text : C.muted) : j === 0 ? t.text : C.muted, widths[j], j === 1 ? { font: 'bold' } : {});

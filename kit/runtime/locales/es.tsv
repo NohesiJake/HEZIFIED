@@ -41,7 +41,6 @@ M Red	M Red
 M Tricolour	M Tricolour
 Ice White	Ice White
 Night Amber	Night Amber
-Demo data	Datos demo
 Auto	Auto
 Always	Siempre
 Never	Nunca
@@ -185,7 +184,6 @@ Render resolution	Resolución de render
 Full: 1920 x 504, every screen pixel	Completa: 1920 x 504, todos los píxeles de la pantalla
 Medium: 1440 x 378	Media: 1440 x 378
 Low: 960 x 252	Baja: 960 x 252
-DEMO	DEMO
 EST.	APROX.
 OK	OK
 READY	LISTO
@@ -480,7 +478,6 @@ last hour  ·  healthy at rest: 12.4-12.8 V	última hora  ·  sana en reposo: 12
 GOOD  (about 75 %)	BUENA  (aprox. 75 %)
 HALF  (about 50 %) - drive or charge soon	MEDIA  (aprox. 50 %) - conduce o carga pronto
 LOW - charge the battery	BAJA - carga la batería
-Main page: demo data until the link answers	Página principal: datos demo hasta que responda la conexión
 CAR SHOWS  (no power distribution from the car yet)	EL COCHE MUESTRA  (aún sin reparto de potencia del coche)
 CAR SHOWS  drive	EL COCHE MUESTRA  propulsión
 with engine: + = charging the battery, - = still using it	con motor: + = cargando la batería, - = aún la gasta
@@ -598,7 +595,6 @@ not available yet	aún no disponible
 nothing received	no se ha recibido nada
 item(s)	elemento(s)
 items	elementos
-(demo)	(demo)
 Loading...	Cargando...
 Doom stopped	Doom detenido
 Doom stopped:	Doom detenido:
@@ -754,7 +750,6 @@ Open	Abrir
 Close	Cerrar
 OEM	OEM
 Exhaust Flap	Válvula de escape
-Disarmed — simulated (safe)	Desarmado — simulado (seguro)
 Armed — actuates the real valve	Armado — acciona la válvula real
 Tuning software	Software de reprogramación
 Off — nothing is sent to the car (safe)	Desactivado — no se envía nada al coche (seguro)
@@ -878,7 +873,6 @@ Pick a map	Elige un mapa
 SIM	SIM
 Selected map — accepted by the DME	Mapa seleccionado — aceptado por la DME
 Sending	Enviando
-Simulated	Simulado
 Start the engine first — Max Cooling needs over	Arranca antes el motor — Max Cooling necesita más de
 The engine light may flash while the map changes — that is normal	El testigo del motor puede parpadear mientras cambia el mapa — es normal
 UNKNOWN	DESCONOCIDO
@@ -899,7 +893,6 @@ not sent:	no enviado:
 real control blocked:	control real bloqueado:
 real flap control is not validated/authorised on this build	el control real de la válvula no está validado/autorizado en esta versión
 selected — press Apply to send	seleccionado — pulsa Aplicar para enviar
-simulated (safe) mode	modo simulado (seguro)
 unexpected reply	respuesta inesperada
 accepted by the DME	aceptado por la DME
 confirmed by the DME	confirmado por la DME
@@ -908,7 +901,6 @@ Map 1	Mapa 1
 Map 2	Mapa 2
 Map 3	Mapa 3
 Map 4	Mapa 4
-Disarmed · simulated (safe)	Desarmado · simulado (seguro)
 Armed · actuates the real valve	Armado · acciona la válvula real
 Off · nothing is sent to the car (safe)	Desactivado · no se envía nada al coche (seguro)
 BM3 · engine map, burbles, ASD	BM3 · mapa motor, petardeo, ASD
@@ -992,12 +984,10 @@ Diagnostics is read-only	El diagnóstico es de solo lectura
 Not read yet	Aún sin leer
 Not read / unavailable	Sin leer / no disponible
 Reading CBS (read-only)...	Leyendo CBS (solo lectura)...
-CBS read stopped (demo enabled)	Lectura CBS detenida (demo activada)
 CBS read complete	Lectura CBS completada
 read(s) failed; see below	lectura(s) fallida(s); ver abajo
 CBS read failed:	Error en la lectura CBS:
 Reset is off - turn on "Service reset" in Settings	Puesta a cero desactivada - activa "Puesta a cero" en Ajustes
-No reset in demo mode	No se puede poner a cero en modo demo
 CBS read in progress - wait before resetting	Lectura CBS en curso - espera antes de poner a cero
 Reset is limited to native brake fluid and vehicle check items	Solo se pueden poner a cero los elementos nativos de líquido de frenos y revisión del vehículo
 Asking the instrument cluster what can be reset...	Preguntando al cuadro de instrumentos qué se puede poner a cero...
@@ -1029,13 +1019,11 @@ CBS details	Detalles CBS
 Reading...	Leyendo...
 Read CBS	Leer CBS
 UDS / UNVERIFIED	UDS / SIN VERIFICAR
-DEMO: diagnostic requests disabled	DEMO: peticiones de diagnóstico desactivadas
 UDS candidate:	UDS provisional:
 counter	contador
 availability	disponibilidad
 interval	intervalo
 remaining	restante
-DEMO: diagnostic reads are disabled	DEMO: lecturas de diagnóstico desactivadas
 fault|faults	avería|averías
 charge|charges	carga|cargas
 messages|messages	mensaje|mensajes
@@ -1490,7 +1478,6 @@ min recorded	min registrados
 not identified yet	aún sin identificar
 read error	con error de lectura
 status 0x	estado 0x
-synthetic demo	demo sintética
 waiting for EGS	esperando a la EGS
 saved	guardado
 current session	sesión actual
@@ -1531,7 +1518,6 @@ and Maps shows its trip bar (time, distance, arrival).	y Maps muestra su barra d
 Asking aa-on-cluster...	Consultando a aa-on-cluster...
 Android Auto on cluster not installed	Android Auto on cluster no está instalado
 Install it (0.5 or newer) from the Store.	Instálalo (0.5 o posterior) desde la Store.
-Until then this is a demo.	Hasta entonces, esto es una demo.
 Unknown firmware	Firmware desconocido
 Android Auto map is off	El mapa de Android Auto está desactivado
 aa-on-cluster does not know this firmware	aa-on-cluster no reconoce este firmware
@@ -1555,7 +1541,6 @@ Applying...	Aplicando...
 Not applied:	No aplicado:
 Asking for a restart...	Solicitando reinicio...
 Restart refused:	Reinicio rechazado:
-Demo: the head unit would restart now	Demo: ahora se reiniciaría la unidad principal
 Accelerator pedal (relative)	Pedal del acelerador (relativo)
 Accelerator pedal angle (normalised)	Ángulo del pedal del acelerador (normalizado)
 Accelerator pedal position D	Posición del pedal del acelerador D

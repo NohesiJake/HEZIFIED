@@ -50,7 +50,7 @@ function stateFor(g, G, t) {
     if (zone && zone.color === 'crit') return { text: 'CHECK', color: C.red };
     if (zone && zone.color === 'warn') return { text: 'CAUTION', color: C.amber };
     if (zone && zone.color === 'cold') return { text: 'COLD', color: C.cold };
-    return { text: g.status === 'SIMULATED' ? 'SIMULATED' : 'READING', color: C.sky };
+    return { text: 'READING', color: C.sky };
 }
 function stat(cv, t, G, r, g) {
     const { x, y, w, h } = r, pad = 18, state = stateFor(g, G, t), has = num(g.value);

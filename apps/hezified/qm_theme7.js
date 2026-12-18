@@ -58,7 +58,7 @@ void main() {
 
 /** The scales: speed to 260 km/h (160 mph), revs to the redline plus one or two thousand. */
 function scale(kind, o) {
-    if (kind === 'speed') return o.mph ? { max: 160, step: 10, label: 20 } : { max: 260, step: 10, label: 20 };
+    if (kind === 'speed') return o.mph ? { max: 160, step: 10, label: 20 } : { max: 260, step: 10, label: 40 };
     const red = o.red || 7000, max = Math.max(7, Math.ceil(red / 1000) + 1);
     return { max, step: 0.5, label: 1, red: red / 1000 };
 }
@@ -153,7 +153,6 @@ function drawCentre(cv, s, flash) {
     // boost: the value big, the unit, the bar to the limit, the peak
     const max = s.boostMax || 37, b = s.boost, hot = isNum(b) && b > max * 0.89;
     cv.text('BOOST', 40, 248, 16, DIM, { font: 'bold', spacing: 0.3 });
-    if (s.demo) { cv.roundRect(Wc - 112, 230, 72, 24, 5, [255, 122, 26, 60]); cv.text('DEMO', Wc - 76, 248, 14, ORANGE, { align: 'center', font: 'bold', spacing: 0.2 }); }
     const bw = cv.text(isNum(b) ? b.toFixed(1) : '--', 36, 340, 96, hot ? RED : GOLD, { font: 'num' });
     cv.text((s.pUnit || 'psi').toUpperCase(), 36 + bw + 8, 340, 22, CREAM, { font: 'bold' });
     cv.text('PEAK ' + fmt(s.peak, 1), Wc - 40, 340, 18, DIM, { align: 'right', font: 'bold', spacing: 0.15 });
@@ -343,7 +342,7 @@ function bigTile(cv, align, label, val, unit, col, detail) {
 }
 function drawMBoost(cv, s) {
     const max = s.boostMax || 37, b = s.boost, hot = isNum(b) && b > max * 0.89;
-    bigTile(cv, 'right', 'BOOST', isNum(b) ? b.toFixed(1) : '--', (s.pUnit || 'psi').toUpperCase(), hot ? RED : CREAM, [['PEAK ' + fmt(s.peak, 1)], s.demo ? ['DEMO', ORANGE] : ['']]);
+    bigTile(cv, 'right', 'BOOST', isNum(b) ? b.toFixed(1) : '--', (s.pUnit || 'psi').toUpperCase(), hot ? RED : CREAM, [['PEAK ' + fmt(s.peak, 1)], ['']]);
 }
 function drawMLambda(cv, s) {
     const l = s.lambda, off = isNum(l) && (l < 0.75 || l > 1.15);
@@ -466,7 +465,6 @@ function drawRaceCentre(cv, s, flash) {
     cv.text((s.vUnit || 'km/h').toUpperCase(), ox - 20, oy + 112, 16, GOLD, { align: 'right', font: 'bold', spacing: 0.2 });
     // the QM mark in the open lower right
     cv.text('HEZIFIED', ox + 200, oy + 132, 18, GOLD, { align: 'right', font: 'bold', spacing: 0.15 });
-    if (s.demo) cv.text('DEMO', ox + 200, oy + 154, 14, ORANGE, { align: 'right', font: 'bold', spacing: 0.25 });
 }
 
 /** a side's rows (640 x 540): the lines out to the tacho, the two arcs around the middle three, labels and values */

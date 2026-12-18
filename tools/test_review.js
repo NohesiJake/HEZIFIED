@@ -27,6 +27,13 @@ for(const filename of process.argv.slice(2)){
     const count=tabs.children.length;
     assert(compare?[5,8,10].includes(count):count===10);
     if(!compare){
+        // Performance presets are exclusive to this offline gallery. Production
+        // startup and an expired reading are captured by the head-unit stub.
+        assert(html.includes('Offline simulation'),'Synthetic gallery must identify its source');
+        for(const layout of ['racepro','twinpro']){
+            const example=other.children.find(n=>n.value===layout+'-demo');
+            assert(example && /42\.5 PSI demo/i.test(example.textContent),'Missing synthetic pressure preset');
+        }
         const active=tabs.children.filter(b=>b.className==='active');
         assert.equal(active.length,1);
         assert.equal(active[0].textContent,'RACE PRO');
@@ -34,8 +41,9 @@ for(const filename of process.argv.slice(2)){
         assert(elements.label.textContent.includes('RACE PRO'));
         for(const id of ['racepro','twinpro'])for(const color of ['crimson','purple','green','white','orange','pink'])
             assert(other.children.some(n=>n.value===id+'-'+color&&n.textContent),id+'-'+color);
-        for(const key of ['racepro-phantom','racepro-yellow','racepro-demo','racepro-sweep',
-            'twinpro-phantom','twinpro-yellow','twinpro-demo','twinpro-sweep','developer-support','debug-report'])
+        for(const key of ['racepro-phantom','racepro-yellow','racepro-sweep',
+            'twinpro-phantom','twinpro-yellow','twinpro-sweep','developer-support','debug-report',
+            'startup-frame','dashboard-no-data'])
             assert(other.children.some(n=>n.value===key&&n.textContent),key);
     }
     assert(compare?[6,10].includes(surface.children.length):surface.children.length===15);

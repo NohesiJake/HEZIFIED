@@ -40,6 +40,8 @@ try{
     const two=start();
     assert(!JSON.stringify(two.files()).includes(bad),'previous history leaked');
     two.select(1);
+    assert.equal(two.checkpoint(true).id,2,'health must ignore support history selection');
+    assert.equal(two.checkpoint().id,1,'report must follow support history selection');
     assert(!JSON.stringify(two.files()).includes(bad),'selected history leaked');
     const older=json(two).session;
     assert.equal(older.id,1);

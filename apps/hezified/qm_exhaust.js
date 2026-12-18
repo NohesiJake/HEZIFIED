@@ -38,7 +38,7 @@ function drawExhaust(cv, t, v, acts, G, L) {
     const lx = 24, lw = Math.min(720, Math.round(W * 0.43)), lh = bot - top;
     panel(cv, lx, top, lw, lh);
     label(cv, 'EXHAUST FLAP', lx + 24, top + 34);
-    tag(cv, v.armed ? 'ARMED' : 'SIMULATED · ARM IN SETTINGS', lx + lw - 24, top + 14, v.armed ? U.blue : U.amber);
+    tag(cv, v.armed ? 'ARMED' : 'DISARMED', lx + lw - 24, top + 14, v.armed ? U.blue : U.amber);
     // the exhaust tips: two chrome tips in the bumper, the butterfly in each turning (0 = shut, 1 = open)
     const a = Math.max(0, Math.min(1, f.angle == null ? 0.18 : f.angle));
     // the drawing of the tips (qm_flap_art.js) where this canvas draws pictures, else the tips drawn in shapes
@@ -49,16 +49,16 @@ function drawExhaust(cv, t, v, acts, G, L) {
     if (!artR) drawTips(cv, lx + 28, top + 68, artW - 16, Math.min(204, by - top - 90), a, t);
     const wx = lx + artW + 40;
     WX = wx;
-    const state = f.confirmed && f.confirmed !== 'UNKNOWN' ? f.confirmed : f.requested;
-    const word = WORD[state] || String(state || '—');
+    const state = !v.armed ? null : f.confirmed && f.confirmed !== 'UNKNOWN' ? f.confirmed : f.requested;
+    const word = !v.armed ? 'OFF' : WORD[state] || String(state || '—');
     // the flap's state: an indicator, in the cluster's upright M face
     const confirmed = f.confirmed && f.confirmed !== 'UNKNOWN';
-    cv.text(v.armed ? (confirmed ? 'CONFIRMED STATE' : 'REQUESTED STATE') : 'SIMULATED STATE', wx, top + 82, 13, U.dim, UI.FONT.label);
+    cv.text(v.armed ? (confirmed ? 'CONFIRMED STATE' : 'REQUESTED STATE') : 'CONTROL STATUS', wx, top + 82, 13, U.dim, UI.FONT.label);
     const ws = UI.fit(cv, word, 58, lx + lw - 22 - wx, { font: 'bold' }, 25);
     cv.text(word, wx, top + 150, ws, f.error ? U.amber : state === 'OPEN' ? U.blue : U.text, { font: 'bold' });
     // a blocked control says so in plain words ('real control blocked: ...' is the controller's log wording)
     const err = f.error ? String(f.error).replace(/^real control blocked:\s*/, '') : '';
-    const sub = f.busy ? 'Sending...' : err ? err.charAt(0).toUpperCase() + err.slice(1) : state === 'OEM' ? 'The car controls the flap' : state === 'OPEN' ? 'Held open' : state === 'CLOSED' ? 'Held shut' : '';
+    const sub = !v.armed ? 'No command requested' : f.busy ? 'Sending...' : err ? err.charAt(0).toUpperCase() + err.slice(1) : state === 'OEM' ? 'The car controls the flap' : state === 'OPEN' ? 'Held open' : state === 'CLOSED' ? 'Held shut' : '';
     // wrapped to the panel (up to 3 lines), never past its edge
     const sw = lx + lw - 22 - (WX + 4), ss = err ? 17 : 20, lines = [];
     let cur = '';

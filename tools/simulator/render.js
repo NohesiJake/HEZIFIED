@@ -21,6 +21,50 @@ function customColors(input) {
     }
     return colors;
 }
+// Synthetic renderer events only. Use the same holder and core-data gates as
+// the staged app, without opening a renderer client or a vehicle session.
+function simulatedOutput(diag, surface, config, data) {
+    const t = config || {};
+    const generation = t.generation === 'id7' ? 'ID7' : 'ID8';
+    const output = surface === 'hud' ? 'hud' : generation === 'ID7' ? 'panel' : 'widget';
+    const expected = output === 'panel' ? 3 : 1;
+    const peer = t.peer === 'claim' ? 'Queensland Motorsport using target' :
+        t.peer === 'idle' ? 'Queensland Motorsport idle' : 'HEZIFIED only';
+    const result = {generation,output,peer,expected,shown:0,holder:'unknown',state:'unknown'};
+    const wait = reason => Object.assign(result,{reason});
+    if (t.link === 'disconnected') return wait('Renderer disconnected');
+    if (t.link === 'discovering') return wait('Discovering targets');
+    if (t.link !== 'connected') return wait('Renderer unavailable');
+    if ((surface === 'id7' && output !== 'panel') ||
+        (!['dashboard','hud','id7'].includes(surface) && output !== 'widget'))
+        return wait('Incompatible display');
+    if (t.hold !== 'off') return wait('Shared safety hold');
+    if (output === 'hud' && t.hud !== 'enabled') return wait('HUD disabled');
+    if (t.slot === 'unsupported') return wait('Target unsupported');
+    if (t.slot === 'invalid') return wait('Invalid target size');
+    if (t.slot === 'waiting') return wait('Awaiting target event');
+    const parked = output === 'widget' && t.selection === 'unselected';
+    const granted = ['ack','partial','suspended','refused'].includes(t.slot);
+    const owner = t.slot === 'stock' ? 'stock' : t.slot === 'occupied' ? 'foreign' :
+        t.slot === 'free' ? 'none' : granted ? 'us' : null;
+    const target = diag.target(parked ? 'parked' : granted ? 'shown' : 'waiting',owner,false,'');
+    result.holder = target.owner;
+    result.state = target.state;
+    const blocked = diag.block(target);
+    if (blocked) return wait(blocked);
+    if (output === 'panel' && !Object.values(diag.core(data)).every(Boolean))
+        return wait('Missing core signals');
+    if (parked) return wait('Waiting for widget selection');
+    if (output === 'widget' && t.selection !== 'selected') return wait('Selection unknown');
+    if (!granted) return wait('No holder, awaiting target');
+    if (t.slot === 'refused') return wait('Layer refused');
+    // A second client of the same renderer can suspend a layer even when
+    // holder=us. Its identity is chosen here, never inferred from the event.
+    if (t.slot === 'suspended' || t.peer === 'claim') return wait('Layer suspended');
+    result.shown = t.slot === 'partial' ? expected-1 : expected;
+    return wait(result.shown === expected ? 'Renderer reports shown' : 'Awaiting layer acknowledgement');
+}
+
 function create(stage, fixtureFile) {
     const load = name => require(path.join(stage,'source/javascript',name));
     const spec = JSON.parse(fs.readFileSync(path.join(stage,'source/javascript/kit/app-spec.json'),'utf8'));
@@ -49,12 +93,17 @@ function create(stage, fixtureFile) {
     scenarios.performance=Object.assign({}, scenarios.reference,{rpm:6500,gear:'4',speed:120/.621371,boost:bar(42.5),ethanol:70,lpfp:bar(76),throttle:100});
     scenarios.approved=Object.assign({}, scenarios.reference,{rpm:4100,gear:'3',speed:62/.621371,boost:bar(12.4),ethanol:72,lpfp:bar(76),throttle:68,lambda:.82,oil:c(215),coolant:c(194),iat:c(85)});
     scenarios.shift=Object.assign({}, scenarios.approved,{rpm:7200,gear:'4',speed:117/.621371});
+    // Manual reconstructions of visible readings. Unobserved channels stay empty.
+    const parked = {...Object.fromEntries(Object.keys(limits).map(k=>[k,null])),speed:0,gear:'P',throttle:0};
+    scenarios.g80={...parked,rpm:0,lambda:1,oil:c(93),coolant:c(93),iat:c(90)};
+    scenarios.x3={...parked,rpm:700,lambda:1.01,boost:bar(-1),lpfp:bar(87),oil:c(183),coolant:c(187),iat:c(79)};
+    const diag=load('hz_cluster_diag');
     const Pro=load('hz_pro');
     const base=scenarios.reference;
     let history=load('hz_instruments').history();
     const choose=(value,list,fallback)=>list.includes(value)?value:fallback;
     const surfaces=['dashboard','id7','compact','wide','big','panorama','hud'];
-    function render(input={}) {
+    function render(input={},report) {
         const p=input.preferences || {}, raw=input.telemetry || {}, layout=choose(p.layout,layouts,'phantom');
         const surface=choose(p.surface,surfaces,'dashboard'), metric=p.units==='metric';
         const status=choose(p.status,statuses,'normal'), missing=status!=='normal';
@@ -68,6 +117,20 @@ function create(stage, fixtureFile) {
         d.brakeOn=missing?null:!!raw.brakeOn; d.awd=missing?null:'_4WD_ALTERNATIV';
         d.powerCalc=d.power; d.freshness=Object.fromEntries(Object.keys(d).map(k=>[k,{status:d[k]==null?(status==='stale'?'STALE':status==='invalid'?'INVALID':'UNAVAILABLE'):'SIMULATED',
             ageMs:d[k]==null?(status==='stale'?20000:null):0,source:'Synthetic simulator'}]));
+        const preview = input.transport ? simulatedOutput(diag,surface,input.transport,
+            {speed:d.speed,rpm:d.rpm,gear}) : null;
+        if (preview && report) report(preview);
+        if (surface !== 'dashboard' && preview && preview.shown !== preview.expected) {
+            const size={id7:{w:1920,h:720},hud:{w:352,h:203},compact:cluster.WIDGET,
+                wide:cluster.WIDE,big:cluster.BIG_M,panorama:cluster.PANORAMA}[surface];
+            const cv=new Canvas(size.w,size.h), scale=Math.min(1.4,size.w/650);
+            const x=size.w/2,y=size.h/2, center={align:'center',literal:true};
+            cv.clear('#081322');
+            cv.text('SIMULATION  /  '+preview.generation+'  /  '+preview.output.toUpperCase(),x,y-48*scale,20*scale,'#67bbff',center);
+            cv.text(preview.reason.toUpperCase(),x,y,28*scale,'#ffc464',center);
+            cv.text('HEZIFIED layers shown   '+preview.shown+' / '+preview.expected,x,y+42*scale,21*scale,'#b0c9e1',center);
+            return cv;
+        }
         const P=n=>finite(n,x=>metric?x:x*14.5038), T=n=>finite(n,x=>metric?x:x*9/5+32), V=n=>finite(n,x=>metric?x:x*.621371);
         const gaugeList=opts('dashGauge'+layout[0].toUpperCase()+layout.slice(1)).map(x=>x[0]);
         const accent=choose(p.accent,opts('appearanceAccent').map(x=>x[0]),'phantom');
@@ -136,4 +199,4 @@ function create(stage, fixtureFile) {
         accents:opts('appearanceAccent'),gauges:opts('dashGaugePhantom'),profiles:opts('displayProfile'),traces:opts('traceChannel')};
     return {render,schema};
 }
-module.exports={create,layouts,limits,customColors};
+module.exports={create,layouts,limits,customColors,simulatedOutput};

@@ -659,6 +659,7 @@ def build(app_id, language='en', preview_only=False):
     # app code
     fetch_assets(adir, spec.get('assets', []))
     for f in os.listdir(adir):
+        if f in ('demo.js', 'qm_checkin.js'): continue
         if f.endswith('.js'):
             shutil.copy(os.path.join(adir, f), os.path.join(src, 'javascript', 'app.js' if f == 'main.js' else f))
         elif f.endswith(('.wasm', '.wad')) or f in ('LICENSE', 'NOTICE'):
@@ -684,6 +685,7 @@ def build(app_id, language='en', preview_only=False):
             pack_data.pack(temporary, os.path.join(src, 'javascript', 'diagnostic_i18n.pack'))
     kr = os.path.join(KIT, 'runtime')
     for f in os.listdir(kr):
+        if f == "sim.js": continue
         p = os.path.join(kr, f)
         if os.path.isdir(p):
             shutil.copytree(p, os.path.join(src, 'javascript', 'kit', f))

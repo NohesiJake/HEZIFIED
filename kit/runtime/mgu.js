@@ -157,43 +157,47 @@ class Settings {
         this.listeners = [];
         for (const s of this.schema) this.values[s.key] = s.default;
         if (this.memoryOnly) return;
-        try { Object.assign(this.values, JSON.parse(fs.readFileSync(this.file, 'utf8'))); }
-        catch (e) { this.readFailure = !!e && e.code !== 'ENOENT'; }
-        // "aliases": { old value: new value } - a value saved before the setting's values were renamed
-        for (const s of this.schema) {
-            if (s.aliases && Object.prototype.hasOwnProperty.call(s.aliases, this.values[s.key])) this.values[s.key] = s.aliases[this.values[s.key]];
+        this._loadSaved();
+    }
+    _clean(saved) {
+        if (!saved || typeof saved !== 'object' || Array.isArray(saved)) throw new Error('Settings format');
+        const out = {};
+        for (const key of Object.keys(saved)) {
+            if (['demo', 'vehicleSession', '__proto__', 'constructor', 'prototype'].includes(key)) continue;
+            out[key] = saved[key];
         }
-        // one-time move of saved settings to the new default theme (M Tricolour); later choices are kept
-        const th = this.item('theme');
-        if (th && this.values._themeV !== 2) {
-            const saved = fs.existsSync(this.file);
-            this.values._themeV = 2;            // (a fresh install has the default: the mark is saved with its first setting)
-            if (saved) {
-                this.values.theme = th.default;
-                try { Settings.writeWhole(this.file, JSON.stringify(this.values, null, 1)); } catch (e) { /* read-only */ }
+        for (const item of this.schema) {
+            const k = item.key;
+            if (!Object.prototype.hasOwnProperty.call(out, k)) { out[k] = item.default; continue; }
+            if (item.aliases && typeof out[k] === 'string' && Object.prototype.hasOwnProperty.call(item.aliases, out[k])) out[k] = item.aliases[out[k]];
+            if ((item.type === 'choice' && !item.options.some(x => x[0] === out[k])) ||
+                (item.type === 'number' && (!Number.isFinite(out[k]) || (item.steps && !item.steps.includes(out[k])))) ||
+                (item.type === 'bool' && typeof out[k] !== 'boolean')) {
+                this.invalidSettings = true;
+                out[k] = k === 'hezifiedActive' ? false : item.default;
             }
         }
-        // a setting with "reset": n in app.json goes back to its default once when n changes
-        // (a new default reaches cars that saved the old one); later choices are kept
-        let changed = false;
-        for (const it of this.schema) {
-            const mark = '_reset_' + it.key;
-            if (it.reset && this.values[mark] !== it.reset) { this.values[it.key] = it.default; this.values[mark] = it.reset; changed = true; }
-        }
-        if (changed && fs.existsSync(this.file)) try { Settings.writeWhole(this.file, JSON.stringify(this.values, null, 1)); } catch (e) { /* read-only */ }
+        return out;
+    }
+    _loadSaved() {
+        try {
+            const saved = JSON.parse(fs.readFileSync(this.file, 'utf8'));
+            this.values = this._clean(saved);
+            if (Object.prototype.hasOwnProperty.call(saved,'demo') || Object.prototype.hasOwnProperty.call(saved,'vehicleSession')) this._save();
+        } catch (e) { this.readFailure = !!e && e.code !== 'ENOENT'; }
     }
     get(key) { return this.values[key]; }
     /** Leave memory-only (safe mode, started normally again): the saved settings back. */
     load() {
         this.memoryOnly = false;
-        try { Object.assign(this.values, JSON.parse(fs.readFileSync(this.file, 'utf8'))); }
-        catch (e) { this.readFailure = !!e && e.code !== 'ENOENT'; }
+        this._loadSaved();
     }
     /**
      * by: who made the change, for Settings history: 'user' (a settings screen), 'app' (the app itself, e.g. a value
      * it learned; the default), 'rollback', 'reset' or 'safe'. The settings as they were go to the history first.
      */
     set(key, value, by) {
+        if (key === 'demo' || key === 'vehicleSession') return;
         const from = this.values[key];
         if (from !== value) this._remember([{ key, from, to: value }], by || 'app');
         this.values[key] = value;
@@ -213,6 +217,12 @@ class Settings {
         if (this._hist) return this._hist;
         try { this._hist = JSON.parse(fs.readFileSync(this.histFile, 'utf8')); } catch (e) { this._hist = []; }
         if (!Array.isArray(this._hist)) this._hist = [];
+        this._hist = this._hist.slice(0, 10).filter(e => {
+            if (!e || !Array.isArray(e.changes)) return false;
+            try { e.before = this._clean(e.before); } catch (_) { return false; }
+            e.changes = e.changes.filter(c => c && typeof c.key === 'string' && c.key !== 'demo' && c.key !== 'vehicleSession');
+            return e.changes.length > 0;
+        });
         return this._hist;
     }
     _remember(changes, by) {
@@ -230,6 +240,7 @@ class Settings {
     }
     /** Every setting to `values` at once (a rollback, a reset), the settings before it kept in the history first. */
     _replace(values, by) {
+        values = this._clean(values);
         const keys = {};
         Object.keys(this.values).concat(Object.keys(values)).forEach((k) => { if (k.charAt(0) !== '_') keys[k] = 1; });
         const changes = Object.keys(keys).filter((k) => JSON.stringify(this.values[k]) !== JSON.stringify(values[k]))
@@ -729,16 +740,10 @@ async function runInner(impl) {
     const settings = new Settings(SPEC.settings, { memoryOnly: boot.safe });
     const Sessions = require('./hezified_session');
     const session = Sessions.choose(settings, boot.safe);
-    const signals = session.isolated ? session.signals : require('./signals');
-    if (!session.isolated) carclock.start(signals, log);
-    let appDataDir = DATA_DIR;
-    if (session.isolated) {
-        appDataDir = path.join(DATA_DIR, 'isolated-demo');
-        try { fs.mkdirSync(appDataDir); } catch (e) { if (e.code !== 'EEXIST') throw e; }
-    }
-    log.info('session: ' + session.mode);
-    // Stop all (panic.js): every app's work on the car stopped and given back, from any app's settings
-    const panic = session.isolated ? Sessions.localPanic(SPEC.id) : new Panic(SPEC.id), panicFns = [];
+    const signals = require('./signals');
+    carclock.start(signals, log);
+    const appDataDir = DATA_DIR;
+    const panic = new Panic(SPEC.id), panicFns = [];
     const onPanic = (fn) => {
         panicFns.push(fn);
         if (panic.on) { try { fn(true, panic.by); } catch (e) { log.error('stop all', e); } }
@@ -754,7 +759,7 @@ async function runInner(impl) {
     // ctx.background for impl.start.
     let background = null;
     const runBackground = async () => {
-        if (session.isolated || !(impl && impl.background)) return;
+        if (!session.active() || !(impl && impl.background)) return;
         safeBoot.step('background');
         try {
             background = await impl.background({ app, log, settings, signals, spec: SPEC, dataDir: appDataDir, onPanic });
@@ -779,9 +784,9 @@ async function runInner(impl) {
     let canDraw = null;
     const drawReady = new Promise((res) => { canDraw = res; });
     const ui = new Ui(app);
-    const display = new Display(ui, log, SPEC, settings, () => themes.theme(settings.get('theme')), {isolated: session.isolated});
+    const display = new Display(ui, log, SPEC, settings, () => themes.theme(settings.get('theme')));
     ui.display = display;
-    if (!session.isolated) display.frontCcu(signals);
+    display.frontCcu(signals);
     const ctx = {
         app, ui, settings, log, spec: SPEC, dataDir: appDataDir, display, widget, background, session,
         signals,

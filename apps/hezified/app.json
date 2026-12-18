@@ -1328,7 +1328,7 @@
       "options": [
         [
           "off",
-          "Disarmed · simulated (safe)"
+          "Disarmed · controls unavailable"
         ],
         [
           "on",
@@ -1869,7 +1869,7 @@
       "options": [
         [
           "always",
-          "By itself · stays after drive mode changes"
+          "Request automatic display (popup)"
         ],
         [
           "menu",
@@ -1979,7 +1979,7 @@
     },
     {
       "key": "clusterTheme7",
-      "label": "iDrive 7: the whole cluster in HEZIFIED's design",
+      "label": "Cluster theme (iDrive 7 only, unavailable on iDrive 8)",
       "type": "choice",
       "default": "car",
       "options": [
@@ -2543,26 +2543,6 @@
       ]
     },
     {
-      "key": "demo",
-      "label": "Demo data (next launch)",
-      "type": "choice",
-      "default": "auto",
-      "options": [
-        [
-          "auto",
-          "Auto"
-        ],
-        [
-          "on",
-          "Always"
-        ],
-        [
-          "off",
-          "Never"
-        ]
-      ]
-    },
-    {
       "key": "dashMotion",
       "label": "Dashboard motion",
       "type": "choice",
@@ -2588,20 +2568,10 @@
       "group": "System"
     },
     {
-      "key": "vehicleSession",
-      "label": "Session mode (restart app)",
-      "type": "choice",
-      "default": "isolated",
-      "options": [
-        [
-          "isolated",
-          "Isolated demo"
-        ],
-        [
-          "vehicle",
-          "Vehicle session"
-        ]
-      ],
+      "key": "hezifiedActive",
+      "label": "HEZIFIED active",
+      "type": "bool",
+      "default": true,
       "group": "System"
     },
     {
@@ -3078,7 +3048,7 @@
     },
     {
       "key": "statsShare",
-      "label": "Share an anonymous install count with HEZIFIED (only the version and iDrive 7 / 8, once a day)",
+      "label": "Install count disabled",
       "type": "choice",
       "default": "off",
       "options": [
@@ -3091,7 +3061,8 @@
           "Off · nothing is sent"
         ]
       ],
-      "group": "Running on the car"
+      "group": "Running on the car",
+      "hidden": true
     },
     {
       "key": "dashTheme",
@@ -3120,7 +3091,7 @@
       "options": [
         [
           "on",
-          "On · stationary or demo"
+          "On · stationary"
         ],
         [
           "off",
@@ -7242,5 +7213,5 @@
   "author": "HEZIFIED",
   "internet": true,
   "releaseVersion": "0.3.3-beta",
-  "buildRevision": "0.3.3-beta.2"
+  "buildRevision": "0.3.3-beta.3"
 }

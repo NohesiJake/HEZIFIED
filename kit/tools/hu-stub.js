@@ -47,14 +47,15 @@ function headUnit(stage, o) {
         try { fs.unlinkSync(settings.file); } catch (e) {}
         settings.values = {};
         for (const s of spec.settings || []) settings.values[s.key] = s.default;
-        Object.assign(settings.values, { demo: 'on' }, o.sets);
+        Object.assign(settings.values, o.sets);
     } else if (live) {
-        if (fresh) settings.values.demo = 'on';          // first run: the demo drive
         Object.assign(settings.values, o.sets);
     }
 
-    const Sessions = o.isolated ? require(path.join(kitDir,'hezified_session')) : null;
-    const session = Sessions ? Sessions.choose(settings, false) : null;
+    // Only the desktop harness has an isolated transport.
+    const Sessions = require(path.join(kitDir,'hezified_session'));
+    const session = o.isolated ? {isolated:true, active:()=>false, signals:{}, counters:{watch:0,proxy:0,set:0,call:0}}
+        : o.production ? Sessions.choose(settings) : null;
     const appDataDir = session && session.isolated ? path.join(out,'isolated-demo') : out;
     if (appDataDir !== out) fs.mkdirSync(appDataDir,{recursive:true});
     let display = null;
@@ -122,7 +123,7 @@ function headUnit(stage, o) {
             if (kitpages.kitRows) {
                 // (the PC's temp folder: /tmp is the car's, and on Windows it may not exist)
                 if (!process.env.MGU_PANIC_DIR) process.env.MGU_PANIC_DIR = require('os').tmpdir();
-                const panic = hu.panic = session && session.isolated ? Sessions.localPanic(spec.id) : new Panic(spec.id), fns = [];
+                const panic = hu.panic = session && session.isolated ? localPanic(spec.id) : new Panic(spec.id), fns = [];
                 ctx.panic = panic;
                 const kr = kitpages.kitRows({ panic, saved: () => settings });
                 ctx.kitFirstRows = kr.first;
@@ -433,3 +434,15 @@ function runLive(stage, dataDir) {
 if (require.main === module) runLive(path.resolve(process.argv[2]), path.resolve(process.argv[3]));
 
 module.exports = { headUnit };
+
+function localPanic(id) {
+    const listeners = [];
+    const state = {
+        local: true, on: false, by: '', set(on) {
+            state.on = !!on; state.by = state.on ? id : '';
+            listeners.slice().forEach(fn => fn(state.on, state.by));
+            return state.on;
+        }, watch(fn) { listeners.push(fn); }, close() { listeners.length = 0; }
+    };
+    return state;
+}

@@ -35,15 +35,15 @@ class Freshness {
         return { status, ageMs: age == null || age < 0 ? null : Math.round(age), source: e.source };
     }
     fresh(k) { return this.state(k).status === 'VALID'; }
-    snapshot(values, simulated = false, untrusted = []) {
+    snapshot(values, _legacy, untrusted = []) {
         const out = {}, freshness = {}, now = this.clock();
         for (const k of Object.keys(TTL)) {
             const value = values[k];
-            const s = simulated ? { status: valid(value) ? 'SIMULATED' : FUTURE.includes(k) ? 'UNSUPPORTED' : 'UNAVAILABLE', ageMs: valid(value) ? 0 : null, source: valid(value) ? 'Demo' : null } : this.state(k, now);
-            if (!simulated && untrusted.includes(k) && s.status === 'VALID') s.status = 'UNAVAILABLE';
+            const s = this.state(k, now);
+            if (untrusted.includes(k) && s.status === 'VALID') s.status = 'UNAVAILABLE';
             if (!valid(value) && s.status === 'VALID') s.status = 'UNAVAILABLE';
             freshness[k] = s;
-            out[k] = s.status === 'VALID' || s.status === 'SIMULATED' ? value : null;
+            out[k] = s.status === 'VALID' ? value : null;
         }
         out.freshness = freshness;
         return out;

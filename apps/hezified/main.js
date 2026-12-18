@@ -15,8 +15,7 @@
  *   chassis - friction circle (g-g diagram), tyre pressures + temperatures, xDrive split
  *
  * Signals come straight from the car over SOME/IP (see app.json "signals").
- * With no car attached (the VM, or the unit on the bench) demo data can drive
- * the gauges; a DEMO badge is drawn whenever it does.
+ * Readings are accepted only from the live transport.
  */
 // first: a throw in any timer (QM's or the kit's) is logged and QM goes on, never ended by it (qm_safe.js)
 const QMSafe = require('./qm_safe');
@@ -94,7 +93,7 @@ const QMStyle = require('./qm_mstyle');
 QMStyle.install(G);                       // the M Sport look (Style setting): colours swapped as drawn
 const QMFont = require('./qm_fontswap');
 const { t: translate } = require('./kit/i18n');
-const Demo = require('./demo');
+const Activity = require('./hz_activity');
 const Engine = require('./kit/engine');
 const { GearGuess, selectionOf } = require('./kit/car');
 const { Diag } = require('./kit/diag');
@@ -198,20 +197,23 @@ if (starting && typeof starting.catch==='function') starting.catch(e=>{
 });
 async function startApplication(ctx,debug) {
         const { ui, settings, log } = ctx;
-        const isolated = !!(ctx.session && ctx.session.isolated);
-        const shareState = () => isolated ? {shared:false} : QMShare.state();
-        // These transports are absent during an isolated session. The SDK
-        // remains responsible for the application's own RHMI lifecycle.
-        if (isolated && ctx.signals !== ctx.session.signals) throw new Error('Isolated session missing its simulated transport');
+        let closed = false, startedServices = false, running = false, activatedAt = 0;
+        const isActive = () => !closed && (ctx.session && ctx.session.active ? ctx.session.active() : settings.get('hezifiedActive') === true);
+        const platform = () => typeof ui.id8 === 'boolean' ? (ui.id8 ? 'ID8' : 'ID7') : 'unknown';
+        const shareState = () => isActive() ? QMShare.state() : {shared:false};
         const timers = Timers.create();
         const support = Support.create(ctx.spec, ctx.dataDir);
-        ctx.lifecycle = {timers:timers.size, subscriptions:()=>subs.length};
+        const scope = require('./hz_scope').create(ctx.signals);
+        ctx.signals = scope.signals;
+        const subscriptions = Activity.create(ctx.signals, timers, log);
+        ctx.lifecycle = {timers:timers.size, subscriptions:subscriptions.count};
         if (ctx.onShutdown) ctx.onShutdown(()=>{
-            timers.close();
+            closed = true; subscriptions.set(false); scope.close(); timers.close();
             if(logger && logger.rec)logger.stop();
             if(clusterOut)clusterOut.stop();
             if(wheel)wheel.stop();
             if(ambient)ambient.stop();
+            if(cabin)cabin.stop();
             debug.shutdown();
             // The native app process owns the remaining SDK handles.
         });
@@ -275,7 +277,7 @@ async function startApplication(ctx,debug) {
         /* ---------- live data ---------- */
         let pedalAt = 0;
         const telemetry = new Freshness(), ethanolConfirmed = new Set();
-        const live = {}, peak = {}, demoPeak = {}, hist = { coolant: [], oil: [], gearbox: [], egs: [], ambient: [], iat: [], hpfp: [], lpfp: [], iatRise: [], timing: [],
+        const live = {}, peak = {}, hist = { coolant: [], oil: [], gearbox: [], egs: [], ambient: [], iat: [], hpfp: [], lpfp: [], iatRise: [], timing: [],
             boostTarget: [], boostActual: [], loadTarget: [], loadActual: [] };
         /*
          * Peak hold: a peak follows new highs, and "peakHold" s after it was last raised it drops back
@@ -338,13 +340,8 @@ async function startApplication(ctx,debug) {
         const bad = {}, first = {}, moved = {};
         /** A MOVE value counts once it changed this session or the car is known to send it. */
         const trusted = (k) => MOVE[k] == null || !!moved[k] || !!seen[k] || (/^t(FL|FR|RL|RR)$/.test(k) && !!seen.tyreTemp);
-        /** The first raw values of the doubtful fields go to the log, to calibrate app.json from. */
-        const rawLogged = {};
-        const logRaw = (name, raw) => {
-            const key = JSON.stringify(raw), l = rawLogged[name] || (rawLogged[name] = []);
-            if (l.length >= 12 || l.indexOf(key) >= 0) return;
-            l.push(key); log.info('raw ' + name + ': ' + key);
-        };
+        // No raw payloads or measurements in application diagnostics.
+        const logRaw = () => {};
         let lastCar = 0, oilCarT = 0;          // oilCarT: last valid oil temperature from the car's own signal
         // xDrive split sources, first one with data wins (see xdriveSplit):
         //   1. BasicDataSet torque split, fresh (under 10 s), valid qualifier, not 0
@@ -353,7 +350,6 @@ async function startApplication(ctx,debug) {
         const SPLIT_OK = (q) => q === undefined || q === null || q === 2 || q === 10 ||
             q === 'SIGNALWERT_IST_GUELTIG' || q === 'SIGNALWERT_IST_GUELTIG__REKALIBRIERUNGSBEDARF';
         const xdriveSplit = (d) => {
-            if (usingDemo()) return { rear: d.splitRear, from: null };
             if (G.isNum(d.splitRear)) return { rear: d.splitRear, from: null };
             // transfer case: front axle torque against what the gearbox puts out (engine torque x gear ratio)
             if (G.isNum(d.lmvFront) && Date.now() - lmvAt >= 0 && Date.now() - lmvAt < 3000) {
@@ -366,7 +362,7 @@ async function startApplication(ctx,debug) {
             if (d.awd === '_2WD') return { rear: 100, from: '2WD mode' };
             return { rear: null, from: null };
         };
-        const guess = new GearGuess();
+        let guess = new GearGuess();
         let selOwns = false;     // live.gear / stage came from DataPowerTrain2's gear selection
         let gearLogs = 0, lastModeKey = '';
         const put = (k, v, source = 'Vehicle signal', options) => {
@@ -538,24 +534,17 @@ async function startApplication(ctx,debug) {
         }
         log.info('subscribing signals');
         // tyre values: also read every 10 s - BMW's own x_call only ever reads them, so a car may not notify them
-        const subs = [], startT = Date.now();
-        if (!isolated) Promise.all(watches.map(([iface, h]) => ctx.signals.watch(iface, '1', h, log, POLL_MS[iface.split('.').pop()] ? { pollMs: POLL_MS[iface.split('.').pop()] } : undefined)
-            .then((s) => { subs.push(s); return s; })))
-            .then((all) => log.info('signals: ' + all.map((s) => s.iface.split('.').pop() + (s.error ? '(err)' : '')).join(' ')))
-            .catch((e) => log.warn('signals: ' + (e && e.message || e)));      // (one failing must not stop the app)
-
-        const demo = new Demo();
-        demo.setRedline(engine.redline());
-        engine.onChange(() => demo.setRedline(engine.redline()));
-        // Auto: demo only until the car answers - a parked car sends nothing new for minutes, which is not "no car"
-        const carPresent = () => lastCar > 0 || subs.some((s) => s.available);
-        const usingDemo = () => ctx.session ? isolated : settings.get('demo') === 'on' || (settings.get('demo') === 'auto' && !carPresent() && Date.now() - startT > 5000);
-        /**
-         * What the screen shows: the car's values, with doubtful ones (MOVE) left out until they
-         * have proven real; demo data as it is.
-         */
+        for (const [iface, h] of watches) subscriptions.register(iface, h, POLL_MS[iface.split('.').pop()]);
+        function deviceStatus() {
+            if (!isActive()) return 'Inactive';
+            const rpm = telemetry.fresh('rpm'), speed = telemetry.fresh('speed');
+            if (rpm && speed) return 'Live';
+            if (rpm || speed || Object.keys(telemetry.entries).some(k=>telemetry.fresh(k))) return 'Partially available';
+            if (subscriptions.retrying()) return 'Reconnecting';
+            if (lastCar) return 'Disconnected';
+            return Date.now() - activatedAt < 1500 ? 'Initializing' : 'Waiting for vehicle data';
+        }
         const data = () => {
-            if (usingDemo()) { const sample = demo.sample(); sample.ethanol = QMLive.demoEthanol(Date.now() / 1000); const sim = telemetry.snapshot(sample, true); sim.freshness.power = sim.freshness.powerCalc; return sim; }
             const v = telemetry.snapshot(live, false, Object.keys(MOVE).filter((k) => !trusted(k)));
             const src = settings.get('boostSource');
             const k = src === 'fes' ? 'boostFes' : src === 'dme' ? 'boostDme' : v.boostFes != null ? 'boostFes' : v.boostDme != null ? 'boostDme' : null;
@@ -582,8 +571,8 @@ async function startApplication(ctx,debug) {
         /** Boost still needed from the engine unit (UDS)? */
         const boostFromDme = () => (dme.boost || []).length > 0 && (settings.get('boostSource') === 'dme'
             || (settings.get('boostSource') !== 'fes' && !(telemetry.fresh('boostFes') && G.isNum(live.boostFes) && trusted('boostFes'))));
-        /** Auto / Show / Hide: Auto shows a group once the car has sent real data for it (demo: always). */
-        const shown = (g) => { const s = settings.get(SHOW[g]); return s === 'on' || (s !== 'off' && (usingDemo() || !!seen[g])); };
+        /** Auto / Show / Hide: Auto shows a group once the car has sent real data for it. */
+        const shown = (g) => { const s = settings.get(SHOW[g]); return s === 'on' || (s !== 'off' && (!!seen[g])); };
         /** Why a temperature is missing, for its tile. */
         function why(k) {
             if (telemetry.state(k).status === 'STALE') return 'Reading expired';
@@ -597,17 +586,16 @@ async function startApplication(ctx,debug) {
          * keeps filling. A value the DME refuses is only re-tried every 30 s. */
         const dme = Object.assign({ ecu: 18 }, (ctx.spec.config && ctx.spec.config.dme) || {});
         // connect in the background: the screen must not wait for the diagnostic link
-        if (!isolated) QMShare.install(Diag, settings, log);
         const link = new Diag(ctx.signals, log);
         require('./qm_guard').guard(link, log);         // read-only: refuses any write / routine / reset (qm_guard.js)
         link.quiet = true;
-        if (!isolated) link.init();
+        const guardedSend = link.send.bind(link);
+        link.send = (...args) => isActive() && !stopAllOn ? guardedSend(...args) : Promise.resolve(null);
         const rd = new DidReader(link, { ecu: dme.ecu });
         // a V8 with a second engine unit (0x13, bank 2): its misfire monitors after the master's (kit/twin_dme.js)
-        const twin = new TwinDme(link, { dataDir: ctx.dataDir, log, vin: true });
+        const twin = new TwinDme(link, { dataDir: ctx.dataDir, log, vin: false });
         // a V8's own Auto redline for the tach (6500 an N63, 7200 an M car's S63 / S68), once its engine units are known
         engine.setAuto(twin.redline);
-        if (!isolated) { const twinRed = timers.every(() => { twin.on(); engine.setAuto(twin.redline); }, 5000); if (twinRed.unref) twinRed.unref(); }
         // xDrive front axle torque from the transfer case unit (config.xdrive), read while the Chassis page is on screen
         const xcfg = Object.assign({ front: [], gearRatios: [] }, (ctx.spec.config && ctx.spec.config.xdrive) || {});
         let chassisSeen = 0, lmvAt = 0;
@@ -799,8 +787,9 @@ async function startApplication(ctx,debug) {
             return { target, actual, targetAt, actualAt };
         }
         /** Front axle torque from the transfer case (Nm); the raw reply goes to the log once per new value shape. */
-        async function readLmv() {
+        async function readLmv(token) {
             const v = await rd.value('lmvFront', xcfg.front);
+            if (!isActive() || token !== subscriptions.generation()) return;
             const c = xcfg.front[rd.pick.lmvFront || 0], r = c && rd.raws[rd.key(c)];
             if (r) logRaw('xDrive transfer case 22 DB32', r.bytes ? r.bytes.split(' ').slice(3, 11).join(' ') : r.why);
             if (v === null) { fuelFail.lmv = (fuelFail.lmv || 0) + 1; telemetry.fail('lmvFront'); return; }
@@ -813,6 +802,9 @@ async function startApplication(ctx,debug) {
          * comes from the engine unit), all of them every 5 s otherwise so the history keeps filling.
          */
         async function pollFuel() {
+            if (!isActive()) return;
+            if (fuelBusy) return;
+            const token = subscriptions.generation();
             // the Fault codes page scanning or clearing: hold off (the transport takes one request at a time)
             // (also while the light control is being found or runs, and while a tune command goes to the engine unit)
             if (stopAllOn || (faults && faults.busy) || (lights && (lights.running || lights.finding)) || tuneBusy() || (xmasAt && Date.now() - xmasAt < QMXmas.MS)) { fuelTimer = timers.later(pollFuel, 500); return; }      // (the easter egg: its cabin light has the link)
@@ -884,15 +876,13 @@ async function startApplication(ctx,debug) {
                 if (link.available) {
                     const keys = (fast || FUEL.filter(want).concat(engineKeys, needOil ? ['oil'] : [], want('egs') ? ['egs'] : [])).concat(misNow ? ['misfire'] : [], egsNow ? ['egs'] : []);
                     for (const k of keys) {
-                        if (stopAllOn || !link.available || (!sharing && shareState().shared)) break;
+                        if (!isActive() || token !== subscriptions.generation() || stopAllOn || !link.available || (!sharing && shareState().shared)) break;
                         if ((fuelFail[k] || 0) >= 3 && Date.now() - (fuelTry[k] || 0) < 30000) continue;
                         fuelTry[k] = Date.now();
-                        if (k === 'lmv') { await readLmv(); continue; }
+                        if (k === 'lmv') { await readLmv(token); continue; }
                         if (k === 'ethanol' && !telemetry.fresh(k)) ethanolConfirmed.clear();
                         const v = k === 'ethanol' ? await readReportedEthanol(rd, dme.ethanol, ethanolConfirmed) : k === 'boost' ? await readBoost() : k === 'boost2' ? await readBoost2() : k === 'misfire' ? await readMisfire() : PAIR[k] ? await readPair(k) : await rd.value(k, dme[k]);
-                        if (k === 'egs' || k === 'timing') { const c = dme[k][rd.pick[k] || 0], r = c && rd.raws[rd.key(c)]; if (r) logRaw(k === 'egs' ? 'EGS' : 'timing', r.bytes || r.why); }
-                        // the first replies of the target / actual identifiers go to the log, to check their scaling
-                        if (PAIR[k]) PAIR[k].forEach((x) => { const c = (dme[x] || [])[rd.pick[x] || 0], r = c && rd.raws[rd.key(c)]; if (r) logRaw(x + ' ' + DidReader.label(c), r.bytes || r.why); });
+                        if (!isActive() || token !== subscriptions.generation()) { ethanolConfirmed.clear(); break; }
                         if (k === 'oil' && Date.now() - oilCarT < 15000 && telemetry.fresh('oil') && telemetry.state('oil').source === 'Vehicle signal') continue;      // the car's own value came meanwhile
                         const selected = Array.isArray(dme[k]) ? dme[k][rd.pick[k] || 0] : null;
                         if (k === 'throttle' && Date.now() - pedalAt < 2000 && telemetry.fresh('throttle') && telemetry.state('throttle').source === 'Accelerator pedal') continue;
@@ -911,11 +901,11 @@ async function startApplication(ctx,debug) {
                 }
             } catch (e) { log.warn('engine unit poll: ' + e); }
             fuelBusy = false;
+            if (!isActive()) return;
             fuelTimer = timers.later(pollFuel, sharing ? (fast ? 900 : 5000) : pulls && pulls.active() ? 20 : fast ? 400 : 5000);     // during a pull: as fast as the link goes (sharing: gently)
         }
-        if (!isolated) fuelTimer = timers.later(pollFuel, 1000);
         /** Page opened: don't wait for the slow timer. */
-        const kickFuel = () => { if (!isolated && !fuelBusy && Date.now() - fuelLast > 600) { timers.clear(fuelTimer); fuelTimer = timers.later(pollFuel, 0); } };
+        const kickFuel = () => { if (isActive() && !fuelBusy && Date.now() - fuelLast > 600) { timers.clear(fuelTimer); fuelTimer = timers.later(pollFuel, 0); } };
         /** Why a fuel value is missing, for its tile. */
         function readFailure(k) {
             const candidates = dme[PAIR[k] ? PAIR[k][0] : k];
@@ -942,7 +932,7 @@ async function startApplication(ctx,debug) {
         // 1 Hz history sampler for the thermal traces
         timers.every(() => {
             const d = data();
-            const fuelOk = (k) => usingDemo() || telemetry.fresh(k);
+            const fuelOk = (k) => telemetry.fresh(k);
             Object.keys(hist).forEach((k) => {
                 let v = d[k] == null ? null : d[k];
                 const fk = GROUP[k] && PAIR[GROUP[k]] ? GROUP[k] : k;
@@ -1020,7 +1010,7 @@ async function startApplication(ctx,debug) {
             if (!side) return;
             cv.xf(side.s, 0, side.oy);
             QMSide.drawSide(cv, G, { w: side.w, top: G.TOP, bottom: side.bottom, items: SIDE_ITEMS(), sel: showSet ? pageCount() : page, logoTap: xmasTap, focus: (function () { const m = /^tgt:side\.(\d+)$/.exec(ctx.display && ctx.display.focusKey || ''); return m ? +m[1] : -1; })(),   // the icon the controller is on (the kit's display keeps it)
-                offX: -side.mL, glow: settings.get('logoSweep') !== false, chip: isolated ? 'DEMO ISOLATED' : shareState().shared ? 'OBD SHARED' : '',
+                offX: -side.mL, glow: settings.get('logoSweep') !== false, chip: !isActive() ? 'INACTIVE' : shareState().shared ? 'OBD SHARED' : '',
                 pick: (i) => {
                     QMMotion.pulse('rail.' + i);     // the press answers on the icon (qm_side.js)
                     if (i >= pageCount()) { showSet = true; return render(); }   // SETTINGS: the QM settings page
@@ -1030,17 +1020,21 @@ async function startApplication(ctx,debug) {
         }
         function header(cv, t) {
             // with the rail the kit shows no header (app.json "header": false); its tabs come back over the settings
-            G.frame(cv, t, TAB_NAMES(), page, [usingDemo() && { text: 'DEMO' }, shareState().shared && { text: 'OBD SHARED' }]);
+            G.frame(cv, t, TAB_NAMES(), page, [!isActive() && { text: 'INACTIVE' }, shareState().shared && { text: 'OBD SHARED' }]);
             const tabCount = TAB_NAMES().length, compact = !side && tabCount > 6, sh = shareState().shared;
             // Nine standard pages (ten with Fuel mix) fill the compact header.
             // Keep every tab and badge legible; the dashboard itself has its
             // HEZIFIED mark and the side rail keeps its logo interaction.
-            if (!cv.chrome && !(compact && (sh || tabCount >= 9))) QM.drawBrand(cv, t, 1576 - (usingDemo() ? 106 : 0) - (sh ? 168 : 0), G, compact);
+            if (!cv.chrome && !(compact && (sh || tabCount >= 9))) QM.drawBrand(cv, t, 1576 - (!isActive() ? 138 : 0) - (sh ? 168 : 0), G, compact);
         }
 
         /** Power in kW: { kw, calc } (calc = estimated from torque x rpm, no sport-display data). */
+        let sportOk = Activity.sportGuard(), unreliablePower = false;
         function power(d) {
-            const useSport = settings.get('powerSource') !== 'calc' && G.isNum(d.powerPct);
+            if (!unreliablePower && !sportOk(d, telemetry.clock())) {
+                unreliablePower = true; delete peak.power; log.warn('Sport power inconsistent, using estimate');
+            }
+            const useSport = !unreliablePower && settings.get('powerSource') !== 'calc' && G.isNum(d.powerPct);
             if (useSport) return { kw: d.powerPct / 100 * settings.get('maxPower'), calc: false };
             return { kw: G.isNum(d.powerCalc) ? d.powerCalc : null, calc: true };
         }
@@ -1107,8 +1101,8 @@ async function startApplication(ctx,debug) {
         function visualState(d) {
             const layout = settings.get('playLayout');
             return Object.assign(Instruments.presentation(settings,layout), {
-                graph:sampleTrace(d,telemetry.clock(),settings.get('traceChannel'),settings.get('traceWindow'),usingDemo()),
-                intro:settings.get('dashIntro')==='on' && settings.get('dashMotion')!=='reduced' && (usingDemo() || d.speed===0) ? (telemetry.clock()-started)/1500 : 1
+                graph:sampleTrace(d,telemetry.clock(),settings.get('traceChannel'),settings.get('traceWindow'),false),
+                intro:settings.get('dashIntro')==='on' && settings.get('dashMotion')!=='reduced' && (!G.isNum(d.speed) || d.speed===0) ? (telemetry.clock()-started)/1500 : 1
             });
         }
         function drawQmPage(cv, t, d, trial) {
@@ -1117,7 +1111,7 @@ async function startApplication(ctx,debug) {
             // keep the transfer-case (front-axle torque) read alive while the Dash's xDrive card is showing
             if (!trial && QM.rightIsXdrive()) chassisSeen = Date.now();
             if (!trial) kickFuel();
-            const pk = trial ? {} : usingDemo() ? demoPeak : peak;
+            const pk = trial ? {} : peak;
             ["boost", "torque"].forEach((k) => raise(pk, k, d[k]));
             raise(pk, 'power', power(d).kw);
             if (G.isNum(d.gLat) && G.isNum(d.gLong)) raise(pk, 'g', Math.hypot(d.gLat, d.gLong));
@@ -1126,8 +1120,8 @@ async function startApplication(ctx,debug) {
             try { QM.drawQm(cv, t, dashData, Object.assign({}, visualState(d), Instruments.presentation(settings, selected), {
                 G, P, pU: pU(), pDec: pressU()[2], T, tU: tU(), V, vU: settings.get('speedUnit') === 'mph' ? 'mph' : 'km/h',
                 red: engine.redline(), max: engine.scaleMax(), boostMax: pu === 'psi' ? bm[1] : pu === 'kpa' ? bm[2] : bm[0],
-                pro:Pro.settings(settings,selected), gearText, peakBoost: settings.get('peaks') && G.isNum(d.boost) ? pk.boost : null, xd: xdriveSplit(d), demo: usingDemo(),
-                shiftCall: pulls && !usingDemo() && settings.get('pullCoach') !== false ? pulls.call() : null,
+                pro:Pro.settings(settings,selected), gearText, peakBoost: settings.get('peaks') && G.isNum(d.boost) ? pk.boost : null, xd: xdriveSplit(d),
+                shiftCall: pulls && settings.get('pullCoach') !== false ? pulls.call() : null,
                 displayProfile: settings.get('displayProfile'), gaugeChoice: settings.get('dashGauge' + String(selected).replace(/^./, (c) => c.toUpperCase())), shiftIndicator: settings.get('shiftIndicator'),
                 peakPower: settings.get('peaks') && G.isNum(power(d).kw) ? PW(pk.power) : null, peakTorque: settings.get('peaks') && G.isNum(d.torque) ? TQ(pk.torque) : null,
                 peakG: settings.get('peaks') && G.isNum(d.gLat) && G.isNum(d.gLong) ? pk.g : null, powerMax: PW(settings.get('maxPower')), torqueMax: tqScale().max,
@@ -1139,17 +1133,17 @@ async function startApplication(ctx,debug) {
         }
 
         /* ---- Exhaust & Tune (qm_exhaust.js): the flap and the MHD tune ---- */
-        const liveRpm = () => (usingDemo() || !telemetry.fresh('rpm') || !G.isNum(live.rpm) ? null : live.rpm);
+        const liveRpm = () => (!isActive() || !telemetry.fresh('rpm') || !G.isNum(live.rpm) ? null : live.rpm);
         const flap = new FlapController(ctx);
         // (Stop all: the flap only ever goes back to the car, whoever asks - a press, the driving-mode link, the hold)
         const setMode0 = flap.setMode.bind(flap);
-        flap.setMode = (m) => (stopAllOn && m !== 'OEM' ? Promise.resolve(flap.state) : setMode0(m));
+        flap.setMode = (m) => (!isActive() || stopAllOn && m !== 'OEM' ? Promise.resolve(flap.state) : setMode0(m));
         const tune = new TuneControl(ctx, { rpm: liveRpm });
         tuneBusy = () => tune.busy || !!(flap.state && flap.state.busy);       // (the fuel poll steps aside for a flap command too)
         const autoFlap = new AutoFlap({ controller: flap, get: (k) => settings.get(k), set: (k, v) => settings.set(k, v), rpm: liveRpm, log, onChange: () => {} });
         let flapAngle = 0.18;
-        const flapPress = (mode) => () => (stopAllOn && mode !== 'OEM' ? Promise.resolve() : autoFlap.press(mode)).catch((e) => log.warn('flap: ' + (e && e.message || e)));
-        const tuneAct = (fn) => () => (stopAllOn ? Promise.resolve() : fn()).catch((e) => log.warn('tune: ' + (e && e.message || e)));
+        const flapPress = (mode) => () => (!isActive() || !flap.armedSetting || stopAllOn && mode !== 'OEM' ? Promise.resolve() : autoFlap.press(mode)).catch((e) => log.warn('flap: ' + (e && e.message || e)));
+        const tuneAct = (fn) => () => (!isActive() || settings.get('tuner') !== 'mhd' || stopAllOn ? Promise.resolve() : fn()).catch((e) => log.warn('tune: ' + (e && e.message || e)));
         const exActs = {
             oem: flapPress('OEM'), open: flapPress('OPEN'), close: flapPress('CLOSED'), drive: flapPress('DRIVE'),
             map: (n) => tuneAct(() => tune.setMap(n)), cooling: (on) => tuneAct(() => tune.setCooling(on)),
@@ -1190,8 +1184,8 @@ async function startApplication(ctx,debug) {
         }
         const FLAP_NEXT = { flap: { OPEN: 'OEM' }, flapClose: { CLOSED: 'OEM' }, flapCycle: { OEM: 'OPEN', OPEN: 'CLOSED', CLOSED: 'OEM' } };
         const wheel = new (require('./qm_wheel').Wheel)(ctx, {
-            stopped: () => stopAllOn,
-            window: () => { if (usingDemo()) return false; const d = data(); return typeof d.speed === 'number' || typeof d.rpm === 'number'; },
+            stopped: () => !isActive() || stopAllOn,
+            window: () => { if (!isActive()) return false; const d = data(); return typeof d.speed === 'number' || typeof d.rpm === 'number'; },
             fire: async (action) => {
                 if (stopAllOn) return null;
                 if (action === 'map') {
@@ -1235,29 +1229,27 @@ async function startApplication(ctx,debug) {
                 return 'exhaust ' + (next === 'OEM' ? 'to the car' : next.toLowerCase());
             },
         });
-        if (!isolated) wheel.start();
         wheelView = () => wheel.view();
-        // the anonymous install count (qm_checkin.js; Settings, System; nothing is sent until the counter is set up)
-        if (!isolated) require('./qm_checkin').start({ dataDir: ctx.dataDir, settings, log, version: ctx.spec.version, hmi: () => (ctx.ui && ctx.ui.id8 ? 'ID8' : 'ID7') });
 
         /* ---- Datalogger (qm_logger.js): records in the background, the screen open or not ---- */
-        logger = new QMLog.Logger({ dir: ctx.dataDir, settings, log, isolated });
+        logger = new QMLog.Logger({ dir: ctx.dataDir, settings, log, usbDisabled:!!(ctx.session && ctx.session.isolated), active:isActive });
         // Pull Report + Ghost (qm_pull.js): full-throttle pulls graded, the best per gear run as a ghost
         pulls = new QMPull.PullCoach({ dir: ctx.dataDir, log });
         if (settings.get('pullReset') === true) { pulls.reset(); settings.set('pullReset', false); }
         settings.onChange((k) => { if (k === 'pullReset' && settings.get('pullReset') === true) { pulls.reset(); settings.set('pullReset', false); log.info('pull: best pulls cleared'); } });
-        timers.every(() => {
+        function feedLog() {
+            if (!isActive()) return;
             try {
                 const d = data(), now = Date.now(), gr = gearText(d);
                 logger.feed(d, gr, now);
-                if (settings.get('pullCoach') !== false && !usingDemo()) { const red = engine.redline(); pulls.feed(d, gr && gr.num != null && gr.num !== '' ? Number(gr.num) : null, now, { red, cold: coldZone(d.oil, red), mode: d.gearMode || d.program || null }); }
+                if (settings.get('pullCoach') !== false) { const red = engine.redline(); pulls.feed(d, gr && gr.num != null && gr.num !== '' ? Number(gr.num) : null, now, { red, cold: coldZone(d.oil, red), mode: d.gearMode || d.program || null }); }
             } catch (e) { log.warn('logger: ' + e.message); }
-        }, 50);
+        }
         const supportInput = () => ({
                 layout: settings.get('playLayout'), profile: settings.get('displayProfile'),
-                isolated: usingDemo(), pending: !!(ctx.session && ctx.session.pending()),
+                active: isActive(), session:deviceStatus(),
                 renderer: !!(ctx.display && ctx.display.gpu && ctx.display.gpu.ready),
-                cluster: isolated ? 'isolated' : clusterOut && clusterOut.health ? (clusterOut.health() || { state: 'off' }).state : 'waiting',
+                cluster: !isActive() ? 'off' : clusterOut && clusterOut.health ? (clusterOut.health() || { state: 'off' }).state : 'waiting',
                 freshness: data().freshness
             });
         if (settings.get('betaFeedback')) settings.set('betaFeedback',false);
@@ -1267,21 +1259,51 @@ async function startApplication(ctx,debug) {
                 settings.set(k,false);
             }
         });
+        const presentationEdit = () => !isActive() || data().speed === 0;
+        const clusterDiagnostics = () => clusterOut && clusterOut.diagnostics ? clusterOut.diagnostics() : null;
+        function restoreCluster() {
+            const off = { clusterTheme7:'car', clusterWidget:'off', hud:'off', clusterGuide:'off', popups:false, pullPopup:false, popupStart:false };
+            for (const k of Object.keys(off)) settings.set(k,off[k],'user');
+            if (clusterOut) clusterOut.suspend();
+            return 'Factory display requested';
+        }
+        let healthPage = null, initializedAt = 0, recoveredAt = 0, healthCache = null;
+        const Health = require('./hz_health');
+        function settingsContent(cv,t,ui,lay) {
+            if (!healthPage) return QMSet.drawSettings(cv,t,G,ui,lay);
+            const now = Date.now();
+            if (!healthCache || now < healthCache.at || now - healthCache.at >= 500) {
+                const gpu = ctx.display && ctx.display.gpu;
+                healthCache = {at:now, build:ctx.spec.buildRevision, version:ctx.spec.version, platform:platform(),
+                    screen:gpu && gpu.ready ? gpu.screen : null, surface:cv.place || {w:W,h:H},
+                    uptime:telemetry.clock()-started, initializedAt, recovery:Math.max(recoveredAt, subscriptions.lastRecovery()),
+                    timers:timers.size(), status:deviceStatus(), cluster:clusterDiagnostics(), debug:debug.checkpoint(true),
+                    signals:subscriptions.snapshot(), freshness:data().freshness, settingsIssue:!!(settings.invalidSettings || settings.readFailure)};
+            }
+            Health.draw(cv,healthPage,Object.assign({top:G.TOP},lay),healthCache,render,()=>{healthPage=null;return render();});
+        }
         function drawSettingsPage(cv, t) {
             const ui = { settings, state: setState, debug, support:()=>support.snapshot(supportInput()),
-                feedback:()=>support.exportLocal(supportInput()), feedbackStatus:support.status, trial:value=>{setState.trial=QM.normalizeLayout(value);}, presentationEdit: () => usingDemo() || data().speed === 0, previewDashboard: () => { showSet = false; page = 0; return render(); }, logger, ambient, cabin: cabin ? { status: () => cabin.status(), lookAgain: () => cabin.lookAgain() } : null, cluster: () => (clusterOut && clusterOut.health ? clusterOut.health() : null), wheel: () => (wheelView ? wheelView() : null), isolated, running: () => isolated ? { apps: [], tools: [], unavailable: true } : require('./qm_running').scan(), obd: () => (shareState().shared ? 'OBD shared with another tool' : ''), stopAll: () => (ctx.panic && ctx.panic.on ? 'ON (from ' + (ctx.panic.by === ctx.spec.id ? 'HEZIFIED' : ctx.panic.by) + '): press again to resume' : ''), openKit: () => { if (ctx.display && ctx.display.openSettings) ctx.display.openSettings(); } };
+                feedback:()=>support.exportLocal(supportInput()), feedbackStatus:support.status, trial:value=>{setState.trial=QM.normalizeLayout(value);}, presentationEdit, platform, deviceStatus, clusterDiagnostics, restoreCluster,
+                retryCluster:()=>isActive() && clusterOut ? clusterOut.retry() : 'HEZIFIED inactive',
+                openHealth: tab=>{ healthPage={tab,offset:0}; return render(); },
+                previewDashboard: () => { showSet = false; page = 0; return render(); }, logger, ambient, cabin: cabin ? { status: () => cabin.status(), lookAgain: () => cabin.lookAgain() } : null, cluster: () => (clusterOut && clusterOut.health ? clusterOut.health() : null), wheel: () => (wheelView ? wheelView() : null), running: () => !isActive() ? { apps: [], tools: [], unavailable: true } : require('./qm_running').scan(), obd: () => (shareState().shared ? 'OBD shared with another tool' : ''), stopAll: () => (ctx.panic && ctx.panic.on ? 'ON (from ' + (ctx.panic.by === ctx.spec.id ? 'HEZIFIED' : ctx.panic.by) + '): press again to resume' : ''), openKit: () => { if (ctx.display && ctx.display.openSettings) ctx.display.openSettings(); } };
             if (!side) {
-                QMSet.drawSettings(cv,t,G,ui,{W:1600,bottom:G.BOTTOM});
+                settingsContent(cv,t,ui,{W:1600,bottom:G.BOTTOM});
                 return;
             }
             { cv.xf(side.s, side.w * side.s, side.oy + QMMotion.dy() * side.s); QMGlass.frame(cv, Math.max(1600, side.W - side.w), G.TOP, side.bottom); }
-            QMSet.drawSettings(cv, t, G, ui, { W: Math.max(1600, side.W - side.w), bottom: side.bottom, offX: side.w - side.mL });
+            settingsContent(cv, t, ui, { W: Math.max(1600, side.W - side.w), bottom: side.bottom, offX: side.w - side.mL });
             cv.xf();
         }
         /* ---- Fault codes (qm_faults.js): its own guarded link, opened on first use ---- */
         faults = new QMFaults.FaultScanner({ signals: ctx.signals, log, dataDir: ctx.dataDir });
-        if (isolated) {
-            faults.scan = faults.clearAll = async () => { faults.msg = "DEMO · Vehicle diagnostics disabled"; return null; };
+        for (const name of ['scan','clearAll']) {
+            const run = faults[name].bind(faults);
+            faults[name] = async (...args) => {
+                if (isActive() && !stopAllOn) return run(...args);
+                faults.msg = 'Vehicle diagnostics paused'; return null;
+            };
         }
         const faultState = { page: 0 };
         function drawFaultsPage(cv, t) {
@@ -1315,7 +1337,7 @@ async function startApplication(ctx,debug) {
             if (now - sensorSeen >= 1500 || sensorState.lastPage !== sensorState.page) {
                 sensorState.lastPage = sensorState.page;
                 sensorRound = 0;
-                if (!isolated && !shareState().shared) kickFuel();
+                if (isActive() && !shareState().shared) kickFuel();
             }
             sensorSeen = now;
             const L = side && { W: Math.max(1600, side.W - side.w), bottom: side.bottom, offX: side.w - side.mL };
@@ -1333,9 +1355,10 @@ async function startApplication(ctx,debug) {
         }
         /* ---- Lights (qm_lights.js): a tab on the Exhaust page, private property only ---- */
         lights = new QMLights.Lights({ signals: ctx.signals, log, settings,
-            stopped: () => stopAllOn,
-            parked: () => { const d = data(); if (usingDemo()) return null; return G.isNum(d.speed) ? d.speed < 1 : null; } });
-        if (isolated) lights.enabled = () => false;
+            stopped: () => !isActive() || stopAllOn,
+            parked: () => { const d = data(); if (!isActive()) return null; return G.isNum(d.speed) ? d.speed < 1 : null; } });
+        const lightsEnabled = lights.enabled.bind(lights);
+        lights.enabled = () => isActive() && lightsEnabled();
         const exTab = { tab: 'exhaust' };
         const music = new QMMusic.Music({ lights, log, dataDir: ctx.dataDir });
         /** EXHAUST & TUNE | LIGHTS, top right of the page (slanted tabs as the rest of the app) */
@@ -1372,19 +1395,17 @@ async function startApplication(ctx,debug) {
             } else { QMEx.drawExhaust(cv, t, ex, exActs, G); exTabs(cv, 1600, G.TOP + 18); }
         }
         // start: detect the engine unit (read-only), then lock its link to the exact flap / MHD writes (qm_guard.js)
-        (async () => {
-            if (isolated) { flap.pickReason = 'Isolated demo'; await tune.start(null); return; }
+        async function startControls() {
             await flap.start();
             if (flap.link && flap.link.diag) QMGuard.guard(flap.link.diag, log, QMGuard.WRITES);
             await tune.start(flap.link);
-            if (flap.link && flap.link.onAvailable) flap.link.onAvailable((on) => flap.refresh().then(() => tune.refresh()).then(() => (on ? autoFlap.linkUp() : null)).catch((e) => log.warn('flap link: ' + e)));
-            log.info('exhaust: ' + flap.source + ', ' + flap.adapter.name);
-        })().catch((e) => log.warn('exhaust start: ' + (e && e.stack || e)));
-        if (!isolated) ctx.signals.watch('de.bmw.infotainment.drivingexcitement.FES', '1', {
+            if (flap.link && flap.link.onAvailable) flap.link.onAvailable((on) => isActive() && flap.refresh().then(() => tune.refresh()).then(() => (on ? autoFlap.linkUp() : null)).catch((e) => log.warn('flap link: ' + e)));
+            log.info('Control setup complete');
+        }
+        subscriptions.register('de.bmw.infotainment.drivingexcitement.FES', {
             statusFESVehicleDynamicSwitchHMI: (s) => { driveNow = s ? s.actualValueModeDrivingExperience : null; const p = autoFlap.driveMode(s && s.actualValueModeDrivingExperience); if (p && p.catch) p.catch(() => {}); },
-        }, log).then((sub) => { fesSub = sub; }).catch(() => {});
-        if (!isolated) timers.every(() => { autoFlap.tick().catch((e) => log.warn('flap rpm: ' + e)); }, 250);
-        settings.onChange((key) => Promise.resolve(FLAP_KEYS.indexOf(key) >= 0 && flap.refresh())
+        }, null, sub => { fesSub = sub; });
+        settings.onChange((key) => isActive() && Promise.resolve(FLAP_KEYS.indexOf(key) >= 0 && flap.refresh())
             .then(() => key === 'tuner' && tune.refresh()).then(() => autoFlap.settingsChanged(key))
             .catch((e) => log.warn('exhaust settings: ' + e)));
 
@@ -1415,8 +1436,8 @@ async function startApplication(ctx,debug) {
             liveSeen = engineSeen = Date.now();
             kickFuel();
             const v = coherent(d, ['boost', 'boostTarget']) || d.boost == null ? d : Object.assign({}, d, { boostTarget: null });
-            const o = { P, pU: pU(), pDec: pressU()[2], T, tU: tU(), baro: baroEstimated() ? 101.3 : baro, baroEstimated: !usingDemo() && baroEstimated(), demo: usingDemo(), port: null, portFitted: settings.get('portInjection') === 'fitted', sensorFaults: engineCodes(),
-                lpWhy: !G.isNum(v.lpfp) && !usingDemo() ? fuelWhy('lpfp') : null, etWhy: !G.isNum(v.ethanol) && !usingDemo() ? fuelWhy('ethanol') : null };
+            const o = { P, pU: pU(), pDec: pressU()[2], T, tU: tU(), baro: baroEstimated() ? 101.3 : baro, baroEstimated: baroEstimated(), port: null, portFitted: settings.get('portInjection') === 'fitted', sensorFaults: engineCodes(),
+                lpWhy: !G.isNum(v.lpfp) ? fuelWhy('lpfp') : null, etWhy: !G.isNum(v.ethanol) ? fuelWhy('ethanol') : null };
             const now = Date.now() / 1000;
             if (side) {     // full screen, right of the rail
                 { cv.xf(side.s, side.w * side.s, side.oy + QMMotion.dy() * side.s); QMGlass.frame(cv, Math.max(1600, side.W - side.w), G.TOP, side.bottom); }
@@ -1431,9 +1452,7 @@ async function startApplication(ctx,debug) {
             const red = engine.redline();
             const max = engine.scaleMax();
             const showPk = settings.get('peaks');
-            // demo data keeps its own peaks, so they never mix with the car's; raising them every frame
-            // also lets a held peak drop back while the car sends nothing new
-            const pk = usingDemo() ? demoPeak : peak;
+            const pk = peak;
             const pw = power(d), powMax = PW(settings.get('maxPower'));
             ['rpm', 'boost', 'torque'].forEach((k) => raise(pk, k, d[k]));
             raise(pk, 'power', pw.kw);
@@ -1467,7 +1486,7 @@ async function startApplication(ctx,debug) {
                     step: psi ? 2 : kpa ? 12.5 : 0.125, scale: { every: psi ? (pmax > 40 ? 10 : 6) : kpa ? 50 : 0.5, decimals: psi || kpa ? 0 : 1 }, ramp: 'hot', limit: pmax * 0.85,
                     marks: [{ value: pmax * 0.85, color: 'warn' }], peak: showPk ? P(pk.boost) : null,
                 });
-                if (!G.isNum(d.boost) && !usingDemo()) cv.text(boostWhy(), 48, G.pageBottom(cv) - 14, 22, t.dim);
+                if (!G.isNum(d.boost)) cv.text(boostWhy(), 48, G.pageBottom(cv) - 14, 22, t.dim);
                 bank2Boost(cv, t, d, 24, G.TOP + 242 + half, 1062);
                 speedCard(cv, t, d, 1110, G.TOP, 466, 190);
                 bars(1110, 272 + half, 466, 132 + room - half);
@@ -1485,7 +1504,7 @@ async function startApplication(ctx,debug) {
          */
         function bank2Boost(cv, t, d, x, y, w) {
             // (only once the master's boost has proven real, as bank 1's readout from it waits for)
-            if (usingDemo() || twin.twin !== true || !fuelT.boost2 || !trusted('boostDme')) return;
+            if (twin.twin !== true || !fuelT.boost2 || !trusted('boostDme')) return;
             const v = G.isNum(d.boost2) ? d.boost2 : null;
             const b1 = G.isNum(d.boost) ? d.boost : null, dec = pressU()[2];
             // apart: against bank 1 from the same identifier of the master (the bar may show the sport display's)
@@ -1545,7 +1564,7 @@ async function startApplication(ctx,debug) {
             const oilWarn = settings.get('oilWarn'), unit = tU();
             const tile = (k, label, zones, color, valueColor) => ({
                 label, value: T(d[k]), unit, zones, color, valueColor, status: d.freshness[k].status, history: hist[k].map(T),
-                sub: d[k] == null ? (usingDemo() ? 'no data' : k === 'egs' && !G.isNum(live.egs) ? fuelWhy('egs') : why(k)) : mm(hist[k], T, 0),
+                sub: d[k] == null ? (k === 'egs' && !G.isNum(live.egs) ? fuelWhy('egs') : why(k)) : mm(hist[k], T, 0),
             });
             drawTiles(cv, t, [
                 tile('coolant', 'Coolant', [{ from: T(112), to: 999, color: 'crit' }, { from: -99, to: T(60), color: 'cold' }]),
@@ -1571,7 +1590,7 @@ async function startApplication(ctx,debug) {
                     return render();
                 }, { key: 'misfire', confirm: true });
             }
-            const sub = !ok ? (usingDemo() ? 'No data' : fuelWhy('misfire')) : at ? translate('since reset') + ' ' + pad(at.getHours()) + ':' + pad(at.getMinutes()) : 'This drive';
+            const sub = !ok ? (fuelWhy('misfire')) : at ? translate('since reset') + ' ' + pad(at.getHours()) + ':' + pad(at.getMinutes()) : 'This drive';
             Secondary.value(cv, ok ? String(total) : '--', '', x + 18, y + 86, w - 150, 44, col);
             Secondary.fit(cv, sub, x + w - 18, y + 84, 17, C.muted, w * .5, { align: 'right' });
             if (!ok) return;
@@ -1710,7 +1729,7 @@ async function startApplication(ctx,debug) {
             if (G.isNum(d.gLat) && G.isNum(d.gLong)) { trail.push([d.gLat, d.gLong]); if (trail.length > 60) trail.shift(); }
             // xDrive column and tyre card when shown; the g-force card takes the space of hidden ones
             const xd = settings.get('xdrive');
-            const showAwd = xd === 'on' || (xd !== 'off' && (awdSeen || usingDemo()));
+            const showAwd = xd === 'on' || (xd !== 'off' && (awdSeen));
             const showTyres = shown('tyres'), right = showAwd ? 1196 : 1576;
             const gw = showTyres ? 480 : right - 24;
             // the room below the page (on the car, with no bar under it): the g-g diagram grows into it until its
@@ -1772,17 +1791,38 @@ async function startApplication(ctx,debug) {
         }
 
         debug.event('renderer');
-        let lastFrameView = '';
+        let lastFrameView = '', failedView = '', failureCount = 0, retryAt = 0;
+        async function fallback(message,reset) {
+            const cv=ctx.canvas(W,H).clear('#060f21');
+            cv.text('HEZIFIED',64,110,38,'#67c6ff',{font:'bold'});
+            cv.text(message,64,191,24,'#e8efff');
+            cv.text('Open Settings to inspect System Health.',64,236,21,'#b1c0df');
+            cv.roundRect(64,281,248,62,9,'#175595');
+            cv.text('Settings',87,322,24,'#ffffff');
+            if (cv.target) cv.target(64,281,248,62,()=>{ showSet=true; healthPage=null;
+                setState.group='System'; setState.page=0; setState.pick=null; setState.trial=null;
+                if(reset)retryAt=0; return render(); },'recovery.settings',6);
+            return ui.image('MAIN_GFX',cv);
+        }
         async function render() {
+            if (closed) return;
+            const key = (showSet ? 'settings/'+setState.group : String(page))+'/'+settings.get('playLayout');
+            if (failedView !== key) { failureCount=0; retryAt=0; failedView=key; }
             const frameStarted = telemetry.clock();
+            if (frameStarted < retryAt) return;
             const cost={start:frameStarted,resources:Cost.total()};
             let ok=false;
             try {
+                if (failureCount) recoveredAt=Date.now();
                 ok=await renderFrame(cost);
+                if(ok){failureCount=0;retryAt=0;}
             } catch(e) {
                 support.error('render');
                 debug.event('renderFailed',e);
-                throw e;
+                failureCount++;
+                retryAt = failureCount >= 3 ? Infinity : telemetry.clock()+failureCount*1500;
+                try { await fallback(failureCount>=3 ? 'Page paused. Select another view.' : 'Page unavailable. Retrying shortly.',false); }
+                catch (_) { support.error('render'); }
             } finally {
                 const ms=Math.max(0,telemetry.clock()-frameStarted);
                 support.frame(ms);
@@ -1794,7 +1834,8 @@ async function startApplication(ctx,debug) {
             QMGlass.setLayout(settings.get('playLayout'));
             const t = ctx.theme(), d = data();
             const cv = ctx.canvas(W, H).clear(t.bg);
-            if (page >= pageCount()) page = 0;
+            if (!showSet) healthPage = null;
+            if (!(page >= 0 && page < pageCount())) page = 0;
             const surface=cv.place||{};
             const debugPage=showSet?(setState.group==='Developer & Support'?'developer':'settings'):
                 page===supportIndex()?'support':page===0?'dash':PAGES[page]||'mix';
@@ -1816,7 +1857,7 @@ async function startApplication(ctx,debug) {
             const tr = QMMotion.pageIn(viewKey, showSet ? pageCount() : page);
             QMMotion.fade(tr.a, cv);
             try {
-                if (!showSet || (!usingDemo() && d.speed!==0)) setState.trial=null;
+                if (!showSet || !presentationEdit()) setState.trial=null;
                 if (showSet && setState.trial) {
                     const value=setState.trial;
                     drawQmPage(cv,t,d,value);
@@ -1827,7 +1868,7 @@ async function startApplication(ctx,debug) {
                         cv.roundRect(x,G.BOTTOM-52,210,46,6,i?'#006ac7':'#24394f');
                         cv.text(label,x+105,G.BOTTOM-21,21,'#ffffff',{font:'bold',align:'center'});
                         cv.target(x,G.BOTTOM-52,210,46,()=>{
-                            if(i && setState.trial===value && (usingDemo()||data().speed===0)){
+                            if(i && setState.trial===value && presentationEdit()){
                                 settings.set('playLayout',value,'user');setState.pick=null;setState.tryMode=false;showSet=false;page=0;
                             }
                             setState.trial=null;return render();
@@ -1904,7 +1945,7 @@ async function startApplication(ctx,debug) {
         // every screen refresh (60 fps) with the GPU renderer; 10 fps in software (PNG frames)
         ctx.loop('MAIN', 10, render, { gpuFps: 30 });     // (30 fps on the GPU renderer: smooth, half the work of 60)
         settings.onChange((k) => {
-            if (k === 'maxPower' || k === 'powerSource') { delete peak.power; delete demoPeak.power; }
+            if (k === 'maxPower' || k === 'powerSource') { delete peak.power; }
             if (k === 'boostSource') { delete peak.boost; updBoost(); }
             if (k === 'page') page = pageIdx(settings.get('page'));
         });
@@ -1924,7 +1965,7 @@ async function startApplication(ctx,debug) {
             }
         }
         const clusterSrc = {
-            stopped: () => stopAllOn,
+            stopped: () => !isActive() || stopAllOn,
             data: (fast) => {
                 // boost from the engine unit is read fast only while the widget or the HUD shows (popups alone don't)
                 if (fast) { engineSeen = Date.now(); kickFuel(); }   // also keeps the gearbox (EGS) read going
@@ -1936,32 +1977,36 @@ async function startApplication(ctx,debug) {
                     power:PW(power(d).kw),powerEstimated:power(d).calc,powerU:pwU(),powerMax:PW(settings.get('maxPower')),
                     proTorque:TQ(d.torque),torqueU:tqU(),torqueMax:tqScale().max,
                     accentFor:name=>Instruments.presentation(settings,name).appearanceAccent,
-                    rpm: d.rpm, boostTarget: coherent(d, ['boost', 'boostTarget']) ? P(d.boostTarget) : null, coldLimit: coldZone(d.oil, engine.redline()), stopped: stopAllOn, displayProfile: settings.get('displayProfile'), shiftIndicator: settings.get('shiftIndicator'), ethanol: d.ethanol, freshness: d.freshness, speed: V(d.speed), vUnit: settings.get('speedUnit') === 'mph' ? 'mph' : 'km/h', boost: P(d.boost), peak: settings.get('peaks') && G.isNum(d.boost) ? P((usingDemo() ? demoPeak : peak).boost) : null,
+                    rpm: d.rpm, boostTarget: coherent(d, ['boost', 'boostTarget']) ? P(d.boostTarget) : null, coldLimit: coldZone(d.oil, engine.redline()), stopped: !isActive() || stopAllOn, displayProfile: settings.get('displayProfile'), shiftIndicator: settings.get('shiftIndicator'), ethanol: d.ethanol, freshness: d.freshness, speed: V(d.speed), vUnit: settings.get('speedUnit') === 'mph' ? 'mph' : 'km/h', boost: P(d.boost), peak: settings.get('peaks') && G.isNum(d.boost) ? P((peak).boost) : null,
                     ghost: pulls && settings.get('pullGhost') !== false ? (function () { const g = pulls.ghost(); return g ? { delta: g.delta, boost: P(g.boost) } : null; })() : null,
                     // the report pops up once you're off the throttle (not mid-run when the gearbox shifts into the next gear)
                     report: pulls && pulls.report() && !pulls.active() && !(G.isNum(d.throttle) && d.throttle > 40) ? Object.assign({}, pulls.report(), { peakP: P(pulls.report().peak), pUnit: pU(), tUnit: tU(), iatDelta: G.isNum(pulls.report().iatRise) ? (tU() === '°F' ? pulls.report().iatRise * 1.8 : pulls.report().iatRise) : null }) : null, boostMax: pu === 'psi' ? bm[1] : pu === 'kpa' ? bm[2] : bm[0], pUnit: pU(),
                     oil: d.oil, coolant: d.coolant, gearbox: G.isNum(d.gearbox) ? d.gearbox : d.egs, T, tUnit: tU(), iat: d.iat, throttle: d.throttle, lambda: d.lambda, brake: d.brakeOn === true,
-                    shiftCall: pulls && !usingDemo() && settings.get('pullCoach') !== false ? pulls.call() : null,
-                    red: engine.redline(), demo: usingDemo(), ambient: d.ambient, torque: d.torque, driveName: require('./auto').modeName(driveNow), playLayout: settings.get('playLayout'),
+                    shiftCall: pulls && settings.get('pullCoach') !== false ? pulls.call() : null,
+                    red: engine.redline(), ambient: d.ambient, torque: d.torque, driveName: require('./auto').modeName(driveNow), playLayout: settings.get('playLayout'),
                 });
             },
         };
-        if (!isolated) {
+        function startServices() {
+        QMShare.install(Diag, settings, log);
+        Promise.resolve().then(() => isActive() && link.init()).catch(() => log.warn('Read link unavailable'));
+        wheel.start();
+        startControls().catch(() => log.warn('Controller initialization failed'));
         clusterOut = QMCluster.start(ctx, clusterSrc);
         timers.later(() => { xmasWarmOn = true; }, 45000).unref();      // (the wallpaper's strips made and sent ahead from then: xmasWarm)
         // the cabin light (qm_cabin.js): any colour on the ambient light modules; nothing sent while it is off
         cabin = new QMCabin.Cabin({ signals: ctx.signals, log, settings, data: () => clusterSrc.data(false) });
         // held while the light show or the fault scan use the body controller's link (one request at a time)
         // (and during a pull, unless it is the boost colour: the pull's data comes first)
-        timers.every(() => { if (cabin) cabin.hold('qm', !!((lights && (lights.running || lights.finding)) || (faults && faults.busy) || (pulls && pulls.active() && cabin.mode() !== 'boost'))); }, 500).unref();
+        timers.every(() => { if (isActive() && cabin) cabin.hold('qm', !!((lights && (lights.running || lights.finding)) || (faults && faults.busy) || (pulls && pulls.active() && cabin.mode() !== 'boost'))); }, 500).unref();
         // the climate bar feature is gone: QM taken out of any Overlays slot once, quietly (qm_strip.js)
-        timers.later(() => { QMStrip.cleanup(log, ctx.spec.id); }, 20000).unref();
-        timers.later(() => { QMStrip.cleanup(log, ctx.spec.id); }, 90000).unref();       // (again: Overlays may start after QM)
+        timers.later(() => { if (isActive()) QMStrip.cleanup(log, ctx.spec.id); }, 20000).unref();
+        timers.later(() => { if (isActive()) QMStrip.cleanup(log, ctx.spec.id); }, 90000).unref();       // (again: Overlays may start after QM)
         // the ambient light follows boost and revs: settings ambientBoost, ambientShift, colours (qm_ambient.js)
         ambient = QMAmbient.start(ctx, {
             data: () => {
                 const d = data(), pu = settings.get('pressUnit'), bm = BOOST_MAX[settings.get('boostMax')] || BOOST_MAX['2.55'];
-                return { boost: P(d.boost), boostMax: pu === 'psi' ? bm[1] : pu === 'kpa' ? bm[2] : bm[0], rpm: d.rpm, red: engine.redline(), demo: usingDemo() };
+                return { boost: P(d.boost), boostMax: pu === 'psi' ? bm[1] : pu === 'kpa' ? bm[2] : bm[0], rpm: d.rpm, red: engine.redline() };
             },
         });
         /*
@@ -1972,7 +2017,44 @@ async function startApplication(ctx,debug) {
          * setting obdStopOthers on, QM holds Stop all for the other apps so they leave the engine unit alone, and lets
          * go once the tool has gone; QM itself goes on, gently, meanwhile.
          */
-        } // Vehicle-owned helpers are never initialized in an isolated demo.
+        }
+        let feedTimer, twinTimer, flapTimer;
+        function updateActivity() {
+            const on = isActive();
+            if (running === on) return;
+            running = on;
+            if (on) {
+                activatedAt = Date.now();
+                subscriptions.set(true);
+                if (!startedServices) { startedServices = true; startServices(); }
+                else debug.event('resumed');
+                if (cabin) cabin.hold('inactive',false);
+                feedTimer = timers.every(feedLog,50);
+                twinTimer = timers.every(() => { if (!stopAllOn) { twin.on(); engine.setAuto(twin.redline); } },5000);
+                flapTimer = timers.every(() => { if (!stopAllOn && flap.armedSetting) autoFlap.tick().catch(() => log.warn('Flap monitoring failed')); },250);
+                if (!fuelBusy) fuelTimer = timers.later(pollFuel,1000);
+            } else {
+                subscriptions.set(false);
+                [feedTimer,twinTimer,flapTimer,fuelTimer].forEach(timers.clear);
+                fesSub = null; driveNow = null;
+                if (clusterOut) clusterOut.suspend();
+                if (logger.rec) logger.stop();
+                if (lights && (lights.running || lights.finding)) lights.stop();
+                if (cabin) cabin.hold('inactive',true);
+                for (const group of [live, peak, first, moved, bad, fuelT, fuelFail, fuelTry]) {
+                    for (const key of Object.keys(group)) delete group[key];
+                }
+                Object.keys(hist).forEach(k=>{ if (Array.isArray(hist[k])) hist[k].length=0; });
+                telemetry.entries = Object.create(null);
+                ethanolConfirmed.clear(); guess = new GearGuess();
+                stillSince = oilCarT = lastCar = 0;
+                sportOk = Activity.sportGuard(); unreliablePower = false;
+                Hold.reset('main.'); Hold.reset('dash.'); Hold.reset('live.');
+                debug.event('paused');
+            }
+        }
+        settings.onChange(k => { if (k === 'hezifiedActive') updateActivity(); });
+        updateActivity();
         const panic = ctx.panic || null;
         let obdHold = false;
         const mineForObd = (by) => obdHold && by === ctx.spec.id;
@@ -1982,7 +2064,7 @@ async function startApplication(ctx,debug) {
             stopAllOn = !!on;
             if (!on) { log.info('stop all ended: QM goes on'); return; }
             log.warn('stop all (from ' + by + '): QM gives the car back');
-            autoFlap.press('OEM').catch(() => {});
+            if (isActive()) autoFlap.press('OEM').catch(() => {});
             if (lights) { try { lights.stop(); } catch (e) { /* stopped */ } }
             if (cabin) { try { if (cabin.lights && cabin.ours) cabin.lights.carColour(); cabin.hold('stopall', true); } catch (e) { /* gone */ } }
         });
@@ -1996,11 +2078,12 @@ async function startApplication(ctx,debug) {
         stopAllBtn();
         settings.onChange((k) => { if (k === 'stopAll') stopAllBtn(); });
         timers.every(() => {
-            if (!panic) return;
+            if (!isActive() || !panic) return;
             const want = shareState().shared && settings.get('obdStopOthers') !== 'off';
             if (want && !panic.on) { obdHold = true; panic.set(true); log.warn('obd share: the other apps stopped while the OBD tool uses the engine unit'); }
             else if (!want && obdHold) { obdHold = false; if (panic.on && panic.by === ctx.spec.id) panic.set(false); log.info('obd share: the other apps go on again'); }
         }, 2000).unref();
+        initializedAt = Date.now();
         debug.event('ready');debug.flush();
         log.info('first render');
         const t0 = Date.now();

@@ -189,8 +189,8 @@ function kitRows(o) {
     let stopArmed = 0;
     const panic = o.panic;
     const stopRow = {
-        label: panic.local ? 'Stop isolated demo' : 'Stop all', color: RED,
-        value: () => (panic.on ? 'On (from ' + panic.by + '): press to resume' : Date.now() - stopArmed < 5000 ? (panic.local ? 'Press again to stop demo' : 'Press again to stop every app') : (panic.local ? 'Only this demo session' : 'Stops every app\'s work on the car')),
+        label: 'Stop all', color: RED,
+        value: () => (panic.on ? 'On (from ' + panic.by + '): press to resume' : Date.now() - stopArmed < 5000 ? ('Press again to stop every app') : ('Stops every app\'s work on the car')),
         open: () => {
             if (panic.on) { panic.set(false); return null; }
             if (Date.now() - stopArmed > 5000) { stopArmed = Date.now(); return null; }

@@ -19,7 +19,7 @@ const result={};
     // Actual page/navigation and settings callbacks, with memory-only
     // persistence after the separate startup persistence tests.
     let frames=0;
-    const app=headUnit(stage,{dataDir:root,fresh:true,live:true,isolated:true,sets:{demo:'on',vehicleSession:'isolated',flexBlend:true,renderer:'software'},
+    const app=headUnit(stage,{dataDir:root,fresh:true,live:true,isolated:true,sets:{hezifiedActive:false,flexBlend:true,renderer:'software'},
         image:()=>{frames++;},log});
     app.start();
     for(let i=0;i<100&&(!app.ctx.lifecycle||typeof app.display.onTab!=='function');i++)await new Promise(r=>setTimeout(r,20));
@@ -58,7 +58,7 @@ const result={};
     assert(maxHistory<=98);
     const values={logChannels:'rpm,boost,lambda,ethanol',logQuality:'on',logAuto:false};
     const settings={get:k=>values[k],set:(k,v)=>{values[k]=v;}};
-    const logger=new Logger({dir:root,settings,log,isolated:true});
+    const logger=new Logger({dir:root,settings,log,usbDisabled:true});
     let captures=0;
     for(let i=0;i<100;i++){
         logger.start(false);assert(logger.rec,'recording open failed');logger.mark();

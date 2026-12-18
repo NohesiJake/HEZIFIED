@@ -166,8 +166,8 @@ function drawXdriveCard(cv, G, t, d, o, x, y, w, h) {
     const xd = o.xd || {}, rear = G.isNum(xd.rear) ? Math.round(G.smooth('qm.xd.rear', xd.rear, 10)) : null, front = rear == null ? null : 100 - rear;
     // the drivetrain mode as the car's own cluster writes it: capitals, M slanted
     const AWD = { _4WD_STANDARD: '4WD', _4WD_ALTERNATIV: '4WD SPORT', _2WD: '2WD', AWDSAND: 'SAND' };
-    const mode = AWD[d.awd] || (o.demo ? '4WD SPORT' : '--');
-    const nm0 = G.isNum(xd.nm) ? xd.nm : (o.demo && front != null ? Math.round(front / 100 * (G.isNum(d.torque) ? d.torque : 520)) : null), nm = G.isNum(nm0) ? G.smooth('qm.xd.nm', nm0, 10) : nm0;
+    const mode = AWD[d.awd] || '--';
+    const nm0 = G.isNum(xd.nm) ? xd.nm : null, nm = G.isNum(nm0) ? G.smooth('qm.xd.nm', nm0, 10) : nm0;
     const gb0 = G.isNum(d.gearbox) ? d.gearbox : (G.isNum(d.egs) ? d.egs : null), gb = G.isNum(gb0) ? G.smooth('qm.xd.gb', gb0, 8) : gb0, gbHot = G.isNum(gb) && gb >= 115;
     const clutch = nm == null ? null : (nm <= 5 ? 'OPEN' : 'LOCKED');
     label(cv, 'M xDRIVE', x + 22, y + 30);

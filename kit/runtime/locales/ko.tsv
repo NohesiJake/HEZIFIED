@@ -246,7 +246,6 @@ M Red	M 레드
 M Tricolour	M 삼색
 Ice White	아이스 화이트
 Night Amber	나이트 앰버
-Demo data	데모 데이터
 Auto	자동
 Always	항상
 Never	사용 안 함
@@ -390,7 +389,6 @@ Render resolution	렌더링 해상도
 Full: 1920 x 504, every screen pixel	전체: 1920 x 504
 Medium: 1440 x 378	중간: 1440 x 378
 Low: 960 x 252	낮음: 960 x 252
-DEMO	데모
 EST.	추정
 OK	정상
 READY	준비 완료
@@ -685,7 +683,6 @@ last hour  ·  healthy at rest: 12.4-12.8 V	최근 1시간 · 정지 시 정상:
 GOOD  (about 75 %)	양호 (약 75 %)
 HALF  (about 50 %) - drive or charge soon	절반 (약 50 %) - 주행 또는 충전 필요
 LOW - charge the battery	부족 - 배터리를 충전하세요
-Main page: demo data until the link answers	메인 화면: 연결 전까지 데모 표시
 CAR SHOWS  (no power distribution from the car yet)	차량 표시값 (전력 배분 데이터 대기)
 CAR SHOWS  drive	차량 표시 주행값
 with engine: + = charging the battery, - = still using it	엔진 작동 중: + = 배터리 충전, - = 배터리 사용
@@ -803,7 +800,6 @@ not available yet	아직 사용 불가
 nothing received	수신 데이터 없음
 item(s)	항목
 items	항목
-(demo)	(데모)
 Loading...	불러오는 중...
 Doom stopped	Doom 종료됨
 Doom stopped:	Doom 종료됨:
@@ -959,7 +955,6 @@ Open	열기
 Close	닫기
 OEM	순정 제어
 Exhaust Flap	배기 밸브
-Disarmed — simulated (safe)	비활성 — 시뮬레이션
 Armed — actuates the real valve	활성 — 실제 밸브 작동
 Tuning software	튜닝 소프트웨어
 Off — nothing is sent to the car (safe)	꺼짐 — 차량에 전송하지 않음
@@ -1083,7 +1078,6 @@ Pick a map	맵 선택
 SIM	시뮬레이션
 Selected map — accepted by the DME	선택한 맵 — DME 수락
 Sending	전송 중
-Simulated	시뮬레이션
 Start the engine first — Max Cooling needs over	먼저 시동을 거세요 — 최대 냉각 최소 회전수
 The engine light may flash while the map changes — that is normal	맵 변경 중 엔진 경고등이 깜빡일 수 있습니다. 정상 동작입니다.
 UNKNOWN	알 수 없음
@@ -1104,7 +1098,6 @@ not sent:	전송 안 됨:
 real control blocked:	실제 제어 차단:
 real flap control is not validated/authorised on this build	이 빌드는 실제 밸브 제어가 검증·승인되지 않았습니다
 selected — press Apply to send	선택됨 — 적용을 눌러 전송
-simulated (safe) mode	시뮬레이션 모드
 unexpected reply	예상하지 못한 응답
 accepted by the DME	DME가 수락함
 confirmed by the DME	DME에서 확인됨
@@ -1113,7 +1106,6 @@ Map 1	맵 1
 Map 2	맵 2
 Map 3	맵 3
 Map 4	맵 4
-Disarmed · simulated (safe)	비활성 · 시뮬레이션
 Armed · actuates the real valve	활성 · 실제 밸브 작동
 Off · nothing is sent to the car (safe)	꺼짐 · 차량에 전송하지 않음
 BM3 · engine map, burbles, ASD	BM3 · 엔진 맵, 버블, ASD
@@ -1197,12 +1189,10 @@ Diagnostics is read-only	진단은 읽기 전용입니다
 Not read yet	아직 읽지 않음
 Not read / unavailable	읽지 않음 / 사용 불가
 Reading CBS (read-only)...	CBS 읽는 중 (읽기 전용)...
-CBS read stopped (demo enabled)	CBS 읽기 중단 (데모 활성)
 CBS read complete	CBS 읽기 완료
 read(s) failed; see below	개 읽기 실패; 아래 확인
 CBS read failed:	CBS 읽기 실패:
 Reset is off - turn on "Service reset" in Settings	초기화가 꺼져 있습니다. 설정에서 정비 주기 초기화를 켜세요.
-No reset in demo mode	데모 모드에서는 초기화할 수 없습니다
 CBS read in progress - wait before resetting	CBS 읽는 중입니다. 완료 후 초기화하세요.
 Reset is limited to native brake fluid and vehicle check items	차량이 제공한 브레이크액·차량 점검 항목만 초기화할 수 있습니다
 Asking the instrument cluster what can be reset...	초기화 가능한 항목을 계기판에 확인 중...
@@ -1234,13 +1224,11 @@ CBS details	CBS 상세
 Reading...	읽는 중...
 Read CBS	CBS 읽기
 UDS / UNVERIFIED	UDS / 미검증
-DEMO: diagnostic requests disabled	데모: 진단 요청 비활성
 UDS candidate:	UDS 해석 후보:
 counter	횟수
 availability	잔여 수명
 interval	주기
 remaining	잔여량
-DEMO: diagnostic reads are disabled	데모: 진단 읽기 비활성
 fault|faults	고장
 charge|charges	충전
 messages|messages	메시지
@@ -1695,7 +1683,6 @@ min recorded	분 기록됨
 not identified yet	아직 식별 안 됨
 read error	읽기 오류
 status 0x	상태 0x
-synthetic demo	합성 데모
 waiting for EGS	EGS 응답 대기
 saved	저장됨
 current session	이번 실행
@@ -1736,7 +1723,6 @@ and Maps shows its trip bar (time, distance, arrival).	지도에 시간·거리�
 Asking aa-on-cluster...	aa-on-cluster에 요청 중...
 Android Auto on cluster not installed	계기판 Android Auto 미설치
 Install it (0.5 or newer) from the Store.	스토어에서 0.5 이상 버전을 설치하세요.
-Until then this is a demo.	설치 전에는 데모로 표시됩니다.
 Unknown firmware	알 수 없는 펌웨어
 Android Auto map is off	Android Auto 지도 꺼짐
 aa-on-cluster does not know this firmware	aa-on-cluster가 이 펌웨어를 인식하지 못해
@@ -1760,7 +1746,6 @@ Applying...	적용 중...
 Not applied:	적용 실패:
 Asking for a restart...	재시작 요청 중...
 Restart refused:	재시작 거부:
-Demo: the head unit would restart now	데모: 실제 환경에서는 지금 재시작합니다
 Accelerator pedal (relative)	가속 페달 (상대값)
 Accelerator pedal angle (normalised)	가속 페달 각도 (정규화)
 Accelerator pedal position D	가속 페달 위치 D
@@ -2995,7 +2980,6 @@ snapshot	스냅숏
 extended data	확장 데이터
 sheet closed before the end: open it again to read the rest	끝나기 전에 창이 닫힘: 나머지를 읽으려면 다시 여세요
 No scan yet: scan first, then open this again.	아직 스캔 없음: 먼저 스캔한 뒤 다시 여세요.
-Demo data: nothing was read from a car.	데모 데이터: 차량에서 읽은 것이 없습니다.
 engine identifiers	엔진 식별자
 no engine unit in the scan	스캔에 엔진 제어기 없음
 keep this open, then Refresh.	열어 둔 채 새로 고침을 누르세요.
@@ -3304,7 +3288,6 @@ Next recording	다음 저장 기록
 Recording is off until you switch it on	켜기 전까지 기록이 꺼져 있습니다
 Settings > Save the last minute. Until then nothing is read or saved.	설정 > 최근 1분 저장. 그때까지는 아무것도 읽거나 저장하지 않습니다.
 Recordings:	저장 기록:
-demo data	데모 데이터
 The files: the app's data folder, recordings/	파일: 앱 데이터 폴더의 recordings/
 Back to G-force	G 센서로 돌아가기
 Accelerating:	가속:

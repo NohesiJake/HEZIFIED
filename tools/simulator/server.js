@@ -26,7 +26,16 @@ const server=http.createServer((req,res)=>{
         req.on('data',chunk=>{if(tooLarge)return;body+=chunk;if(body.length>16000){tooLarge=true;send(res,413,'text/plain','Request too large');}});
         req.on('end',()=>{
             if(tooLarge)return;busy=true;
-            try{const cv=simulator.render(JSON.parse(body));send(res,200,'image/png',cv.png());}
+            try{
+                const input=JSON.parse(body);
+                const cv=simulator.render(input,summary=>res.setHeader('X-HEZIFIED-Simulation',JSON.stringify(summary)));
+                // Keep the synthetic origin visible in standalone PNG exports.
+                if(input.transport){
+                    cv.fillRect(0,0,34,15,'#081322');
+                    cv.text('SIM',4,12,12,'#ffc464',{literal:true});
+                }
+                send(res,200,'image/png',cv.png());
+            }
             catch(e){send(res,400,'text/plain','Invalid simulation input');}
             finally{busy=false;}
         });return;

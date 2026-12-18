@@ -13,13 +13,13 @@ const Measurements = require('./hz_measurements');
  * speed (CALC: from the pressure ratio), the wastegate position (EST: worked out from boost against target and the
  * throttle) and the port injection (duty, ethanol,
  * the injector check), which needs the port-injection controller's data (MHD + ReFlex): until it is there, the
- * injectors stand still and the check reads NO DATA. Demo mode shows everything moving.
+ * injectors stand still and the check reads NO DATA.
  *
  *   drawLive(cv, t, d, st, G, L, o)
  *     d   the car's values (boost, boostTarget, iat, lambda, rpm, throttle, lpfp, hpfp; null = none)
  *     st  this page's state, kept by main.js between frames ({ tab: 'turbo' | 'port' })
  *     L   { W (width), bottom, offX } on the full-screen layout (as qm_exhaust.js)
- *     o   { P, pU, pDec, T, tU, baro, demo, port, portFitted } units, outside air (kPa), demo mode, the port injection
+ *     o   { P, pU, pDec, T, tU, baro, port, portFitted } units, outside air (kPa), the port injection
  *         data if any, whether the car has a port injection kit (Settings: Port injection; without one the Port tab
  *         says so and shows the direct injection side); sensorFaults = { codes, at, ago } from the last fault scan
  *         port = { duty (%), ethanol (%), faults: [cylinders with an open / short circuit] }
@@ -372,13 +372,6 @@ function sensors(cv, d, o, box, F) {
     }
 }
 
-function demoEthanol(t) { return 42 + Math.sin(t * 0.3) * 0.6; }
-function portSim(t, d) {
-    // demo: port injection comes in with load (as a ReFlex map does), injector 5 shows an open circuit for a while
-    const load = clamp(isNum(d.boost) ? d.boost / 1.7 : 0, 0, 1), c = (t % 24) / 24;
-    const duty = Math.min(95, Math.max(0, (load - 0.35) / 0.65) * 58 * 1.18);
-    return { duty, ethanol: demoEthanol(t), faults: c > 0.15 && c < 0.32 ? [5] : [], demo: true };
-}
 /** One injector's spray: a fine cone of fuel from the nozzle (nx, ny) down the runner, len long, with droplets
  * streaming down it and a mist where it lands; a flash on the injector (tx, ty) while it is open. a: 1 while it fires,
  * fading to 0 after (the mist hangs a moment); seed: the cylinder, so each spray's droplets differ. */
@@ -415,7 +408,7 @@ function spray(cv, tx, ty, nx, ny, len, t, seed, a, open) {
 
 function drawPort(cv, t, d, st, o, box, cols) {
     const art = artOf();
-    const pd = o.demo ? portSim(t, d) : o.port && o.port.status === 'VALID' ? o.port : null;
+    const pd = o.port && o.port.status === 'VALID' ? o.port : null;
     const none = !pd && !o.portFitted;
     const portState = o.port && o.port.status;
     const portWhy = portState === 'STALE' ? 'Port readings expired' : portState === 'UNAVAILABLE' || portState === 'INVALID' ? 'Port data unavailable' : portState === 'WAITING' ? 'Waiting for port data' : 'Port controller unsupported';
@@ -428,7 +421,7 @@ function drawPort(cv, t, d, st, o, box, cols) {
     const fired = {};
     ORDER.forEach((cyl, kk) => {
         const len = 0.05 + duty / 100 * 0.12;
-        fired[cyl] = o.demo && duty > 0.5 && faults.indexOf(cyl) < 0 && ((st.cyc - kk / 6 + 1) % 1) < len;
+        fired[cyl] = false; // No cylinder-level firing signal.
     });
     let F = null;
     if (art) {
@@ -473,7 +466,7 @@ function drawPort(cv, t, d, st, o, box, cols) {
     }
     sensors(cv, d, o, box, F);
     const status = none ? 'NOT FITTED · DIRECT INJECTION ONLY' : !pd ? portWhy.toUpperCase() : faults.length ? 'INJECTOR ' + faults.join(', ') + ' FAULT REPORTED' : isNum(duty) ? 'PORT DUTY REPORTED' : 'NO PORT DUTY';
-    chip(cv, status + (pd && pd.demo ? ' · DEMO' : ''), box.x + box.w - 6, box.y + 2, none ? GOLD : !pd ? ORANGE : faults.length ? ORANGE : duty > 0.5 ? CYAN : GOLD);
+    chip(cv, status, box.x + box.w - 6, box.y + 2, none ? GOLD : !pd ? ORANGE : faults.length ? ORANGE : duty > 0.5 ? CYAN : GOLD);
     // left: low pressure fuel, high pressure (direct injection rail), boost
     const [c1, c2] = cols, gap = 12, ch = (c1.h - 2 * gap) / 3;
     const fd = o.pU === 'bar' ? 1 : 0;
@@ -488,7 +481,7 @@ function drawPort(cv, t, d, st, o, box, cols) {
         label(cv, 'PORT INJECTION', c2.x + 20, c2.y + 32);
         cv.text('NOT FITTED', c2.x + 20, c2.y + 76, 30, '#6b6f76', { font: 'bold', spacing: 0.1 });
         const reported = isNum(d.ethanol);
-        const detail = reported ? fmt(d.ethanol, 1) + '% · ' + (o.demo ? 'Simulated' : 'Engine-reported') : o.etWhy || 'No reported ethanol';
+        const detail = reported ? fmt(d.ethanol, 1) + '% · ' + 'Engine-reported' : o.etWhy || 'No reported ethanol';
         Secondary.fit(cv, 'ENGINE ETHANOL', c2.x + 20, c2.y + hk - 46, 16, DIM, c2.w - 40);
         Secondary.fit(cv, detail, c2.x + 20, c2.y + hk - 18, 18, reported ? CYAN : CREAM, c2.w - 40);
         const lam = d.lambda;
@@ -502,18 +495,18 @@ function drawPort(cv, t, d, st, o, box, cols) {
     for (let i = 0; i < 6; i++) {
         const cyl = i + 1, gx = c2.x + 20 + (i % 3) * (gw + 8), gy = c2.y + 44 + Math.floor(i / 3) * (gh + 8);
         const bad = faults.indexOf(cyl) >= 0, on = fired[cyl];
-        const col = bad ? RED : on && o.demo ? CYAN : faultData ? GREEN : DIM;
+        const col = bad ? RED : faultData ? GREEN : DIM;
         cv.roundRect(gx, gy, gw, gh, 4, Secondary.C.raised);
         cv.fillRect(gx + 4, gy + 3, Math.min(30, gw - 8), 2, col);
         cv.text(String(cyl), gx + 10, gy + gh / 2 + 9, 24, CREAM, { font: 'num' });
-        cv.text(bad ? 'FAULT' : on && o.demo ? 'FIRE' : faultData ? 'CLEAR' : '--', gx + gw - 8, gy + gh / 2 + 6, 13, col, { align: 'right', font: 'bold' });
+        cv.text(bad ? 'FAULT' : faultData ? 'CLEAR' : '--', gx + gw - 8, gy + gh / 2 + 6, 13, col, { align: 'right', font: 'bold' });
 
     }
     Secondary.fit(cv, !pd ? portWhy : faults.length ? 'Injector ' + faults[0] + ': fault reported' : faultData ? 'No reported injector faults' : 'Fault status unavailable', c2.x + 20, c2.y + hk - 12, 16, !pd ? DIM : faults.length ? RED : faultData ? GREEN : DIM, c2.w - 40);
     card(cv, c2.x, c2.y + hk + gap, c2.w, rh, { label: 'PORT DUTY', value: isNum(duty) ? String(Math.round(duty)) : '--', unit: '%', bar: isNum(duty) ? duty / 100 : null, barColor: CYAN, color: isNum(duty) && duty > 85 ? ORANGE : CREAM });
-    const et = o.demo && pd ? pd.ethanol : d.ethanol;
+    const et = d.ethanol;
     card(cv, c2.x, c2.y + hk + rh + 2 * gap, c2.w, rh, { label: 'ETHANOL', value: fmt(et, 1), unit: '% E', bar: isNum(et) ? et / 100 : null, barColor: GREEN,
-        sub: o.demo ? 'Simulated' : isNum(et) ? 'Engine-reported' : o.etWhy || 'No reported ethanol' });
+        sub: isNum(et) ? 'Engine-reported' : o.etWhy || 'No reported ethanol' });
 }
 
 function drawLive(cv, t, d, st, G, L, o) {     // t: seconds (the animations' clock)
@@ -521,10 +514,10 @@ function drawLive(cv, t, d, st, G, L, o) {     // t: seconds (the animations' cl
     const W = L.W || 1600, top = G.TOP + 18, bot = (L.bottom || G.BOTTOM) - 8;
     OFFX = L.offX || 0;
     if (st.tab !== 'port') st.tab = 'turbo';
-    Hold.scope('live.', [st.tab, L.W, o.pU, o.tU, o.demo].join('|'));
+    Hold.scope('live.', [st.tab, L.W, o.pU, o.tU].join('|'));
     const colW = Math.min(330, Math.round(W * 0.19)), lx = 24, cx = lx + colW + 16, cw = W - 2 * cx, rx = W - 24 - colW;
     panel(cv, cx, top, cw, bot - top);
-    const lw = label(cv, st.tab === 'turbo' ? 'TURBO · LIVE VIEW' : o.portFitted || o.demo || o.port ? 'PORT INJECTION · LIVE VIEW' : 'FUEL SYSTEM · LIVE VIEW', cx + 24, top + 34);
+    const lw = label(cv, st.tab === 'turbo' ? 'TURBO · LIVE VIEW' : o.portFitted || o.port ? 'PORT INJECTION · LIVE VIEW' : 'FUEL SYSTEM · LIVE VIEW', cx + 24, top + 34);
     if (st.tab === 'turbo') {     // rpm and what the turbo is doing, after the title
         const ph = phaseOf(d);
         let x = cx + 24 + lw + 28;
@@ -539,4 +532,4 @@ function drawLive(cv, t, d, st, G, L, o) {     // t: seconds (the animations' cl
     if (st.tab === 'port') drawPort(cv, t, d, st, o, box, cols); else drawTurbo(cv, t, d, st, o, box, cols);
 }
 
-module.exports = { demoEthanol, drawLive, wgEstimate, pressureRatio, turboSpeed };
+module.exports = { drawLive, wgEstimate, pressureRatio, turboSpeed };

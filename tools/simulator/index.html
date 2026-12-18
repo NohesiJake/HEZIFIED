@@ -34,6 +34,15 @@ small{color:var(--muted)}#message{color:#a8cbec;min-height:19px;margin-top:8px}.
 .hex-group input[type=text]{font:14px Consolas,monospace}
 .hex-group input::placeholder{color:#94abc4}
 nav button[data-value$="pro"]{min-width:116px;white-space:nowrap}
+.sim-heading{justify-content:space-between;margin-bottom:12px}.sim-heading h2{margin:0}
+#transport{grid-template-columns:repeat(auto-fit,minmax(195px,1fr))}
+#transport select{width:100%}#transport select:disabled{opacity:.5}
+#transport+.note{padding:12px 0 0;line-height:1.5}
+.result{display:flex;flex-wrap:wrap;gap:5px 14px;align-items:center;padding:10px 15px;background:#0a1421}
+#outcome{font-size:13px;color:#70dbbd}#outcome.blocked{color:var(--warn)}
+#events{font-size:12px;color:#b3cae1}
+.preview:fullscreen #screen{min-height:0;overflow:hidden}
+.preview:fullscreen img{max-height:calc(100vh - 185px)}
 </style>
 </head>
 <body>
@@ -60,11 +69,32 @@ nav button[data-value$="pro"]{min-width:116px;white-space:nowrap}
 </section>
 <section class="preview" id="preview">
 <div class="preview-toolbar"><strong id="surface-title">PHANTOM · Dashboard</strong><div class="row"><button id="sweep">Startup sweep</button><button id="capture">Save PNG</button><button id="full">Fullscreen</button></div></div>
+<div class="result" role="status"><strong id="outcome">SIMULATION</strong><span id="events"></span></div>
 <div id="screen"><img id="frame" alt="Rendered HEZIFIED simulation"></div>
 <p class="note" id="boundary">Native 1600 × 520 preview. All readings are simulated.</p>
 </section>
+<section class="panel section" aria-labelledby="transport-title">
+<div class="row sim-heading"><h2 id="transport-title">Renderer simulation</h2>
+<div class="row"><button id="g80">G80 M3 · iDrive 8</button><button id="x3">X3 · iDrive 7</button><button id="reconnect">Reconnect renderer</button></div></div>
+<div class="controls" id="transport">
+<label>Platform<select id="generation"><option value="id8">iDrive 8</option><option value="id7">iDrive 7</option></select></label>
+<label>Renderer<select id="link"><option value="connected">Connected</option><option value="disconnected">Disconnected</option><option value="discovering">Discovering targets</option></select></label>
+<label>Target and layers<select id="slot">
+<option value="ack">All layers shown</option><option value="free">Available · no holder</option>
+<option value="waiting">Awaiting target event</option><option value="partial">Missing layer acknowledgement</option>
+<option value="occupied">Occupied · other holder</option><option value="unknown">Unknown holder</option>
+<option value="stock">Factory display priority</option><option value="suspended">Layer suspended</option>
+<option value="refused">Layer refused</option><option value="invalid">Invalid target size</option>
+<option value="unsupported">Target unsupported</option></select></label>
+<label>Widget selection<select id="selection"><option value="selected">Selected</option><option value="unselected">Unselected</option><option value="unknown">Unknown</option></select></label>
+<label>Shared safety hold<select id="hold"><option value="off">Released</option><option value="on">Active</option></select></label>
+<label>HUD<select id="hud"><option value="enabled">Enabled</option><option value="disabled">Disabled</option></select></label>
+<label>Simulated apps<select id="peer"><option value="solo">HEZIFIED only</option><option value="idle">+ Queensland · idle</option><option value="claim">+ Queensland · using target</option></select></label>
+</div>
+<p class="note">The presets recreate reported symptoms with synthetic events. The dashboard stays available when a simulated cluster or HUD is blocked. Select a display above to inspect its output.</p>
+</section>
 <section class="panel section">
-<h2>Vehicle scenarios</h2>
+<h2>Simulated telemetry scenarios</h2>
 <div class="scenarios" id="scenarios"></div><div class="row" style="margin-top:12px"><button id="pause" disabled>Pause motion</button><button id="reset">Reset simulator</button><small id="status">Reference telemetry active</small></div>
 </section>
 <section class="panel section">
@@ -78,7 +108,7 @@ nav button[data-value$="pro"]{min-width:116px;white-space:nowrap}
 const $=id=>document.getElementById(id);
 const names={dashboard:'Main dashboard',id7:'iDrive 7 full panel',compact:'iDrive 8 Compact',wide:'iDrive 8 Wide',big:'iDrive 8 Big',panorama:'iDrive 8 Panorama',hud:'Head-up display'};
 const titleFor=v=>v.toUpperCase().replace(/PRO$/,' PRO');
-const scenic=[['approved','Design reference'],['performance','42.5 PSI demo'],['shift','Shift lights'],['cold','Cold start'],['idle','Idle'],['normal','Normal operation'],['acceleration','Acceleration'],['gears','Gear changes'],['high','High RPM'],['warning','Warnings'],['missing','Missing telemetry'],['stale','Stale telemetry'],['disconnected','Disconnect'],['recovered','Recovery']];
+const scenic=[['approved','Design reference'],['performance','42.5 PSI demo'],['shift','Shift lights'],['cold','Cold start'],['idle','Idle'],['normal','Normal operation'],['acceleration','Acceleration'],['gears','Gear changes'],['high','High RPM'],['warning','Warnings'],['missing','Missing telemetry'],['invalid','Invalid signals'],['stale','Stale telemetry'],['disconnected','Disconnect'],['recovered','Recovery']];
 const labels={rpm:'Engine RPM',speed:'Road speed',boost:'Boost actual',boostTarget:'Boost target',oil:'Oil temperature',coolant:'Coolant temperature',gearbox:'Transmission temperature',iat:'Intake temperature',throttle:'Throttle',lambda:'Lambda',ethanol:'Ethanol',lpfp:'LP fuel pressure',hpfp:'HP fuel pressure',torque:'Torque',power:'Power',gLat:'Lateral G',gLong:'Longitudinal G'};
 let schema,state,prefs,slots,rendering=false,pending=false,objectUrl,frameBlob,animation=null,phase=0,resetHistory=true,started=null,sweepTimer=null,stopped=false;
 const controls=new Map();
@@ -101,6 +131,8 @@ function unit(k){
  if(k==='ethanol'||k==='throttle')return '%';if(k==='gLat'||k==='gLong')return 'g';return '';
 }
 function refresh(){
+ $('selection').disabled=$('generation').value!=='id8'||prefs.surface==='hud';
+ $('hud').disabled=prefs.surface!=='hud';
  for(const [k,c] of controls){
   const [lo,hi,step]=schema.limits[k];const val=state[k];
   c.range.value=Number.isFinite(val)?val:lo;c.number.min=conv(k,lo);c.number.max=conv(k,hi);
@@ -120,12 +152,18 @@ async function draw(){
  try{
   const params={...prefs,intro:started==null?1:Math.min(1,(performance.now()-started)/1500)};
   const reset=resetHistory;resetHistory=false;
-  const response=await fetch('/render',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({preferences:params,telemetry:state,reset})});
+  const response=await fetch('/render',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({preferences:params,telemetry:state,reset,transport:transport()})});
   if(!response.ok)throw Error('Preview unavailable');
-  frameBlob=await response.blob();const fresh=URL.createObjectURL(frameBlob);
+  const summary=JSON.parse(response.headers.get('X-HEZIFIED-Simulation'));
+  const blob=await response.blob();
+  if(stopped)return;
+  showTransport(summary);frameBlob=blob;const fresh=URL.createObjectURL(frameBlob);
   if(objectUrl)URL.revokeObjectURL(objectUrl); objectUrl=fresh;$('frame').src=objectUrl;
   $('message').textContent='';
- }catch(e){$('message').textContent='Local render failed. Retry or reset the simulator.';}
+ }catch(e){
+  frameBlob=null;$('frame').removeAttribute('src');$('outcome').textContent='SIMULATION · Frame unavailable';$('events').textContent='';
+  $('message').textContent='Local render failed. Retry or reset the simulator.';
+ }
  finally{rendering=false;if(pending)draw()}
 }
 function buildFields(){
@@ -147,7 +185,7 @@ function buildFields(){
 }
 function halt(){if(animation!==null)clearInterval(animation);animation=null;$('pause').disabled=true}
 function scenario(key){
- halt();resetHistory=true;prefs.status=['missing','stale','disconnected'].includes(key)?key:'normal';
+ halt();resetHistory=true;prefs.status=['missing','invalid','stale','disconnected'].includes(key)?key:'normal';
  $('status').textContent=scenic.find(x=>x[0]===key)?.[1]||'Reference telemetry';
  if(key==='acceleration'||key==='gears'){
    state={...schema.scenarios.normal};phase=0;$('pause').disabled=false;
@@ -211,6 +249,52 @@ function selectLayout(v){
  fill('accent',pro?list('dashAccent'):schema.accents,prefs.accent);
  if(pro)for(const field of schema.proFields.filter(f=>f.key.startsWith('pro')))$(field.key).value=prefs[field.key];
 }
+let recoveryTimer=null;
+const transport=()=>Object.fromEntries(Array.from($('transport').querySelectorAll('select'),el=>[el.id,el.value]));
+function resetTransport(){
+ clearTimeout(recoveryTimer);recoveryTimer=null;
+ for(const el of $('transport').querySelectorAll('select'))el.selectedIndex=0;
+}
+function chooseSurface(value){
+ prefs.surface=$('surface').value=value;
+ if(value==='id7')$('generation').value='id7';
+ else if(!['dashboard','hud'].includes(value))$('generation').value='id8';
+}
+function showTransport(summary){
+ const s=summary,owner=s.holder==='free'?'no holder':s.holder+' holder';
+ $('outcome').textContent='SIMULATION · '+s.generation+' '+s.output+' · '+s.reason;
+ $('outcome').classList.toggle('blocked',s.shown!==s.expected);
+ $('events').textContent='Target '+s.state+' · '+owner+' · Layers shown '+s.shown+'/'+s.expected+' · '+s.peer;
+}
+function presetVehicle(key){
+ resetTransport();selectLayout('twinpro');prefs.units=$('units').value='imperial';
+ if(key==='x3'){
+  chooseSurface('id7');$('slot').value='waiting';
+ }else{
+  chooseSurface('compact');$('slot').value='free';$('selection').value='unknown';
+ }
+ scenario(key);
+ $('status').textContent=key==='x3'?'X3 · connected without panel confirmation':'G80 M3 · no reported holder, selection unknown';
+}
+function bindTransport(){
+ for(const el of $('transport').querySelectorAll('select'))el.onchange=()=>{
+  if(el.id==='generation'&&!['hud','dashboard'].includes(prefs.surface))
+    chooseSurface(el.value==='id7'?'id7':'compact');
+  if(el.id==='link'){clearTimeout(recoveryTimer);recoveryTimer=null}
+  refresh();request();
+ };
+ for(const key of ['g80','x3'])$(key).onclick=()=>presetVehicle(key);
+ $('reconnect').onclick=()=>{
+  clearTimeout(recoveryTimer);
+  const steps=['disconnected','discovering','connected'];
+  function next(){
+   if(stopped)return;
+   $('link').value=steps.shift();request();
+   recoveryTimer=steps.length?setTimeout(next,750):null;
+  }
+  next();
+ };
+}
 async function init(){
  schema=await (await fetch('/schema')).json();$('version').textContent='v'+schema.version+' beta · Interactive desktop simulator';
  slots=structuredClone(schema.layoutDefaults);state={...schema.scenarios.reference};prefs={layout:'phantom',surface:'dashboard',units:'imperial',theme:'night',accent:'phantom',profile:'custom',gauge:'gearbox',aux:'off',trace:'boost',status:'normal'};
@@ -223,14 +307,14 @@ async function init(){
    fill(field.key,field.options,field.options[0][0]);
    sel.onchange=()=>{prefs[field.key]=slots[prefs.layout][field.key]=sel.value;presetColor(field.key);refresh();request()};
  }
- for(const k of ['surface','units','theme','accent','profile','gauge','aux','trace'])$(k).onchange=()=>{prefs[k]=$(k).value;if(['gauge','aux','accent'].includes(k))slots[prefs.layout][k]=prefs[k];presetColor(k);refresh();request()};
- buildFields();buildColors();
- for(const [k,title] of scenic){const b=document.createElement('button');b.textContent=title;if(['warning','missing','stale','disconnected'].includes(k))b.className='danger';b.onclick=()=>scenario(k);$('scenarios').append(b)}
+ for(const k of ['surface','units','theme','accent','profile','gauge','aux','trace'])$(k).onchange=()=>{if(k==='surface')chooseSurface($(k).value);else prefs[k]=$(k).value;if(['gauge','aux','accent'].includes(k))slots[prefs.layout][k]=prefs[k];presetColor(k);refresh();request()};
+ buildFields();buildColors();bindTransport();
+ for(const [k,title] of scenic){const b=document.createElement('button');b.textContent=title;if(['warning','missing','invalid','stale','disconnected'].includes(k))b.className='danger';b.onclick=()=>scenario(k);$('scenarios').append(b)}
  $('pause').onclick=()=>{halt();$('status').textContent='Motion paused'};
- $('reset').onclick=()=>{halt();if(sweepTimer!==null)clearTimeout(sweepTimer);sweepTimer=null;started=null;slots=structuredClone(schema.layoutDefaults);state={...schema.scenarios.reference};prefs.layout='phantom';prefs.status='normal';prefs.units='imperial';prefs.theme='night';prefs.accent='phantom';prefs.profile='custom';prefs.gauge='gearbox';prefs.aux='off';prefs.trace='boost';prefs.surface='dashboard';for(const k of ['surface','units','theme','accent','profile','gauge','aux','trace'])$(k).value=prefs[k];selectLayout('phantom');$('status').textContent='Reference telemetry reset';resetHistory=true;refresh();request()};
+ $('reset').onclick=()=>{halt();resetTransport();if(sweepTimer!==null)clearTimeout(sweepTimer);sweepTimer=null;started=null;slots=structuredClone(schema.layoutDefaults);state={...schema.scenarios.reference};prefs.layout='phantom';prefs.status='normal';prefs.units='imperial';prefs.theme='night';prefs.accent='phantom';prefs.profile='custom';prefs.gauge='gearbox';prefs.aux='off';prefs.trace='boost';prefs.surface='dashboard';for(const k of ['surface','units','theme','accent','profile','gauge','aux','trace'])$(k).value=prefs[k];selectLayout('phantom');$('status').textContent='Reference telemetry reset';resetHistory=true;refresh();request()};
  $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('preview').requestFullscreen();
  $('capture').onclick=()=>{if(!frameBlob)return;const url=URL.createObjectURL(frameBlob),a=document.createElement('a');a.href=url;a.download='HEZIFIED-'+prefs.layout+'-'+prefs.surface+'-DEMO.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)};
- $('sweep').onclick=sweep;$('quit').onclick=async()=>{halt();stopped=true;pending=false;if(sweepTimer!==null)clearTimeout(sweepTimer);await fetch('/quit',{method:'POST'});$('message').textContent='Simulator stopped. You can close this page.';};
+ $('sweep').onclick=sweep;$('quit').onclick=async()=>{halt();clearTimeout(recoveryTimer);stopped=true;pending=false;if(sweepTimer!==null)clearTimeout(sweepTimer);await fetch('/quit',{method:'POST'});$('message').textContent='Simulator stopped. You can close this page.';};
  selectLayout('racepro');state={...schema.scenarios.approved};$('status').textContent='Design reference';refresh();sweep();
 }
 init().catch(()=>{$('message').textContent='Simulator initialization failed. Restart the local launcher.'});

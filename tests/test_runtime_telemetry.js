@@ -34,7 +34,7 @@ const cfg = require('../apps/hezified/app.json').config.dme;
     f.fail('lpfp', 'INVALID'); assert.equal(f.snapshot(sample).lpfp, null); assert.equal(f.snapshot(sample).freshness.lpfp.status, 'INVALID');
     f.update('lpfp', 4.2); assert.equal(f.snapshot(sample).lpfp, 4.2);
     f.fail('ethanol', 'UNSUPPORTED'); assert.equal(f.snapshot(sample).ethanol, null);
-    assert.equal(f.snapshot(sample, true).freshness.ethanol.status, 'SIMULATED');
+    assert.deepStrictEqual(f.snapshot(sample, true), f.snapshot(sample, false), 'legacy switch cannot generate data');
     assert.equal(f.snapshot(sample).freshness.oilPressure.status, 'UNSUPPORTED');
     now = 0; assert.equal(f.snapshot(sample).freshness.lpfp.status, 'STALE');
     const confirmed = new Set(); assert.equal(ethanolValue(0, 'UDS', confirmed), null); assert.equal(ethanolValue(55, 'UDS', confirmed), 55);

@@ -23,7 +23,7 @@ const GROUP_OF = {
     maxPower: 'Engine & gauges', powerSource: 'Engine & gauges', maxTorqueKgm: 'Engine & gauges', coldZone: 'Engine & gauges', oilWarn: 'Engine & gauges',
     peaks: 'Engine & gauges', peakHold: 'Engine & gauges', flipLong: 'Engine & gauges', programSteady: 'Engine & gauges', xdrive: 'Engine & gauges',
     flexBlend: 'Fuel mix', tankSize: 'Fuel mix', e85Share: 'Fuel mix', pumpShare: 'Fuel mix',
-    layout: 'System', renderer: 'System', demo: 'System', advanced: 'System', speedRate: 'System',
+    layout: 'System', renderer: 'System', hezifiedActive: 'System', advanced: 'System', speedRate: 'System',
 };
 /**
  * The ambient menu's numbered colours as swatches: a typical BMW order, only a guide (which colour a number is
@@ -50,7 +50,7 @@ const DESC = {
     'Live view': 'Your car\'s turbo and port set-up',
     'Gauges': 'Redline, scales, power, torque, peaks',
     'Page tiles': 'Tiles on Thermals and Fuel & ignition',
-    'Cluster': 'Widget, design, warnings',
+    'Cluster': 'Choose the display, check delivery or return to BMW',
     'HUD': 'Head-up display (experimental)',
     'Boost light': 'Ambient light follows boost and revs',
     'Cabin light': 'Ambient colour, zones, modes',
@@ -58,7 +58,7 @@ const DESC = {
     'Recording': 'Logger, auto-record, Pull Report',
     'Fuel mix': 'E85 blend calculator',
     'Car & safety': 'Stop all, OBD sharing, running apps',
-    'System': 'Demo, renderer, kit settings',
+    'System': 'HEZIFIED activity, health and kit settings',
 };
 const NEW_OF = {
     'Display': 'Screen & units', 'Screen': 'Screen & units', 'Units': 'Screen & units',
@@ -77,10 +77,10 @@ const NEW_OF_KEY = {
     lightsEnable: 'Light show', lightsRest: 'Light show', lightsBudget: 'Light show',
 };
 /** the everyday switches, in this order */
-const QUICK = ['vehicleSession','playLayout', 'clusterWidget', 'hud', 'arm', 'tuner', 'wheelHold', 'wheelAction', 'portInjection', 'ambientBoost', 'cabinMode', 'logAuto', 'pullCoach', 'speedUnit', 'demo'];
+const QUICK = ['hezifiedActive','playLayout', 'clusterWidget', 'hud', 'arm', 'tuner', 'wheelHold', 'wheelAction', 'portInjection', 'ambientBoost', 'cabinMode', 'logAuto', 'pullCoach', 'speedUnit'];
 /** shown only with "Show all settings" on */
 const EXPERT = ['renderer', 'speedRate', 'layout', 'logoSweep', 'programSteady', 'flipLong', 'peakHold', 'boostSource', 'powerSource', 'maxTorqueKgm', 'rpmScale',
-    'platform', 'closeLimit', 'flapHandback', 'lightsRest', 'lightsBudget', 'clusterMode', 'clusterLayout', 'clusterBg', 'hudGrow', 'cabinOrder', 'cabinSpeed',
+    'platform', 'closeLimit', 'flapHandback', 'lightsRest', 'lightsBudget', 'clusterLayout', 'clusterBg', 'hudGrow', 'cabinOrder', 'cabinSpeed',
     'logAutoRpm', 'obdStopOthers', 'ambientFrom'];
 
 let OFFX = 0;
@@ -93,10 +93,13 @@ for (const suffix of layoutKeys) for (const prefix of ['dashAux','dashAccent','d
 for (const k of ['appearanceAccent','dashTheme','dashIntro','dashMotion','traceChannel','traceWindow','coolantAlert','gearboxAlert','iatAlert']) PRESENTATION.add(k);
 for (const k of PRESENTATION) NEW_OF_KEY[k]='Appearance';
 NEW_OF_KEY.logQuality='Recording';
-NEW_OF_KEY.vehicleSession='System';
-const canEditPresentation = (ui) => typeof ui.presentationEdit === 'function' && ui.presentationEdit() === true;
+const ClusterPage = require('./hz_cluster_page');
+const canEditPresentation = (ui) => active(ui) && typeof ui.presentationEdit === 'function' && ui.presentationEdit() === true;
 const groupOf = (s) => (s.key === 'clusterWidget' || /^cluster|^popup|^boostFx$/.test(s.key) ? (NEW_OF_KEY[s.key] || 'Cluster') : NEW_OF_KEY[s.key] || NEW_OF[oldGroupOf(s)] || 'System');
-const STATS_ON = !!require('./qm_checkin').STATS_URL;
+const active = ui => ui.settings.get('hezifiedActive')!==false;
+function setUser(ui,key,v) {
+    if (key==='hezifiedActive' || active(ui)) return ui.settings.set(key,v,'user');
+}
 const expertHidden = (ui, s) => EXPERT.indexOf(s.key) >= 0 && ui.settings.get('advanced') !== true;
 function fit(cv, s, size, w, opt) {
     if (cv.textWidth(s, size, opt) <= w) return s;
@@ -131,14 +134,21 @@ function prev(settings, s) {
 }
 
 /** The cards of a group: settings, plus the logger's channels (Datalogger) and the kit's own list (System). */
-function cards(ui, groupShown) {
+function cards(ui, groupShown, probe) {
     const st = ui.settings, out = [], quick = groupShown === 'Quick settings';
     let hidden = 0;
+    const platform=groupShown==='Cluster'?ClusterPage.platform(ui):'unknown';
     const schema = quick ? QUICK.map((k) => (st.schema || []).filter((x) => x.key === k)[0]).filter(Boolean) : (st.schema || []);
     schema.forEach((s) => {
         if (/^(dash(Gauge|Accent|Aux)|pro[A-Z])/.test(s.key) && !s.key.toLowerCase().endsWith(st.get('playLayout'))) return;
         if ((s.hidden && !s.cockpitOnly) || (!quick && groupOf(s) !== groupShown)) return;
-        if (s.key === 'statsShare' && !STATS_ON) return;        // (no counter set up yet: the switch would do nothing)
+        if (platform==='ID8' && s.key==='clusterTheme7') return;
+        if (platform==='ID7' && /^(clusterMode|clusterLayout|clusterBg)$/.test(s.key)) return;
+        if (s.key === 'statsShare') return;
+        if (!active(ui) && s.key!=='hezifiedActive' && s.key!=='stopAll') {
+            if (!expertHidden(ui,s)) out.push({kind:'inactive',s});
+            return;
+        }
         // a setting that waits on another (app.json "when"): shown locked, saying which one to set first, so every
         // function can be found; a tap opens that one
         if (typeof st.shown === 'function' && !st.shown(s.cockpitOnly ? Object.assign({},s,{hidden:false}) : s)) {
@@ -163,8 +173,29 @@ function cards(ui, groupShown) {
         else out.push({ kind: 'set', s });
     });
     const group = groupShown;
-    if (group === 'Boost light' && ui.ambient && ui.ambient.state) out.unshift({ kind: 'status' });
-    if (group === 'Cabin light' && ui.cabin) out.unshift({ kind: 'cabin' });
+    if (probe) {
+        if ((group==='Diagnostics' && (ui.support || ui.openHealth)) || group==='About HEZIFIED' || group==='System' || (group==='Recording' && ui.logger) || (group==='Car & safety' && ui.running)) return [true];
+        if (hidden) out.push(true);
+        return out;
+    }
+    if (group==='System' || group==='Diagnostics') {
+        if (ui.openHealth) out.unshift(
+            {kind:'link', label:'System Health', value:'Software and display status', key:'system'},
+            {kind:'link', label:'Signal Health', value:'Data availability and freshness', key:'signal'},
+            {kind:'link', label:'Help', value:'Setup and troubleshooting', key:'help'});
+        const i=out.findIndex(c=>c.s && c.s.key==='hezifiedActive');
+        if (i>0) out.unshift(out.splice(i,1)[0]);
+    }
+    if (quick && ui.deviceStatus) out.unshift({kind:'diag', label:'DEVICE STATUS', value:ui.deviceStatus()});
+    if (group==='Cluster') {
+        const order=['clusterWidget','clusterMode','clusterDesign','clusterSize','clusterTheme7','clusterGuide','boostFx'];
+        const rank=c=>{const n=c.s?order.indexOf(c.s.key):-1; return n<0?order.length:n;};
+        out.sort((a,b)=>rank(a)-rank(b));
+        out.unshift({kind:'link',label:'Diagnostics',value:'Targets, layers and safe retry',key:'clusterDetails'},
+            {kind:'link',label:'Restore factory display',value:'Release HEZIFIED cluster and HUD',key:'factory'});
+    }
+    if (group === 'Boost light' && active(ui) && ui.ambient && ui.ambient.state) out.unshift({ kind: 'status' });
+    if (group === 'Cabin light' && active(ui) && ui.cabin) out.unshift({ kind: 'cabin' });
     if ((group === 'Cluster' || group === 'HUD') && ui.cluster) out.unshift({ kind: 'cluster' });
     // the steering-wheel shortcut's line just before its settings, once it is on
     if (group === 'Steering wheel' && ui.wheel && ui.settings.get('wheelHold') && ui.settings.get('wheelHold') !== 'off') {
@@ -172,17 +203,17 @@ function cards(ui, groupShown) {
         out.splice(i < 0 ? out.length : i + 1, 0, { kind: 'wheel' });
     }
     // Running on the car (qm_running.js): Stop all's state first, then every app and tool, running ones first
-    if (group === 'Car & safety' && ui.running) {
+    if (group === 'Car & safety' && active(ui) && ui.running) {
         out.unshift({ kind: 'runhead' });
         const r = ui.running();
         r.apps.forEach((it) => out.push({ kind: 'run', it, tool: false }));
         r.tools.forEach((it) => out.push({ kind: 'run', it, tool: true }));
     }
-    if (group === 'Recording' && ui.logger) {
+    if (group === 'Recording' && active(ui) && ui.logger) {
         ui.logger.allChannels().forEach((c) => out.push({ kind: 'chan', key: c[0], label: 'Record ' + c[1] }));
     }
-    if (group === 'System' && ui.openKit) out.push({ kind: 'kit' });
-    if (group === 'Appearance') {
+    if (group === 'System' && active(ui) && ui.openKit) out.push({ kind: 'kit' });
+    if (group === 'Appearance' && active(ui)) {
         out.splice(2, 0, { kind: 'layoutReset' }, { kind: 'currentReset' }, { kind: 'presentationReset' });
         if (ui.previewDashboard) out.push({ kind: 'layoutPreview' });
     }
@@ -191,10 +222,10 @@ function cards(ui, groupShown) {
         const d = ui.support();
         out.push(
             {kind:'diag', label:'BUILD', value:d.version + ' / ' + d.build},
-            {kind:'diag', label:'SESSION', value:d.session + (d.nextLaunchPending ? ' · restart pending' : '')},
+            {kind:'diag', label:'SESSION', value:d.session},
             {kind:'diag', label:'LAYOUT / PROFILE', value:d.layout + ' / ' + d.profile},
             {kind:'diag', label:'RENDERER / CLUSTER', value:d.renderer + ' / ' + d.cluster},
-            {kind:'diag', label:'FRESHNESS', value:'Valid '+d.freshness.VALID+' · Sim '+d.freshness.SIMULATED+' · Stale '+d.freshness.STALE},
+            {kind:'diag', label:'FRESHNESS', value:'Valid '+d.freshness.VALID+' · Stale '+d.freshness.STALE},
             {kind:'diag', label:'UNAVAILABLE / INVALID', value:String(d.freshness.UNAVAILABLE)+' / '+d.freshness.INVALID},
             {kind:'diag', label:'PERFORMANCE', value:d.performance.frames+' frames · '+d.performance.averageMs+' ms avg'},
             {kind:'diag', label:'RECENT ERROR CATEGORIES', value:d.recent.slice(-3).join(' / ') || 'None'},
@@ -217,7 +248,8 @@ function drawSettings(cv, t, G, ui, lay) {
     OFFX = lay.offX || 0;
     const st = ui.settings, S = ui.state, W = lay.W || 1600, top = G.TOP + 18, bot = (lay.bottom || G.BOTTOM) - 8;
     if (SHOWN.indexOf(S.group) < 0) S.group = SHOWN[0];
-    const groups = SHOWN.filter((g) => g==='Developer & Support' ? !!(ui.debug && ui.debug.info) : cards(ui, g).length > 0);
+    const groups = SHOWN.filter((g) => g==='Developer & Support' ? !!(ui.debug && ui.debug.info) : cards(ui, g, true).length > 0);
+    if (ui.openHealth) groups.push('System Health');
 
     /* ---- groups ---- */
     const gx = 24, gw = 250, gh = Math.min(50, (bot - top - 30) / groups.length);
@@ -225,15 +257,22 @@ function drawSettings(cv, t, G, ui, lay) {
     groups.forEach((g, i) => {
         const y = top + 15 + i * gh, on = g === S.group;
         if (on) { cv.fillRect(gx, y + 4, 4, gh - 8, '#2f74ff'); cv.fillRect(gx + 4, y + 4, gw - 22, gh - 8, [47, 116, 255, 46]); }
-        cv.text(g.toUpperCase(), gx + 24, y + gh / 2 + 6, 16, on ? '#ffffff' : '#9fb0cc', { font: 'bold', spacing: 0.2 });
-        target(cv, gx + 4, y + 4, gw - 16, gh - 8, () => {
+        const labelSize=Math.min(16,Math.max(12,Math.floor(gh-4)));
+        cv.text(fit(cv,g.toUpperCase(),labelSize,gw-40,{font:'bold',spacing:0.2}), gx + 24, y + gh / 2 + labelSize*0.36, labelSize, on ? '#ffffff' : '#9fb0cc', { font: 'bold', spacing: 0.2 });
+        target(cv, gx + 4, y, gw - 16, gh, () => {
+            if (g==='System Health') return ui.openHealth('system');
+            S.clusterDetails=false; S.clusterAction='';
             S.group = g; S.page = 0; S.pick = null; S.debugLines=null; S.clearUntil=0;
-        }, g==='Developer & Support'?'set.developer':'set.g.' + i, 6, 0, null, on);
+        }, g==='System Health'?'set.health':g==='Developer & Support'?'set.developer':'set.g.' + i, 6, 0, null, on);
     });
 
     /* ---- the group's cards ---- */
     const rx = gx + gw + 24, rw = W - 24 - rx;
     panel(cv, rx, top, rw, bot - top);
+    if (S.group==='Cluster' && S.clusterDetails) {
+        ClusterPage.draw(cv,ui,rx,top,rw,bot-top,target,fit);
+        return;
+    }
     if (S.group==='Developer & Support' && ui.debug && ui.debug.info) {
         try {require('./hz_support').developer(cv,ui,rx,top,rw,bot-top,OFFX);}
         catch(e){ui.debug.event('renderFailed',e);cv.text('Developer tools unavailable',rx+28,top+42,20,CREAM);}
@@ -260,7 +299,7 @@ function drawSettings(cv, t, G, ui, lay) {
         arrowBtn(cv, rx + rw - 126, top + 16, 40, -1, S.page > 0, () => { S.page--; }, 'set.prev');
         arrowBtn(cv, rx + rw - 74, top + 16, 40, 1, S.page < pages.length - 1, () => { S.page++; }, 'set.next');
     }
-    const amb = ui.ambient && ui.ambient.state ? ui.ambient.state() : null;
+    const amb = S.group==='Boost light' && active(ui) && ui.ambient && ui.ambient.state ? ui.ambient.state() : null;
     if (!S.pick) pages[S.page].forEach((p, i) => {
         const c = p.c, x = cx0 + p.col * (cw + 14), y = cy0 + p.row * (ch + gap), w = p.big ? rw - 48 : cw, h = c.kind === 'colour' ? ch * 2 + gap : ch;
         cv.roundRect(x, y, w, h, 5, CARD);
@@ -280,7 +319,7 @@ function drawSettings(cv, t, G, ui, lay) {
                 const bw = 150, bh = 36, bx = x + w - bw - 26, by = y + (h - bh) / 2;
                 cv.quad([[bx + 9, by], [bx + bw + 9, by], [bx + bw, by + bh], [bx, by + bh]], '#2a2d33');
                 cv.text('LOOK AGAIN', bx + bw / 2 + 4, by + 24, 14, CREAM, { align: 'center', font: 'bold', spacing: 0.15 });
-                target(cv, bx, by, bw + 9, bh, () => ui.cabin.lookAgain(), 'set.cabin.again', 6, 9);
+                target(cv, bx, by, bw + 9, bh, () => { if (active(ui)) ui.cabin.lookAgain(); }, 'set.cabin.again', 6, 9);
             }
             return;
         }
@@ -294,8 +333,8 @@ function drawSettings(cv, t, G, ui, lay) {
         if (c.kind === 'runhead') {     // Stop all, the OBD tool, the cluster: one line each side
             const r = ui.running(), sa = ui.stopAll ? ui.stopAll() : '', ob = ui.obd ? ui.obd() : '';
             cv.fillRect(x, y, 3, h, sa ? '#e5172f' : '#3ddc84');
-            cv.text(ui.isolated?'STOP ISOLATED DEMO':'STOP ALL', x + 18, y + 22, 13, DIM, { font: 'bold', spacing: 0.25 });
-            cv.text(fit(cv, sa ? sa.replace(/: press again to resume$/, '') : (ui.isolated?'Off · local session only':'Off · the apps work normally'), 16, w / 2 - 40, {}), x + 18, y + 47, 16, sa ? '#ff6b6b' : CREAM);
+            cv.text('STOP ALL', x + 18, y + 22, 13, DIM, { font: 'bold', spacing: 0.25 });
+            cv.text(fit(cv, sa ? sa.replace(/: press again to resume$/, '') : 'Off', 16, w / 2 - 40, {}), x + 18, y + 47, 16, sa ? '#ff6b6b' : CREAM);
             const right = [ob, r.cluster ? 'Cluster: ' + r.cluster : '', r.procs ? '' : 'Running state not readable here'].filter(Boolean).join(' · ') || 'No OBD tool seen';
             cv.text(fit(cv, right, 15, w / 2 - 30, {}), x + w - 18, y + 40, 15, ob ? '#ffb27a' : DIM, { align: 'right' });
             return;
@@ -313,10 +352,25 @@ function drawSettings(cv, t, G, ui, lay) {
             cv.text(fit(cv, how, 14, w * 0.34, { font: 'bold' }), x + w - 18, y + 38, 14, !c.tool && it.kit ? GOLD : DIM, { align: 'right', font: 'bold', spacing: 0.1 });
             return;
         }
+        if (c.kind==='link') {
+            cv.fillRect(x,y,3,h,GOLD);
+            cv.text(fit(cv,c.label,18,w-48,{font:'bold'}),x+18,y+25,18,CREAM,{font:'bold'});
+            cv.text(fit(cv,c.value,15,w-48,{}),x+18,y+48,15,DIM);
+            cv.polyline([[x+w-26,y+23],[x+w-19,y+30],[x+w-26,y+37]],2,GOLD);
+            target(cv,x,y,w,h,()=>{
+                if (c.key==='clusterDetails') { S.clusterDetails=true; S.clusterAction=''; }
+                else if (c.key==='factory') { S.clusterAction=ui.restoreCluster && ui.restoreCluster(); S.clusterActionUntil=Date.now()+5000; S.clusterDetails=true; }
+                else ui.openHealth(c.key);
+            },'set.'+c.key);
+            return;
+        }
         if (c.kind === 'cluster') {     // where the cluster widget and the HUD stand, and who has them if not QM
             const hs = ui.cluster() || { ok: false, text: 'Cluster widget and HUD are off' };
             cv.fillRect(x, y, 3, h, hs.ok ? '#3ddc84' : hs.warn ? '#ff7a1a' : DIM);
-            cv.text('CLUSTER & HUD NOW', x + 18, y + 22, 13, DIM, { font: 'bold', spacing: 0.25 });
+            const platform=ClusterPage.platform(ui);
+            const hint=platform==='ID7'?'Map widget · full panel experimental':
+                platform==='ID8'?(st.get('clusterMode')==='always'?'Popup requests focus · BMW decides':'Select the widget in the BMW cluster widget menu'):'Waiting for display capabilities';
+            cv.text(fit(cv,platform+'   /   '+hint,14,w-36,{font:'bold',spacing:0.25}), x + 18, y + 22, 14, DIM, { font: 'bold', spacing: 0.25 });
             cv.text(fit(cv, hs.text || '', 16, w - 36, {}), x + 18, y + 47, 16, hs.warn ? '#ffb27a' : CREAM);
             return;
         }
@@ -345,17 +399,22 @@ function drawSettings(cv, t, G, ui, lay) {
             cv.text('Kit settings', x + 18, y + 27, 18, CREAM, { font: 'bold' });
             cv.text('History, reset, QR log', x + 18, y + 49, 14, DIM);
             cv.polyline([[x + w - 30, y + h / 2 - 9], [x + w - 20, y + h / 2], [x + w - 30, y + h / 2 + 9]], 3, GOLD);
-            target(cv, x, y, w, h, () => ui.openKit(), 'set.kit');
+            target(cv, x, y, w, h, () => { if (active(ui)) ui.openKit(); }, 'set.kit');
+            return;
+        }
+        if (c.kind === 'inactive') {
+            cv.text(fit(cv,c.s.label,16,w-36,{font:'bold'}),x+18,y+27,16,DIM,{font:'bold'});
+            cv.text('Enable HEZIFIED in System',x+18,y+49,14,DIM);
             return;
         }
         if (c.kind === 'presentationLocked') {
             cv.text(fit(cv, c.s.label, 16, w - 36, { font: 'bold' }), x + 18, y + 27, 16, DIM, { font: 'bold' });
-            cv.text('Park or enter demo to edit', x + 18, y + 48, 14, DIM);
+            cv.text('Park to edit', x + 18, y + 48, 14, DIM);
             return;
         }
         if (c.kind === 'currentReset') {
             cv.text('Reset current layout',x+18,y+27,18,CREAM,{font:'bold'});
-            cv.text(canEditPresentation(ui)?'Layout gauges, scales and colors':'Park or enter demo to edit',x+18,y+49,14,DIM);
+            cv.text(canEditPresentation(ui)?'Layout gauges, scales and colors':'Park to edit',x+18,y+49,14,DIM);
             if (canEditPresentation(ui)) target(cv,x,y,w,h,()=>{
                 if (!canEditPresentation(ui)) return;
                 const suffix=st.get('playLayout');
@@ -366,7 +425,7 @@ function drawSettings(cv, t, G, ui, lay) {
         if (c.kind === 'presentationReset') {
             const confirm = ui.state.confirmResetUntil > Date.now();
             cv.text(confirm?'Confirm reset of all layouts':'Restore presentation defaults', x + 18, y + 27, 18, CREAM, { font: 'bold' });
-            cv.text(canEditPresentation(ui) ? confirm?'Press again within 5 seconds':'Both slots, colors, alerts and profiles' : 'Park or enter demo to edit', x + 18, y + 49, 14, DIM);
+            cv.text(canEditPresentation(ui) ? confirm?'Press again within 5 seconds':'Both slots, colors, alerts and profiles' : 'Park to edit', x + 18, y + 49, 14, DIM);
             if (canEditPresentation(ui)) target(cv, x, y, w, h, () => {
                 if (!canEditPresentation(ui)) return;
                 if (!confirm || !(ui.state.confirmResetUntil>Date.now())) { ui.state.confirmResetUntil=Date.now()+5000; return; }
@@ -378,7 +437,7 @@ function drawSettings(cv, t, G, ui, lay) {
         }
         if (c.kind === 'layoutReset' || c.kind === 'layoutPreview' || c.kind === 'about') {
             const about = c.kind === 'about', reset = c.kind === 'layoutReset';
-            cv.text(about ? 'HEZIFIED 0.3.1-beta' : reset ? 'Restore PHANTOM layout' : 'Preview dashboard', x + 18, y + 27, 18, CREAM, { font: 'bold' });
+            cv.text(about ? 'HEZIFIED '+(ui.support?ui.support().version:'') : reset ? 'Restore PHANTOM layout' : 'Preview dashboard', x + 18, y + 27, 18, CREAM, { font: 'bold' });
             cv.text(about ? 'Based on Queensland Motorsport and MGU App Kit' : reset ? 'Your vehicle and logging settings are preserved' : 'Open the selected cockpit', x + 18, y + 49, 14, DIM);
             if (!about) target(cv, x, y, w, h, () => reset ? st.set('playLayout', 'phantom', 'user') : ui.previewDashboard(), 'set.' + c.kind);
             return;
@@ -393,7 +452,7 @@ function drawSettings(cv, t, G, ui, lay) {
             const on = ui.logger.channels().indexOf(c.key) >= 0, busy = !!ui.logger.rec;
             cv.text(fit(cv, c.label, 17, w - 110, { font: 'bold' }), x + 18, y + h / 2 + 6, 17, on ? CREAM : '#cfcbc2', { font: 'bold' });
             drawSwitch(cv, x + w - 74, y + h / 2 - 14, on);
-            if (!busy) target(cv, x, y, w, h, () => ui.logger.toggle(c.key), 'set.c.' + c.key);
+            if (!busy) target(cv, x, y, w, h, () => { if(active(ui)) ui.logger.toggle(c.key); }, 'set.c.' + c.key);
             return;
         }
         const s = c.s;
@@ -411,13 +470,13 @@ function drawSettings(cv, t, G, ui, lay) {
                     const sx = x0 + k * (sw + sg), sel = !hm && v === k + 1;
                     if (sel) cv.roundRect(sx - 3, sy - 3, sw + 6, sh + 6, 9, '#ffffff');
                     cv.roundRect(sx, sy, sw, sh, 6, P[k]);
-                    target(cv, sx - 3, sy - 3, sw + 6, sh + 6, () => { st.set(s.key, String(k + 1), 'user'); }, 'set.col.' + s.key + '.' + k, 8, 0, null, sel);
+                    target(cv, sx - 3, sy - 3, sw + 6, sh + 6, () => { if (!active(ui)) return; st.set(s.key, String(k + 1), 'user'); }, 'set.col.' + s.key + '.' + k, 8, 0, null, sel);
                 }
                 // the hue slider, bottom row: 36 steps of 10 degrees round the colour wheel, a tap picks one
                 const by = sy + sh + 14, bw = n * (sw + sg) - sg, N = 36, segw = bw / N, bh = sh;
                 for (let k = 0; k < N; k++) {
                     cv.fillRect(x0 + k * segw, by, Math.ceil(segw) + 1, bh, QC.hexOf(QC.hueRGB(k * 10)));
-                    target(cv, x0 + k * segw, by - 4, segw, bh + 8, () => { st.set(s.key, 'h' + (k * 10), 'user'); }, 'set.hue.' + s.key + '.' + k, 2, 0, 'touch');      // (touch: 36 stops would swamp the controller)
+                    target(cv, x0 + k * segw, by - 4, segw, bh + 8, () => { if (!active(ui)) return; st.set(s.key, 'h' + (k * 10), 'user'); }, 'set.hue.' + s.key + '.' + k, 2, 0, 'touch');      // (touch: 36 stops would swamp the controller)
                 }
                 cv.strokeRoundRect(x0 - 1, by - 1, bw + 2, bh + 2, 4, 1.5, [255, 255, 255, 60]);
                 if (hm) { const mx = x0 + (Number(hm[1]) / 10 + 0.5) * segw; cv.roundRect(mx - 4, by - 6, 8, bh + 12, 3, '#ffffff'); }
@@ -432,7 +491,7 @@ function drawSettings(cv, t, G, ui, lay) {
                 if (sel) cv.roundRect(sx - 4, sy - 4, sw + 8, sh + 8, 10, '#ffffff');
                 cv.roundRect(sx, sy, sw, sh, 7, SWATCH[k]);
                 cv.text(String(k + 1), sx + sw / 2, sy + sh / 2 + 7, 18, k === 11 || k === 1 ? '#101010' : '#ffffff', { align: 'center', font: 'bold' });
-                target(cv, sx - 4, sy - 4, sw + 8, sh + 8, () => { st.set(s.key, String(k + 1), 'user'); if (ui.ambient && ui.ambient.preview) ui.ambient.preview(k + 1); }, 'set.col.' + s.key + '.' + k, 8, 0, null, sel);
+                target(cv, sx - 4, sy - 4, sw + 8, sh + 8, () => { if (!active(ui)) return; st.set(s.key, String(k + 1), 'user'); if (ui.ambient && ui.ambient.preview) ui.ambient.preview(k + 1); }, 'set.col.' + s.key + '.' + k, 8, 0, null, sel);
             }
             return;
         }
@@ -444,14 +503,14 @@ function drawSettings(cv, t, G, ui, lay) {
             const bw = 130, bh = 40, bx = x + w - bw - 26, by = y + (h - bh) / 2;
             cv.quad([[bx + 10, by], [bx + bw + 10, by], [bx + bw, by + bh], [bx, by + bh]], GOLD);
             cv.text(s.button || 'GO', bx + bw / 2 + 5, by + 27, 16, '#111111', { align: 'center', font: 'bold', spacing: 0.15 });
-            target(cv, bx, by, bw + 10, bh, () => st.set(s.key, true, 'user'), 'set.' + s.key, 6, 10);
+            target(cv, bx, by, bw + 10, bh, () => { if (active(ui)||s.key==='stopAll') st.set(s.key,true,'user'); }, 'set.' + s.key, 6, 10);
             return;
         }
         if (s.type === 'bool') {
             const on = st.get(s.key) === true;
             cv.text(fit(cv, s.label, 16, w - 110, { font: 'bold' }), x + 18, y + h / 2 + 6, 16, on ? CREAM : '#cfcbc2', { font: 'bold' });
             drawSwitch(cv, x + w - 74, y + h / 2 - 14, on);
-            target(cv, x, y, w, h, () => st.set(s.key, !on, 'user'), 'set.' + s.key);
+            target(cv, x, y, w, h, () => { if (st.get(s.key)===on) setUser(ui,s.key,!on); }, 'set.' + s.key);
             return;
         }
         // a choice / number: label above, value below; one tap (or controller press) opens its values to pick from
@@ -468,6 +527,7 @@ function drawSettings(cv, t, G, ui, lay) {
         cv.polyline([[x + w - 32, ay - 9], [x + w - 22, ay], [x + w - 32, ay + 9]], 3, CREAM);
         target(cv, x, y, w, h, () => { if (!PRESENTATION.has(s.key) || canEditPresentation(ui)) { S.pick = s.key; S.pickPage = 0; } }, 'set.' + s.key);
     });
+    if (S.pick && (!active(ui) || !list.some(c=>c.s && c.s.key===S.pick || c.pre && c.pre.key===S.pick))) S.pick=null;
     if (S.pick) drawPicker(cv, ui, rx, top, rw, bot);
 }
 
@@ -542,6 +602,7 @@ function drawPicker(cv, ui, rx, top, rw, bot) {
         if (s.key === 'playLayout') layoutThumbnail(cv, v[0], x + bw - 140, y + 9);
         if (on) cv.polyline([[x + bw - 34, y + bh / 2], [x + bw - 26, y + bh / 2 + 8], [x + bw - 14, y + bh / 2 - 8]], 3, GOLD);
         target(cv, x, y, bw, bh, () => {
+            if (!active(ui) || S.pick!==s.key) {S.pick=null;return;}
             if (s.key==='playLayout' && ui.trial && S.tryMode && canEditPresentation(ui)) {ui.trial(v[0]); return;}
             if (!PRESENTATION.has(s.key) || canEditPresentation(ui)) st.set(s.key, v[0], 'user');
             S.pick = null;

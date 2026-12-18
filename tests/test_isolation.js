@@ -6,7 +6,7 @@ const stage = path.resolve(process.argv[2] || 'dist/hezified');
 const root = fs.mkdtempSync(path.join(os.tmpdir(),'hezified-isolation-'));
 const Sessions = require(path.join(stage,'source/javascript/kit/hezified_session'));
 const active = Object.assign({}, Sessions.INACTIVE, {
-    demo:'off', arm:'on', tuner:'mhd', wheelHold:'on', driveLink:'on',
+    hezifiedActive:true, demo:'off', arm:'on', tuner:'mhd', wheelHold:'on', driveLink:'on',
     ambientBoost:true, ambientShift:true, cabinMode:'solid', cabinShift:true, cabinXmas:true,
     clusterWidget:'on', clusterTheme7:'hez_phantom', clusterGuide:'on', hud:'on',
     popups:true, popupStart:true, pullPopup:true, boostFx:true, obdStopOthers:'on',
@@ -23,11 +23,12 @@ Object.keys(Sessions.INACTIVE).forEach(k=>assert.strictEqual(st.get(k),Sessions.
 assert.equal(raw.arm,'on');
 st.set('arm','on','app');assert.equal(st.get('arm'),'off');
 st.set('arm','on','user');assert.equal(st.get('arm'),'on');
-st.set('vehicleSession','isolated','user');assert(vehicle.pending());assert(!vehicle.isolated);
-assert(Sessions.choose(settings({demo:'off'}),false).isolated,'upgrade without consent');
-assert(Sessions.choose(settings({demo:'corrupt',vehicleSession:'vehicle'}),false).isolated,'invalid mode fails closed');
-assert(Sessions.choose(settings({demo:'on',vehicleSession:'vehicle'}),false).isolated,'explicit demo wins');
-assert(Sessions.choose(settings({demo:'off',vehicleSession:'vehicle'}),true).isolated,'safe boot dominates');
+st.set('hezifiedActive',false,'user');
+assert(!vehicle.active()); assert.equal(st.get('arm'),'off');
+st.set('arm','on','user');st.set('hezifiedActive',true,'user');
+assert(vehicle.active()); assert.equal(st.get('arm'),'off');
+st.set('statsShare','on','user');assert.equal(st.get('statsShare'),'off');
+for (const name of ['demo.js','qm_checkin.js','kit/sim.js']) assert(!fs.existsSync(path.join(stage,'source/javascript',name)));
 
 let forbidden = 0, frames = 0, latest = null;
 const fail = () => { forbidden++; throw new Error('Unexpected real transport'); };
@@ -63,10 +64,10 @@ const app = headUnit(stage,{dataDir:root,fresh:true,live:true,isolated:true,
         // Exercise the persisted high-risk settings and explicit mode change.
         for(const [k,v] of Object.entries(active))app.settings.set(k,v,'user');
         app.settings.set('vehicleSession','vehicle','user');
-        assert(app.ctx.session.pending() && app.ctx.session.isolated);
+        assert(!app.ctx.session.active() && app.ctx.session.isolated);
         app.settings.set('betaFeedback',true,'user');
         const feedback = JSON.parse(fs.readFileSync(path.join(app.ctx.dataDir,'hezified-beta-feedback.json'),'utf8'));
-        assert.equal(feedback.session,'isolated-demo');assert.equal(feedback.product,'HEZIFIED');
+        assert.equal(feedback.session,'inactive');assert.equal(feedback.product,'HEZIFIED');
         assert.equal(feedback.version,'0.3.3');assert(!feedback.vin && !feedback.telemetry);
         await app.ctx.display.onTab(10);
         await new Promise(r=>setTimeout(r,300));
@@ -82,7 +83,7 @@ const app = headUnit(stage,{dataDir:root,fresh:true,live:true,isolated:true,
         app.shutdown();
         assert.equal(app.ctx.lifecycle.timers(),0);
         assert.equal(errors.length,0,errors.join(';'));
-        console.log('Isolation: zero real transport calls, zero subscriptions, '+frames+' frames, '+timers+' bounded main timers released; feedback and opt-in gating passed');
+        console.log('Isolation: zero real transport calls, zero subscriptions, '+frames+' frames, '+timers+' bounded main timers released; feedback and activation gating passed');
     } finally {
         net.Socket.prototype.connect=originalConnect;https.request=originalRequest;https.get=originalGet;
         // A test process owns its temporary data and all remaining emulator timers.

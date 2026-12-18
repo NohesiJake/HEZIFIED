@@ -8,10 +8,11 @@ const load=k=>require(path.join(stage,'source/javascript',k));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let last,errors=0;
 fs.writeFileSync(path.join(dataDir,'settings.json'),'{invalid');
-const app=headUnit(stage,{dataDir,fresh:true,isolated:true,sets:{vehicleSession:'isolated',demo:'on',playLayout:'racepro'},
+const app=headUnit(stage,{dataDir,fresh:true,isolated:true,sets:{hezifiedActive:false,playLayout:'racepro'},
     log:{info(){},debug(){},warn(){},error(){errors++;}},image:(_,cv)=>{last=cv;}});
 async function test(){
     const before=process.listenerCount('uncaughtException');
+    app.ui.id8=false;
     app.start();
     for(let i=0;i<100&&!app.handlers.BTN_PAGE;i++)await sleep(40);
     assert(app.handlers.BTN_PAGE);
@@ -34,10 +35,13 @@ async function test(){
     assert(!has('debug.usb'),'isolated USB control must be disabled');
     assert.equal(state().beforeMenu,'dash');
     d.attachCluster(()=>({connected:true,generation:'ID7',backend:'id7',design:'hez_twinpro',widget:'hez_twinpro',
-        output:'panel',targets:{map:{w:1088,h:480,state:'idle',owner:'free'},panel:{w:1920,h:720,state:'shown',owner:'renderer'},
+        requestedTarget:'panel',phase:'shown',hudPhase:'off',mode:'panel',output:'panel',targets:{map:{w:1088,h:480,state:'idle',owner:'free'},panel:{w:1920,h:720,state:'shown',owner:'renderer'},
             hud:{w:800,h:480,state:'idle',owner:'free'}},panelEligible:true,panelAvailable:true,created:3,expected:3,shown:3,
         core:{gear:true,speed:true,rpm:true},targetShown:true,lastFrame:Date.now(),lastOutput:'panel',
         reason:'acknowledged',rejection:'none',layerAcks:3,layerEvents:3,targetAcks:1,targetEvents:4}));
+    await tap('debug.health');await shots('quick-report');
+    assert(!has('debug.next'),'quick report must fit one screen');
+    await tap('debug.back');
     await tap('debug.cluster');await shots('cluster-diagnostics');
     assert.equal(state().clusterDetails.shown,3);
     assert(d.files()['HEZIFIED-Debug-Report.txt'].includes('panel   1920 x 720'));
@@ -68,14 +72,23 @@ async function test(){
     assert.equal(event.operation,'setTimeout');assert.equal(event.page,'sensors');
     assert.equal(event.error.stack[0],'qm_sensors.js:25:11');
     assert.equal(event.error.message,'Undefined property access');
+    assert.equal(event.error.code,'PROPERTY_READ');
+    assert.equal(event.error.fn,'draw');
     assert(!JSON.stringify(d.files()).includes('untrusted-probe'));
     await app.ctx.display.onTab(0);
     const face=load('qm_dash'),actual=face.drawQm;
     face.drawQm=()=>{throw new TypeError('untrusted-probe');};
-    try {await assert.rejects(app.loopFn(),/untrusted-probe/);}
+    try {
+        await app.loopFn();
+        assert(has('recovery.settings'),'page should offer settings without throwing');
+        const attempts=state().frames;
+        await app.loopFn();
+        assert.equal(state().frames,attempts,'retry cooldown');
+    }
     finally {face.drawQm=actual;}
     assert(codes().includes('layoutFailed')&&codes().includes('renderFailed'));
-    await app.loopFn();assert(codes().includes('frameRecovered'));
+    await app.ctx.display.onTab(8);assert(codes().includes('frameRecovered'));
+    await app.ctx.display.onTab(0);
     app.ctx.log.error('unhandled',new Error('untrusted-probe'));
     assert(codes().includes('rejection'));
     app.ctx.log.warn('settings save: untrusted-probe');

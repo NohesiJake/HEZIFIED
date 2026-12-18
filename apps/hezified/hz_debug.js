@@ -11,13 +11,47 @@ const displays=['dashboard','panel','compact','wide','large','panorama','hud'];
 const renderers=['software','gpu','unavailable'];
 const states=['open','closed','uncaught','disabled','incomplete'];
 const names=['HEZIFIED-Debug-Report.txt','HEZIFIED-Debug-Report.json','HEZIFIED-Software-Events.log','HEZIFIED-Crash-Report.txt'];
-const filesAllowed=('app main mgu settings display canvas record gauges fonts theme themes engine panic vehicle auto diaglink gpu transport qm_art qm_live_art hz_cluster_diag hz_cost hz_pro hz_debug hz_support hz_timers hz_instruments hz_schedule hezified_layout hezified_session cluster_render_client hud_claim qm_safe qm_hold qm_motion qm_settings qm_cluster qm_dash qm_side qm_live qm_cabin qm_faults qm_exhaust qm_lights qm_logger qm_pull qm_tune qm_sensors qm_ambient qm_strip qm_mstyle qm_mglass qm_fontswap qm_secondary qm_theme7 qm_running qm_wheel qm_save qm_freshness').split(' ').map(s=>s+'.js');
+const filesAllowed=('app main mgu settings display canvas record gauges fonts theme themes engine panic vehicle auto diaglink gpu transport qm_art qm_live_art hz_cluster_diag hz_cluster_page hz_activity hz_health hz_cost hz_measurements hz_report_qr qm_checkin qm_guard qm_coverage qm_flap_art qm_share qm_secondary_style qm_music controller adapters blend program tune hz_pro hz_debug hz_support hz_timers hz_instruments hz_schedule hezified_layout hezified_session cluster_render_client hud_claim qm_safe qm_hold qm_motion qm_settings qm_cluster qm_dash qm_side qm_live qm_cabin qm_faults qm_exhaust qm_lights qm_logger qm_pull qm_tune qm_sensors qm_ambient qm_strip qm_mstyle qm_mglass qm_fontswap qm_secondary qm_theme7 qm_running qm_wheel qm_save qm_freshness').split(' ').map(s=>s+'.js');
 const types=['TypeError','ReferenceError','RangeError','SyntaxError','URIError','Error','EvalError'];
-const messages=['Message withheld','Missing file or directory','Permission denied','Storage full','Read-only storage','Missing module','Operation timed out','Invalid JSON','Invalid argument','Undefined property access','Value is not callable','Stack limit exceeded','Invalid array length',
+const messages=['Unclassified error','Missing file or directory','Permission denied','Storage full','Read-only storage','Missing module','Operation timed out','Invalid JSON','Invalid argument','Undefined property access','Value is not callable','Stack limit exceeded','Invalid array length',
     'Not defined','Invalid receiver','Index outside bounds','Allocation failed','Invalid buffer length','Resource busy',
     'Stream closed','Invalid setting','Operation cancelled','Missing callback','Invalid property assignment'];
 const operations=['setInterval','setTimeout','setImmediate','tab','sheet','sheet draw','touch','scroll','layout',
-    'target','tap','auto','hold','widget draw','unhandled','render','cluster','startup','display','callback'];
+    'target','tap','auto','hold','widget draw','unhandled','render','cluster','startup','display','callback','loop','click','stop all','settings','map entry state','open entry state','report'];
+const functions=('draw drawQm drawSensorPage drawFaultsPage drawTunePage drawLoggerPage drawLivePage drawFuel drawQmPage drawExhaustPage drawThermal render renderFrame update refresh onTab onTap onScroll onTouch onClose read write report frame present setup decode init start stop tick load save readFile emit callback dispose close connect disconnect reconnect request acquire release show display onData onMessage onChange sample data snapshot layout listen notify paint repaint _paintSheet _layoutChanged _changed target schedule poll flush settings developer drawPanel drawHud drawWidget').split(' ');
+const errorCodes=('UNCLASSIFIED ENOENT ACCESS_DENIED ENOSPC READ_ONLY MISSING_MODULE TIMEOUT JSON_PARSE INVALID_ARG PROPERTY_READ NOT_CALLABLE STACK_LIMIT ARRAY_LENGTH UNDEFINED RECEIVER OUT_OF_RANGE ALLOCATION BUFFER_LENGTH BUSY STREAM_CLOSED SETTING CANCELLED CALLBACK PROPERTY_WRITE').split(' ');
+function errorCode(err) {
+    const i=messages.indexOf(err.message);
+    return i>0?errorCodes[i]:err.type==='Error'?'UNCLASSIFIED':err.type;
+}
+function errorSite(err) {
+    return err.stack.length?err.stack[0]+(err.fn?' / '+err.fn:''):'No approved source frame';
+}
+const WINDOW=256;
+function metrics(raw) {
+    const m=raw||{},times={};
+    for(const key of pages.concat(['startup','transition','steady'])){
+        const t=m.times&&m.times[key];
+        if(t)times[key]={n:number(t.n,1e9),total:number(t.total,1e12),max:number(t.max,1e8)};
+    }
+    return {samples:number(m.samples,WINDOW),median:number(m.median,1e8),p95:number(m.p95,1e8),p99:number(m.p99,1e8),
+        dropped:number(m.dropped,1e9),listeners:number(m.listeners,4096),startHeap:number(m.startHeap,32768),
+        logMax:number(m.logMax,1e8),reportMax:number(m.reportMax,1e8),times};
+}
+function elapsed(start){
+    const delta=process.hrtime(start);
+    return number(delta[0]*1000+delta[1]/1e6,1e8);
+}
+function performanceLines(r) {
+    const m=r.metrics;
+    const growth=r.heap&&m.startHeap?(r.heap-m.startHeap)+' MiB':'unknown';
+    return ['Last '+m.samples+' frames   median '+m.median+' / p95 '+m.p95+' / p99 '+m.p99+' ms   dropped '+m.dropped,
+        'Settings listeners '+m.listeners+'   heap change '+growth,
+        'Local log max '+m.logMax+' ms   prior report max '+m.reportMax+' ms'].concat(Object.keys(m.times).map(key=>{
+            const t=m.times[key];
+            return key+'   '+t.n+' frames   mean '+(t.n?(t.total/t.n).toFixed(1):'-')+' / max '+t.max+' ms';
+        }));
+}
 function timing(x) {
     if(!x)return null;
     return {page:pick(x.page,pages),kind:pick(x.kind,['startup','transition','steady']),
@@ -28,7 +62,7 @@ function timingLine(t) {
 }
 const levels={
     DEBUG:['modules','settings','renderer','firstFrame','display','frameRecovered','focusRestored'],
-    INFO:['start','ready','layout','page','mark','generate','export','usb','clear','shutdown','enabled','disabled','connect','connected','recovery','clusterClosed','panelAcquired','panelReleased','widgetAcquired','widgetReleased','hudInit','hudAcquired','hudReleased','hudRestored','gpuReady'],
+    INFO:['start','ready','paused','resumed','layout','page','mark','generate','export','usb','clear','shutdown','enabled','disabled','connect','connected','recovery','clusterClosed','panelAcquired','panelReleased','widgetAcquired','widgetReleased','hudInit','hudAcquired','hudReleased','hudRestored','gpuReady'],
     WARNING:['incomplete','focusLost','duplicateCallback','invalidSetting','timeout','slowFrame','dimensions','disconnect','memoryPressure','gpuLost','unavailable','storage','historyInvalid'],
     ERROR:['exception','rejection','rendererError','renderFailed','layoutFailed','blank','resource','settingsCorrupt','settingsSave','exportFailed','moduleFailed'],
     CRITICAL:['startupFailed','uncaught']
@@ -62,10 +96,10 @@ function caught(text) {
 }
 function sanitize(err){
     // Some thrown objects have getters, cycles or hostile string coercion.
-    const clean={type:'Error',message:messages[0],stack:[]};
+    const clean={type:'Error',code:errorCodes[0],message:messages[0],stack:[]};
     try{
         if(!err || !(err instanceof Error))return clean;
-        const name=err.name,raw=err.message,key=err.code,stack=err.stack;
+        const name=err.name,raw=err.message,key=err.code;
         clean.type=pick(name,types,'Error');
         const message=typeof raw==='string'?raw.slice(0,256):'';
         const codes={ENOENT:1,EACCES:2,EPERM:2,ENOSPC:3,EROFS:4,MODULE_NOT_FOUND:5,ETIMEDOUT:6,ERR_INVALID_ARG_TYPE:8,ERR_OUT_OF_RANGE:15,ERR_BUFFER_OUT_OF_BOUNDS:15,ENOMEM:16,EBUSY:18,ERR_STREAM_DESTROYED:19,ERR_INVALID_CALLBACK:22};
@@ -90,8 +124,17 @@ function sanitize(err){
             else if(/timed out/i.test(message))index=6;
         }
         clean.message=messages[index];
-        if(typeof stack==='string')clean.stack=stack.slice(0,8192).split('\n')
-            .filter(s=>/^\s*at\s+/.test(s)).map(location).filter(Boolean).slice(0,5);
+        clean.code=errorCode(clean);
+        const stack=err.stack;
+        if(typeof stack==='string')for(const frame of stack.slice(0,8192).split('\n')){
+            if(!/^\s*at\s+/.test(frame))continue;
+            const site=location(frame);
+            if(!site)continue;
+            const name=/^\s*at\s+(?:async\s+)?(?:\w+\.)*([a-zA-Z_]\w*)\s+\(/.exec(frame);
+            if(!clean.stack.length && name && functions.includes(name[1]))clean.fn=name[1];
+            clean.stack.push(site);
+            if(clean.stack.length===5)break;
+        }
     }catch(e){ /* only the safe fields already assigned survive */ }
     return clean;
 }
@@ -107,6 +150,8 @@ function decodeEvent(e){
         const f=e.error;
         out.error={type:pick(f.type,types,'Error'),message:pick(f.message,messages,messages[0]),
             stack:Array.isArray(f.stack)?f.stack.slice(0,5).map(location).filter(Boolean):[]};
+        out.error.code=errorCode(out.error);
+        if(out.error.stack.length&&functions.includes(f.fn))out.error.fn=f.fn;
     }
     return out;
 }
@@ -116,7 +161,7 @@ function decode(raw) {
     Object.keys(levels).forEach(k=>{counts[k]=number(r.counts&&r.counts[k],1e9);});
     return {id:number(r.id,999999999),version:typeof r.version==='string'&&/^\d{1,2}\.\d{1,2}\.\d{1,2}$/.test(r.version)?r.version:'unknown',
         build:typeof r.build==='string'&&/^\d{1,2}\.\d{1,2}\.\d{1,2}-beta\.\d{1,4}$/.test(r.build)?r.build:'unknown',
-        started:time(r.started),ms:number(r.ms,1e12),status:pick(r.status,states),platform:pick(r.platform,['ID7','ID8']),
+        started:time(r.started),ms:number(r.ms,1e12),status:pick(r.status,states),mode:pick(r.mode,['active','inactive']),metrics:metrics(r.metrics),platform:pick(r.platform,['ID7','ID8']),
         display:pick(r.display,displays),layout:pick(r.layout,layouts),page:pick(r.page,pages),beforeMenu:pick(r.beforeMenu,pages),
         renderer:pick(r.renderer,renderers),width:number(r.width,8192),height:number(r.height,8192),
         timers:number(r.timers,4096),heap:number(r.heap,32768),frames:number(r.frames,1e9),total:number(r.total,1e12),
@@ -124,7 +169,7 @@ function decode(raw) {
         clusterDetails:r.clusterDetails?Cluster.clean(r.clusterDetails):null,worst:timing(r.worst),
         cluster:pick(r.cluster,['offline','connecting','connected','disconnected','closed']),
         recovery:pick(r.recovery,['reconnected','disconnected','frameRecovered','focusRestored','hudRestored']),
-        lastAction:decodeEvent(r.lastAction),lastError:decodeEvent(r.lastError),counts,
+        lastAction:decodeEvent(r.lastAction),lastError:decodeEvent(r.lastError),lastFault:decodeEvent(r.lastFault),counts,
         timeline:events(r.timeline,EVENT_LIMIT),marked:events(r.marked,16)};
 }
 function directory(dir) {
@@ -146,10 +191,10 @@ function line(e) {
     return iso(e.at)+' +'+e.ms+'ms '+e.level+' '+title(e.code)+(e.value?' '+e.value:'')+
         (e.operation?' · '+e.operation:'')+(e.page?' · page '+e.page:'')+
         (e.cost?' · '+e.duration+' ms · '+timingLine(e.cost):'')+
-        (err?' · '+err.type+' · '+err.message+(err.stack[0]?' · '+err.stack[0]:''):'');
+        (err?' · '+err.type+' · '+err.code+' · '+err.message+' · '+errorSite(err):'');
 }
 function summary(r){
-    return ['Session S'+r.id+' · '+r.status,'Version '+r.version+'-beta · build '+r.build,
+    return ['Session S'+r.id+' · '+r.status+' · '+r.mode,'Version '+r.version+'-beta · build '+r.build,
         'Platform '+r.platform+' · '+r.display+' · '+(r.width?r.width+' x '+r.height:'dimensions unknown'),
         'Layout '+layoutName(r.layout)+' · page '+r.page+' · before menu '+r.beforeMenu,
         'Duration '+r.ms+'ms · initialization '+r.stage,'Last UI action  '+line(r.lastAction),
@@ -159,7 +204,61 @@ function summary(r){
         'Maximum frame   '+timingLine(r.worst),
         'App timers '+r.timers+' · heap '+(r.heap?r.heap+' MiB':'unavailable'),
         'Critical '+r.counts.CRITICAL+' · errors '+r.counts.ERROR+' · warnings '+r.counts.WARNING,
-        'Last error  '+line(r.lastError)];
+        'Last error  '+line(r.lastError)].concat(performanceLines(r));
+}
+// Compact snapshots always go through the persistence decoder. The QR
+// carries only controlled ASCII fields and never a URI or user-provided text.
+function quick(raw) {
+    const r=decode(raw),d=r.clusterDetails,e=r.lastError,err=e&&e.error;
+    const phase=d?d.phase:r.cluster,hud=d?d.hudPhase:'unknown';
+    const code=e?e.code+(err?' / '+err.code:''):'none';
+    const warning=r.timeline.slice().reverse().find(item=>item.level==='WARNING');
+    const ack=s=>s==='shown'?'renderer ack':s;
+    const lines=[
+        r.build+'   /   '+r.platform+'   /   '+r.mode+'   /   '+r.renderer+'   /   '+r.width+' x '+r.height,
+        'Cluster  '+ack(phase)+'   /   HUD  '+ack(hud)+'   /   Recovery  '+r.recovery,
+        'Retries  '+(d?d.retries:'--')+'   /   Reconnects  '+(d?d.reconnects:'--')+'   /   Last warning  '+(warning?warning.code:'none in history'),
+        'Errors  '+r.counts.ERROR+'   /   Critical  '+r.counts.CRITICAL+'   /   Warnings  '+r.counts.WARNING,
+        'Latest  '+code,
+        'Source  '+(err?errorSite(err):'unavailable'),
+        'Operation  '+(e?(e.operation||'unknown')+'   /   '+(e.page||'unknown')+'   /   +'+e.ms+' ms':'none'),
+        'Frames  '+r.frames+'   /   P95  '+r.metrics.p95+' ms   /   Max  '+r.max+' ms   /   Dropped  '+r.metrics.dropped
+    ];
+    const parts=['HZ '+r.build+' '+r.platform+' '+r.mode,
+        'E'+(r.counts.ERROR+r.counts.CRITICAL)+' W'+r.counts.WARNING+' '+(err?err.code:e?e.code:'OK'),
+        err&&err.stack[0],e&&e.operation,'C '+phase+' H '+hud,r.renderer,
+        warning&&warning.code,r.width+'x'+r.height,d&&'R'+d.retries,r.recovery];
+    let text='';
+    for(const part of parts)if(part&&text.length+part.length+1<=106)text+=(text?'\n':'')+part;
+    return {lines,text};
+}
+function shortCluster(raw) {
+    const r=decode(raw),d=r.clusterDetails;
+    const lines=[r.build+'   /   '+r.platform+'   /   '+r.mode+'   /   Center  '+r.renderer];
+    if(!d)return lines.concat(['Cluster  '+r.cluster,'No renderer snapshot recorded']);
+    const target=name=>{
+        const t=d.targets[name];
+        return name+'  '+(t?t.w+' x '+t.h+'   /   '+t.state+'   /   '+t.owner+
+            (t.disabled?'   /   disabled':t.restriction!=='unknown'?'   /   '+t.restriction:''):'unadvertised');
+    };
+    return lines.concat([
+        'Renderer  '+(d.connected?'connected':'disconnected')+'   /   '+d.generation+'   /   '+d.mode+'   /   '+d.phase,
+        'Panel  '+d.design+'   /   Widget  '+d.widget,
+        'Requested  '+(d.requestedTarget==='none'?'none':target(d.requestedTarget)),
+        'HUD  '+d.hudPhase+'   /   '+target('hud'),
+        'Target shown  '+d.targetShown+'   /   Layers created  '+d.created+' of '+d.expected+'   /   Shown  '+d.shown,
+        'Panel  '+d.reason+'   /   Last rejection  '+d.rejection,
+        'Retries  '+d.retries+'   /   Reconnects  '+d.reconnects+'   /   Allocated  '+d.allocations+'   /   Released  '+d.releases,
+        'Renderer acknowledgement only. Check visibility on the display.'
+    ]);
+}
+function checksum(text){
+    let crc=-1;
+    for(const b of Buffer.from(text,'utf8')){
+        crc^=b;
+        for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+    }
+    return ('00000000'+((~crc)>>>0).toString(16)).slice(-8).toUpperCase();
 }
 function report(r,previous) {
     const p=previous?decode(previous):null;
@@ -172,6 +271,8 @@ function report(r,previous) {
     const detail=['ERROR DETAILS'];
     const errors=r.timeline.filter(e=>e.error);
     if(!errors.length && r.lastError && r.lastError.error)errors.push(r.lastError);
+    if(r.lastFault&&r.lastFault.error&&!errors.slice(-8).some(e=>e.ms===r.lastFault.ms&&e.code===r.lastFault.code))
+        errors.push(r.lastFault);
     for(const e of errors.slice(-8)){
         detail.push(line(e),'STACK TRACE',e.error.stack.join('\n')||'No allowlisted source location supplied');
     }
@@ -193,7 +294,7 @@ function create(options) {
     const isolated=options.isolated!==false;
     const usbRoot=options.usbRoot||'/dev/shm/mdev-usb';
     let current, previous=null, enabled=true, writable=true, dirty=false, ended=false;
-    let afterMark=0,lastWrite=0,lastErrorWrite=0,lastSample=-Infinity,lastSlow=-Infinity,failed=false;
+    let afterMark=0,lastWrite=0,lastErrorWrite=0,lastSample=-Infinity,lastSlow=-Infinity,failed=false,lastCheck=-Infinity;
     let note='Local history only',busy=false,sessionOffset=0,focusLost=false,dup=false;
     const old=[],limits=Object.create(null);
     const file=id=>path.join(root,'session-'+('000000000'+id).slice(-9)+'.json');
@@ -207,11 +308,33 @@ function create(options) {
             return record;
         } catch(e){return null;}
     }
+    const durations=new Array(WINDOW);
+    function measureFrame(ms,cost){
+        durations[current.frames%WINDOW]=ms;
+        if(current.page!=='unknown')accumulate(current.page,ms);
+        const kind=cost&&cost.kind;
+        if(kind==='startup'||kind==='transition'||kind==='steady')accumulate(kind,ms);
+    }
+    function accumulate(key,ms){
+        const times=current.metrics.times;
+        const row=times[key]||(times[key]={n:0,total:0,max:0});
+        row.n++;row.total+=ms;row.max=Math.max(ms,row.max);
+    }
+    function updateMetrics(){
+        if(!current.frames)return;
+        const m=current.metrics;
+        const sorted=durations.slice(0,Math.min(current.frames,WINDOW)).sort((a,b)=>a-b);
+        const quantile=q=>sorted[Math.ceil(sorted.length*q)-1];
+        m.samples=sorted.length;m.median=quantile(.5);m.p95=quantile(.95);m.p99=quantile(.99);
+    }
+    function active(){
+        try{return !options.active||options.active()===true;}catch(e){return false;}
+    }
     function init(id) {
         epoch=process.hrtime();
         current=decode({id,version:spec.version,build:spec.buildRevision,started:clock(),status:'open',
-            stage:'start',platform:options.platform,cluster:'offline',display:'dashboard'});
-        dirty=true;lastSample=lastSlow=-Infinity;lastErrorWrite=0;afterMark=0;
+            stage:'start',mode:active()?'active':'inactive',platform:options.platform,cluster:'offline',display:'dashboard'});
+        dirty=true;failed=false;lastSample=lastSlow=lastCheck=-Infinity;lastErrorWrite=0;afterMark=0;
         for(const code of Object.keys(limits))delete limits[code];
     }
     function blocked() { writable=false;note='Debug storage unavailable · memory only'; }
@@ -225,19 +348,26 @@ function create(options) {
     function attachCluster(read) { readCluster=typeof read==='function'?read:null; }
     function sampleCluster() {
         if(enabled && !ended && readCluster) {
-            try { current.clusterDetails=Cluster.clean(readCluster()); } catch(ignore) { current.clusterDetails=null; }
+            try { const raw=readCluster();current.clusterDetails=raw?Cluster.clean(raw):null; } catch(ignore) { current.clusterDetails=null; }
         }
     }
     function flush() {
         if(!enabled || ended || !dirty)return false;
         lastWrite=clock();
+        const start=process.hrtime();
         try {
             advance();
             sampleCluster();
-            const body=JSON.stringify(decode(current));
+            updateMetrics();
+            const snapshot=decode(current);
+            let body=JSON.stringify(snapshot);
+            while(Buffer.byteLength(body)>MAX_BYTES&&snapshot.timeline.length){
+                snapshot.timeline.splice(0,8);body=JSON.stringify(snapshot);
+            }
             if(Buffer.byteLength(body)>MAX_BYTES)throw new Error('Size limit');
             directory(root);atomic(file(current.id),body);
             if(!writable)note='Debug storage recovered';
+            current.metrics.logMax=Math.max(current.metrics.logMax,elapsed(start));
             writable=true;dirty=false;return true;
         }catch(e){blocked();return false;}
     }
@@ -256,12 +386,15 @@ function create(options) {
             if(code==='layout')e.value=pick(value,layouts);
             if(important){
                 e.page=pick(current.page,pages);
-                e.operation=pick(value,operations,code==='renderFailed'?'render':code==='rendererError'?'cluster':'callback');
+                e.operation=pick(value,operations,code==='renderFailed'?'render':code==='rendererError'?'cluster':
+                    code==='layoutFailed'?'layout':code==='startupFailed'?'startup':
+                    code==='exportFailed'?'report':code==='settingsCorrupt'||code==='settingsSave'?'settings':'callback');
             }
             if(code==='slowFrame'&&value){e.cost=timing(value);e.duration=number(value.duration,1e8);}
             if(error!=null)e.error=sanitize(error);
             if(stages.includes(code))current.stage=code;
             if(['layout','page','mark','clear','enabled','disabled'].includes(code))current.lastAction=e;
+            if(code==='paused'||code==='resumed')current.mode=code==='paused'?'inactive':'active';
             if(code==='uncaught')current.status='uncaught';
             if(code==='disconnect'){current.cluster='disconnected';current.recovery='disconnected';}
             if(code==='connect')current.cluster='connecting';
@@ -269,11 +402,14 @@ function create(options) {
             if(code==='recovery'){current.cluster='connected';current.recovery='reconnected';}
             if(code==='clusterClosed')current.cluster='closed';
             if(code==='frameRecovered'||code==='focusRestored'||code==='hudRestored')current.recovery=code;
-            if(important)current.lastError=e;
+            if(important){
+                current.lastError=e;
+                if(e.error&&e.error.stack.length)current.lastFault=e;
+            }
             if(level==='ERROR' && current.lastError && current.timeline.length) {
                 const tail=current.timeline[current.timeline.length-1];
                 if(tail.code===e.code && now>=tail.at && now-tail.at<1000 &&
-                    JSON.stringify(tail.error)===JSON.stringify(e.error)){
+                    tail.page===e.page && tail.operation===e.operation && JSON.stringify(tail.error)===JSON.stringify(e.error)){
                     current.timeline[current.timeline.length-1]=e;dirty=true;return;
                 }
             }
@@ -318,6 +454,8 @@ function create(options) {
     function view(layout,page,w,h,renderer,timers,focus,listeners) {
         if(!enabled||ended)return;
         try {
+            const mode=active()?'active':'inactive';
+            if(current.mode!==mode)event(mode==='active'?'resumed':'paused');
             const l=pick(layout,layouts),p=pick(page,pages),next=pick(renderer,renderers);
             if(current.layout!==l){current.layout=l;event('layout',null,l);}
             if(current.page!==p){
@@ -340,12 +478,14 @@ function create(options) {
             if(clock()-lastSample>=5000) {
                 lastSample=clock();
                 if(Array.isArray(listeners)){
+                    current.metrics.listeners=number(listeners.length,4096);
                     const repeated=new Set(listeners).size!==listeners.length;
                     if(repeated && !dup)event('duplicateCallback');
                     dup=repeated;
                 }
                 if(typeof process.memoryUsage==='function'){
                     current.heap=number(process.memoryUsage().heapUsed/1048576,32768);
+                    if(!current.metrics.startHeap)current.metrics.startHeap=current.heap;
                     if(current.heap>=192)event('memoryPressure');
                 }
             }
@@ -357,12 +497,13 @@ function create(options) {
             advance();
             if(success){
                 if(!current.frames || number(ms,1e8)>current.max)current.worst=timing(cost);
+                measureFrame(number(ms,1e8),cost);
                 current.frames++;current.total+=number(ms,1e8);current.max=Math.max(current.max,number(ms,1e8));
                 current.lastRender=time(clock());
                 if(current.frames===1){event('firstFrame');flush();}
                 if(failed){event('frameRecovered');failed=false;}
                 if(ms>150 && current.ms-lastSlow>=5000){lastSlow=current.ms;event('slowFrame',null,Object.assign({duration:ms,page:current.page},cost));}
-            }else failed=true;
+            }else {current.metrics.dropped++;failed=true;}
             // The render loop provides a low-frequency checkpoint without a new timer.
             if(clock()-lastWrite>=15000 && (dirty||clock()-lastWrite>=60000)){dirty=true;flush();}
         }catch(ignore){blocked();}
@@ -378,9 +519,23 @@ function create(options) {
         return true;
     }
     function selected(){if(!sessionOffset)sampleCluster();return sessionOffset?old[sessionOffset-1]:current;}
+    function checkpoint(live){
+        if(enabled&&!ended){
+            advance();
+            if(!live||current.ms-lastCheck>=1000){
+                updateMetrics();lastCheck=current.ms;
+            }
+        }
+        if(live){sampleCluster();return current;}
+        return selected();
+    }
     function files(){
         if(enabled&&!ended)advance();
-        return report(decode(selected()),sessionOffset?old[sessionOffset]||null:previous);
+        const start=process.hrtime();
+        if(!sessionOffset)updateMetrics();
+        const data=report(decode(selected()),sessionOffset?old[sessionOffset]||null:previous);
+        if(enabled&&!ended)current.metrics.reportMax=Math.max(current.metrics.reportMax,elapsed(start));
+        return data;
     }
     function stamp(r) {
         return iso(clock()).replace(/[-:.]/g,'')+'-S'+r.id;
@@ -433,14 +588,14 @@ function create(options) {
         return {mount,rw:status.rw===true};
     }
     async function exportUsb(){
-        if(isolated){note='Isolated demo · USB disabled';return false;}
+        if(isolated||!active()){note='USB unavailable in this session';return false;}
         if(busy||ended)return false;
         busy=true;note='Waiting for writable USB';
         try {
             const initial=usbStatus();
             let ready=initial;
             for(let i=0;i<12&&!ready.rw;i++){
-                if(ended)return false;
+                if(ended||!active())return false;
                 const request=path.join(usbRoot,'request');
                 let exists=true;
                 try { const meta=fs.lstatSync(request);if(!meta.isFile()||meta.nlink!==1)throw new Error('USB request blocked'); }
@@ -453,7 +608,7 @@ function create(options) {
                 ready=usbStatus();
                 if(ready.mount!==initial.mount)throw new Error('USB mount changed');
             }
-            if(ended)return false;
+            if(ended||!active())return false;
             if(!ready.rw){event('timeout');throw new Error('USB read only');}
             const confirm=usbStatus();
             if(confirm.mount!==initial.mount||!confirm.rw)throw new Error('USB mount changed');
@@ -503,13 +658,13 @@ function create(options) {
     }
     function info(){
         if(!ended&&enabled)advance();
-        return {session:selected(),enabled,busy,isolated,writable,note,offset:sessionOffset,count:old.length+1,
+        return {session:selected(),enabled,busy,isolated,usbAvailable:!isolated&&active(),writable,note,offset:sessionOffset,count:old.length+1,
             previous:previous?(previous.status==='open'?'incomplete':previous.status):'unknown'};
     }
     function select(n){
         if(busy)return;
         sessionOffset=number(n,old.length);
     }
-    return {event,view,frame,display,attachCluster,mark,flush,files,info,select,toggle,clear,exportLocal,exportUsb,shutdown};
+    return {event,view,frame,display,attachCluster,mark,flush,checkpoint,files,info,select,toggle,clear,exportLocal,exportUsb,shutdown};
 }
-module.exports={create,line,names,caught,clusterLines:Cluster.lines};
+module.exports={create,line,names,caught,quick,shortCluster,checksum,clusterLines:Cluster.lines};

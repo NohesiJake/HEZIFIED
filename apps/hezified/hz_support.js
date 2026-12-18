@@ -5,9 +5,9 @@ const fs = require('fs');
 const path = require('path');
 const LAYOUTS = ['phantom','apex','velocity','stealth','circuit','drag','twin','trace','twinpro','racepro'];
 const PROFILES = ['custom','daily','performance','track','diagnostics'];
-const STATES = ['VALID','SIMULATED','ESTIMATED','STALE','INVALID','UNAVAILABLE','UNSUPPORTED'];
+const STATES = ['VALID','ESTIMATED','STALE','INVALID','UNAVAILABLE','UNSUPPORTED'];
 const CLUSTER = {
-    isolated: 'Off in isolated demo', off: 'Off · enable in Cluster settings',
+    inactive: 'Inactive', off: 'Off · enable in Cluster settings',
     missing: 'Cluster-render client unavailable', connecting: 'Waiting for cluster-render',
     waiting: 'Waiting for display acknowledgement', acknowledged: 'Renderer acknowledged · verify visually',
     menu: 'Waiting · check the cluster widget menu', blocked: 'Output blocked · see Cluster Diagnostics',
@@ -43,8 +43,8 @@ function create(spec, dir, clock) {
             build: spec.buildRevision || 'unavailable',
             layout: LAYOUTS.includes(input.layout) ? input.layout : 'unknown',
             profile: PROFILES.includes(input.profile) ? input.profile : 'unknown',
-            session: input.isolated ? 'isolated-demo' : 'vehicle',
-            nextLaunchPending: !!input.pending, renderer: input.renderer === true ? 'available' : 'inactive-or-unavailable',
+            session: input.active === false ? 'inactive' : 'vehicle',
+            renderer: input.renderer === true ? 'available' : 'inactive-or-unavailable',
             cluster: typeof input.cluster === 'string' && Object.prototype.hasOwnProperty.call(CLUSTER, input.cluster)
                 ? input.cluster : 'inactive-or-unavailable',
             dependencies: { inputgate: 'required; installed version unverified', sdk: 'target runtime' },
@@ -74,18 +74,18 @@ function draw(cv, info, options) {
     const ink='#e8f3ff', dim='#9bb5ce', blue='#0088ff', line='#263d52';
     const cells=[
         ['BUILD',info.version+' / '+info.build],
-        ['ACTIVE SESSION',(info.session==='isolated-demo'?'Isolated demo':'Vehicle session')+(info.nextLaunchPending?' · restart pending':'')],
+        ['ACTIVE SESSION',info.session==='inactive'?'Inactive':'Active'],
         ['DISPLAY PROFILE',info.layout.toUpperCase()+' / '+info.profile],
         ['CENTER DISPLAY GPU',info.renderer==='available'?'Available':'Inactive / unverified'],
         ['CLUSTER / HUD',CLUSTER[info.cluster] || 'Inactive / unverified'],
         ['DEPENDENCIES','Input gate / SDK · target unverified'],
-        ['DATA FRESHNESS','Valid '+info.freshness.VALID+'  |  Sim '+info.freshness.SIMULATED+'  |  Stale '+info.freshness.STALE],
+        ['DATA FRESHNESS','Valid '+info.freshness.VALID+'  |  Estimated '+info.freshness.ESTIMATED+'  |  Stale '+info.freshness.STALE],
         ['UNAVAILABLE / INVALID',info.freshness.UNAVAILABLE+' / '+info.freshness.INVALID],
         ['RECENT ERRORS',info.recent.slice(-3).join(' / ')||'None recorded'],
         ['RENDERING',info.performance.frames+' frames · '+info.performance.averageMs+' ms avg']
     ];
     cv.text('HEZIFIED  /  SUPPORT',32,top+35,24,ink,{font:'bold'});
-    cv.text(info.session==='isolated-demo'?'ISOLATED DEMO':'VEHICLE SESSION',W-32,top+35,19,blue,{font:'bold',align:'right'});
+    cv.text(info.session==='inactive'?'INACTIVE':'VEHICLE SESSION',W-32,top+35,19,blue,{font:'bold',align:'right'});
     const x0=32,gap=12,w=(W-64-gap)/2,h=Math.min(58,Math.floor((bottom-top-105-4*gap)/5));
     cells.forEach((cell,i)=>{
         const x=x0+(i%2)*(w+gap), y=top+50+Math.floor(i/2)*(h+gap);
@@ -117,8 +117,13 @@ function safeAttach(ctx) {
 }
 function attach(ctx){
     const ui=ctx.ui || {}, log=ctx.log;
-    const d=Debug.create({spec:ctx.spec,dir:ctx.dataDir,isolated:!(ctx.session&&ctx.session.isolated===false),
-        platform:typeof ui.id8==='boolean'?(ui.id8?'ID8':'ID7'):'unknown'});
+    const active=()=>ctx.session&&typeof ctx.session.active==='function'?ctx.session.active():
+        !!(ctx.settings&&typeof ctx.settings.get==='function'&&ctx.settings.get('hezifiedActive')===true);
+    // Production sessions expose active() and the desktop fixture adds isolated:true.
+    // USB still requires an active session at both presentation and export.
+    const isolated=!(ctx.session && typeof ctx.session.active==='function' && !ctx.session.isolated);
+    const d=Debug.create({spec:ctx.spec,dir:ctx.dataDir,isolated,
+        active,platform:typeof ui.platform==='function'?ui.platform():typeof ui.id8==='boolean'?(ui.id8?'ID8':'ID7'):'unknown'});
     const fatal=e=>d.event('uncaught',e);
     const originalWarn=log.warn,originalError=log.error;
     const fatalHook=process.listenerCount('uncaughtException')>0;
@@ -137,7 +142,11 @@ function attach(ctx){
         const timer=Debug.caught(message);
         if(timer)d.event('exception',timer.error,timer.operation);
         else if(message==='unhandled')d.event('rejection',error,'unhandled');
-        else if(message!=='app start')d.event('exception',error instanceof Error?error:message instanceof Error?message:null,message);
+        else if(message!=='app start'){
+            const op=typeof message==='string'&&/^loop /.test(message)?'loop':
+                typeof message==='string'&&/^click /.test(message)?'click':message;
+            d.event('exception',error instanceof Error?error:message instanceof Error?message:null,op);
+        }
         return originalError.apply(this,arguments);
     };
     const close=d.shutdown;
@@ -147,7 +156,7 @@ function attach(ctx){
         close();
     };
     d.event('modules');
-    if(ctx.settings.readFailure)d.event('settingsCorrupt');
+    if(ctx.settings.readFailure)d.event('settingsCorrupt',null,'settings');
     d.event('settings');
     return d;
 }
@@ -157,10 +166,7 @@ function earlyFailure(e,code) {
     try {
         const root=path.resolve(__dirname,'..','..','data');
         if(!fs.lstatSync(root).isDirectory())return;
-        const dir=path.join(root,'isolated-demo');
-        if(!fs.existsSync(dir))fs.mkdirSync(dir);
-        if(!fs.lstatSync(dir).isDirectory())return;
-        const d=Debug.create({spec:require('./kit/app-spec.json'),dir,isolated:true});
+        const d=Debug.create({spec:require('./kit/app-spec.json'),dir:root,isolated:true,active:()=>false});
         d.event(code,e);d.flush();
     }catch(ignore){ /* no writable app context yet */ }
 }
@@ -171,6 +177,7 @@ function developer(cv,ui,x,y,w,h,off){
     const canEdit=()=>typeof ui.presentationEdit==='function'&&ui.presentationEdit();
     function label(str,l,t,size,color,max) {
         let value=String(str);
+        while(size>13&&cv.textWidth(value,size,{font:'bold'})>max)size--;
         if(cv.textWidth(value,size,{font:'bold'})>max){
             while(value.length>1&&cv.textWidth(value+'...',size,{font:'bold'})>max)value=value.slice(0,-1);
             value+='...';
@@ -188,20 +195,26 @@ function developer(cv,ui,x,y,w,h,off){
     label('DEVELOPER & SUPPORT',24,37,26,white,cw*.55);
     label('S'+s.id+'  /  '+(info.offset?'HISTORY':'CURRENT')+'  /  '+s.status.toUpperCase(),w*.57,35,17,blue,w*.41);
     const foot=h-60;
-    if(state.debugLines && state.debugTitle==='CLUSTER DIAGNOSTICS' && !info.offset)
-        state.debugLines=Debug.clusterLines(s.clusterDetails);
     if(state.debugLines){
-        const per=Math.max(1,Math.floor((foot-66)/27)), count=Math.max(1,Math.ceil(state.debugLines.length/per));
+        const quick=state.debugTitle==='QUICK REPORT';
+        const row=quick?Math.max(1,Math.min(34,Math.floor((foot-75)/state.debugLines.length))):27;
+        const per=Math.max(1,Math.floor((foot-75)/row)), count=Math.max(1,Math.ceil(state.debugLines.length/per));
         const p=Math.min(count-1,Math.max(0,state.debugPage||0));
-        label(state.debugTitle+'   '+(p+1)+' / '+count,24,68,16,blue,cw);
-        state.debugLines.slice(p*per,(p+1)*per).forEach((line,i)=>label(line,24,95+i*27,17,white,cw));
-        button('back','BACK',24,foot,166,()=>{state.debugLines=null;});
-        button('previous','PREVIOUS',204,foot,170,()=>{state.debugPage=p-1;},p===0);
-        button('next','NEXT',388,foot,170,()=>{state.debugPage=p+1;},p===count-1);
+        const lines=state.debugLines.slice(p*per,(p+1)*per);
+        const side=state.debugQr?Math.floor(Math.min(270,cw*.31,foot-84)/45)*45:0;
+        const room=cw-(side?side+20:0);
+        label(state.debugTitle+'   '+(p+1)+' / '+count+'   CRC32 '+Debug.checksum(lines.join('\n')),24,68,16,blue,cw);
+        lines.forEach((line,i)=>label(line,24,69+(i+1)*row,quick?20:17,white,room));
+        if(side)require('./hz_report_qr').draw(cv,state.debugQr,x+w-24-side,y+77,side);
+        button('back','BACK',24,foot,166,()=>{state.debugLines=null;state.debugQr=null;});
+        if(count>1){
+            button('previous','PREVIOUS',204,foot,170,()=>{state.debugPage=p-1;},p===0);
+            button('next','NEXT',388,foot,170,()=>{state.debugPage=p+1;},p===count-1);
+        }else if(quick&&side)label('OFFLINE QR  /  SOFTWARE ONLY',204,foot+28,16,dim,cw-190);
         return;
     }
     function show(title,lines){
-        state.debugTitle=title;state.debugPage=0;state.debugLines=[];
+        state.debugTitle=title;state.debugPage=0;state.debugLines=[];state.debugQr=null;
         for(const text of lines){
             let rest=text;
             while(rest.length>98){state.debugLines.push(rest.slice(0,98));rest=rest.slice(98);}
@@ -219,21 +232,28 @@ function developer(cv,ui,x,y,w,h,off){
     ];
     stats.forEach((row,i)=>row.forEach((v,j)=>label(v,24+j*(cw/2+5),79+i*30,17,
         i===3 && (s.counts.CRITICAL||s.counts.ERROR)?red:j?dim:white,cw/2-10)));
-    label(info.note,24,203,17,info.writable?blue:warn,cw*.72);
+    label(info.note,24,203,17,info.writable?blue:warn,cw*.48);
     const live=canEdit(), lock=!live||info.busy;
-    label(live?'Software events only. Log pages show newest events first.':'Park or enter isolated demo to manage reports.',24,230,15,live?dim:warn,cw*.72);
+    label(live?'Software events only. Newest events first.':'Park to manage reports.',24,230,15,live?dim:warn,cw*.48);
     const b=(cw-30)/4, xx=i=>24+(b+10)*i,first=foot-56;
-    button('cluster','CLUSTER DIAGNOSTICS',xx(3),188,b,()=>{
-        show('CLUSTER DIAGNOSTICS',Debug.clusterLines(s.clusterDetails));
+    button('health','QUICK REPORT',xx(2),188,b,()=>{
+        if(!canEdit())return;
+        const snap=Debug.quick(d.checkpoint());
+        show('QUICK REPORT',snap.lines);
+        try {state.debugQr=require('./hz_report_qr').encode(snap.text);}
+        catch(e){d.event('resource',e,'report');}
+    },lock);
+    button('cluster','CLUSTER REPORT',xx(3),188,b,()=>{
+        if(canEdit())show('CLUSTER REPORT',Debug.shortCluster(d.checkpoint()));
     },lock||!info.enabled);
     button('toggle',info.enabled?'DISABLE DEBUG LOGGING':'ENABLE DEBUG LOGGING',xx(0),first,b,()=>{if(canEdit())d.toggle();},lock);
     button('log','VIEW SOFTWARE LOG',xx(1),first,b,()=>show('SOFTWARE LOG',s.timeline.slice().reverse().map(Debug.line)),lock);
     button('mark','MARK SOFTWARE ISSUE',xx(2),first,b,()=>d.mark(),!info.enabled||info.busy);
-    button('report','GENERATE CODEX REPORT',xx(3),first,b,()=>{
-        d.event('generate');show('CODEX REPORT',d.files()[Debug.names[0]].split('\n'));
+    button('report','FULL SOFTWARE REPORT',xx(3),first,b,()=>{
+        d.event('generate');show('FULL SOFTWARE REPORT',d.files()[Debug.names[0]].split('\n'));
     },lock);
     button('local','EXPORT DEBUG REPORT',xx(0),foot,b,()=>{if(canEdit())d.exportLocal();},lock);
-    button('usb',info.isolated?'USB OFF IN ISOLATED DEMO':'EXPORT TO USB',xx(1),foot,b,()=>{if(canEdit())return d.exportUsb();},lock||info.isolated);
+    button('usb',info.usbAvailable?'EXPORT TO USB':'USB UNAVAILABLE',xx(1),foot,b,()=>{if(canEdit())return d.exportUsb();},lock||!info.usbAvailable);
     button('session','SESSION  '+(info.offset+1)+' / '+info.count+'  ·  NEXT',xx(2),foot,b,()=>d.select((info.offset+1)%info.count),lock||info.count<2);
     const armed=state.clearUntil>now;
     button('clear',armed?'CONFIRM CLEAR IN 5 S':'CLEAR DEBUG HISTORY',xx(3),foot,b,()=>{

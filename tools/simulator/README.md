@@ -8,7 +8,19 @@ Pick a layout, surface, units, contrast and accent. Choose either gauge slot, di
 
 RACE PRO and TWIN PRO have eight gauge themes. Expand **Instrument scales, colors and side slots** for independent settings. **Custom RGB colors** accepts a color picker or a six-digit hex value on the desktop. Each layout retains its overrides until reset or the page closes. Dark selections may be lightened for readability. Alerts retain their original colors and priority.
 
-The renderer uses HEZIFIED's staged qm_dash, hezified_layout, qm_cluster and kit code. The ID7 composite is three native software layers. ID8 dimensions are native widget bitmaps; actual factory masking and HUD optics remain hardware qualification items. The server binds to 127.0.0.1 and only accepts simulation fields. No vehicle, SDK, external API or additional dependencies are needed.
+## Renderer simulation
+
+**G80 M3** loads the iDrive 8 Compact TWIN PRO widget with no reported holder and unknown widget selection. **X3** loads the iDrive 7 TWIN PRO panel with the renderer connected and no target event. These presets reconstruct symptoms using synthetic readings. Neither identifies a hardware cause. The dashboard remains viewable independently. Choose **Main dashboard** to examine the parked readings, then return to the widget or panel.
+
+* Change **Platform** to switch the cluster preview between the ID7 panel and the ID8 widget. **Display** can also choose the platform. HUD artwork uses the same logical bitmap on both profiles.
+* On the G80 preset, try **Unselected** to simulate a parked offer. Set **Selected** to test selection without a shown event. Select **All layers shown** to supply simulated acknowledgements. **Missing layer acknowledgement** withholds one of three panel layers or the sole widget or HUD layer.
+* Use **Target and layers** to simulate another holder, factory priority, malformed dimensions, an unknown owner, refusal or suspension. **Reconnect renderer** steps through disconnection, discovery and a fresh response from the current settings. It preserves the selected hold, owner, HUD and peer conditions.
+* **Simulated apps** distinguishes HEZIFIED alone, an idle Queensland Motorsport peer and a second client using the same target. The last case models suspension under a shared renderer. The simulator never starts the peer or infers an app identity from a holder token.
+* Select **Head-up display** to toggle HUD availability. **Missing telemetry**, **Invalid signals**, **Stale telemetry** and **Disconnect** affect readings independently of the renderer connection. Missing valid core data blocks the ID7 full panel. **Recovery** restores synthetic telemetry. **Reset simulator** clears both telemetry and transport overrides.
+
+The status bar reports the modeled target and acknowledged layer count. A blocked surface displays a simulation notice instead of the previous frame. PNGs exported from the interface carry a SIM label. These synthetic reports do not establish visibility on either car.
+
+The renderer uses HEZIFIED's staged qm_dash, hezified_layout, qm_cluster and kit code. Staged hz_cluster_diag classifies ownership and panel core data. The desktop models events without opening a renderer socket. The ID7 composite is three native software layers. ID8 dimensions are native widget bitmaps and actual factory masking and HUD optics remain hardware qualification items. The server binds to 127.0.0.1 and only accepts simulation fields. No vehicle, SDK, external API or additional dependencies are needed.
 
 Use Stop simulator or close its console with Ctrl+C when finished. Keep the simulator package on the desktop. It is a software review artifact.
 

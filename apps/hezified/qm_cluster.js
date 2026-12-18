@@ -20,11 +20,11 @@
  *   - Cluster popups (settings popups, popupStart): the 'popup' target, which the cluster shows by itself on a
  *     black middle and then goes back to the picked widget. The QM badge for a few seconds once per head-unit
  *     start (when the first live car data arrives), and warnings: overboost, oil or coolant hot, revving hard
- *     with cold oil. Each is drawn once and sent once; never from demo data.
+ *     with cold oil. Each is drawn once and sent once.
  *
  *   const out = require('./qm_cluster').start(ctx, src)
  *     src.data() -> { rpm, boost (psi or the unit shown), boostMax, pUnit, oil, coolant, gearbox, tUnit,
- *                     T(c), gear (string), red (rpm), demo }
+ *                     T(c), gear (string), red (rpm) }
  *   out.status() -> a short line for the log;  out.stop()
  */
 const fs = require('fs');
@@ -214,7 +214,6 @@ function drawWidget(cv, s, fx) {
         const w2 = cv.text(Hold.txt('cluster.legacy.temp.' + n, isNum(v) ? fmt(s.T(v), 0) : '--', undefined, isNum(v) && v >= warn), x, 400, 50, isNum(v) && v >= warn ? '#ff5a4e' : CREAM, { font: 'num' });
         cv.text(s.tUnit, x + w2 + 6, 400, 18, '#8c9097');
     });
-    if (s.demo) cv.text('DEMO', W - 30, 348, 15, ORANGE, { align: 'right', font: 'bold' });
     bottomRow(cv, s, W, H);
 }
 /* ---------------------------------------------------------------- other widget looks (Settings: Cluster widget design)
@@ -262,7 +261,6 @@ function drawGaugeW(cv, s, fx) {
     // temperatures in the corners
     tempCell(cv, s, 30, H - 62, 'OIL', s.oil, 120);
     tempCell(cv, s, W - 30, H - 62, 'COOLANT', s.coolant, 110, 'right');
-    if (s.demo) cv.text('DEMO', W - 30, 34, 14, ORANGE, { align: 'right', font: 'bold' });
 }
 /** Digital: one huge boost number, a thin rpm line across the top, four readings along the bottom. */
 function drawDigitalW(cv, s, fx) {
@@ -291,7 +289,6 @@ function drawDigitalW(cv, s, fx) {
     const lc = !isNum(lam) ? '#8c9097' : lam < 0.95 ? GOLD : lam > 1.05 ? '#ff5a4e' : '#3ddc84';
     cv.text('LAMBDA', 30 + cw * 3.5, H - 72, 14, '#bdb9b0', { font: 'bold', spacing: 0.3, align: 'center' });
     cv.text(Hold.txt('cluster.legacy.lambda', isNum(lam) ? lam.toFixed(2) : '--', undefined, lc), 30 + cw * 3.5, H - 32, 34, lc, { font: 'num', align: 'center' });
-    if (s.demo) cv.text('DEMO', W - 30, 92, 14, ORANGE, { align: 'right', font: 'bold' });
 }
 /** Race: shift lights right across the top, the gear huge in the middle, boost and rpm left, temperatures right. */
 function drawRaceW(cv, s, fx) {
@@ -322,7 +319,6 @@ function drawRaceW(cv, s, fx) {
     if (gh && isNum(gh.delta)) { cv.text('GHOST', W - 30, 296, 14, '#bdb9b0', { font: 'bold', spacing: 0.3, align: 'right' }); cv.text((gh.delta <= 0 ? '-' : '+') + Math.abs(gh.delta).toFixed(2), W - 30, 332, 30, gh.delta <= 0 ? '#3ddc84' : '#ff5a4e', { font: 'num', align: 'right' }); }
     else if (isNum(s.peak)) { cv.text('PEAK', W - 30, 296, 14, '#bdb9b0', { font: 'bold', spacing: 0.3, align: 'right' }); cv.text(s.peak.toFixed(1), W - 30, 332, 30, GOLD, { font: 'num', align: 'right' }); }
     smallBadge(cv, 30 + 19, H - 104, 'badge44');
-    if (s.demo) cv.text('DEMO', W - 30, H - 70, 14, ORANGE, { align: 'right', font: 'bold' });
     bottomRow(cv, s, W, H);
 }
 /**
@@ -390,7 +386,6 @@ function drawWide(cv, s, fx) {
         const w2 = cv.text(Hold.txt('cluster.legacy.temp.' + n, isNum(v) ? fmt(s.T(v), 0) : '--', undefined, isNum(v) && v >= warn), x, 398, 44, isNum(v) && v >= warn ? '#ff5a4e' : CREAM, { font: 'num' });
         cv.text(s.tUnit, x + w2 + 5, 398, 16, '#8c9097');
     });
-    if (s.demo) cv.text('DEMO', W - 30, 348, 15, ORANGE, { align: 'right', font: 'bold' });
     // throttle along the bottom
     cv.fillRect(30, H - 56, W - 60, 1, '#1e2126');
     const y = H - 36, n2 = 28, g2 = 4, x0 = 118, x1 = W - 96, sw2 = (x1 - x0 - g2 * (n2 - 1)) / n2, thr = s.throttle;
@@ -650,7 +645,7 @@ function start(ctx, src) {
     let lastS = null;
     const geo = () => { const z = settings.get('clusterSize'); return z === 'panorama' ? (id7 ? WIDE7 : panoramaFor(lastS)) : z === 'big' ? (id7 ? WIDE7 : sportLayout(lastS) ? BIG_M : BIG_N) : z === 'wide' ? (id7 ? WIDE7 : WIDE) : (id7 ? W7 : WIDGET); };
     // (the QM cluster theme on iDrive 7, qm_theme7.js: on the panel, over the middle column)
-    let themeOn = false, known8 = false;
+    let themeOn = false, known8 = !!(ctx.ui && ctx.ui.id8 === true);
     const popT = () => (themeOn ? 'panel' : id7 ? 'map' : 'popup');
     const popG = () => (themeOn ? TH.LAYOUT.pop : id7 ? W7 : WIDGET);
     /** The HUD's canvas and where it goes: 352x203 drawn, scaled up to fit (centred) on a bigger HUD (iDrive 7). */
@@ -672,40 +667,42 @@ function start(ctx, src) {
         if (id7) return 'map';
         const bg = settings.get('clusterBg') || 'default', t = 'hzified' + bg;
         if (bg !== 'default' && sizes[t]) return t;
-        return settings.get('clusterMode') === 'menu' ? 'widget' : 'popup';
+        return settings.get('clusterMode') === 'always' ? 'popup' : 'widget';
     };
     let targetNow = wTarget();
     let geoNow = geo();
     const trace = [];
     let widgetAt = 0;
-    const layerState = {}, lastRedo = {}, targetState = {};
-    /*
-     * The watchdog: the HUD (and the widget) were sometimes lost for good (the car took the HUD for navigation or a
-     * call and the layer never came back) until the setting was switched off and on. A layer that hasn't been shown
-     * for WATCH_MS, or that the service stalled or refused, is made again (at most once each REDO_MS), and every
-     * FULL_MS the whole picture is sent again in any case.
-     */
-    const WATCH_MS = 4000, REDO_MS = 8000, FULL_MS = 30000, PARK_MS = 30000;
-    const SETTLE_MS = [20000, 60000, 120000];      // the HUD's layer made fresh this long after the start (the tick, HUD)
-    const EARLY_MS = 300000;               // in the first 5 min, each time the HUD comes up its layer is made fresh
-    let startMono = 0;
-    function watch(o, name, now) {
-        if (!o.layer) return;
-        const st = layerState[o.layer], tg = targetState[name];
-        // (while the car has the target itself, parked: wait for it, the layer comes back when the target does)
-        // (but not for ever: parked over PARK_MS the layer is made again too, at most once each PARK_MS: a target
-        // left with another app's layer, or a state that never came back, no longer leaves the HUD dark for good)
-        const parked = tg && tg.state !== 'shown' && now - tg.since < PARK_MS;
-        const bad = st && st.state !== 'shown' && (st.state === 'error' || st.state === 'stalled' || (!parked && now - Math.max(st.since, tg ? tg.since : 0) > WATCH_MS));
-        if (bad && now - (lastRedo[name] || 0) > (tg && tg.state !== 'shown' ? PARK_MS : REDO_MS)) {
-            lastRedo[name] = now;
-            log.info('cluster: ' + name + ' layer ' + st.state + ' for ' + Math.round((now - st.since) / 1000) + ' s: made again');
-            delete layerState[o.layer];
-            drop(o);
-            return;
+    const layerState = {}, targetState = {}, faults = {};
+    const REDO_MS = 8000;
+    // A parked offer can wait indefinitely for selection. The service owns
+    // arbitration. Never force reacquisition by recycling an accepted layer.
+    function paused(o) {
+        const st=layerState[o.layer];
+        return !!(st && (st.state==='suspended'||st.state==='hidden'));
+    }
+    function failedTarget(name, reason) {
+        faults[name]=reason;
+        // Retry only a local widget / HUD / strip transfer fault. Refusals,
+        // disputed ownership and experimental panels require explicit action.
+        if (name!=='panel' && (reason==='layer stalled' || reason==='upload rejected')) {
+            const entry=recovery[name] || (recovery[name]={attempts:0});
+            if (entry.attempts<2) entry.retryAt=mono()+15000;
         }
-        if (!o.fullAt) o.fullAt = now;
-        if (now - o.fullAt > FULL_MS) { o.fullAt = now; o.first = true; o.key = ''; }
+        reject(reason);
+        withdraw(name);
+    }
+    function withdraw(name) {
+        if (name==='panel') releasePanel();
+        if (name==='hud') { drop(out.hud); drop(out.xHud); claim.hold(false); }
+        if (name==='guide' || (id7 && name==='map')) drop(out.guide);
+        if (name===targetNow) { drop(out.widget); drop(out.glow); drop(out.flash); }
+        if (name===popT()) { drop(out.popup); out.popup.report=null; drop(out.xPop); }
+    }
+    function withdrawAll() {
+        releasePanel();
+        Object.keys(out).forEach(k=>{ if(out[k] && out[k].layer) drop(out[k]); });
+        claim.hold(false);
     }
     /** The trace has something to show moving (boost changed in the last 12 s): else no redraws for it. */
     const traceMoves = () => { let lo = Infinity, hi = -Infinity; trace.forEach((q) => { if (q[1] < lo) lo = q[1]; if (q[1] > hi) hi = q[1]; }); return hi - lo > 0.3; };      // when the widget layer was made (the overlays wait a little after it)      // boost over the last seconds, for the wide widget's trace
@@ -718,23 +715,84 @@ function start(ctx, src) {
     const REPORT_MAX_AGE = 30000;
     function pendingReport(s, w, now) {
         const r = s && s.report;
-        if (!w.pull || !s || s.demo || s.stopped || (ctx.panic && ctx.panic.on) || !r || r.id == null || r.id === lastReport) return null;
+        if (!w.pull || !s || s.stopped || (ctx.panic && ctx.panic.on) || !r || r.id == null || r.id === lastReport) return null;
         const end = isNum(r.endedAt) ? r.endedAt : isNum(r.at) && isNum(r.secs) ? r.at + r.secs * 1000 : NaN;
         return isNum(end) && now >= end - 250 && now - end <= REPORT_MAX_AGE ? r : null;
     }
     let generation = 'unknown', core = CD.core({}), panelFault = '', requested = '', pendingSince = 0;
     const stats = {targetEvents:0, targetAcks:0, layerEvents:0, layerAcks:0, refusals:0,
-        rejection:'none', lastFrame:0, lastOutput:'none'};
+        rejection:'none', lastFrame:0, lastOutput:'none', retries:0, reconnects:0, disconnects:0,
+        allocations:0, releases:0, lastDrawMs:0, lastHudMs:0};
+    let retryAfter=0, ended=false, linkError=false, linkDeadline=0, degraded=false;
+    let otherHud=false, peerCheck=0;
+    const recovery=Object.create(null);
+    function checkPeer() {
+        // Read the existing cooperative claim, never another app's settings.
+        if (typeof HudClaim.others!=='function' || mono()<peerCheck) return;
+        peerCheck=mono()+2000;
+        try {otherHud=HudClaim.others(appId).length>0;} catch (_) {otherHud=true;}
+    }
+    function recoverLayers() {
+        for (const name of Object.keys(recovery)) {
+            const entry=recovery[name];
+            if (!faults[name] || !entry.retryAt || entry.retryAt>mono() || CD.block(targetState[name])) continue;
+            if (name==='hud' && otherHud) continue;
+            entry.attempts++; entry.retryAt=0; delete faults[name];
+            stats.layerRetries=(stats.layerRetries||0)+1; stats.lastRecovery=Date.now();
+            debugEvent('recovery');
+        }
+    }
+    const held = () => !!(settings.get('hezifiedActive')===false || (ctx.panic && ctx.panic.on) || (src.stopped && src.stopped()));
+    function allocate(method, opts) {
+        const ref=cr[method](opts);
+        if (!Number.isSafeInteger(ref) || ref<=0) {
+            if (opts.target==='panel') panelFault='layer rejected';
+            failedTarget(opts.target,'layer rejected');
+            throw new Error('Layer rejected');
+        }
+        stats.allocations++;
+        return ref;
+    }
+    function release(ref) {
+        delete layerState[ref];
+        try { cr.drop(ref); } catch (e) { /* socket already closed */ }
+        stats.releases++;
+    }
+    function validSize(name) {
+        const sz=sizes[name];
+        if (!sz || !sz.w || !sz.h) return false;
+        if (name==='panel') return sz.w===TH.LAYOUT.W && sz.h===TH.LAYOUT.H;
+        if (name==='hud') return sz.w>=352 && sz.h>=203 && sz.w<=800 && sz.h<=480;
+        if (name==='guide') return sz.w===GUIDE_DEFAULT.w && sz.h===GUIDE_DEFAULT.h;
+        if (name==='map') return sz.w>=WIDGET.w && sz.h>=WIDGET.h && sz.w<=1920 && sz.h<=720;
+        return sz.w>=WIDGET.w && sz.h>=WIDGET.h && sz.w<=2240 && sz.h<=896;
+    }
+    function restriction(name) {
+        if (generation==='conflict') return 'generation conflict';
+        if (generation==='unknown') return 'awaiting target state';
+        if (!validSize(name)) return 'invalid dimensions';
+        if (name==='hud' && otherHud) return 'competing owner';
+        if (faults[name]) return faults[name];
+        const denied=CD.block(targetState[name]);
+        if (denied) return denied;
+        // Respect the shared ID8 category even when automatic mode or an
+        // alert requests popup. Never switch targets to evade priority.
+        if (!id7 && (name==='popup'||name==='widget'||/^hzified/.test(name))) {
+            for (const n of Object.keys(sizes)) {
+                if (n===name || !(n==='popup'||n==='widget'||/^hzified/.test(n))) continue;
+                const why=CD.block(targetState[n]);
+                if (why && why!=='unavailable') return why;
+            }
+        }
+        if (name==='map' && id7 && sizes.panel) {
+            const why=CD.block(targetState.panel);
+            if (why && why!=='unavailable') return why;
+        }
+        return '';
+    }
     function reject(reason) { stats.rejection = reason; }
     function availableTarget(name) {
-        const sz = sizes[name];
-        if (!connected || generation === 'conflict' || !sz || !sz.w || !sz.h || CD.block(targetState[name])) return false;
-        // No alternate map/alert request to get around a panel owner or factory warning.
-        if (name === 'map' && id7 && sizes.panel) {
-            const denied = CD.block(targetState.panel);
-            if (denied && denied !== 'unavailable') return false;
-        }
-        return true;
+        return !!(connected && sizes[name] && !restriction(name));
     }
     function panelBlock(w, checkCore) {
         if (!w.theme) return 'off';
@@ -746,7 +804,7 @@ function start(ctx, src) {
         const block = CD.block(targetState.panel);
         if (block) return block;
         if (CD.designs.indexOf(settings.get('clusterTheme7')) < 0) return 'unknown design';
-        if (panelFault) return panelFault;
+        if (panelFault || faults.panel) return panelFault || faults.panel;
         if (checkCore && !(core.speed && core.rpm && core.gear)) return 'missing core';
         return '';
     }
@@ -767,9 +825,42 @@ function start(ctx, src) {
         const t = targetState[name];
         return availableTarget(name) && t.state === 'shown' && t.owner === 'renderer';
     }
+    function phaseOf(name,part,gate,panel) {
+        if (held() || ended) return 'stopped';
+        if (!name || name==='none') return 'off';
+        if (!ClusterRender) return 'missing';
+        if ((linkError || degraded) && !connected) return 'failed';
+        if (!connected) return observed.lostLink?'recovery':'connecting';
+        if (generation==='conflict') return 'conflict';
+        if (!Object.keys(sizes).length || generation==='unknown') return 'discovering';
+        if (!sizes[name]) return 'unsupported';
+        const denied=gate || restriction(name);
+        if (denied) return CD.classify(denied);
+        if (panel) {
+            if (panel.active) return 'shown';
+            if (panel.ids.some(ref=>layerState[ref] && layerState[ref].state==='suspended')) return 'suspended';
+            return panel.complete?'submitted':panel.ids.length?'registered':'available';
+        }
+        if (part===out.widget) {
+            const g=geo(), sz=sizes[name];
+            if (g.x+g.w>sz.w || g.y+g.h>sz.h) return 'invalid';
+        }
+        if (!part || !part.layer) return 'available';
+        if (paused(part) || part.hid) return 'suspended';
+        if (shown(part,name)) return 'shown';
+        if (part.first) return 'registered';
+        const t=targetState[name];
+        if (name==='widget' && (t.state==='idle'||t.state==='parked')) return 'menu';
+        return t.state==='waiting' ? 'waiting' : 'submitted';
+    }
     function diagnostics() {
         const w = want(), panel = layerSummary(), targets = {};
         if (connected) Object.keys(sizes).forEach(n => { targets[n] = Object.assign({state:'missing'},sizes[n],targetState[n]); });
+        const wantsPanel=w.theme && !known8;
+        const requestedTarget=wantsPanel?'panel':w.widget?wTarget():w.guide!=='off'?(id7?'map':'guide'):
+            w.hud!=='off'?'hud':out.popup.layer?popT():'none';
+        const mode=wantsPanel?'panel':!w.widget?'off':id7?'map':requestedTarget==='widget'?'menu':
+            requestedTarget==='popup'?'popup':'custom';
         const output = !connected ? 'none' : th.on ? 'panel' : out.widget.layer ? targetNow :
             out.guide.layer ? (id7 ? 'map' : 'guide') : out.hud.layer ? 'hud' : 'none';
         const gate = panelBlock(w,true);
@@ -777,13 +868,24 @@ function start(ctx, src) {
             !panel.active ? 'awaiting layer shown' : 'acknowledged');
         const one = output==='hud'?out.hud:output==='guide'||(output==='map'&&!out.widget.layer)?out.guide:out.widget;
         const main = output === 'panel', other = output !== 'none' && !main;
-        return CD.clean(Object.assign({},stats,{connected,backend:connected && cr.backend,generation,targets,output,
+        const req=w.widget?out.widget:w.guide!=='off'?out.guide:w.hud!=='off'?out.hud:out.popup;
+        const phase=phaseOf(requestedTarget,req,wantsPanel?gate:'',wantsPanel?panel:null);
+        const candidate=wTarget(), zone=sizes[candidate];
+        const fits=g=>!!(connected && validSize(candidate) && g.x+g.w<=zone.w && g.y+g.h<=zone.h &&
+            g.w>=WIDGET.w && g.h>=WIDGET.h);
+        const widgetSizes={compact:fits(id7?W7:WIDGET),wide:fits(id7?WIDE7:WIDE),
+            big:!id7 && fits(BIG_N) && fits(BIG_M),panorama:!id7 && fits(PANORAMA)};
+        const hudPhase=w.hud==='off'?'off':phaseOf('hud',out.hud);
+        return CD.clean(Object.assign({},stats,{connected,widgetSizes,client:!!ClusterRender,requestedTarget,phase,hudPhase,mode,held:held(),backend:connected && cr.backend,generation,targets,output,
             design:settings.get('clusterTheme7'),widget:settings.get('clusterDesign'),core,
             panelAvailable:availableTarget('panel'),panelEligible:!gate,reason,
             created:main?panel.ids.length:other?1:0,expected:main?panel.expected:other?1:0,
             shown:main?panel.shown:other && shown(one,output)?1:0,targetShown:targetShown(output)}));
     }
-    const popupAvailable = () => availableTarget(popT());
+    const popupAvailable = () => {
+        const name=popT(), sz=sizes[name], g=popG();
+        return availableTarget(name) && g.x+g.w<=sz.w && g.y+g.h<=sz.h;
+    };
     // Observe renderer acknowledgements only. Never copy target names, holders,
     // service messages, settings or the display's telemetry into the debug history.
     const observed = { panel:false, widget:false, hud:false, lostHud:false, lostLink:false,
@@ -797,12 +899,12 @@ function start(ctx, src) {
     }
     function shown(part, name) {
         const layer = layerState[part.layer];
-        return !!(part.layer && !part.first && targetShown(name) && layer && layer.state === 'shown');
+        return !!(part.layer && !part.hid && !part.first && targetShown(name) && layer && layer.state === 'shown');
     }
     function transition(key, active, acquired, released) {
         if (observed[key] === active) return;
         observed[key] = active;
-        if (active && key !== 'hud') stats.lastAck = Date.now();
+        if (active) { stats.lastAck = Date.now(); stats.lastAckOutput = key==='widget'?targetNow:key; }
         debugEvent(active ? acquired : released);
     }
     function observe() {
@@ -810,6 +912,9 @@ function start(ctx, src) {
             transition('panel', th.on && layerSummary().active, 'panelAcquired', 'panelReleased');
             transition('widget', shown(out.widget, targetNow), 'widgetAcquired', 'widgetReleased');
             transition('hud', shown(out.hud, 'hud'), 'hudAcquired', 'hudReleased');
+            const guideShown=shown(out.guide,id7?'map':'guide');
+            if (guideShown && !observed.guide) { stats.lastAck=Date.now(); stats.lastAckOutput=id7?'map':'guide'; }
+            observed.guide=guideShown;
             if (observed.lostHud && observed.hud && targetState.hud && targetState.hud.state === 'shown') {
                 observed.lostHud = false;
                 debugEvent('hudRestored');
@@ -823,6 +928,9 @@ function start(ctx, src) {
     const safe = (what, fn) => (...a) => {
         try { return fn(...a); }
         catch (e) {
+            if (what==='frame' && !th.on) {
+                degraded=true; reject('render failure'); suspend();
+            }
             if (what === 'frame' && th.on) {
                 panelFault = 'render failure'; reject(panelFault); releasePanel(); observe();
             }
@@ -841,19 +949,22 @@ function start(ctx, src) {
     });
 
     function clearLink() {
+        Object.keys(faults).forEach(name=>delete faults[name]);
         Object.keys(targetState).forEach(name => delete targetState[name]);
         Object.keys(layerState).forEach(ref => delete layerState[ref]);
         sizes = {}; core = CD.core({}); themeOn = false; generation = 'unknown';
         panelFault = ''; requested = ''; pendingSince = 0;
     }
     function connect() {
-        if (!ClusterRender && !observed.missing) { observed.missing = true; debugEvent('unavailable'); }
-        if (cr || !ClusterRender) { if (!ClusterRender) log.warn('cluster: no cluster-render client'); return; }
+        if (!ClusterRender && !observed.missing) { observed.missing = true; debugEvent('unavailable'); log.warn('cluster: no cluster-render client'); }
+        if (cr || !ClusterRender || degraded) return;
+        linkDeadline=mono()+45000;
         debugEvent('connect');
         cr = new ClusterRender(appId);
         cr.on('ready', safe('ready', () => {
-            themeDrop();
-            clearLink(); connected = true; sizes = CD.parse(cr.targets); if (!connectedAt) connectedAt = Date.now(); if (!startMono) startMono = mono();
+            withdrawAll();
+            if (observed.lostLink) { stats.reconnects++; stats.lastRecovery=Date.now(); }
+            clearLink(); linkDeadline=0; linkError=false; connected=true; sizes=CD.parse(cr.targets); if (!connectedAt) connectedAt = Date.now();
             debugEvent(observed.lostLink ? 'recovery' : 'connected');
             observed.lostLink = false;
             const was7 = id7;
@@ -866,20 +977,18 @@ function start(ctx, src) {
         }));
         cr.on('disconnected', safe('disconnected', () => {
             if (connected) {
-                observed.lostLink = true;
+                observed.lostLink = true; stats.disconnects++; linkDeadline=mono()+45000;
                 if (observed.hud) observed.lostHud = true;
                 debugEvent('disconnect');
             }
             // Native client retains its own layer registry and replays it on reconnect.
             // Forget all our references before reconnect, including acknowledged alerts,
             // so a report cannot be replayed or leave an orphaned overlay.
-            themeDrop();
-            Object.values(out).forEach((layer) => { if (layer && typeof layer === 'object' && layer.layer) drop(layer); });
-            claim.hold(false);
+            withdrawAll();
             clearLink();
             connected = false; out.widget.layer = 0; out.hud.layer = 0; out.guide.layer = 0; out.guide.first = true; out.glow.layer = 0; out.flash.layer = 0; out.popup.layer = 0; out.popup.report = null; observe(); log.warn('cluster: cluster-render went away, reconnecting'); }));
         cr.on('target', safe('target', (name, state, holder, reason, guideDisabled, disabled) => {
-            if (!connected || !sizes[name]) return;
+            if (!connected || !Object.prototype.hasOwnProperty.call(sizes,name)) return;
             const t = CD.target(state,holder,disabled || (name === 'guide' && guideDisabled),reason);
             stats.targetEvents++;
             if (t.state === 'shown' && t.owner === 'renderer' && !t.disabled) stats.targetAcks++;
@@ -900,15 +1009,18 @@ function start(ctx, src) {
             }
             t.since = was && was.state === state ? was.since : Date.now();
             targetState[name] = t;
-            if (name === 'panel' && denied) releasePanel();
+            if (denied) {
+                withdraw(name);
+                if (name==='panel' && id7 && denied!=='unavailable') withdraw('map');
+                if (!id7 && denied!=='unavailable' && (name==='popup'||name==='widget'||/^hzified/.test(name))) {
+                    withdraw('popup'); withdraw(targetNow);
+                }
+            }
+            // A fresh full frame on restoration, never a new ownership bid.
+            if (o && state==='shown' && (!was || was.state!=='shown' || was.owner!==t.owner)) {
+                o.first=true; o.key='';
+            }
             observe();
-            if (o && state === 'shown') { o.first = true; o.key = ''; }
-            // the HUD up (at the car's start: QM's layer is usually made while the cluster still boots and the HUD is
-            // parked): a layer made before it was shown is made fresh now, as switching the HUD off and on did by hand
-            // (the picture could stay slanted and out of place until then)
-            // (and in the first minutes after the start, each time the HUD comes up: the cluster can show it more than once
-            // while it boots)
-            if (name === 'hud' && state === 'shown' && out.hud.layer && (!was || was.state !== 'shown') && (!out.hud.madeShown || mono() - startMono < EARLY_MS)) out.hud.remake = 'shown';
         }));
         // each layer's state (shown, waiting, suspended, stalled, hidden, error), for the watchdog in the frame tick
         cr.on('layer', safe('layer', (ref, state, reason) => {
@@ -919,9 +1031,23 @@ function start(ctx, src) {
             if (state === 'error' || state === 'suspended' || state === 'stalled') {
                 const why = state === 'error' ? 'layer rejected' : state === 'suspended' ? 'layer suspended' : 'layer stalled';
                 reject(why);
-                if (panelOwns(ref) && state === 'error') { panelFault = why; releasePanel(); observe(); return; }
+                if (panelOwns(ref) && state !== 'suspended') { panelFault = why; releasePanel(); observe(); return; }
             }
             const was = layerState[ref];
+            const part=[out.hud,out.widget,out.guide].find(o=>o.layer===ref);
+            if (part) {
+                const name=part===out.hud?'hud':part===out.widget?targetNow:(id7?'map':'guide');
+                if (state==='error'||state==='stalled') {
+                    failedTarget(name,state==='error'?'layer rejected':'layer stalled'); observe(); return;
+                }
+                if (state==='shown' && was && (was.state==='suspended'||was.state==='hidden')) {
+                    part.first=true; part.key='';
+                }
+                if (part===out.hud && state!=='shown') {
+                    if (observed.hud) observed.lostHud=true;
+                    claim.hold(false);
+                }
+            }
             if (ref === out.popup.layer && state === 'shown' && out.popup.report) {
                 lastReport = out.popup.report.id;
                 out.popup.report = null;
@@ -935,16 +1061,19 @@ function start(ctx, src) {
         cr.on('refused', safe('refused', (op, ref, reason) => {
             stats.refusals++; reject('renderer refused');
             if (ref && panelOwns(ref)) { panelFault = 'renderer refused'; releasePanel(); observe(); }
+            if (ref && ref===out.widget.layer) failedTarget(targetNow,'renderer refused');
+            if (ref && ref===out.hud.layer) failedTarget('hud','renderer refused');
+            if (ref && ref===out.guide.layer) failedTarget(id7?'map':'guide','renderer refused');
             if (ref === out.popup.layer && out.popup.report) { drop(out.popup); out.popup.report = null; }
             debugEvent('rendererError');
             log.warn('cluster: renderer refused request');
         }));
-        cr.on('error', safe('error', (e) => { debugEvent('rendererError', e); log.warn('cluster: renderer error'); }));
+        cr.on('error', safe('error', (e) => { linkError=true; debugEvent('rendererError', e); log.warn('cluster: renderer error'); }));
         cr.connect();
     }
     function disconnect() {
         if (!cr) return;
-        themeDrop();
+        withdrawAll();
         try { cr.removeAllListeners(); cr.close(); } catch (e) { /* closing */ }
         Hold.reset('cluster.');
         clearLink();
@@ -960,14 +1089,14 @@ function start(ctx, src) {
      * A popup on the cluster (the welcome, a pull report, a warning, the Christmas egg) sits over the widget's place:
      * the widget and its glow are hidden meanwhile (opacity 0, kept, so they come back at once), not drawn through it.
      */
-    // (also before the welcome, when it is on: the widget comes in under it, not a moment before it)
-    const covered = () => !!(out.popup.layer || out.xPop.layer || (!welcomed && settings.get('popupStart') !== false));
+    // A pending or unsupported welcome must never leave opacity at zero.
+    const covered = () => !!(out.popup.layer || out.xPop.layer);
     function cover() {
         const o = out.widget, c = covered();
         if (o.layer && cr && o.hid !== c) { try { cr.set(o.layer, { opacity: c ? 0 : 1 }); } catch (e) { /* gone */ } o.hid = c; }
         if (c) [out.glow, out.flash].forEach((g) => { if (g && g.layer && g.op !== 0) { try { cr.set(g.layer, { opacity: 0 }); } catch (e) { /* gone */ } g.op = 0; } });
     }
-    function drop(o) { if (o.layer && cr) { try { cr.drop(o.layer); } catch (e) { /* gone */ } delete layerState[o.layer]; } o.layer = 0; o.first = true; o.key = ''; o.op = -1; o.sent = false; }
+    function drop(o) { if (o.layer && cr) { release(o.layer); } o.layer = 0; o.first = true; o.key = ''; o.op = -1; o.sent = false; }
     /** A layer drawn once (glow, flash) whose opacity follows op (0..1); dropped when not wanted. */
     /*
      * The glow and the flash: made only once first needed, and not in the widget's first seconds, at a fraction of the
@@ -978,7 +1107,7 @@ function start(ctx, src) {
         if (!o.layer) {
             if (!(op > 0) || Date.now() - widgetAt < 3000) return;
             const G0 = geoNow, iw = Math.round(G0.w * k), ih = Math.round(G0.h * k), cv = new Canvas(iw, ih); draw(cv, k);
-            o.layer = cr.image({ target: targetNow, klass: 'overlay', z, x: G0.x, y: G0.y, w: G0.w, h: G0.h, iw, ih, fps: 1, opacity: 0, sampling: 'bilinear' });
+            o.layer = allocate('image',{ target: targetNow, klass: 'overlay', z, x: G0.x, y: G0.y, w: G0.w, h: G0.h, iw, ih, fps: 1, opacity: 0, sampling: 'bilinear' });
             o.sent = cr.pixels(o.layer, null, asBuffer(cv.d)); o.op = 0;
         }
         const v = covered() ? 0 : Math.round(clamp(op, 0, 1) * 20) / 20;      // (hidden under a popup)
@@ -986,12 +1115,13 @@ function start(ctx, src) {
     }
 
     function push(o, target, draw, key, bands, place, klass, z) {
+        if (paused(o) || !availableTarget(target)) return;
         if (!o.layer) {
             if (o === out.hud) debugEvent('hudInit');
             if (o === out.widget) widgetAt = Date.now();
             const sz = place || { x: 0, y: 0, w: o.cur.w, h: o.cur.h };
-            o.layer = cr.image({ target, klass: klass || 'overlay', z: z || 0, x: sz.x, y: sz.y, w: sz.w, h: sz.h, iw: o.cur.w, ih: o.cur.h, fps: 10, sampling: 'bilinear', opacity: o === out.widget && covered() ? 0 : 1 });
-            o.madeAt = mono(); o.madeShown = !!(targetState[target] && targetState[target].state === 'shown');
+            o.layer = allocate('image',{ target, klass: klass || 'overlay', z: z || 0, x: sz.x, y: sz.y, w: sz.w, h: sz.h, iw: o.cur.w, ih: o.cur.h, fps: 10, sampling: 'bilinear', opacity: o === out.widget && covered() ? 0 : 1 });
+            o.failedUploads=0;
             if (o === out.widget) o.hid = covered();
             o.first = true; o.key = '';
         }
@@ -1008,14 +1138,16 @@ function start(ctx, src) {
             if (!rs.length) return;
             queued = cr.pixels(o.layer, rs, packRects(o.cur.d, o.cur.w, rs));
         }
+        if (!o.layer) return; // a synchronous refusal can withdraw the layer
         if (!queued) {
+            if (target!=='panel' && ++o.failedUploads>=3) failedTarget(target,'upload rejected');
             reject('upload rejected'); o.first = true; o.key = '';
             if (target === 'panel') panelFault = 'upload rejected';
             return;
         }
-        o.first = false;
+        o.first = false; o.failedUploads=0;
         if (target === 'panel') th.queued = true;
-        if (o === out.widget) { stats.lastFrame = Date.now(); stats.lastOutput = target; }
+        if (o === out.widget || o===out.hud || o===out.guide) { stats.lastFrame = Date.now(); stats.lastOutput = target; }
         const t = o.prev; o.prev = o.cur; o.cur = t;
     }
 
@@ -1038,7 +1170,7 @@ function start(ctx, src) {
         if (!th.on) return;
         Hold.reset('cluster.id7.');
         TH_PARTS.forEach((k) => { if (cr) drop(th[k]); else th[k].layer = 0; th[k].cur = null; th[k].prev = null; });
-        EFFECTS.forEach((k) => { if (th[k] && cr) { delete layerState[th[k].ref]; try { cr.drop(th[k].ref); } catch (e) { /* gone */ } } th[k] = null; });
+        EFFECTS.forEach((k) => { if (th[k] && cr) { release(th[k].ref); } th[k] = null; });
         th.on = false; th.faceKey = ''; th.style = ''; th.queued = false; pendingSince = 0;
         log.info('cluster: QM cluster theme off');
     }
@@ -1048,7 +1180,7 @@ function start(ctx, src) {
         const N = TH.LAYOUT.needle;
         let n = th[k];
         if (!n) {
-            const ref = cr.effect({ target: 'panel', klass: 'content', z: 3, x: Math.round(c[0] - N.w / 2), y: Math.round(c[1] - N.len), w: N.w, h: N.len, px: N.w / 2, py: N.len, rotate: a, fs: TH.NEEDLE_FS, blend: 'premultiplied' });
+            const ref = allocate('effect',{ target: 'panel', klass: 'content', z: 3, x: Math.round(c[0] - N.w / 2), y: Math.round(c[1] - N.len), w: N.w, h: N.len, px: N.w / 2, py: N.len, rotate: a, fs: TH.NEEDLE_FS, blend: 'premultiplied' });
             cr.uniform(ref, 'u_color', [1.0, 0.17, 0.24, 1]);     // the needles in M red
             n = th[k] = { ref, from: a, to: a, since: now, ms: 1, anim: 0 };
             return;
@@ -1061,7 +1193,7 @@ function start(ctx, src) {
     /** the modern cluster (the default): the rev ring, the side arcs and their readouts, temperature tiles */
     function arcLayer(k, box, fs, val, red, fl, now) {
         if (!th[k]) {
-            const ref = cr.effect({ target: 'panel', klass: 'content', z: 2, x: box.x, y: box.y, w: box.w, h: box.h, fs, blend: 'premultiplied' });
+            const ref = allocate('effect',{ target: 'panel', klass: 'content', z: 2, x: box.x, y: box.y, w: box.w, h: box.h, fs, blend: 'premultiplied' });
             cr.uniform(ref, 'u_val', [val]); cr.uniform(ref, 'u_red', [red]); cr.uniform(ref, 'u_flash', [fl]);
             th[k] = { ref, from: val, to: val, since: now, ms: 1, anim: 0, red, fl };
             return;
@@ -1094,7 +1226,7 @@ function start(ctx, src) {
         one('gear', M.gear, (cv) => TH.drawMGear(cv, s, flash), [s.gear, shift ? flash : ''].join('|'));
         one('revs', M.revs, (cv) => TH.drawMRevs(cv, s), isNum(s.rpm) ? String(Math.round(s.rpm / 50)) : '');
         one('speed', M.speed, (cv) => TH.drawMSpeed(cv, s), [isNum(s.speed) ? Math.round(s.speed) : '', s.vUnit].join('|'));
-        one('boost', M.boost, (cv) => TH.drawMBoost(cv, s), [fmt(s.boost, 1), fmt(s.peak, 1), s.demo, s.pUnit].join('|'), [[0, 200], [200, M.boost.h]]);
+        one('boost', M.boost, (cv) => TH.drawMBoost(cv, s), [fmt(s.boost, 1), fmt(s.peak, 1), s.pUnit].join('|'), [[0, 200], [200, M.boost.h]]);
         one('lambda', M.lambda, (cv) => TH.drawMLambda(cv, s), [fmt(s.lambda, 2), isNum(s.throttle) ? Math.round(s.throttle) : '', s.ghost && isNum(s.ghost.delta) ? Math.round(s.ghost.delta * 50) : ''].join('|'), [[0, 200], [200, M.lambda.h]]);
         one('left', M.left, (cv) => TH.drawSide(cv, s, 'left'), [fmt(s.oil, 0), fmt(s.coolant, 0), s.tUnit].join('|'), [[0, 220], [220, M.left.h]]);
         one('right', M.right, (cv) => TH.drawSide(cv, s, 'right'), [fmt(s.gearbox, 0), fmt(s.iat, 0), s.tUnit].join('|'), [[0, 220], [220, M.right.h]]);
@@ -1112,11 +1244,11 @@ function start(ctx, src) {
         const rowBands = [0, 1, 2, 3, 4].map((i) => [R.rows[i] - 50 - R.left.y, R.rows[i] + 50 - R.left.y]);
         one('left', R.left, (cv) => TH.drawRaceSide(cv, s, 'left'), [isNum(s.ambient) ? Math.round(s.ambient) : '', fmt(s.iat, 0), fmt(s.boost, 1), isNum(s.torque) ? Math.round(s.torque) : '', fmt(s.lambda, 2), s.tUnit, s.pUnit].join('|'), rowBands, 2);
         one('right', R.right, (cv) => TH.drawRaceSide(cv, s, 'right'), [isNum(s.throttle) ? Math.round(s.throttle) : '', fmt(s.coolant, 0), fmt(s.oil, 0), fmt(s.gearbox, 0), fmt(s.peak, 1), s.tUnit, s.pUnit].join('|'), rowBands, 2);
-        one('centre', R.centre, (cv) => TH.drawRaceCentre(cv, s, flash), [isNum(s.rpm) ? Math.round(s.rpm / 50) : '', isNum(s.speed) ? Math.round(s.speed) : '', s.gear, s.vUnit, s.demo, shift ? flash : ''].join('|'), [[0, 70], [70, 200], [200, R.centre.h]], 3);
+        one('centre', R.centre, (cv) => TH.drawRaceCentre(cv, s, flash), [isNum(s.rpm) ? Math.round(s.rpm / 50) : '', isNum(s.speed) ? Math.round(s.speed) : '', s.gear, s.vUnit, shift ? flash : ''].join('|'), [[0, 70], [70, 200], [200, R.centre.h]], 3);
         // the needle: an effect layer the renderer turns, over everything
         const a = TH.raceAngle(s.rpm, o), N = R.needle, c = R.c;
         if (!th.nL) {
-            const ref = cr.effect({ target: 'panel', klass: 'content', z: 5, x: Math.round(c.cx - N.w / 2), y: Math.round(c.cy - N.len), w: N.w, h: N.len, px: N.w / 2, py: N.len, rotate: a, fs: TH.RACE_NEEDLE_FS, blend: 'premultiplied' });
+            const ref = allocate('effect',{ target: 'panel', klass: 'content', z: 5, x: Math.round(c.cx - N.w / 2), y: Math.round(c.cy - N.len), w: N.w, h: N.len, px: N.w / 2, py: N.len, rotate: a, fs: TH.RACE_NEEDLE_FS, blend: 'premultiplied' });
             th.nL = { ref, from: a, to: a, since: now, ms: 1, anim: 0 };
         } else if (Math.abs(a - th.nL.to) >= 0.25) {
             const n = th.nL, at = n.from + (n.to - n.from) * Math.min(1, (now - n.since) / n.ms);
@@ -1139,14 +1271,14 @@ function start(ctx, src) {
         proKey(s,s.playLayout), /^hez_/.test(s.design) && proKey(s,s.design.slice(4)),
         s.rpm, s.speed, s.gear, s.boost, s.boostTarget, s.boostMax, s.peak,
         s.oil, s.coolant, s.gearbox, s.iat, s.brake, s.throttle, s.lambda,
-        s.vUnit, s.pUnit, s.tUnit, s.demo, (s.playLayout==='trace'||s.design==='hez_trace') && s.graph && s.graph.revision, s.ghost && s.ghost.delta, shiftKey(s), styleKey(s)
+        s.vUnit, s.pUnit, s.tUnit, (s.playLayout==='trace'||s.design==='hez_trace') && s.graph && s.graph.revision, s.ghost && s.ghost.delta, shiftKey(s), styleKey(s)
     ].join('|');
 
     function themeHezified(s, now) {
         if(s.accentFor) s.appearanceAccent=s.accentFor(s.playLayout);
         const width = 480, height = 540, layerW = TH.LAYOUT.W / 3;
         const keys = {
-            left: [s.playLayout, s.demo, s.speed, s.vUnit, s.throttle, s.brake, styleKey(s)],
+            left: [s.playLayout, s.speed, s.vUnit, s.throttle, s.brake, styleKey(s)],
             centre: [s.playLayout, s.playLayout==='trace' && s.graph && s.graph.revision, s.gear, s.rpm, s.red, s.lambda, s.boost, s.boostMax, s.oil, s.coolant, s.gearbox, s.iat, s.ghost && s.ghost.delta, shiftKey(s), styleKey(s), isNum(s.rpm) && s.rpm >= s.red ? Math.floor(now / 120) % 2 : ''],
             right: [s.playLayout, s.boost, s.boostTarget, s.peak, s.boostMax, s.pUnit, s.oil, s.coolant, s.gearbox, s.iat, s.tUnit, styleKey(s)],
         };
@@ -1199,7 +1331,7 @@ function start(ctx, src) {
         push(th.gear, 'panel', (cv) => TH.drawGear(cv, s, flash), [s.gear, isNum(s.rpm) ? Math.round(s.rpm / 50) : '', shift ? flash : ''].join('|'), [[0, hb / 2], [hb / 2, hb]], L.gearBox, 'content', 4);
         canv(th.centre, L.centre.w, L.centre.h);
         const lit = isNum(s.rpm) && s.rpm >= o.red * 0.6 ? Math.min(12, Math.ceil((s.rpm - o.red * 0.6) / (o.red * 0.4) * 12)) : 0;
-        const ck = [lit, shift ? flash : '', fmt(s.boost, 1), fmt(s.peak, 1), fmt(s.lambda, 2), isNum(s.throttle) ? Math.round(s.throttle) : '', s.ghost && isNum(s.ghost.delta) ? Math.round(s.ghost.delta * 50) : '', s.demo, s.pUnit].join('|');
+        const ck = [lit, shift ? flash : '', fmt(s.boost, 1), fmt(s.peak, 1), fmt(s.lambda, 2), isNum(s.throttle) ? Math.round(s.throttle) : '', s.ghost && isNum(s.ghost.delta) ? Math.round(s.ghost.delta * 50) : '', s.pUnit].join('|');
         push(th.centre, 'panel', (cv) => TH.drawCentre(cv, s, flash), ck, [[0, 176], [176, 214], [214, 380], [380, 500], [500, L.centre.h]], L.centre, 'content', 2);
         canv(th.bottom, L.bottom.w, L.bottom.h);
         push(th.bottom, 'panel', (cv) => TH.drawBottom(cv, s), [fmt(s.oil, 0), fmt(s.coolant, 0), fmt(s.gearbox, 0), fmt(s.iat, 0), s.tUnit].join('|'), [[0, L.bottom.h]], L.bottom, 'content', 2);
@@ -1214,7 +1346,7 @@ function start(ctx, src) {
         if (o.layer) drop(o);
         const cv = new Canvas(WIDGET.w, WIDGET.h), G = popG();
         drawPopup(cv, p);
-        o.layer = cr.image({ target: popT(), klass: 'alert', z: id7 ? 20 : 0, x: G.x, y: G.y, w: G.w, h: G.h, iw: WIDGET.w, ih: WIDGET.h, fps: 1 });
+        o.layer = allocate('image',{ target: popT(), klass: 'alert', z: id7 ? 20 : 0, x: G.x, y: G.y, w: G.w, h: G.h, iw: WIDGET.w, ih: WIDGET.h, fps: 1 });
         if (!o.layer) return false;
         o.report = p.kind === 'pull' ? p.r : null;
         if (!cr.pixels(o.layer, null, asBuffer(cv.d))) { drop(o); o.report = null; return false; }
@@ -1227,7 +1359,7 @@ function start(ctx, src) {
     }
     function popups(w, s, now) {
         const o = out.popup, pending = pendingReport(s, w, now);
-        if (o.layer && (now >= o.until || now < o.started || !w.pull && o.kind === 'pull' || (layerState[o.layer] && /error|stalled|refused/i.test(layerState[o.layer].state)) || !popupAvailable() || s.demo && o.kind === 'pull' || s.stopped || (ctx.panic && ctx.panic.on) ||
+        if (o.layer && (now >= o.until || now < o.started || !w.pull && o.kind === 'pull' || (layerState[o.layer] && /error|stalled|refused/i.test(layerState[o.layer].state)) || !popupAvailable() || s.stopped || (ctx.panic && ctx.panic.on) ||
             (o.report && (!pending || pending.id !== o.report.id)))) {
             drop(o); o.report = null;
         }
@@ -1242,7 +1374,7 @@ function start(ctx, src) {
             if (o.layer && o.kind.indexOf('warn:') === 0) return;
             if (showPopup(Object.assign({ kind: 'warn' }, p), 3500)) lastPop[k] = now;
         };
-        if (w.popups && !s.demo) {
+        if (w.popups) {
             const onW = { overboost: settings.get('popupBoost') !== false, oil: settings.get('popupHot') !== false, coolant: settings.get('popupHot') !== false, warmup: settings.get('popupWarmup') !== false };
             const max = s.boostMax || 37;
             if (isNum(s.boost) && s.boost >= max * 0.97 && onW.overboost && due('overboost')) return fire('overboost', { title: 'OVERBOOST', value: s.boost.toFixed(1), unit: (s.pUnit || 'psi').toUpperCase(), note: 'LIMIT ' + max.toFixed(0) + ' ' + (s.pUnit || 'psi').toUpperCase(), colour: RED });
@@ -1250,6 +1382,7 @@ function start(ctx, src) {
             if (isNum(s.coolant) && s.coolant >= 113 && onW.coolant && due('coolant')) return fire('coolant', { title: 'COOLANT HOT', value: fmt(s.T(s.coolant), 0), unit: s.tUnit, note: 'EASE OFF AND LET IT COOL', colour: RED });
             if (isNum(s.oil) && s.oil < 60 && isNum(s.rpm) && s.rpm > 4500 && onW.warmup && due('warmup')) return fire('warmup', { title: 'WARM UP', value: fmt(s.T(s.oil), 0), unit: s.tUnit, note: 'OIL COLD · KEEP UNDER 4500 RPM', colour: '#5aa9ff' });
         }
+        if (!welcomed && connectedAt && now-connectedAt>6000) welcomed=true;
         if (!welcomed && connectedAt && now - connectedAt > 1500 && !o.layer) {
             if (showPopup({ kind: 'start' }, 4000)) { welcomed = true; splashUntil = now + 4000; }
             return;
@@ -1267,6 +1400,7 @@ function start(ctx, src) {
      * Only the sleigh's band changes from frame to frame, so little is sent.
      */
     function eggFrame(now) {
+        if (held() || ended) { suspend(); return; }
         if (!xmasAt || !connected || !cr) return;
         const e = now - xmasAt, T = XMAS.TIMES, fr = Math.floor(e / 50);
         if (e < T.cluster[0]) XMAS.prepCluster(Canvas, WIDGET.w, WIDGET.h, 6);      // the cluster's picture, a slice a frame
@@ -1291,7 +1425,7 @@ function start(ctx, src) {
         disconnect();
     }
     const tick = safe('frame', () => {
-        if ((ctx.panic && ctx.panic.on) || (src.stopped && src.stopped())) { suspend(); return; }
+        if (ended || held()) { suspend(); return; }
         const w = want();
         const now = Date.now();
         // Checking the pending report is a passive snapshot and does not request fast
@@ -1301,11 +1435,24 @@ function start(ctx, src) {
         const pending = passive && pendingReport(passive, w, now);
         if (!ordinary && !pending && !(out.popup.layer && now < out.popup.until)) { disconnect(); return; }
         if (!ordinary && !cr && now < nextReportConnect) return;
+        // The native socket client already retries with backoff. Stop its
+        // timer after a bounded outage, even if hello never arrived.
+        if (cr && !connected && linkDeadline && mono()>=linkDeadline) {
+            degraded=true; disconnect(); debugEvent('rendererError'); return;
+        }
         connect();
         if (!connected) return;
+        if (w.hud!=='off' || xmasAt) checkPeer();
+        recoverLayers();
         const design = settings.get('clusterTheme7');
-        if (requested !== design) { if (requested) panelFault = ''; requested = design; }
-        const s = passive || src.data(!panelBlock(w,false) || w.widget || w.hud !== 'off' || w.guide !== 'off');
+        if (requested !== design) { if (requested) { panelFault=''; delete faults.panel; } requested = design; }
+        // An unavailable or parked display does not justify extra diagnostic
+        // work. Its layer can be offered with the normal passive snapshot.
+        const demand=(name,o)=>availableTarget(name) && !paused(o) && !o.hid &&
+            !/^(parked|waiting|loading|loaded)$/.test(targetState[name].state);
+        const fast=!panelBlock(w,false) || (w.widget && demand(wTarget(),out.widget)) ||
+            (w.hud!=='off' && demand('hud',out.hud)) || (w.guide!=='off' && !(id7 && w.widget) && demand(id7?'map':'guide',out.guide));
+        const s = passive || src.data(fast);
         if (!s || s.stopped) { suspend(); return; }
         core = CD.core(s);
         const eligible = !panelBlock(w,true);
@@ -1339,6 +1486,7 @@ function start(ctx, src) {
         const psst = fxOn && now < fxs.psstUntil;
         const fx = { rush, psst, t: now };
 
+        const drawStart=mono();
         // cluster widget: the picture, its glow (opacity by boost) and the blow-off flash, the shake as an offset
         if (themeOn) {
             try {
@@ -1382,7 +1530,7 @@ function start(ctx, src) {
             s.design = settings.get('clusterDesign') || 'hezified';
             if (s.accentFor && /^hez_/.test(s.design)) s.appearanceAccent=s.accentFor(s.design.slice(4));
             o.holdPrefix = s.design === 'hezified' || /^hez_/.test(s.design) ? 'cluster.widget.' : 'cluster.legacy.';
-            const key = [telemetryKey(s), s.design, s.playLayout, s.design === 'race' || s.design === 'hezified' || /^hez_/.test(s.design) ? s.gear : '', s.ghost ? [isNum(s.ghost.delta) ? Math.round(s.ghost.delta * 50) : 'g', fmt(s.ghost.boost, 1)].join(',') : '', fmt(s.boost, 1), isNum(s.rpm) ? Math.round(s.rpm / 50) : '', fmt(s.peak, 1), isNum(s.throttle) ? Math.round(s.throttle / 4) : '', fmt(s.lambda, 2), !!s.brake, isNum(s.rpm) && s.rpm >= (s.red || 7000) ? Math.floor(now / 120) % 2 : '', fmt(s.oil, 0), fmt(s.coolant, 0), fmt(s.gearbox, 0), fmt(s.iat, 0), fmt(s.speed, 0), s.vUnit, rush > 0 ? Math.floor(now / FRAME_MS) : 0, Math.round(rush * 10), psst, s.demo, s.pUnit, s.tUnit].join('|');
+            const key = [telemetryKey(s), s.design, s.playLayout, s.design === 'race' || s.design === 'hezified' || /^hez_/.test(s.design) ? s.gear : '', s.ghost ? [isNum(s.ghost.delta) ? Math.round(s.ghost.delta * 50) : 'g', fmt(s.ghost.boost, 1)].join(',') : '', fmt(s.boost, 1), isNum(s.rpm) ? Math.round(s.rpm / 50) : '', fmt(s.peak, 1), isNum(s.throttle) ? Math.round(s.throttle / 4) : '', fmt(s.lambda, 2), !!s.brake, isNum(s.rpm) && s.rpm >= (s.red || 7000) ? Math.floor(now / 120) % 2 : '', fmt(s.oil, 0), fmt(s.coolant, 0), fmt(s.gearbox, 0), fmt(s.iat, 0), fmt(s.speed, 0), s.vUnit, rush > 0 ? Math.floor(now / FRAME_MS) : 0, Math.round(rush * 10), psst, s.pUnit, s.tUnit].join('|');
             const wide = geoNow.w >= WIDE.w, big = false;
             const hh = geoNow.h, rows = [];
             for (let y = 0; y < hh; y += 48) rows.push([y, Math.min(hh, y + 48)]);      // (the other looks: even bands)
@@ -1394,19 +1542,14 @@ function start(ctx, src) {
             const sh = peakNow ? [Math.round(Math.sin(now / 11) * 2), Math.round(Math.cos(now / 13) * 1)] : [0, 0];
             const shk = sh.join();
             if (o.layer && shk !== out.shake) { cr.set(o.layer, { x: geoNow.x + sh[0], y: geoNow.y + sh[1] }); out.shake = shk; }
-            watch(o, targetNow, now);
+
         } else { Hold.reset('cluster.widget.'); Hold.reset('cluster.legacy.'); drop(out.widget); drop(out.glow); drop(out.flash); out.shake = ''; }
 
+        const hudStart=mono();
+        stats.lastDrawMs=Math.ceil(hudStart-drawStart);
         // HUD
         if (w.hud !== 'off' && availableTarget('hud') && sizes.hud.w>=352 && sizes.hud.h>=203) {
             const o = out.hud, hg = hudGeo(), sz = { w: hg.cw, h: hg.ch };
-            // made fresh: when shown after being made while parked (above), and 20 s and 60 s after the car's start
-            // (the cluster and the HUD settle after QM is up; a fresh layer and whole picture are cheap, 0.3 MB)
-            // (timed on the forward-only clock: the wall clock set while the car starts made them all go at once, or never)
-            const m = mono();
-            if (o.layer && startMono) SETTLE_MS.forEach((t, i) => { if (!(o.settled > i) && m - startMono > t) { o.settled = i + 1; if (o.madeAt < startMono + t) o.remake = o.remake || 'settle ' + t / 1000 + ' s'; } });
-            if (o.remake && o.layer && m - (o.remadeAt || 0) > 8000) { log.info('cluster: hud layer made fresh (' + o.remake + ', ' + Math.round((m - startMono) / 1000) + ' s after the start)'); o.remadeAt = m; drop(o); }
-            o.remake = '';
             const hk = JSON.stringify(hg.place);
             if (!o.cur || o.cur.w !== sz.w || o.cur.h !== sz.h || o.mode !== w.hud || o.hk !== hk) { drop(o); o.cur = new Canvas(sz.w, sz.h); o.prev = new Canvas(sz.w, sz.h); o.mode = w.hud; o.hk = hk; }
             const grow = settings.get('hudGrow') !== false && isNum(s.boost) ? clamp(s.boost / (s.boostMax || 37), 0, 1) : 0;
@@ -1417,10 +1560,10 @@ function start(ctx, src) {
                 const key = [telemetryKey(s), s.playLayout, s.ghost && isNum(s.ghost.delta) ? Math.round(s.ghost.delta * 50) : '', opts.logoSize, opts.splash, s.gear, isNum(s.speed) ? Math.round(s.speed) : '', isNum(s.rpm) ? Math.round(s.rpm / 10) : '', fmt(s.boost, 1), fmt(s.oil, 0), fmt(s.coolant, 0), fmt(s.gearbox, 0), isNum(s.rpm) && s.rpm >= s.red ? flash : '', JSON.stringify(opts)].join('|');
                 push(o, 'hud', (cv) => drawHud(cv, s, opts, flash), key, [[0, 30], [30, sz.h - 30], [sz.h - 30, sz.h]], hg.place);
             }
-            claim.hold(!!o.layer);
-            watch(o, 'hud', now);
+            claim.hold(shown(o,'hud'));
         } else { Hold.reset('cluster.hud.'); drop(out.hud); claim.hold(false); }
 
+        stats.lastHudMs=Math.ceil(mono()-hudStart);
         // the QM guide strip (setting clusterGuide: off / shift / full): the cluster's guiding panel, top centre
         // (iDrive 7 has no guide target: the strip goes at the top of the map area, and only while the widget is off)
         if (w.guide !== 'off' && availableTarget(id7?'map':'guide') && !(id7 && w.widget) && !themeOn) {
@@ -1432,7 +1575,7 @@ function start(ctx, src) {
                 ? [lit, isNum(s.rpm) && s.rpm >= red ? flash : '', fmt(s.boost, 1), fmt(s.peak, 1), fmt(s.oil, 0), fmt(s.iat, 0), s.pUnit, s.tUnit].join('|')
                 : [lit, isNum(s.rpm) && s.rpm >= red ? flash : ''].join('|');
             push(o, gT, (cv) => drawGuide(cv, s, { mode: w.guide }, flash), key, [[0, 70], [70, 160], [160, sz.h]], id7 ? GUIDE7 : null);
-            watch(o, gT, now);
+
         } else { Hold.reset('cluster.guide.'); drop(out.guide); }
 
         if (w.hud === 'off') observed.lostHud = false;
@@ -1445,16 +1588,34 @@ function start(ctx, src) {
     if (timer.unref) timer.unref();
     settings.onChange(safe('settings', (k) => { if (/^hud|^cluster|^boostFx/.test(k)) { out.hud.key = out.widget.key = out.guide.key = ''; } }));
     return {
-        stop: () => { clearInterval(timer); suspend(); },
-        xmas: () => { xmasAt = Date.now(); if (!eggTimer) { eggTimer = setInterval(safe('egg', () => eggFrame(Date.now())), 50); if (eggTimer.unref) eggTimer.unref(); } },
+        stop: () => { ended=true; clearInterval(timer); suspend(); },
+        suspend,
+        retry() {
+            if (ended || held() || settings.get('hezifiedActive')===false) return 'Stopped. Resume HEZIFIED first.';
+            if (!ClusterRender) return 'Renderer client unavailable';
+            const d=diagnostics();
+            if (d.requestedTarget==='none') return 'Enable a display first';
+            if (d.generation==='conflict') return 'Check the display platform';
+            if ((otherHud && want().hud!=='off') || Object.keys(targetState).some(n=>{
+                const why=CD.block(targetState[n]);
+                return why && why!=='renderer refused' && why!=='unavailable';
+            }) || Object.keys(layerState).some(k=>layerState[k].state==='suspended')) return 'Wait for display priority to clear';
+            if (stats.retries>=3) return 'Retry limit reached for this session';
+            if (mono()<retryAfter) return 'Wait 15 seconds between retries';
+            degraded=false; linkError=false; stats.retries++; retryAfter=mono()+15000; stats.lastRecovery=Date.now();
+            suspend(); // normal guarded tick rediscovers capabilities
+            return 'Reconnecting HEZIFIED';
+        },
+        xmas: () => { if(ended || held()) return; xmasAt = Date.now(); if (!eggTimer) { eggTimer = setInterval(safe('egg', () => eggFrame(Date.now())), 50); if (eggTimer.unref) eggTimer.unref(); } },
         diagnostics,
         status: () => (cr ? (connected ? 'cluster-render connected' : 'connecting to cluster-render') : 'off'),
         // Fixed status codes for Support. Only requested, persistent outputs are assessed.
         health: () => {
             const w = want();
             if (!w.widget && w.hud === 'off' && !w.theme && w.guide === 'off') return null;
-            if (ctx.panic && ctx.panic.on) return { ok: false, warn: true, state: 'stopped', text: 'Cluster output stopped' };
-            if (!ClusterRender) return { ok: false, warn: true, state: 'missing', text: 'cluster-render is not installed (MGU Store: Cluster Render)' };
+            if (ended || held()) return { ok: false, warn: true, state: 'stopped', text: 'Cluster output stopped' };
+            if (!ClusterRender) return { ok: false, warn: true, state: 'missing', text: 'Cluster renderer client unavailable' };
+            if (degraded || (linkError && !connected)) return {ok:false,warn:true,state:'failed',text:'Renderer unavailable. Retry in Diagnostics.'};
             if (!cr || !connected) return { ok: false, warn: true, state: 'connecting', text: 'Waiting for cluster-render' };
             if (generation === 'conflict') return { ok: false, warn: true, state: 'conflict', text: 'Display generation mismatch' };
             let state = 'waiting';
@@ -1468,9 +1629,14 @@ function start(ctx, src) {
                 if (!sizes[name]) { block('absent'); return label + ' target absent'; }
                 if (shown(o,name)) return label + ' shown';
                 const t = targetState[name];
-                const reason = CD.block(t) || (t.state === 'shown' ? 'awaiting layer' : t.state);
+                const region=o===out.widget && geo();
+                const invalid=region && (region.x+region.w>sizes[name].w || region.y+region.h>sizes[name].h);
+                const reason = restriction(name) || (invalid?'invalid dimensions':'') || (paused(o)||o.hid?'layer suspended':'') || (t.state === 'shown' ? 'awaiting layer' : t.state);
                 block(reason);
-                if (state === 'waiting' && name === 'widget' && (reason === 'parked' || reason === 'idle')) state = 'menu';
+                if (name==='widget' && (reason==='parked'||reason==='idle')) {
+                    if (state==='waiting') state='menu';
+                    return 'Pick the widget in the BMW cluster widget menu';
+                }
                 return label + ' ' + reason;
             };
             const parts = [], d = diagnostics();

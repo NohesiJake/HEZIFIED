@@ -7,10 +7,10 @@ const stage = path.resolve(process.argv[2] || 'dist/hezified');
 const output = path.resolve(process.argv[3] || 'preview/validation');
 const load = (name) => require(path.join(stage, 'source', 'javascript', name));
 const layouts = ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace', 'twinpro', 'racepro'];
-// Freeze the demo drive's wall clock in this process only; the production
-// runtime and monotonic holding/ownership clocks are untouched.
+// Freeze only this test's wall clock and feed the production subscriptions
+// using in-process signal callbacks. There is no vehicle connection.
 const clock = require('./fixture_clock').createFixtureClock();
-// Pin only the demo acquisition clock for the startup frame. Leave elapsed
+// Pin the signal acquisition clock for the startup frame. Leave elapsed
 // performance measurements, sleep, ownership and production sources untouched.
 const telemetryModule = load('qm_freshness');
 const RuntimeFreshness = telemetryModule.Freshness;
@@ -29,7 +29,9 @@ async function test() {
     const fonts = load('qm_fontswap'); fonts.install(); fonts.enable(true);
     const dash = load('qm_dash'); dash.registerTheme(load('kit/themes'));
     const t = load('kit/themes').theme('qm_msport');
-    const hu = headUnit(stage, { dataDir, fresh: true, sets: { demo: 'on' }, image() {} });
+    const hu = headUnit(stage, { dataDir, fresh: true, image() {} });
+    assert(!hu.settings.schema.some(s=>s.key==='demo' || s.key==='vehicleSession'));
+    assert.strictEqual(hu.settings.get('hezifiedActive'),true);
     const ui = { settings: hu.settings, state: { group: 'Quick settings', page: 0 }, presentationEdit: () => true };
     function renderSettings() {
         const cv = new Recorder(1600, 520);
@@ -187,11 +189,26 @@ async function test() {
     assert.strictEqual(fs.readFileSync(path.join(mount, 'HEZIFIED_logs', list[0].name), 'utf8'), csv);
     console.log('recorded 12 synthetic rows, event marking and mock USB export: passed');
 
-    // Actual entry point, simulated car data and real page navigation handlers.
+    // Actual entry point, empty startup, parked input and real navigation handlers.
     const runDir = fs.mkdtempSync(path.join(output, 'app-'));
     let frames = 0, last = null;
-    const app = headUnit(stage, { dataDir: runDir, fresh: true, sets: { demo: 'on', speedUnit: 'mph', tempUnit: 'f' },
+    const app = headUnit(stage, { dataDir: runDir, production: true, fresh: true, sets: { speedUnit: 'mph', tempUnit: 'f' },
         image(name, cv) { frames++; last = Buffer.isBuffer(cv) ? cv : cv.png(); } });
+    const inputs = {}, draw = dash.drawQm;
+    let latest, connectionAttempts=0;
+    const subscriptions = new Set();
+    const net = require('net'), connect = net.Socket.prototype.connect;
+    net.Socket.prototype.connect = function(){ connectionAttempts++; throw Error('No external transport in UI test'); };
+    app.ctx.signals.watch = async (iface,version,handlers) => {
+        const subscription = { iface, shutdown(){ subscriptions.delete(subscription); } };
+        subscriptions.add(subscription);
+        Object.assign(inputs,handlers);
+        return subscription;
+    };
+    dash.drawQm = function(cv,theme,data,...args){
+        latest={rpm:data.rpm,speed:data.speed};
+        return draw(cv,theme,data,...args);
+    };
     const begun = process.hrtime.bigint();
     clock.captureHistory();
     app.start();
@@ -202,6 +219,13 @@ async function test() {
     const wait = () => { clock.advance(330); return new Promise((r) => setTimeout(r, 240)); };
     await app.loopFn();
     if (last) fs.writeFileSync(path.join(output, 'startup-frame.png'), last);
+    assert(app.ctx.session.active());
+    assert(latest && latest.rpm == null && latest.speed == null, 'Startup invented measurements');
+    assert(inputs.statusCarSpeed2 && inputs.statusEngineSpeed2, 'Missing production signal handlers');
+    inputs.statusCarSpeed2({speedVehicleCentreOfGravity:0});
+    inputs.statusEngineSpeed2({actualValueRPMEngineCrankshaft:2800});
+    await app.loopFn();
+    assert.deepStrictEqual(latest,{rpm:700,speed:0},'Parked input did not reach the dashboard');
     const cockpit=(app.display.pageTargets||[]).find(t=>t.key==='dash.settings');
     assert(cockpit,'top-tab settings shortcut missing');
     await cockpit.run();
@@ -263,12 +287,19 @@ async function test() {
         app.display._ccu(event(1)); app.display._ccu(event(2));
         assert(app.display.focusKey, 'Controller focus missing after rotary event');
     }
-    app.settings.set('demo', 'off', 'user');
+    clock.advance(30000);
+    await app.ctx.display.onTab(0);
     await app.loopFn();
     await wait();
     await app.loopFn();
     assert(last && last.length > 2000);
+    assert(latest && latest.speed == null && latest.rpm == null, 'Expired signal replaced by a generated measurement');
     fs.writeFileSync(path.join(output, 'dashboard-no-data.png'), last);
+    app.shutdown();
+    net.Socket.prototype.connect=connect;
+    dash.drawQm=draw;
+    assert.strictEqual(connectionAttempts,0);
+    assert.deepStrictEqual([...subscriptions].map(sub=>sub.iface),[],'Active subscriptions left open at shutdown');
     timings.sort((a,b)=>a-b);
     fs.writeFileSync(path.join(output,'app-performance.json'), JSON.stringify({startupMs,layoutFrameMedianMs:timings[Math.floor(timings.length/2)],
         layoutFrameMaxMs:timings[timings.length-1],rapidPageSwitches:18,navigationMs,rssBytes:process.memoryUsage().rss},null,2));

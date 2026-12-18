@@ -1,0 +1,72 @@
+'use strict';
+// Actual Settings canvas and callbacks, isolated from BMW, the renderer,
+// files, telemetry and the active settings store.
+const assert=require('assert'),path=require('path'),fs=require('fs');
+const stage=path.resolve(process.argv[2]||'dist/hezified');
+const output=process.argv[3] && path.resolve(process.argv[3]);
+const load=name=>require(path.join(stage,'source/javascript',name));
+const {Canvas}=load('kit/canvas');
+const settingsPage=load('qm_settings'),spec=require('../apps/hezified/app.json');
+let frames=0;
+function check(platform,W,H) {
+    const prefs={},schema=spec.settings;
+    for(const s of schema)prefs[s.key]=s.default;
+    Object.assign(prefs,{clusterWidget:'on',clusterTheme7:'hez_twinpro',clusterDesign:'hez_twinpro',hud:'on',advanced:false});
+    const target=(w,h,state='idle',owner='free')=>({w,h,state,owner});
+    const diag={generation:platform,connected:true,client:true,phase:platform==='ID7'?'signals':'menu',hudPhase:'priority',
+        design:prefs.clusterTheme7,widget:prefs.clusterDesign,requestedTarget:platform==='ID7'?'panel':'widget',
+        targets:platform==='ID7'?{panel:target(1920,720),map:target(1088,480),hud:target(800,480,'waiting','factory')}:
+            {widget:target(2240,896,'parked'),popup:target(2240,896),guide:target(702,213),map:target(874,749),hud:target(353,203,'waiting','factory')},
+        mode:platform==='ID7'?'panel':'menu',output:'none',rejection:'none',core:{rpm:true,speed:true,gear:false}};
+    let taps={},strings=[],edit=false,retries=0,restores=0,opened='';
+    const ui={settings:{schema,get:k=>prefs[k],set:(k,v,by)=>{assert.equal(by,'user');prefs[k]=v;},
+        shown:s=>!s.when || Object.keys(s.when).every(k=>[].concat(s.when[k]).includes(prefs[k]))},
+        state:{group:'Cluster'},platform:()=>platform,cluster:()=>({text:'Waiting',warn:true}),
+        clusterDiagnostics:()=>diag,deviceStatus:()=>platform+' / connected',retryCluster:()=>{retries++;return 'Retrying';},
+        restoreCluster:()=>{restores++;return 'Factory requested';},presentationEdit:()=>edit,
+        support:()=>({version:spec.version,freshness:{},performance:{},recent:[]}),openHealth:k=>{opened=k;},
+        running:()=>{throw new Error('Do not scan processes to enumerate settings groups');}};
+    const draw=(imageName)=>{
+        frames++;taps={};strings=[];
+        const cv=new Canvas(W,H),drawText=cv.text;
+        cv.text=function(v,x,y,size,c,opt={}) {
+            v=String(v);strings.push(v);
+            const width=cv.textWidth(v,size,opt);
+            const left=x-(opt.align==='center'?width/2:opt.align==='right'?width:0);
+            assert(left>=0 && left+width<=W+1 && y>=0 && y<=H,v+' clipped on '+platform+' '+W+'x'+H);
+            return drawText.call(cv,v,x,y,size,c,opt);
+        };
+        cv.target=(x,y,w,h,run,key)=>{
+            assert(x>=0 && y>=0 && x+w<=W+1 && y+h<=H+1,key+' out of bounds');
+            taps[key]=run;
+        };
+        settingsPage.drawSettings(cv,null,{TOP:0,BOTTOM:H},ui,{W,bottom:H});
+        if (output && imageName) {
+            fs.mkdirSync(output,{recursive:true});
+            fs.writeFileSync(path.join(output,imageName+'-'+platform+'-'+W+'.png'),cv.png());
+        }
+        assert(!strings.some(t=>/demo|simulat|taken by none/i.test(t)));
+    };
+    const has=s=>strings.some(t=>t.includes(s));
+    draw('cluster-menu'); assert(taps['set.clusterDetails'] && taps['set.factory']);
+    assert(taps['set.clusterWidget']);assert.equal(!!taps['set.clusterMode'],platform==='ID8');
+    assert.equal(!!taps['set.clusterTheme7'],platform==='ID7');
+    assert(!taps['set.statsShare']);
+    taps['set.clusterDetails']();draw('cluster-details');
+    assert(has('CLUSTER DIAGNOSTICS'));assert(has(platform==='ID8'?'widget menu':'Waiting for valid data'));
+    assert(has(platform==='ID7'?'1920 x 720':'2240 x 896'));assert(has('Factory display has priority'));
+    taps['set.cluster.retry']();assert.equal(retries,0);edit=true;taps['set.cluster.retry']();assert.equal(retries,1);
+    taps['set.cluster.restore']();assert.equal(restores,1);
+    taps['set.cluster.back']();draw();assert(taps['set.clusterDetails']);
+    taps['set.health']();assert.equal(opened,'system');
+    taps['set.clusterWidget']();draw();assert(taps['set.v.1']);
+    prefs.clusterWidget='off';prefs.hezifiedActive=false;taps['set.v.1']();
+    assert.equal(prefs.clusterWidget,'off','stale callback enabled widget');
+    ui.state.group='System'; draw();assert(taps['set.hezifiedActive']);
+    taps['set.hezifiedActive']();assert.strictEqual(prefs.hezifiedActive,true);
+    taps['set.signal']();assert.equal(opened,'signal');taps['set.help']();assert.equal(opened,'help');
+    ui.state.group='Quick settings';draw();assert(has('DEVICE STATUS'));
+    assert.equal(prefs.clusterTheme7,'hez_twinpro','filtering must preserve saved ID7 design');
+}
+for(const platform of ['ID7','ID8']) for(const [w,h] of [[1600,600],[1300,450]]) check(platform,w,h);
+console.log(frames+' Cluster settings frames passed on ID7/ID8, including hit targets, health links and stale callback checks');

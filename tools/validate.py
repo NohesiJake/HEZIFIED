@@ -56,7 +56,9 @@ def validate_source():
     settings = {s['key']: contract(s) for s in spec['settings']}
     require(len(settings) == len(spec['settings']), 'duplicate setting keys')
     default_overrides = {'clusterDesign': 'hezified', 'clusterTheme7': 'car', 'clusterMode': 'menu', 'popupStart': False, 'popups': False, 'statsShare': 'off'}
+    require('demo' not in settings and 'vehicleSession' not in settings and settings['hezifiedActive']['default'] is True, 'production startup')
     for old in upstream['settings']:
+        if old['key'] == 'demo': continue
         key = old['key']
         require(key in settings, f'missing upstream setting {key}')
         new = settings[key]
@@ -68,16 +70,19 @@ def validate_source():
             else:
                 require(new.get(k) == v, f'changed upstream setting {key}.{k}')
     for prior in load(ROOT / 'tests' / 'v020-settings.json'):
+        if prior['key'] in ('demo','vehicleSession'): continue
         item = settings[prior['key']]
         for key, old in prior.items():
             require((item[key][:len(old)] == old if key=='options' else item[key]==old), f"0.2 migration contract: {prior['key']}.{key}")
     for prior in load(ROOT / 'tests' / 'v030-settings.json'):
+        if prior['key'] in ('demo','vehicleSession'): continue
         item = settings[prior['key']]
         for key, old in prior.items():
             require((item[key][:len(old)] == old if key=='options' else item[key]==old), f"0.3 migration contract: {prior['key']}.{key}")
     previous = load(ROOT / 'tests' / 'v031-settings.json')
     require(len(previous)==149 and sum(len(s.get('options', [])) for s in previous)==586, 'complete v0.3.1 settings baseline')
     for prior in previous:
+        if prior['key'] in ('demo','vehicleSession'): continue
         item = settings[prior['key']]
         for key, old in prior.items():
             require((item[key][:len(old)] == old if key=='options' else item[key]==old), f"0.3.1 migration contract: {prior['key']}.{key}")
@@ -115,7 +120,7 @@ def validate_source():
     require('id8_hzified' in conf and 'id8_qm' not in conf and '4320471' not in conf and '0x4d475500471' not in conf, 'QM target/scene/content ID conflict')
     for key in ('playLayout', 'clusterWidget', 'hud', 'statsShare'):
         require(key in settings, f'missing setting {key}')
-    print(f'Parity contract passed: {len(upstream["settings"])} original settings, {sum(len(s.get("options", [])) for s in upstream["settings"])} option IDs, {len(spec["signals"])} interfaces, updated 1.1.8 config and original guarded code.', flush=True)
+    print(f'Parity contract passed: {len(upstream["settings"])} baseline settings including retired demo, {sum(len(s.get("options", [])) for s in upstream["settings"])} option IDs, {len(spec["signals"])} interfaces, updated 1.1.8 config and original guarded code.', flush=True)
 
 def validate_build(package, full_gallery=False):
     for path in sorted(APP.glob('*.js')):
