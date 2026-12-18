@@ -153,6 +153,12 @@ function pageButton(cv, text, x, y, w, h, selected, run, key, offX) {
     if (run && typeof cv.target === 'function') cv.target(x + offX, y, w, h, run, key, 6, 0, null, selected);
 }
 function waiting(cv, ui, x, y, w, h) {
+    if (ui.paused) {
+        cv.text('ANALYSIS PAUSED', x + 24, y + 62, 23, U.amber, UI.FONT.label);
+        cv.text('Check HEZIFIED and Stop all in Settings.', x + 24, y + 106, 17, U.text);
+        cv.text('Pull Report is under Recording.', x + 24, y + 138, 17, U.dim);
+        return;
+    }
     if (ui.active) {
         cv.text('PULL RUNNING…', x + w / 2, y + h * 0.45, 34, U.blue, { align: 'center', font: 'bold' });
         cv.text('Results available when the pull ends', x + w / 2, y + h * 0.45 + 32, 16, U.dim, { align: 'center' });
@@ -172,7 +178,7 @@ function waiting(cv, ui, x, y, w, h) {
     });
     cv.text(warm ? 'Oil warmed · ready for a pull' : 'Warm oil required', x + 24, y + h - 12, 16, warm ? U.green : U.amber, UI.FONT.label);
 }
-function checks(cv, x, y, w, h) {
+function checks(cv, x, y, w, h, paused) {
     const items = [
         ['FUELLING', 'Lean or rich under boost'], ['BOOST', 'Target, spikes, fade'],
         ['LOAD', 'Torque asked vs made'], ['TIMING', 'Timing drops'],
@@ -186,7 +192,7 @@ function checks(cv, x, y, w, h) {
         cv.text(it[0], tx + 16, ty + th * 0.42, 17, U.text, UI.FONT.label);
         cv.text(it[1], tx + 16, ty + th * 0.71, 14, U.dim);
     });
-    cv.text('WAITING FOR A PULL', x + w / 2, y + h - 12, 15, U.dim, { font: 'bold', align: 'center' });
+    cv.text(paused ? 'NO ACTIVE ANALYSIS' : 'WAITING FOR A PULL', x + w / 2, y + h - 12, 15, U.dim, { font: 'bold', align: 'center' });
 }
 function coverageCard(cv, q, x, y, w) {
     cv.roundRect(x, y, w, 112, 8, U.inset);
@@ -245,7 +251,7 @@ function drawTune(cv, t, G, ui, lay) {
     UI.heading(cv, pull ? (ui.active ? 'PREVIOUS PULL · OVER RPM' : 'PULL TRACE · OVER RPM') : 'ANALYSIS CHANNELS', rx + 20, top + 31);
     if (!pull) {
         waiting(cv, ui, lx, top + 50, lw, bot - top - 58);
-        checks(cv, rx, top + 52, rw, bot - top - 64);
+        checks(cv, rx, top + 52, rw, bot - top - 64, ui.paused);
         return;
     }
     if (cache.pull !== pull) cache = { pull, res: analyse(pull.samples, pull.report) };

@@ -63,7 +63,7 @@ function draw(cv, t, G, data, st, layout, o) {
         const text = meta.valid && G.isNum(v) ? G.fmt(v, key==='ethanol'?1:['pressure', 'g', ''].includes(unit) && !['gear', 'rpm'].includes(key) ? 2 : 0) + (u ? ' ' + u : '') : '--';
         const age = meta.ageMs == null ? '--' : meta.ageMs < 1000 ? meta.ageMs + ' ms' : (meta.ageMs / 1000).toFixed(1) + ' s';
         const channel = logKey || key;
-        const log = Array.isArray(o.channels) && o.channels.includes(channel) ? 'Selected' : Array.isArray(o.loggingChannels) && o.loggingChannels.includes(channel) ? 'Available' : '--';
+        const log = Array.isArray(o.channels) && o.channels.includes(channel) ? 'Selected' : Array.isArray(o.loggingChannels) && o.loggingChannels.includes(channel) ? 'Not selected' : '--';
         const values = [title, text, meta.source || '--', meta.status, age, log];
         const col = meta.status === 'VALID' ? C.green : meta.status === 'ESTIMATED' ? C.sky : meta.status === 'INVALID' || meta.status === 'STALE' ? C.amber : C.muted;
         values.forEach((str, j) => {

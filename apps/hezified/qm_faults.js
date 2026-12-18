@@ -259,7 +259,7 @@ function drawFaults(cv, t, G, F, lay, state) {
         words.forEach((w) => { const tt = cur ? cur + ' ' + w : w; if (cv.textWidth(tt, 15) > lw - 52 && cur) { lines.push(cur); cur = w; } else cur = tt; });
         if (cur) lines.push(cur);
         lines.slice(0, 3).forEach((l, i) => cv.text(l, lx + 26, top + (F.busy ? 250 : 248) + i * 20, 15, /Not|failed|No control/.test(F.msg) ? ORANGE : /All clear|No faults/.test(F.msg) ? GREEN : '#cfcbc2'));
-    } else cv.text('Clear: engine off, ignition on', lx + 26, top + 248, 15, DIM);
+    } else cv.text(paused ? 'Scan and clear are unavailable' : 'Clear: engine off, ignition on', lx + 26, top + 248, 15, DIM);
 
     /* ---- right: the faults, per control unit ---- */
     const rx = lx + lw + 24, rw = W - 24 - rx;

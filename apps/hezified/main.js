@@ -1335,7 +1335,8 @@ async function startApplication(ctx,debug) {
             tuneSeen = Date.now();
             const list = pulls ? pulls.pulls() : [];
             if (list.length && tuneState.id !== list[0].report.id) { tuneState.id = list[0].report.id; tuneState.sel = 0; }    // a new pull: show it
-            const ui = { pulls: list, state: tuneState, active: !!(pulls && pulls.active()), P, pU: pU(), T, tU: tU(), oil: data().oil };
+            const paused = !isActive() || stopAllOn || settings.get('pullCoach') === false;
+            const ui = { pulls: list, state: tuneState, paused, active: !paused && !!(pulls && pulls.active()), P, pU: pU(), T, tU: tU(), oil: data().oil };
             if (side) {
                 { cv.xf(side.s, side.w * side.s, side.oy + QMMotion.dy() * side.s); QMGlass.frame(cv, Math.max(1600, side.W - side.w), G.TOP, side.bottom); }
                 QMTune.drawTune(cv, t, G, ui, { W: Math.max(1600, side.W - side.w), bottom: side.bottom, offX: side.w - side.mL });

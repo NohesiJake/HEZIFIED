@@ -303,6 +303,7 @@ function drawLogger(cv, t, L, G, lay) {
     /* ---- right: recording ---- */
     const rx = lx + lw + 24, rw = W - 24 - rx, savH = 132, ry2 = bot - savH, rh = ry2 - 16 - top;
     panel(cv, rx, top, rw, rh);
+    const enabled = !L.available || L.available();
     label(cv, 'RECORDING', rx + 20, top + 30);
     if (rec) {
         const blink = Math.floor(now / 500) % 2 === 0;
@@ -310,7 +311,7 @@ function drawLogger(cv, t, L, G, lay) {
         cv.text((rec.rows||0)+' samples · '+(rec.marks||0)+' marks',rx+rw*.47,top+30,15,U.dim,{align:'center',font:'bold'});
         const elapsed = fmtT(L.elapsed()) + (rec.auto ? ' AUTO' : '');
         cv.text(elapsed, rx + rw - 22, top + 31, 21, U.red, { font: 'bold', align: 'right' });
-    } else cv.text('READY', rx + rw - 22, top + 31, 16, U.dim, { font: 'bold', align: 'right' });
+    } else cv.text(enabled ? 'READY' : 'PAUSED', rx + rw - 22, top + 31, 16, U.dim, { font: 'bold', align: 'right' });
     // Current logged values also identify graph traces and units.
     const H = L.hist, last = H[H.length - 1], recent = last && now - last[0] <= 1000 && now >= last[0];
     const scales = [['RPM', 'rpm', 0, 8000, U.red, 0], ['BOOST', pressure, -1, 2.5, '#e6f3ff', units.pDec == null ? 2 : units.pDec], ['LAMBDA', 'ratio', 0.6, 1.4, '#46caff', 2]];
@@ -350,10 +351,9 @@ function drawLogger(cv, t, L, G, lay) {
     if (!any) cv.text('Waiting for data', px + pw / 2, py + ph / 2 + 6, 18, U.dim, { align: 'center' });
     // START / STOP, MARK EVENT
     const by = top + rh - 66, bw = (rw - 48 - 16 - 13) / 2;
-    const enabled = !L.available || L.available();
     const action = rec ? () => { if (L.rec === rec) L.stop(); } : enabled ? () => L.start(false) : null;
     button(cv, rx + 24, by, bw, 52, rec ? 'STOP' : enabled ? 'START' : 'PAUSED', rec ? RED : enabled ? GOLD : U.inset, U.text, action, 'log.rec');
-    button(cv, rx + 24 + bw + 16, by, bw, 52, 'MARK EVENT', U.card, U.text, rec ? () => L.mark() : null, 'log.mark');
+    button(cv, rx + 24 + bw + 16, by, bw, 52, 'MARK EVENT', U.card, U.text, rec ? () => { if (L.rec === rec) L.mark(); } : null, 'log.mark');
 
     /* ---- saved logs + export ---- */
     panel(cv, rx, ry2, rw, savH);
@@ -370,7 +370,7 @@ function drawLogger(cv, t, L, G, lay) {
     if (!files.length) cv.text(enabled ? 'No logs yet · press START' : 'Recording paused · HEZIFIED inactive', rx + 24, ry2 + 72, 16, DIM);
     const ex = rx + rw - ew - 34;
     const canExport = enabled && !L.usbDisabled && !L.usb.busy;
-    button(cv, ex, ry2 + 22, ew - 20, 66, L.usb.busy ? 'EXPORTING...' : canExport ? 'EXPORT TO USB' : 'USB UNAVAILABLE',
+    button(cv, ex, ry2 + 22, ew - 20, 66, L.usb.busy ? 'EXPORTING...' : canExport ? 'EXPORT TO USB' : !enabled ? 'EXPORT PAUSED' : 'USB UNAVAILABLE',
         canExport ? GOLD : U.inset, '#111111', canExport ? () => { L.exportUsb().catch(() => {}); } : null, 'log.usb', 18);
     const note = L.usb.note || 'CSV · opens in Datazap / Excel', nc = L.usb.note && /USB:|Needs|Plug/.test(L.usb.note) ? U.amber : U.dim;
     cv.text(UI.trim(cv, note, 13, ew - 4), ex + ew / 2, ry2 + 110, 13, nc, { align: 'center' });
