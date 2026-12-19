@@ -54,7 +54,7 @@ function frame(layout,data,opts={}) {
     } finally { process.hrtime=realTime; Hold.setOn(false); }
 }
 
-// 2. Gauge accuracy on Phantom. Thermal bars are native Celsius over 150/125/80/140 degrees.
+// 2. Gauge accuracy on Phantom. Thermal bars are native Celsius over 160/140/100/150 degrees.
 {
     const reading={...d,oil:30,coolant:100,iat:20,gearbox:105,boost:1,boostTarget:1.6,
         freshness:{...d.freshness,oil:valid,coolant:valid,iat:valid,gearbox:valid,boost:valid,boostTarget:valid}};
@@ -71,7 +71,7 @@ function frame(layout,data,opts={}) {
         };
         const thermal=bars(3);
         assert.equal(thermal.length,4,'four thermal bars');
-        [30/150,100/125,20/80,105/140].forEach((want,i)=>assert(Math.abs(thermal[i]-want)<.01,'thermal bar '+i+' '+thermal[i]));
+        [30/160,100/140,20/100,105/150].forEach((want,i)=>assert(Math.abs(thermal[i]-want)<.01,'thermal bar '+i+' '+thermal[i]));
         const max=metric?2.55:37, native=metric?1:1*14.503773773020923;
         const boost=bars(6);
         assert(boost.length===1&&Math.abs(boost[0]-native/max)<.01,'boost fill '+boost);

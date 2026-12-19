@@ -89,7 +89,7 @@ function extraGauge(d, o) {
         coolant: ['COOLANT', d.coolant, o.T, o.tU, 0, o.coolantWarn || 110],
         iat: ['INTAKE', d.iat, o.T, o.tU, 0, o.iatWarn || 60],
         lambda: [Units.name(), d.lambda, Units.mix, '', 2],
-        ethanol: ['ETOH · ENGINE', d.ethanol, (v) => v, '%', 1],
+        ethanol: ['ETHANOL', d.ethanol, (v) => v, '%', 1],
         boostTarget: ['BOOST TARGET', d.boostTarget, o.P, o.pU, o.pDec],
         lpfp: ['LP FUEL',d.lpfp,o.P,o.pU,o.pDec],
         hpfp: ['HP FUEL',d.hpfp,o.P,o.pU,0],
@@ -305,7 +305,7 @@ function sideBank(cv,x,y,w,h,d,o) {
         if(status)fit(cv,status,x+w*.451,base,Math.min(15,step*.37),w*.155,
             item.hot?P.red:cold?P.ice:P.green,{font:'bold',align:'center'});
         value(cv,item,x+w*.542,base,w*.458,Math.min(28,step*.62));
-        meter(cv,x,top+step*.81,w,3,d[key],[150,125,80,140][i],item.hot?P.red:P.bar);
+        meter(cv,x,top+step*.81,w,3,d[key],Telemetry.thermalMax[key],item.hot?P.red:P.bar);
     });
     const cell=w/Telemetry.combustion.length, countY=showDrive?y+step*4.82:y+h*.777;
     Telemetry.combustion.forEach((key,i)=>{
@@ -323,31 +323,53 @@ function sideBank(cv,x,y,w,h,d,o) {
 }
 // PRO and Studio retain all independently configurable instruments above a
 // permanently visible telemetry strip. Overrides in a pod never hide a field.
-function instruments(cv,W,bottom,o) {
-    const keys=Telemetry.ribbon.filter(k=>!o.visible.has(k)), x=16, w=(W-x*2)/keys.length, y=bottom-76;
-    cv.fillRect(0,y,W,76,P.bg);
+function instruments(cv,W,bottom,o,height) {
+    const keys=Telemetry.ribbon.filter(k=>!o.visible.has(k)), x=16, w=(W-x*2)/keys.length, y=bottom-height;
+    cv.fillRect(0,y,W,height,P.bg);
+    const compact=height<76;
     keys.forEach((key,i)=>{
         const item=o.items[key], left=x+w*i, cx=left+w/2;
         cv.fillRect(left+3,y+3,w-6,3,item.hot?ink(item):i<7?P.bar:i<11?P.ice:P.line);
         fit(cv,item.label,cx,y+23,15,w-7,item.hot?ink(item):P.dim,{font:'bold',align:'center'});
-        fit(cv,item.text,cx,y+52,29,w-8,ink(item),{font:key==='knock'?'bold':'num',align:'center'});
-        if(item.unit)fit(cv,item.unit,cx,y+70,15,w-6,P.ice,{font:'bold',align:'center'});
+        // Keep a single value/unit line under the Pro dials. In particular
+        // reserve room for four digits of pressure and a three-letter unit.
+        if(compact && item.unit) {
+            const uw=Math.min(w*.32,cv.textWidth(item.unit,15,font)), vw=Math.min(w-uw-12,cv.textWidth(item.text,29,num));
+            const start=cx-(vw+uw+4)/2;
+            fit(cv,item.text,start+vw,y+51,29,vw,ink(item),{font:'num',align:'right'});
+            fit(cv,item.unit,start+vw+4,y+51,15,uw,P.ice,font);
+        } else {
+            fit(cv,item.text,cx,y+51,29,w-8,ink(item),{font:key==='knock'?'bold':'num',align:'center'});
+            if(item.unit)fit(cv,item.unit,cx,y+70,15,w-6,P.ice,{font:'bold',align:'center'});
+        }
     });
 }
 function footer(cv,W,bottom,d,o) {
     const x=25,w=W-50,y=bottom-45;
-    const hasPower=o.playLayout==='circuit'||o.playLayout==='apex';
-    const left=w*(hasPower?.84:.42);
+    const apex=o.playLayout==='apex';
+    const expanded=o.playLayout==='circuit'||(apex && !isNum(o.peakPower) && !isNum(o.peakTorque));
+    const left=w*(expanded ? .84 : .31);
     pedal(cv,x,y,left,'THROTTLE',d.throttle,100,o.items.throttle.text+'%',P.bar);
     const brake=d.brakeOn===true?'BRAKE ACTIVE':d.brakeOn===false?'BRAKE OFF':'BRAKE --';
     fit(cv,brake,x+left+w*.078,y+24,17,w*.135,d.brakeOn?P.red:P.dim,{font:'bold',align:'center'});
-    if(hasPower)return;
+    if(expanded)return;
     ['power','torque'].forEach((key,i)=>{
-        const start=x+w*(.575+i*.221),width=w*.204;
-        row(cv,o.items[key],start,y,width,34);
+        const start=x+w*(.467+i*.275),width=w*.258, item=o.items[key];
         const max=i?o.torqueMax:o.powerMax, pk=i?o.peakTorque:o.peakPower;
+        const peak=item.valid && isNum(pk) && o.playLayout!=='velocity';
+        // Apex already has live values beside its tachometer. The other
+        // faces keep their moving bars and peak ticks below both numbers.
+        if(apex){
+            if(peak)fit(cv,'PEAK '+item.label+'  '+fmt(pk)+' '+item.unit,start+width/2,y+24,21,width,P.ice,{font:'bold',align:'center'});
+            return;
+        }
+        if(peak){
+            fit(cv,item.label,start,y+22,16,width*.27,P.dim,font);
+            value(cv,item,start+width*.285,y+23,width*.33,24);
+            fit(cv,'PEAK '+fmt(pk)+' '+item.unit,start+width,y+22,16,width*.36,P.ice,{font:'bold',align:'right'});
+        }else row(cv,item,start,y,width,34);
         meter(cv,start,y+32,width,4,o[key],max,P.ice);
-        if(isNum(o[key]) && isNum(pk))cv.fillRect(start+width*fraction(pk,max)-1,y+29,2,9,P.text);
+        if(item.valid && isNum(pk))cv.fillRect(start+width*fraction(pk,max)-1,y+29,2,9,P.text);
     });
 }
 function pedal(cv, x, y, w, name, value, max, display, colour) {
@@ -658,8 +680,8 @@ function drawQm(cv, t, d, o) {
     o.items=frame.items;
     o.power=frame.power;
     o.torque=frame.torque;
-    if(!o.items.power.valid)o.peakPower=null;
-    if(!o.items.torque.valid)o.peakTorque=null;
+    if(!o.items.power.valid || !isNum(o.peakPower) || o.peakPower<0)o.peakPower=null;
+    if(!o.items.torque.valid || !isNum(o.peakTorque) || o.peakTorque<0)o.peakTorque=null;
     if(!o.items.boost.valid)o.peakBoost=null;
     o.freshness=d.freshness;
     o.rpm=d.rpm;
@@ -688,10 +710,11 @@ function drawQm(cv, t, d, o) {
             rightRect={x:W*.739+o.frame.touchX,y:y+.5*(bottom-y)+o.frame.touchY,w:W*.24,h:.49*(bottom-y)};
             const detail=showDrive?driveDetail(o):'xDRIVE  >';
             o.visible=new Set();
-            proFace(cv,Pro.dashboard(d,o),{w:W,h:bottom-y-76,y,detail,aux:()=>{
+            const stripHeight=Pro.isPro(selection) ? 58 : 76;
+            proFace(cv,Pro.dashboard(d,o),{w:W,h:bottom-y-stripHeight,y,detail,aux:()=>{
                 fit(cv,detail,W*.976,y+24,16,W*.203,P.dim,{font:'bold',align:'right'});
             }});
-            return instruments(cv,W,bottom,o);
+            return instruments(cv,W,bottom,o,stripHeight);
         }
         cv.fillRect(0, y, W, bottom - y, selection === 'stealth' ? Appearance.background(o.appearance && o.appearance.background,'#05090f') : P.bg);
         ({ apex: drawApex, velocity: drawVelocity, stealth: drawStealth, circuit: drawCircuit, drag:drawDrag, twin:drawTwin, trace:drawTrace })[selection](cv, W, y, bottom, d, o);

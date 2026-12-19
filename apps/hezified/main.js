@@ -292,7 +292,8 @@ async function startApplication(ctx,debug) {
          * to the current value (0 = until "Reset peaks"). Called per sample and per frame, so it also
          * drops while the car sends nothing new.
          */
-        const peakAt = new Map();
+        // Trial dashboards and reset peaks use short-lived objects. Do not retain them.
+        const peakAt = new WeakMap();
         const raise = (o, k, v) => {
             if (!G.isNum(v)) return;
             const at = peakAt.get(o) || peakAt.set(o, {}).get(o), now = Date.now(), hold = settings.get('peakHold') * 1000;

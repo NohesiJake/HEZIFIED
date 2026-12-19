@@ -13,7 +13,9 @@ const limits = {
     boost:[-1,4], boostTarget:[-1,4], hpfp:[0,400], lpfp:[.5,15]
 };
 const keys = Object.keys(limits).concat(['gear','gearGuess','stage','program','gearMode','brakeOn','misfire',...Dme.fields,'torque','timing']);
-const thermal = ['oil','coolant','iat','gearbox'];
+// Gauge limits in native Celsius, independent of alert thresholds and labels.
+const thermalMax = Object.freeze({oil:160,coolant:140,iat:100,gearbox:150});
+const thermal = Object.keys(thermalMax);
 const fuel = ['lambda','hpfp','ethanol','oilPressure'];
 const combustion = ['knock','knockRetard','misfire'];
 // Only continuous display values. Status flags and event counts must retain
@@ -70,7 +72,7 @@ function snapshot(input,o) {
     pressure('oilPressure','OIL PRESS',o.pDec);
     add('lambda',Units.name(),Units.mix(d.lambda),'',2,d.lambda>1.05 && d.boost>.5);
     items.lambda.text=Units.ratio(d.lambda);
-    add('ethanol','ENGINE E',d.ethanol,'%',1);
+    add('ethanol','ETHANOL',d.ethanol,'%',1);
     add('throttle','THROTTLE',d.throttle,'%',0);
     const temp=(key,label,limit)=>add(key,label,finite(d[key])?o.T(d[key]):null,o.tU,0,d[key]>=(o[key+'Warn']||limit));
     temp('oil','OIL TEMP',120);
@@ -89,4 +91,4 @@ function snapshot(input,o) {
     add('speed','SPEED',finite(d.speed)?o.V(d.speed):null,o.vU,0);
     return {data:d,items,power,torque};
 }
-module.exports={MIS_WARN,MIS_CRIT,snapshot,misfires,thermal,fuel,combustion,continuous,ribbon};
+module.exports={MIS_WARN,MIS_CRIT,snapshot,misfires,thermal,thermalMax,fuel,combustion,continuous,ribbon};

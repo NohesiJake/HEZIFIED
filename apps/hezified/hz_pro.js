@@ -1,5 +1,6 @@
 'use strict';
 const Units=require('./hz_units');
+const {thermalMax}=require('./hz_telemetry');
 
 // Two read-only instrument faces. Inputs are freshness-filtered samples from
 // the existing dashboard and cluster. No transport, timers or persisted state.
@@ -109,10 +110,10 @@ function reading(s, c, key) {
     case 'throttle': return item('THROTTLE',v,'%',v,100,0);
     case 'lpfp': return item('LPFP',pressure(v),unit,v,10,unit==='bar'?1:0);
     case 'hpfp': return item('HPFP',pressure(v),unit,v,400,0);
-    case 'oil': return thermal('OIL TEMP',160,s.oilWarn||120);
-    case 'coolant': return thermal('COOLANT',140,s.coolantWarn||110);
-    case 'gearbox': return thermal('GEARBOX',150,s.gearboxWarn||115);
-    case 'iat': return thermal('IAT',100,s.iatWarn||60);
+    case 'oil': return thermal('OIL TEMP',thermalMax.oil,s.oilWarn||120);
+    case 'coolant': return thermal('COOLANT',thermalMax.coolant,s.coolantWarn||110);
+    case 'gearbox': return thermal('GEARBOX',thermalMax.gearbox,s.gearboxWarn||115);
+    case 'iat': return thermal('IAT',thermalMax.iat,s.iatWarn||60);
     case 'timing': return item('IGNITION',v,'°',Math.abs(v),64,1);
     case 'rpm': return item('RPM',v,'',v,c.rpm,0,finite(v)&&v>=s.red);
     case 'speed': return item('SPEED',v,s.vUnit,v,c.speed,0);
@@ -218,10 +219,32 @@ function needle(cv,x,y,r,v,m,c) {
 function inset(cv,x,y,r,c,s,speed) {
     const race=c.race, unit=(s.vUnit||'mph').toUpperCase();
     const cx=x+r*.04, cy=y+r*.146;
+    const large=!!s.items;
     const left=cx+r*(race ? .17:.29), right=cx+r*.545;
     const divider='#73777e';
     cv.line(cx,cy,x+r*.91,cy,2,divider);
     cv.line(cx,cy,cx,y+r*.91,2,divider);
+    // Expand into the unused quadrant on full dashboards only. Read the
+    // smoothed digits here. The dial and needle still use the current sample.
+    if(large) {
+        const label='#e2e8f0';
+        if(race) {
+            cv.line(x+r*.35,cy,x+r*.35,y+r*.511,1.5,divider);
+            cv.line(cx,y+r*.511,x+r*.764,y+r*.511,1.5,divider);
+            text(cv,s.gear||'--',x+r*.195,y+r*.365,r*.27,r*.293,WHITE);
+            text(cv,'GEAR',x+r*.195,y+r*.475,r*.099,r*.28,label);
+            text(cv,s.items.speed.text,x+r*.59,y+r*.365,r*.25,r*.427,WHITE);
+            text(cv,unit,x+r*.563,y+r*.475,r*.105,r*.36,label);
+            text(cv,s.items.rpm.text,x+r*.329,y+r*.696,r*.217,r*.558,WHITE);
+            text(cv,'RPM',x+r*.276,y+r*.821,r*.11,r*.33,label);
+        } else {
+            const center=x+r*.399;
+            text(cv,s.items[speed?'speed':'rpm'].text,center,y+r*.42,r*.277,r*.675,WHITE);
+            text(cv,speed?unit:'RPM',center,y+r*.568,r*.13,r*.518,label);
+            cv.line(cx,y+r*.61,x+r*.667,y+r*.61,1,divider);
+        }
+        return;
+    }
     if(race) {
         cv.line(cx+r*.35,cy,cx+r*.35,y+r*.504,1.5,divider);
         cv.line(cx,y+r*.504,x+r*.776,y+r*.504,1.5,divider);
@@ -299,7 +322,7 @@ function draw(cv,s,options) {
     const c=config(s), W=options.w,H=options.h, top=options.y||0;
     const left=-(options.offset||0), mid=left+W/2;
     const compact=W<740, pad=Math.round(W*.016);
-    const header=Math.round(Math.min(41,H*.085));
+    const header=Math.round(Math.min(options.aux?33:41,H*.085));
     const alarm=options.alarm;
     const missing=!finite(s.rpm) || !finite(s.speed);
     const sweep=!missing&&!alarm&&Appearance.sweep(s);
@@ -324,8 +347,6 @@ function draw(cv,s,options) {
         lights(cv,left+W*(1-width)/2,top+header*.26,W*width,header*.44,s,c);
     } else text(cv,'HEZIFIED',mid,top+header*.77,header*.695,W*.3,WHITE,'mslant');
     text(cv,c.race?'RACE PRO':'TWIN PRO',left+pad,top+header*.735,header*.46,W*.127,c.accent,'mslant','left');
-    const status='';
-    if (status) text(cv,status,left+W-pad,top+header*.735,header*.49,W*.077,WHITE,'mslant','right');
     const instruments=c.race ? [mid] : [mid-sep,mid+sep];
     const unit=(s.vUnit || 'mph').toUpperCase();
     instruments.forEach((x,i)=>{
@@ -343,9 +364,11 @@ function draw(cv,s,options) {
         }
     });
     if(!c.race) {
-        const gw=Math.round(r*.49), gy=cy+r*.77;
-        cv.strokeRoundRect(mid-gw*.5,gy-r*.152,gw,r*.296,5,1.6,'#909aa7');
-        text(cv,s.gear||'--',mid,gy+r*.077,r*.255,gw-4,WHITE);
+        // Leave the bezels clear even at the upper corners of the gear box.
+        const gw=Math.round(r*(s.items ? .48 : .49)), gy=cy+r*(s.items ? .819 : .77);
+        const height=r*(s.items ? .322 : .296);
+        cv.strokeRoundRect(mid-gw*.5,gy-r*(s.items ? .161 : .152),gw,height,5,1.6,'#909aa7');
+        text(cv,s.gear||'--',mid,gy+r*(s.items ? .094 : .077),r*(s.items ? .30 : .255),gw-4,WHITE);
     }
     if (rail>=90) {
         const h=Math.min(H-header-12,r*2.13);
