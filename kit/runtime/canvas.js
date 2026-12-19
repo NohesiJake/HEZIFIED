@@ -192,6 +192,16 @@ class Canvas {
         const x1 = Math.min(this.w, Math.ceil(x + w)), y1 = Math.min(this.h, Math.ceil(y + h));
         if (x1 <= x0 || y1 <= y0 || c[3] === 0) return this;
         const d = this.d, W4 = this.w * 4, r = c[0], g = c[1], b = c[2], ca = c[3] / 255;
+        // Only full pixels can be copied. Use the first painted row as the
+        // source, preserving Uint8 conversion without a per-fill allocation.
+        if (ca === 1 && x0 >= x && x1 <= x + w && y0 >= y && y1 <= y + h && y1-y0 > 1 && x1-x0 >= 8) {
+            const start = y0 * W4 + x0 * 4, end = y0 * W4 + x1 * 4;
+            for (let i = start; i < end; i += 4) {
+                d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
+            }
+            for (let py = y0 + 1; py < y1; py++) d.copyWithin(py * W4 + x0 * 4, start, end);
+            return this;
+        }
         // the pixel loop is inlined (no call per pixel); edge pixels get fractional coverage
         for (let py = y0; py < y1; py++) {
             const cy = clamp01(Math.min(py + 1, y + h) - Math.max(py, y));
