@@ -1003,14 +1003,14 @@ function testDashboards() {
     for (const playLayout of layouts) {
         const o = Object.assign({}, O, { playLayout, gaugeChoice: 'ethanol' });
         if (HZ.rightIsXdrive()) HZ.toggleRight();
-        picture('dash-' + playLayout + '-engine', 1600, 520, (cv) => HZ.drawQm(cv, {}, D, o), ['200', 'BOOST', 'AFR', 'ETOH', '52', 'SPOT ON', 'TRANS TEMP', 'KNOCK', 'MISFIRE'], ['G-FORCE']);
+        picture('dash-' + playLayout + '-engine', 1600, 520, (cv) => HZ.drawQm(cv, {}, D, o), ['200', 'BOOST', 'AFR', 'ETHANOL 52.0 %', '52', 'SPOT ON', 'TRANS TEMP', 'KNOCK', 'MISFIRE'], ['G-FORCE']);
         HZ.toggleRight();
         picture('dash-' + playLayout + '-xdrive', 1600, 520, (cv) => HZ.drawQm(cv, {}, D, o), ['200', 'SPLIT', 'FRONT']);
         HZ.toggleRight();
         picture('dash-' + playLayout + '-warning', 1600, 520, (cv) => HZ.drawQm(cv, {}, Object.assign({}, D, { oil: 135, rpm: 7500 }), o), ['HOT', 'BOOST'], ['SPOT ON']);
         picture('dash-' + playLayout + '-missing', 1600, 520, (cv) => HZ.drawQm(cv, {}, {}, Object.assign({},o,{power:null,torque:null,peakPower:null,peakTorque:null,peakBoost:null,peakG:null,xd:null,shiftCall:null})), ['--', 'NO DATA'], ['52 %','52.0 %','SPOT ON']);
-        picture('dash-' + playLayout + '-invalid-profile', 1600, 520, (cv) => HZ.drawQm(cv, {}, D, Object.assign({}, o, { displayProfile: '__proto__', gaugeChoice: 'constructor', shiftIndicator: 'invalid' })), ['GEARBOX'], ['ETOH']);
-        picture('dash-' + playLayout + '-track-profile', 1600, 520, (cv) => HZ.drawQm(cv, {}, D, Object.assign({}, o, { displayProfile: 'track' })), ['INTAKE', '99'], ['ETOH']);
+        picture('dash-' + playLayout + '-invalid-profile', 1600, 520, (cv) => HZ.drawQm(cv, {}, D, Object.assign({}, o, { displayProfile: '__proto__', gaugeChoice: 'constructor', shiftIndicator: 'invalid' })), ['GEARBOX'], ['ETHANOL ', 'ETOH']);
+        picture('dash-' + playLayout + '-track-profile', 1600, 520, (cv) => HZ.drawQm(cv, {}, D, Object.assign({}, o, { displayProfile: 'track' })), ['INTAKE', '99'], ['ETHANOL ', 'ETOH']);
     }
 }
 function testSurfaceExtremes() {
