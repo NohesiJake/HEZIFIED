@@ -1,6 +1,6 @@
-# DEV03 Store review
+# DEV04 Store review
 
-Review builds are outside customer subscriptions. Keep existing sources unchanged. The [installation guide](../INSTALL.md) lists customer destinations. The current [release procedure](../release/CHECKLIST.md) requires a higher version than all distributed builds, including frozen DEV02. The audited Store planner tests direct inputgate versions, in-place and synthetic second upgrades. Native resolution, one tile, actual installation and restoration must be qualified separately on both platforms.
+Review builds are outside customer subscriptions. Keep existing sources unchanged. The [installation guide](../INSTALL.md) lists customer destinations. The current [release procedure](../release/CHECKLIST.md) requires a higher version than all distributed builds, including frozen DEV02 and DEV03. The current 0.5.2-DEV04 integration is local only. The audited Store planner tests direct inputgate versions, in-place and synthetic second upgrades. Native resolution, one tile, actual installation and restoration must be qualified separately on both platforms.
 
 > Current customer source after launch: [NohesiJake/HEZIFIED on stable](../INSTALL.md). All earlier setup notes below are historical.
 

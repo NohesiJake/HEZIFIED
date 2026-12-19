@@ -28,9 +28,11 @@ tyreP | TYRE PRESSURES | tyre_fl,tyre_fr,tyre_rl,tyre_rr | 2
 tyreT | TYRE TEMPS | tyre_t_fl,tyre_t_fr,tyre_t_rl,tyre_t_rr | 0
 ethanol | ENGINE ETHANOL | ethanol_pct | 1
 
-New installations use USA display units and gasoline-equivalent AFR (raw Lambda × 14.7, two decimals). Raw Lambda remains selectable. Display choices leave recorded values and diagnostic thresholds unchanged. Quality and ethanol provenance are optional metadata. TRACE uses the units on its axis. The G meter shows lateral and longitudinal acceleration. Shift cues use configured RPM, with cold protection and warnings taking priority. Peak hold requires a usable current reading. Boost comparisons require both readings. Power calculated from torque and RPM is an estimate.
+New installations use USA display units and gasoline-equivalent AFR (raw Lambda × 14.7, two decimals). Raw Lambda remains selectable. Display choices leave recorded values and diagnostic thresholds unchanged. Quality and ethanol provenance are optional metadata. TRACE uses the units on its axis. Acceleration remains in log channels. Dashboard axis assignments migrate to transmission temperature. Shift cues use configured RPM, with cold protection and warnings taking priority. Peak hold requires a usable current reading. Boost comparisons require both readings. Power calculated from torque and RPM is an estimate.
 
-Engine ethanol needs credible engine data. Initial zero alone is inconclusive. Fuel mix entries and simulated port injection are not sensor measurements. No direct external MOTIV/ReFlex feed, verified port-injection duty, independent oil pressure, battery voltage, per-cylinder timing correction or complete rail pressure target suite is claimed.
+ETHANOL is engine-reported. Engine ethanol needs credible engine data. Initial zero alone is inconclusive. Fuel mix entries and simulated port injection are not sensor measurements. No direct external MOTIV/ReFlex feed, verified port-injection duty, independent oil pressure, battery voltage, per-cylinder timing correction or complete rail pressure target suite is claimed.
+
+Oil pressure, KNOCK and KR AVG have no approved production DME profile in DEV04. Signal Health distinguishes unqualified software and insufficient capacity. See [DME evidence and qualification](DME-CHANNELS.md) and [reply compatibility](REPLY-FORMATS.md).
 
 ## Registered groups
 

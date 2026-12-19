@@ -1,19 +1,24 @@
-# HEZIFIED 0.5.1-DEV03 qualification plan
+# HEZIFIED 0.5.2-DEV04 qualification plan
 
-Review only. Suspend DEV02 vehicle testing because its Clear All action lacks the motion interlock. Do not install the review branch. The checks below require a separately approved candidate and session.
+Offline only. Verify the exact source revision and release label. No installation or physical session is authorized here. Suspend DEV02 vehicle testing because its Clear All action lacks the motion interlock. Do not install the review branch. The checks below require a separately approved candidate and session.
 
 ## ID7 retest requiring separate authorization
 
-- [ ] Stationary only. Confirm build 0.5.1-DEV03 and factory instruments first. Keep diagnostic controls disarmed. In a vehicle session explicitly select TWIN PRO under ID7 whole cluster design. Check that the TWIN PRO title and left gauge bars clear the native Back column on the center display. Also check the PHANTOM inset.
+- [ ] Stationary only. Confirm build 0.5.2-DEV04 and factory instruments first. Keep diagnostic controls disarmed. In a vehicle session explicitly select TWIN PRO under ID7 whole cluster design. Check that the TWIN PRO title and left gauge bars clear the native Back column on the center display. Also check the PHANTOM inset.
 - [ ] In Developer & Support open Cluster Diagnostics. Record only the sanitized software report. Compare the panel offer, all three availability flags, target owner, shown layer count and actual display. If a core signal is unavailable, leave the panel inactive.
 - [ ] Verify factory warnings remain visible and the factory display returns when selected. Stop at any loss of factory information. Test the separate compact map widget with the factory design selected only when safe. Do not force ownership or simulate vehicle faults.
 
 ## ID8 retest requiring separate authorization
 
-- [ ] Confirm build 0.5.1-DEV03 and the saved units. Check that the G80 side rail leaves the full dashboard title visible. Keep vehicle controls disarmed.
+- [ ] Confirm build 0.5.2-DEV04 and the saved units. Check that the G80 side rail leaves the full dashboard title visible. Keep vehicle controls disarmed.
 - [ ] In a stationary vehicle session, check Support with cluster output off. For a separate widget check, use Cluster & HUD and the cluster widget menu when menu mode is selected. Check target and layer acknowledgements against the visible result. ID8 has no full-panel target.
 
 ## Readouts on both platforms
+
+- [ ] Start with factory displays and controls disarmed. Check six saved profiles, custom palettes, scale overrides, layout preview, Cancel and restoration. Preserve the original settings if they are unreadable. Never reinstall to clear a warning.
+- [ ] Check all twelve layouts while parked. Verify correct gear and live values or dashes. Inspect the TWIN PRO and RACE PRO numbers and peak markers. Do high-load and warning-transition reviews with offline fixtures only.
+- [ ] Check USA and Metric alert choices. Coolant at 110 °C is 230 °F. Gearbox at 115 °C is 239 °F. Preserve the original selection. Verify AFR at lambda 1.00 is 14.70 using a synthetic sample.
+- [ ] Expect dashes for oil pressure, KNOCK and KR AVG with the gates closed. Check Signal Health and Help. Do not request data, induce knock or change approvals. If a display fails, compare the reported link, owner, layer evidence and actual factory view separately.
 
 - [ ] Compare the intake temperature difference in Turbo and Fuel in each temperature unit. With the engine off, check for neutral air charge and boost comparisons. Confirm the logger readout follows unit selections while saved headers remain metric.
 - [ ] On Sensors, observe the ages on the second page for a minute. Record any gaps with link-sharing and recording status. Check the third page independently. Engine ethanol may legitimately be unavailable. Leave port injection configured for the installed hardware.
@@ -42,6 +47,6 @@ Pending separate owner authorization, actual hardware identification, compatible
 
 ## Recovery
 
-Keep prior release files and settings backups separate. For source recovery, verify the bundle in an existing repository using git bundle verify followed by its path. Inspect its recorded snapshot refs and verify the candidate and all preserved tips in a separate bare repository as specified in [the release checklist](release/CHECKLIST.md). Run offline validation again. Never ship the bundle or source ZIP to the vehicle. For an installed version, follow the approved Store removal procedure in UNINSTALL.md. Preserve the last qualified version and avoid blind settings downgrades.
+Keep prior release files and settings backups separate. For source recovery, verify the bundle in an existing repository using git bundle verify followed by its path. Inspect its recorded snapshot refs and verify the candidate and all preserved tips in a separate bare repository as specified in [the release checklist](release/CHECKLIST.md). Run offline validation again. Never ship the bundle or source ZIP to the vehicle. Preserve the existing installation, subscription and last qualified settings. A customer recovery needs a separately approved higher numeric version.
 
 Before any approved live reads, verify the isolated session and absence of real application traffic. Change the next-launch session deliberately, then restart and confirm all actuator/renderer activation settings are ineffective until explicitly chosen. Keep prior app settings and recovery references.

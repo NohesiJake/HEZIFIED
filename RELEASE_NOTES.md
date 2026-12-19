@@ -1,3 +1,11 @@
+# 0.5.2-DEV04 · Offline testing only
+
+All twelve full dashboards now carry the essential engine readings. The Pro dials have larger numbers. Six layouts recover numerical peak power and torque. Bars and warning states follow the current reading while continuous digits settle for up to 200 ms. USA units and gasoline-equivalent AFR remain the defaults. Saved metric settings, profiles, custom ranges and warning thresholds remain in force.
+
+The dashboard acceleration meter is retired. Former axis assignments open as transmission temperature. Existing logs and passive measurements remain usable. Oil pressure, knock status and mean knock retard are unavailable until independently qualified. See [the integration record](docs/DEV04-INTEGRATION.md) for limitations and the [updated dashboard gallery](docs/screenshots/compare.png) for synthetic examples.
+
+Keep existing sources and installations unchanged. The entries below document earlier builds.
+
 # 0.5.1-DEV03 review candidate
 
 Clear All requires fresh zero speed and RPM. Unreadable settings leave the app inactive and preserve the original file. ID7 image updates respect shared bandwidth independently of video limits. Recurring renderer faults now stop automatic retries. A failed rescan labels older results, and a partial backup can be retried after space is available. See [scope and qualification](docs/DEV03.md).

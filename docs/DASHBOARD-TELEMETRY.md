@@ -1,6 +1,6 @@
 # Shared dashboard telemetry
 
-This worktree contains 0.5.2-DEV04. The installation identity, settings paths, original logger channels and diagnostic request definitions remain unchanged.
+This worktree contains 0.5.2-DEV04. The installation identity, settings paths, original logger channels and existing measurement definitions remain unchanged. See [the integration record](DEV04-INTEGRATION.md) for tightened reply rules, guarded engine channels and removal of the unused identity query.
 
 ## What is visible
 
@@ -10,6 +10,10 @@ All twelve full center dashboards show RPM, actual and target boost, AFR or the 
 - Circuit retains its upright boost, power and torque gauges. TRACE puts the fuel readings below its history plot.
 - Twin Pro, Race Pro, Vector and Halo keep their configurable slots. A lower strip shows the remaining fields, including any reading displaced by a custom slot. A unit override can leave the global unit visible in the strip too.
 - The xDrive tap remains available. There is no dashboard acceleration meter or axis selector. Each retired Pro selector maps to gearbox temperature on settings load and profile import. The original recording channels, historical logs and raw sensor diagnostics remain available.
+
+## Reading a dashboard
+
+Numerical digits can hold for 200 ms. Bars, status flags, warnings and availability change on the next frame. ETHANOL is the engine value in percent. The four fixed thermal scales end at 160, 140, 100 and 150 °C for oil, coolant, intake and transmission. The same native values fill the same fraction in USA and Metric. Custom endpoints and warning thresholds remain separate. An 80 psi dial scale never expands the accepted sensor range.
 
 ## Data boundaries
 
@@ -22,7 +26,7 @@ The [BMW channel adapter](DME-CHANNELS.md) supports oil pressure, sampled knock 
 ## Reproduce offline
 
 1. Run `python3 tools/validate.py --full-gallery` in this worktree.
-2. Run `node tools/telemetry_gallery.js dist/hezified preview/telemetry`. Open the generated index locally or compare the three paired PNG sheets. An optional final scenario argument such as `metric`, `missing` or `warning` uses the existing fixtures.
+2. Run `python3 tools/review.py preview/phone --linked` for a responsive gallery. Keep the adjacent assets folder. For a single center comparison run `node tools/telemetry_gallery.js dist/hezified preview/telemetry`. Open the generated index locally or compare the three paired PNG sheets. An optional final scenario argument such as `metric`, `missing` or `warning` uses the existing fixtures.
 3. Run `python3 release/channel_history.py preview/history.json` in a full checkout with the frozen remote tracking refs available.
 
 The gallery applies the kit's display placement to a software rendering of the app content. It reserves the ID7 navigation column and uses the ID8 app surface and side rail. It omits factory chrome. Tests exercise both layouts of the screen, unit changes, custom slots, warning boundaries, stale and missing data, and text bounds. Knock, misfire and oil pressure test inputs are synthetic only. Physical sensor support, readability, renderer timing and display priority require separate vehicle qualification.

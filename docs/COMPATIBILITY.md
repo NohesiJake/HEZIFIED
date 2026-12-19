@@ -1,4 +1,4 @@
-> Historical platform evidence. See [DEV03 compatibility](../COMPATIBILITY.md) for the current candidate.
+> Historical platform evidence. See [DEV04 compatibility](../COMPATIBILITY.md) for the current candidate.
 
 # HEZIFIED compatibility · v0.3.3-beta
 

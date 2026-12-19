@@ -2,7 +2,7 @@
 
 The permanent MGU Store source is **NohesiJake/HEZIFIED → Branch → stable**. Follow the [five-channel release checklist](release/CHECKLIST.md). A review branch is never an installation source.
 
-- [ ] Verify the exact reviewed tree and every outgoing commit. Preserve the frozen DEV02 reference, R02, all previous customer tips, settings migration, permissions and recovery artifacts. Treat 0.5.0 as distributed.
+- [ ] Verify the exact reviewed tree and every outgoing commit. Preserve the frozen DEV02 and DEV03 references, R02, all previous customer tips, settings migration, permissions and recovery artifacts. Treat 0.5.0 and 0.5.1 as distributed. Keep 0.5.2-DEV04 offline.
 - [ ] Run full validation, migration, Store, packaging, privacy and recovery checks. Require hosted CI and a successful stable-targeted pull request preflight. Never merge it separately.
 - [ ] Obtain separate authorization for stationary ID7 and ID8 qualification. Verify both updates, dependency handling, one tile, retained settings, disarmed controls, factory priority and handback.
 - [ ] Require explicit owner approval of the exact qualified version, commit and all five customer destinations. Only the protected human-operated atomic transaction is permitted. Stop on refusal or uncertainty.

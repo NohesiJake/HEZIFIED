@@ -6,13 +6,15 @@
 
 A configurable dashboard, engine monitor and logger for BMW MGU head units with iDrive 7 or iDrive 8.
 
-**0.5.2-DEV04 is a local telemetry development build.** [Dashboard changes and offline checks](docs/DASHBOARD-TELEMETRY.md). Keep the distributed DEV03 testing build separate and keep DEV02 vehicle testing suspended.
+**0.5.2-DEV04 is for offline development only.** See the [integration record and qualification limits](docs/DEV04-INTEGRATION.md) and [dashboard changes](docs/DASHBOARD-TELEMETRY.md). Keep the distributed DEV03 testing build separate and keep DEV02 vehicle testing suspended.
 
 [Customer setup and updates](INSTALL.md) · [Test checklist](BETA_TEST_PLAN.md)
 
 [Historical R02 gates](docs/RELEASE-042.md) · [Presentation controls](docs/ALPHA-040.md)
 
-This candidate improves sensor availability, cluster status and software rendering. Open Settings → Getting started for setup help. It includes six driver profiles, presentation backup and restore, revised instrument layouts, faster software panels and bounded recovery after failed widget updates. It corrects exact-match comparisons, rejects negative RPM in measurement comparisons and clears optional permissions when safe mode is observed. Keep existing installations on their current source until the customer release is announced.
+All twelve dashboards share the essential readings and keep their own instruments, colors and gauge assignments. Open **Settings → Quick settings → Getting started** for guidance. Use **Appearance → Driver profiles** for six saved configurations. Settings and profile changes remain local.
+
+**Oil pressure, KNOCK and KR AVG show `--` on unqualified systems.** No B58 or S58 software is currently approved for these requests. Signal Health and Help explain the limits. The [desktop simulator](tools/simulator/README.md) can show synthetic examples. Keep existing installations on their current source.
 
 This build opens the selected dashboard using vehicle data only. It separates center-screen operation from cluster and HUD delivery, adds live diagnostics and lets you pause HEZIFIED without issuing a shared Stop All command. Physical display visibility, warning priority and restoration still require stationary qualification.
 
@@ -63,14 +65,14 @@ While parked, use **Appearance → Display profile** to choose Custom, Daily, Pe
 | [TRACE](docs/screenshots/trace.png) | A scrolling telemetry graph beside speed, gear and live boost. |
 | [TWIN PRO](docs/screenshots/twinpro.png) | Analog RPM and speed, separate digital insets and central gear. |
 | [RACE PRO](docs/screenshots/racepro.png) | Central tachometer, gear and speed inset and progressive shift lights. |
-| VECTOR | Four configurable positions with independent scales, colors and markers. |
-| HALO | A separate four-position design with its own saved presets and ranges. |
+| [VECTOR](docs/screenshots/vector.png) | Four configurable positions with independent scales, colors and markers. |
+| [HALO](docs/screenshots/halo.png) | A separate four-position design with its own saved presets and ranges. |
 
-New installations use USA units. Gasoline-equivalent AFR is raw Lambda × 14.7 with two decimals. Select raw Lambda or adjust display units in Quick settings while parked. Your choice leaves recorded data and thresholds unchanged.
+New installations use USA units. For example, coolant at 110 °C appears as 230 °F and gearbox at 115 °C appears as 239 °F. The selector stores the same physical threshold. An 80 psi boost scale changes the gauge range only. Gasoline-equivalent AFR is raw Lambda × 14.7 with two decimals. Select raw Lambda or adjust display units in Quick settings while parked. Your choice leaves recorded data and thresholds unchanged.
 
 With a Pro layout active, use **Appearance** to choose one of eight themes, assign eight side slots and adjust scales, face, needle, value, bar, accent, shift, brightness and contrast settings. Use the desktop simulator for custom RGB input. The independent red sector only paints the dial. Warning thresholds, engine behavior and diagnostic permissions remain unchanged. Compact widgets show fewer secondary readings. A missing signal shows a dash. The labeled startup cursor travels around the bezel while the actual needles stay tied to data.
 
-[Compare the ten earlier designs with simulated readings](docs/screenshots/compare.png).
+[Compare all twelve designs with synthetic readings](docs/screenshots/compare.png).
 
 [Cluster limits](docs/CLUSTER_CAPABILITIES.md) · [Settings](docs/SETTINGS.md) · [Gauge and signal reference](docs/SIGNALS.md)
 
@@ -103,10 +105,10 @@ To check the source contract, run the offline regression suite and render the fu
 ```sh
 python3 tools/check_store_source.py
 python3 tools/validate.py --full-gallery
-python3 tools/review.py preview/review
+python3 tools/review.py preview/review --linked
 ```
 
-The preview lives under `dist/hezified`. The gallery uses synthetic fixtures. [Offline log tools](docs/OFFLINE_LOGS.md) cover prerecorded log analysis and overlay comparison.
+The preview lives under `dist/hezified`. Open `preview/review/index.html` and keep the adjacent `assets` folder. Compare either platform, both together, the status sequence, cluster, HUD and support screens with synthetic readings. [Offline log tools](docs/OFFLINE_LOGS.md) cover prerecorded log analysis and overlay comparison.
 
 ## Store and dependencies
 
@@ -129,6 +131,6 @@ For a separately authorized removal, save any needed reports and logs, stop reco
 
 Independent software derived from [Queensland Motorsport](https://github.com/schnimo/qm-apps) and the MGU App Kit. BMW does not endorse this project. See [LICENSE](LICENSE), the [kit license](kit/LICENSE), [third-party notices](THIRD_PARTY_NOTICES.md) and the [upstream comparison](docs/UPSTREAM-033.md).
 
-See the [DEV03 review](docs/DEV03.md) and [stationary test plan](BETA_TEST_PLAN.md). Older root-level results, release notes and session instructions describe prior builds.
+See the [DEV04 integration review](docs/DEV04-INTEGRATION.md) and [stationary test plan](BETA_TEST_PLAN.md). The [DEV03 review](docs/DEV03.md) is retained as historical evidence.
 
 [Permanent customer channels and release checks](release/CHECKLIST.md)

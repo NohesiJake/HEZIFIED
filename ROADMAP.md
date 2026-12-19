@@ -1,6 +1,6 @@
 # Roadmap
 
-DEV03 is a review candidate. The next milestone is separately authorized stationary ID7 and ID8 qualification after review and CI. See [the test plan](BETA_TEST_PLAN.md).
+DEV04 is an offline integration with the new engine requests disabled. The next milestone is separately authorized stationary ID7 and ID8 qualification after review and CI. See [the test plan](BETA_TEST_PLAN.md).
 
 ## Earlier milestones
 

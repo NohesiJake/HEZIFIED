@@ -1,4 +1,4 @@
-# HEZIFIED compatibility · 0.5.1-DEV03
+# HEZIFIED compatibility · 0.5.2-DEV04
 
 Vehicle-qualified configurations **0**. Verify the actual head unit, software level, market, rendering targets, cluster layout, HUD and installed dependencies individually. Year and chassis alone are insufficient.
 
@@ -10,6 +10,8 @@ iDrive 8.5 | Unconfirmed | Unconfirmed | Separate renderer and software qualific
 F-series iDrive 6 NBT EVO | Unsupported | Unsupported | Separate platform
 
 All twelve layouts were rendered on the desktop. ID7 uses three composited panels for 1920 × 720. ID8 uses bounded widgets at 600 × 470, 780 × 480 and 840 × 480, plus an experimental 1140 × 480 Panorama. The 352 × 203 HUD simulation does not establish physical fit. Factory warnings, masking and release of display ownership require separate checks.
+
+Both B58 and S58 [qualification lists](docs/DME-CHANNELS.md) are empty. Unqualified software leaves oil pressure and both knock fields unavailable. The default diagnostic schedule cannot support the proposed data set. Exact lengths for several [legacy replies](docs/REPLY-FORMATS.md) remain unverified on hardware.
 
 Potential stationary candidate | Required evidence | Status
 ---|---|---

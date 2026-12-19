@@ -1,6 +1,17 @@
+# DEV04 host measurement protocol
+
+Use the same `tools/benchmark_dev04.js` against each clean staged runtime. Run a fresh Node process with `--expose-gc`, the stage, JSON output, mode and either ID7 or ID8. Repeat in reverse build order. Compare the same fixtures, warmups and sample counts. Retain median, P95, P99 and maximum per face and workload.
+
+- `record` measures drawing commands for twelve populated dashboards at the platform placement. It excludes rasterization.
+- `desktop` measures the isolated app loop with software playback and a local image sink. The software fallback uses its logical canvas. No network, GPU, PNG encoding or real head-unit transfer is measured.
+- `fuel` compares automatic and fixed empty tiles, populated data and missing mixture. `attribute` gives inclusive method counts and time. Nested measurements overlap.
+- `tools/dev04_endurance.js` reports timed software frames and navigation separately. The placement worker includes text checks, native scaling and software composition. CPU is the whole process, interpreted as a fraction of one core. Use the post-warmup retained heap series after forced GC to assess growth.
+
+The additional rows have a measurable drawing cost. Reducing repeated clock reads does not establish a frame-time improvement. See the external comparison for the frozen revision. The following numbers are historical.
+
 # DEV03 panel measurements
 
-The [current measurements](docs/DEV03.md) cover image submissions and reconstructed pixels. The older timing samples below describe previous host builds.
+The [DEV03 measurements](docs/DEV03.md) cover image submissions and reconstructed pixels. The older timing samples below describe previous host builds.
 
 # Host rendering performance · v0.3.2-beta
 

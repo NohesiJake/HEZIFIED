@@ -1,4 +1,4 @@
-> Historical comparison. See [current feature parity](../FEATURE_PARITY.md) for DEV03.
+> Historical comparison. See [current feature parity](../FEATURE_PARITY.md) for DEV04.
 
 # Queensland Motorsport feature parity
 

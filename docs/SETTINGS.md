@@ -1,6 +1,6 @@
 # HEZIFIED settings
 
-Open Settings or use the dashboard logo when the rail is hidden. Use Show all settings for expert rows. Some controls depend on another choice or on vehicle state. Adjust Appearance while parked. Retired demo and vehicleSession keys are removed on migration. Select the layout first for its own slots and accent.
+Open Settings or use the dashboard logo when the rail is hidden. Use Show all settings for expert rows. Some controls depend on another choice or on vehicle state. Adjust Appearance while parked. Retired demo and vehicleSession keys are removed on migration. Select the layout first for its own slots and accent. Driver profiles save separate unit preferences. USA and Metric reset individual gauge unit overrides. The alert picker converts both the active setting and all choices while retaining the original Celsius step. An 80 psi boost gauge changes the scale only.
 
 The table maps the current schema to the in-app groups. Internal values are maintained by other controls. The in-app editor owns the new presentation and recording fields to keep the generic HMI string table within budget. Origin indicates the first compared schema containing each key. Later additions are grouped after the last pinned settings list. A listed control is not a hardware qualification.
 

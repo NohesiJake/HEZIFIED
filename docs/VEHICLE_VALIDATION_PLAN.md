@@ -1,4 +1,4 @@
-# DEV03 stationary verification for ID7 and ID8
+# DEV04 stationary verification for ID7 and ID8
 
 See the [qualification checklist](../BETA_TEST_PLAN.md). Keep DEV02 on hold. Pending owner authorization and a verified installable Store build. Do not execute as part of offline development.
 

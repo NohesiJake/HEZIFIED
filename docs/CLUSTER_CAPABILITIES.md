@@ -1,4 +1,4 @@
-# Cluster capability report for DEV03
+# Cluster capability report for DEV04
 
 See [current image pacing and recovery limits](DEV03.md). The target geometry below comes from the earlier protocol review. The current client requires protocol 1 and a recognized backend.
 

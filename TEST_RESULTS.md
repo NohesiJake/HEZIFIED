@@ -1,3 +1,9 @@
+# DEV04 verification scope
+
+See the [integration and issue record](docs/DEV04-INTEGRATION.md) and [reply validation matrix](docs/REPLY-FORMATS.md). The clean checkpoint `8e63df0` passed the standard suite. Later targeted checks exercised synthetic identity replies, 84 settings frames, 171 profile frames, 115 Health screens, 126 alert picker choices and both profile navigation paths. The Store ES2017 audit identified two unsupported syntax forms. After correction, 123 production modules parsed and 276 local imports resolved. The local reference gallery passed 320, 390 and 1536 px browser checks.
+
+Final counts and four-hour results belong to the external record for the exact integrated SHA. Earlier endorsements and DEV02 soak results cannot substitute for that record. No physical verification is claimed.
+
 # DEV03 offline verification
 
 The integrated QA tests cover interrupted backup writes, the actual guarded send wrapper over a recording stub, 768 seeded delta cases and repeated panel failures. Peer video hints at 1, 2 and 15 fps leave normal image updates intact. Shared upload limits, priority handback, the hourly recovery limit and manual retry were exercised offline. ID7 and ID8 settings callbacks exercised 126 temperature selections, including exact warning boundaries. Twelve dashboards across seven surfaces were rendered in US and metric modes. The ID8 R02 replay exercises delayed image delivery, six allocations and releases, four automatic layer retries, zero reconnects, stale acknowledgements, priority blocks and manual recovery. Simulator comparisons start TRACE with identical histories to isolate renderer loss and check that RPM still updates on the offline dashboard. No vehicle result is implied.

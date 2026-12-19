@@ -1,10 +1,10 @@
-# HEZIFIED 0.5.2-DEV04 • Local dashboard development
+# HEZIFIED 0.5.2-DEV04 • Local integration
 
-Worktree branch `local/052-telemetry` began at the distributed DEV03 commit `a76882440c72082ba52bc139194f662a235a40f5`. Keep both testing refs, the review ref and the five customer destinations unchanged. The Store gates now include DEV03 as a distributed version and recovery baseline. This work has no publication, connection or installation authorization.
+Continue on `local/052-dev04-integration`. The merge at `5a19f07` combines the verified telemetry and independent review tips without moving either source branch. The [integration record](docs/DEV04-INTEGRATION.md) lists the changes, finding dispositions and reproducible checks. Preserve DEV02, DEV03, R02 and all existing distribution and review refs.
 
-Local engine channel follow-up to f12edf4 adds guarded oil pressure, knock status and mean knock retard, expiry and strict reply framing. [Source evidence, offline results and qualification gates](docs/DME-CHANNELS.md) explain why the B58 and S58 approval lists remain empty. Keep the new reads disabled until separate, software-specific qualification and budget review.
+The [DME gates](docs/DME-CHANNELS.md) remain closed. Do not add diagnostic traffic or extend expiry. The [reply contract](docs/REPLY-FORMATS.md) identifies records still requiring evidence. A connected renderer does not establish physical visibility. No installation, live test, external CI or publication is authorized for this work.
 
-See [telemetry design and regression coverage](docs/DASHBOARD-TELEMETRY.md). Rebuild with `python3 tools/validate.py --full-gallery`. Use `node tools/telemetry_gallery.js dist/hezified preview/telemetry` to recreate the paired gallery. The following handoff entries are historical.
+The clean-source suite at `8e63df0` passed before the final privacy and settings tests. The separate Store rehearsal then caught two ES2017 parse failures fixed in `084f1b3`. Synthetic packaging passed after correction. Use the exact revision's external validation and endurance records for final figures. Keep developer coordination and real vehicle data out of the tree. Rebuild with `python3 tools/validate.py --full-gallery` followed by `python3 tools/review.py preview/phone --linked`. Preserve the sources of the earlier results below.
 
 # HEZIFIED 0.5.1-DEV03 review candidate
 

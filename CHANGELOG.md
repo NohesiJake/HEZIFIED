@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.2-DEV04 · offline integration
+
+- Share telemetry across twelve full dashboards, restore six numeric peak displays, enlarge Pro readouts and use consistent physical thermal bars. Retain live warning updates alongside 200 ms numerical smoothing.
+- Replace acceleration selectors with transmission temperature while preserving existing saved values, log columns and xDrive. Retain passive tyre details in Sensors.
+- Keep B58 and S58 oil pressure, knock status and mean retard off pending separate qualification. Enforce fresh samples, scheduler capacity, validated reply formats and existing transport limits.
+- Remove the unused identity request, filter identifying error text, release settings observers and explain locked settings and unavailable readings.
+- Add the offline flag sequence, linked phone gallery, simulator fixtures, release and recovery checks. See [scope and evidence](docs/DEV04-INTEGRATION.md).
+
 ## 0.5.1-DEV03 review candidate
 
 - Cancel fault clearing when signals expire, motion starts or activity changes. Mark retained results after a failed rescan. Invalidate stale pressure references and queued Sensors actions.
