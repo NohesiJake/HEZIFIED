@@ -167,6 +167,10 @@ def validate_build(package, full_gallery=False):
     run('node', '--expose-internals', 'tools/check_store_runtime.js', STAGE / 'source/javascript')
     run('node', 'kit/tools/test_diag_sleep_guard.js')
     run('node', 'tools/preview_layouts.js', STAGE, 'preview/layouts')
+    overview = (ROOT / 'preview/layouts/compare.png').read_bytes()
+    layouts = next(x['options'] for x in staged['settings'] if x['key'] == 'playLayout')
+    require(int.from_bytes(overview[20:24], 'big') >= ((len(layouts)+1)//2)*550+200,
+            'overview must fit every dashboard and the footer')
     run('node', 'tools/preview_cluster.js', STAGE, 'preview/clusters')
     run('node', 'tools/test_play.js', STAGE, 'preview/validation')
     run(sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_*.py')

@@ -81,7 +81,8 @@ const tabs = ['Dash', 'Exhaust & Tune', 'Live view', 'Thermals', 'Fuel & ignitio
 if (!upstream && ['0.2.0','0.3.0','0.3.1','0.3.2','0.3.3','0.3.4','0.4.0','0.4.1','0.4.2','0.5.0','0.5.1','0.5.2'].includes(spec.version)) tabs.push('Sensors');
 if (!upstream && ['0.3.1','0.3.2','0.3.3','0.3.4','0.4.0','0.4.1','0.4.2','0.5.0','0.5.1','0.5.2'].includes(spec.version)) tabs.push('Support');
 fs.mkdirSync(output, { recursive: true });
-const sheet = new Canvas(3240, 2970);
+// Allow 550 px per pair, then reserve a separate caption for every sheet.
+const rows=Math.ceil(layouts.length/2), sheet = new Canvas(3240, rows*550+220);
 sheet.clear('#080d16');
 const benchmarkRuns = Math.max(0, Number(process.env.HEZIFIED_BENCHMARK) || 0), measurements = {};
 const memoryBefore = process.memoryUsage();
@@ -90,7 +91,7 @@ layouts.forEach((layout, i) => {
     const rec = new Recorder(1600, 520);
     rec.clear(theme.bg);
     dash.drawQm(rec, theme, d, Object.assign({}, o, { playLayout: layout }));
-    G.frame(rec, theme, tabs, 0, [{ text: 'DEMO' }]);
+    G.frame(rec, theme, tabs, 0, [{ text: 'TEST' }]);
     if(tabs.length<=8)dash.drawBrand(rec, theme, 1470, G, true);
     const cv = new Canvas(1600, 520);
     play(rec.words(), cv);
@@ -124,7 +125,7 @@ layouts.forEach((layout, i) => {
     }
 });
 if (!upstream) {
-    const y = 2790;
+    const y = rows*550+60;
     const fmt = (n, digits=0) => Number.isFinite(n) ? n.toFixed(digits) : '--';
     const gear = o.gearText(d);
     sheet.text('HEZIFIED   /   '+spec.version, 48, y, 48, '#e8eef5', {font:'bold'});
