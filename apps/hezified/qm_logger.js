@@ -18,6 +18,7 @@ const Units=require('./hz_units');
 const fs = require('fs');
 const path = require('path');
 const Quality = require('./qm_coverage');
+const Powertrain = require('./hz_powertrain');
 
 const GOLD = '#f5b814', CREAM = '#f4f0e6', RED = '#e5172f', DIM = '#9ea2a9', BLUE = '#5aa9ff', ORANGE = '#ff7a1a';
 const ROW_MS = 100, KEEP = 30, AUTO_STOP_MS = 5000, GRAPH_S = 30;
@@ -42,42 +43,72 @@ const PRESETS = {
 // Optional, appended after the original logger channel contract. None of the
 // original presets enable it automatically.
 CHANNELS.push(['ethanol', 'ENGINE ETHANOL', 'ethanol_pct', 1]);
+// The original column contract remains readable for saved profiles. A live
+// session admits only observed equivalents and unrelated vehicle channels.
+const definitions = new Map(CHANNELS.map(c=>[c[0],c]));
+for (const r of Powertrain.rows) definitions.set(r.id,[r.id,r.label.toUpperCase(),r.column,r.digits]);
+const observedPresets = {
+    pull:['rpm','pedal','boostActual','boostTarget','iat','gear'],
+    track:['rpm','speed','gear','g','oil','coolant','pedal'],
+    temp:['rpm','oil','coolant','iat','chargeAir','transOil','egs','ambient']
+};
 const pad = (n) => (n < 10 ? '0' : '') + n;
 const stamp = (d) => d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
 
 class Logger {
     constructor(o) {
+        this.catalog=o.powertrain;
+        this.presets=this.catalog?observedPresets:PRESETS;
         this.usbDisabled = !!o.usbDisabled; this.active = o.active || (()=>true); this.dir = path.join(o.dir, 'logs'); this.settings = o.settings; this.log = o.log;
         this.usbRoot = o.usbRoot || USB; // Production uses the original mdev-usb socket directory; fixture tests use a temporary directory.
         this.rec = null; this.hist = []; this.lastRow = 0; this.autoOn = false; this.overAt = 0; this.markNext = false;
         this.usb = { busy: false, note: '' }; this.files = null;
         try { fs.mkdirSync(this.dir); } catch (e) { /* there */ }
     }
-    channels() {
+    saved() {
         const s = this.settings.get('logChannels');
-        const on = typeof s === 'string' && s ? s.split(',') : PRESETS.pull;
-        return CHANNELS.filter((c) => on.indexOf(c[0]) >= 0).map((c) => c[0]);
+        return typeof s==='string' && s ? s.split(',').filter(Boolean) : this.presets.pull.slice();
+    }
+    channels() {
+        if(this.rec)return this.rec.ch.slice();
+        const on=this.saved();
+        return this.allChannels().filter(c=>on.includes(c[0])).map(c=>c[0]);
     }
     toggle(k) {
         if (this.rec) return;      // not while recording: the file's columns are fixed
-        const on = this.channels(), i = on.indexOf(k);
+        const on = this.saved(), i = on.indexOf(k);
+        if(!definitions.has(k) || (i<0 && this.catalog && !this.catalog.allows(k)))return;
         if (i >= 0) on.splice(i, 1); else on.push(k);
-        this.settings.set('logChannels', on.join(','));
+        this.settings.set('logChannels', on.join(',') || ',');
     }
-    allChannels() { return CHANNELS; }
+    allChannels() {
+        if(!this.catalog)return CHANNELS;
+        return this.catalog.list().map(r=>definitions.get(r.id))
+            .concat(CHANNELS.filter(c=>!Powertrain.byId.has(c[0]) && this.catalog.allows(c[0])));
+    }
+    pending() {
+        return this.catalog ? this.saved().filter(k=>definitions.has(k) && !this.catalog.allows(k)) : [];
+    }
+    // The CSV contract has a tighter maximum age than some gauges.
+    measured(k,d) {
+        if(!this.catalog.allows(k))return null;
+        const key=Powertrain.byId.get(k).key;
+        const v=Powertrain.value(k,d);
+        return Quality.readingStatus(key,v,d.freshness)==='fresh'?v:null;
+    }
     /** My logs: three saved channel sets of the user's own (setting logMine1..3, empty = none yet) */
     mine(i) { const v = this.settings.get('logMine' + i); return typeof v === 'string' && v ? v.split(',') : null; }
     saveMine() {
         let i = [1, 2, 3].find((n) => !this.mine(n));
         if (!i) { i = ((Number(this.settings.get('logMineNext')) || 0) % 3) + 1; }     // all three taken: the oldest
-        this.settings.set('logMine' + i, this.channels().join(','));
+        this.settings.set('logMine' + i, this.saved().join(',') || ',');
         this.settings.set('logMineNext', i);
         return i;
     }
     loadMine(i) { const m = this.mine(i); if (m && !this.rec) this.settings.set('logChannels', m.join(',')); }
-    mine_on(i) { const m = this.mine(i), a = this.channels(); return !!m && m.length === a.length && m.every((k) => a.indexOf(k) >= 0); }
-    preset(name) { if (!this.rec && PRESETS[name]) this.settings.set('logChannels', PRESETS[name].join(',')); }
-    preset_on(name) { const a = this.channels(), b = PRESETS[name]; return a.length === b.length && b.every((k) => a.indexOf(k) >= 0); }
+    mine_on(i) { const m = this.mine(i), a = this.saved(); return !!m && m.length === a.length && m.every((k) => a.indexOf(k) >= 0); }
+    preset(name) { if (!this.rec && this.presets[name]) this.settings.set('logChannels', this.presets[name].join(',')); }
+    preset_on(name) { const a = this.saved(), b = this.presets[name]; return a.length === b.length && b.every((k) => a.indexOf(k) >= 0); }
 
     available() {
         try { return this.active() === true; } catch (ignore) { return false; }
@@ -87,7 +118,8 @@ class Logger {
         if (this.rec) return;
         const ch = this.channels(), at = new Date(), quality = this.settings.get('logQuality') === 'on';
         let file = path.join(this.dir, stamp(at) + '.csv'), fd;
-        const cols = ['t_iso', 't_ms'].concat(ch.map((k) => CHANNELS.find((c) => c[0] === k)[2]), ['mark'], quality ? ['sample_quality','ethanol_source'] : []);
+        if(!ch.length){this.usb.note='Select an available channel';return;}
+        const cols = ['t_iso', 't_ms'].concat(ch.map((k) => definitions.get(k)[2]), ['mark'], quality ? ['sample_quality','ethanol_source'] : []);
         try {
             for (let suffix = 0; suffix < 100; suffix++) {
                 try { fd = fs.openSync(file, 'wx'); break; }
@@ -131,14 +163,16 @@ class Logger {
         if (now - this.lastRow < ROW_MS) return;
         this.lastRow = now;
         const g = gear ? (gear.num != null ? gear.num : gear.letter) : null;
-        this.hist.push([now, value('rpm'), value('boost'), value('lambda')]);
+        this.hist.push(this.catalog ? [now,...['rpm','boostActual','pedal'].map(k=>this.measured(k,d))] :
+            [now, value('rpm'), value('boost'), value('lambda')]);
         while (this.hist.length>310) this.hist.shift();
         while (this.hist.length && this.hist[0][0] < now - GRAPH_S * 1000) this.hist.shift();
         const r = this.rec;
         if (!r) return;
         const num = (v, dec) => (typeof v === 'number' && isFinite(v) ? v.toFixed(dec) : '');
         const vals = r.ch.map((k) => {
-            const c = CHANNELS.find((x) => x[0] === k);
+            const c = definitions.get(k);
+            if(this.catalog && Powertrain.byId.has(k))return num(this.measured(k,d),c[3]);
             if (k === 'gear') return g == null ? '' : String(g);
             if (k === 'g') return num(value('gLat'), 2) + ',' + num(value('gLong'), 2);
             if (k === 'gearbox') return num(value('gearbox') != null ? value('gearbox') : value('egs'), 1);
@@ -159,6 +193,13 @@ class Logger {
         if (r.quality) {
             const f = d.freshness || {};
             const states = r.ch.map(k => {
+                if(this.catalog && Powertrain.byId.has(k)){
+                    const key=Powertrain.byId.get(k).key, entry=f[key];
+                    const state=this.measured(k,d)!==null?'VALID':
+                        Quality.readingStatus(key,d[key],f)==='stale'?'STALE':
+                        entry && ['STALE','INVALID','UNSUPPORTED'].includes(entry.status)?entry.status:'UNAVAILABLE';
+                    return k+'='+state;
+                }
                 const names = {g:['gLat','gLong'],tyreP:['pFL','pFR','pRL','pRR'],tyreT:['tFL','tFR','tRL','tRR'],
                     power:['powerCalc'],brake:['brakeOn'],gearbox:[value('gearbox')!=null?'gearbox':'egs']};
                 return (names[k]||[k]).map(name=>{
@@ -250,6 +291,8 @@ function drawLogger(cv, t, L, G, lay) {
     OFFX = lay.offX || 0;
     const W = lay.W || 1600, top = G.TOP + 18, bot = (lay.bottom || G.BOTTOM) - 8, now = Date.now();
     const on = L.channels(), rec = L.rec;
+    const pending=L.pending?L.pending():[];
+    const choices=L.allChannels?L.allChannels():CHANNELS;
     // Only convert the readout and labels. Graph samples, scales and CSV stay canonical.
     const units = lay.units || {}, pressure = units.pU || 'bar';
     const display = { bar: pressure, '°C': units.tU, 'km/h': units.vU, Nm: units.tqU, kW: units.pwU };
@@ -258,7 +301,7 @@ function drawLogger(cv, t, L, G, lay) {
     const lx = 24, lw = Math.min(660, Math.round(W * 0.39));
     panel(cv, lx, top, lw, bot - top);
     label(cv, 'CHANNELS', lx + 20, top + 34);
-    cv.text(on.length + '/' + CHANNELS.length + (rec ? ' · LOCKED' : ' selected'), lx + 185, top + 34, 16, rec ? U.red : U.dim, UI.FONT.label);
+    cv.text(on.length + '/' + choices.length + (rec ? ' · LOCKED' : pending.length?' · '+pending.length+' held':' selected'), lx + 155, top + 34, 16, rec ? U.red : U.dim, UI.FONT.label);
     // presets, then the user's own: MY 1-3 (a saved set) and SAVE (the channels now, into the next free one)
     const pb = [['PULL', 'pull'], ['TRACK', 'track'], ['TEMPS', 'temp']], bw0 = (lw - 48 - 6 * 8) / 7;
     pb.forEach((p, i) => {
@@ -271,7 +314,7 @@ function drawLogger(cv, t, L, G, lay) {
     });
     button(cv, lx + 24 + 6 * (bw0 + 8), top + 54, bw0 - 8, 40, '+ SAVE', '#1e2126', GOLD, rec ? null : () => { L.usb.note = 'Saved as MY ' + L.saveMine(); }, 'log.save', 14);
     // the channels, 12 at a time
-    const per = 12, pages = Math.ceil(CHANNELS.length / per);
+    const per = 12, pages = Math.max(1,Math.ceil(choices.length / per));
     L.chPage = Math.max(0, Math.min(pages - 1, L.chPage || 0));
     const gx = lx + 24, gy = top + 110, cw = (lw - 48 - 16) / 3, chh = Math.min(50, (bot - 70 - gy - 24) / 4);
     if (pages > 1) {
@@ -285,16 +328,21 @@ function drawLogger(cv, t, L, G, lay) {
             if (ok && typeof cv.target === 'function') cv.target(a[1] + OFFX, top + 14, 52, 30, () => { L.chPage += a[0]; }, 'log.pg' + a[0], 6);
         });
     }
-    CHANNELS.slice(L.chPage * per, L.chPage * per + per).forEach((c, i) => {
+    choices.slice(L.chPage * per, L.chPage * per + per).forEach((c, i) => {
         const x = gx + (i % 3) * (cw + 8), y = gy + Math.floor(i / 3) * (chh + 8), sel = on.indexOf(c[0]) >= 0;
         cv.roundRect(x, y, cw, chh, 6, sel ? U.blueDeep : U.border);
         cv.roundRect(x + 1, y + 1, cw - 2, chh - 2, 5, sel ? '#10355a' : U.inset);
         // the tick box
         cv.roundRect(x + 12, y + chh / 2 - 10, 20, 20, 4, sel ? U.blueDeep : U.border);
         if (sel) cv.polyline([[x + 16, y + chh / 2], [x + 21, y + chh / 2 + 5], [x + 29, y + chh / 2 - 6]], 3, U.text);
-        const title = c[0]==='lambda'?Units.name():c[0]==='hpfp'?'HPFP ACTUAL':c[0]==='lpfp'?'LPFP':c[1].replace('PRESSURES', 'PRESS').replace('LOW FUEL PRESS', 'LP FUEL').replace('OUTSIDE TEMP', 'OUTSIDE').replace('GEARBOX TEMP', 'GEARBOX');
+        const title = L.catalog && Powertrain.byId.has(c[0])?c[1]:
+            c[0]==='lambda'?Units.name():c[0]==='hpfp'?'HPFP ACTUAL':c[0]==='lpfp'?'LPFP':c[1].replace('PRESSURES', 'PRESS').replace('LOW FUEL PRESS', 'LP FUEL').replace('OUTSIDE TEMP', 'OUTSIDE').replace('GEARBOX TEMP', 'GEARBOX');
         cv.text(UI.trim(cv, title, 15, cw - 50, UI.FONT.label), x + 42, y + Math.min(18, chh * 0.42), 15, sel ? U.text : U.dim, UI.FONT.label);
-        cv.text(UI.trim(cv, c[0]==='lambda'?(Units.name()==='AFR'?'14.7 scale':'ratio'):display[CHANNEL_UNITS[c[0]]] || CHANNEL_UNITS[c[0]], 11, cw - 50), x + 42, y + Math.min(33, chh - 4), 11, U.dim);
+        const entry=L.catalog && Powertrain.byId.get(c[0]);
+        const live=entry && Powertrain.display(entry,lay.sample,units);
+        const caption=live?live.text+' '+live.unit+(Powertrain.passive.has(c[0])?' · passive':''):
+            c[0]==='lambda'?(Units.name()==='AFR'?'14.7 scale':'ratio'):display[CHANNEL_UNITS[c[0]]] || CHANNEL_UNITS[c[0]];
+        cv.text(UI.trim(cv, caption, 11, cw - 50), x + 42, y + Math.min(33, chh - 4), 11, U.dim);
         if (!rec && typeof cv.target === 'function') cv.target(x + OFFX, y, cw, chh, () => L.toggle(c[0]), 'log.c.' + c[0], 4);
     });
     const auto = L.settings.get('logAuto') === true;
@@ -317,11 +365,15 @@ function drawLogger(cv, t, L, G, lay) {
     // Current logged values also identify graph traces and units.
     const H = L.hist, last = H[H.length - 1], recent = last && now - last[0] <= 1000 && now >= last[0];
     const scales = [['RPM', 'rpm', 0, 8000, U.red, 0], ['BOOST', pressure, -1, 2.5, '#e6f3ff', units.pDec == null ? 2 : units.pDec], [Units.name(), '', 0.6, 1.4, '#46caff', 2]];
+    if(L.catalog){
+        scales[1][0]='BOOST ACTUAL';
+        scales[2]=['PEDAL','%',0,100,'#46caff',1];
+    }
     const mw = (rw - 60) / 3;
     scales.forEach((s, i) => {
         const raw = recent ? last[i + 1] : null;
         const shown = Number.isFinite(raw) && i === 1 && units.P ? units.P(raw) : raw;
-        const value = i===2?Units.ratio(raw):Number.isFinite(shown) ? shown.toFixed(s[5]) : '--';
+        const value = i===2 && !L.catalog?Units.ratio(raw):Number.isFinite(shown) ? shown.toFixed(s[5]) : '--';
         UI.metric(cv, rx + 20 + (mw + 10) * i, top + 42, mw, 52, s[0], value, s[1], s[4]);
     });
     const px = rx + 26, py = top + 105, pw = rw - 52, ph = Math.max(38, rh - 188);

@@ -178,7 +178,7 @@ class Settings {
         if (this.memoryOnly) return;
         this._loadSaved();
     }
-    _clean(saved) {
+    _clean(saved, historical = false) {
         if (!saved || typeof saved !== 'object' || Array.isArray(saved)) throw new Error('Settings format');
         const out = {};
         for (const key of Object.keys(saved)) {
@@ -194,6 +194,9 @@ class Settings {
                     (item.min != null && out[k] < item.min) || (item.max != null && out[k] > item.max))) ||
                 (item.type === 'bool' && typeof out[k] !== 'boolean')) {
                 this.invalidSettings = true;
+                // Record only the first schema key per category, never a stored value.
+                if (historical) this.invalidHistoryKey = this.invalidHistoryKey || k;
+                else this.invalidCurrentKey = this.invalidCurrentKey || k;
                 out[k] = k === 'hezifiedActive' ? false : item.default;
             }
         }
@@ -285,7 +288,7 @@ class Settings {
         if (!Array.isArray(this._hist)) this._hist = [];
         this._hist = this._hist.slice(0, 10).filter(e => {
             if (!e || !Array.isArray(e.changes) || (e.by !== undefined && typeof e.by !== 'string')) return false;
-            try { e.before = this._clean(e.before); } catch (_) { return false; }
+            try { e.before = this._clean(e.before, true); } catch (_) { return false; }
             e.changes = e.changes.filter(c => c && typeof c.key === 'string' && c.key !== 'demo' && c.key !== 'vehicleSession' && this._recordable(c.key));
             return e.changes.length > 0;
         });

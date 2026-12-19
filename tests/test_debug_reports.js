@@ -48,6 +48,17 @@ try{
     const times=[];
     for(const platform of ['ID7','ID8']){
         const d=Debug.create({clock:()=>now,dir,spec,platform,isolated:true,active:()=>true});
+        const timing=Debug.create({clock:()=>now,dir,spec,platform,isolated:true,active:()=>true});
+        const support=Support.create(spec,dir,()=>now);
+        for(const ms of [150,900,800,...Array(256).fill(8)]) {
+            now+=ms;timing.frame(ms,true);support.frame(ms);
+        }
+        const session=timing.checkpoint();
+        assert.equal(session.timeline.filter(e=>e.code==='slowFrame').length,1);
+        assert.equal(session.metrics.p95,8);
+        assert.equal(session.max,900);
+        assert.equal(support.snapshot({}).performance.averageMs,15.05);
+        timing.shutdown();
         const target=platform==='ID7'?'panel':'widget';
         const snap={connected:true,generation:platform,requestedTarget:target,
             phase:'waiting',hudPhase:'priority',mode:platform==='ID7'?'panel':'menu',retries:2,reconnects:3,

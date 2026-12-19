@@ -358,7 +358,7 @@ function sensors(cv, d, o, box, F) {
         if (u) cv.text(u, x + 20 + vw, y + h - 12, 14, DIM, { font: 'bold' });
         cv.text(st, x + w - 14, y + 22, 12, stC, { align: 'right', font: 'bold', spacing: 0.15 });
     };
-    tile(0, 'MAP · MANIFOLD PRESSURE', isNum(absBar) ? fmt(o.P(absBar), o.pU === 'bar' ? 2 : 0) : '--', unit,
+    tile(0, 'MAP · CALCULATED', isNum(absBar) ? fmt(o.P(absBar), o.pU === 'bar' ? 2 : 0) : '--', unit,
         isNum(d.boost) ? (d.boost >= 0 ? '+' : '-') + fmt(Math.abs(o.P(d.boost)), o.pDec) + ' ' + o.pU + ' BOOST' : 'NO DATA', isNum(d.boost) ? GOLD : DIM);
     tile(1, 'CRANK SENSOR', isNum(d.rpm) ? String(Math.round(d.rpm / 10) * 10) : '--', 'rpm',
         crankF.length ? 'FAULT ' + crankF[0] : run ? 'RPM REPORTED' : isNum(d.rpm) ? 'ENGINE OFF' : 'NO DATA', crankF.length ? RED : DIM);

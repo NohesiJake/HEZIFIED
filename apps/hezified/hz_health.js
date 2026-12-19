@@ -140,6 +140,9 @@ function system(m) {
         m.readFailure?['Settings','Settings locked','Unreadable file. Keep it for recovery.','error']:
             m.memoryOnly?['Settings','Temporary settings','Changes will not be saved.','limited']:
             m.writeFailure?['Settings','Changes not saved','Check storage before restarting.','error']:
+            m.historyFailure?['Settings','History not saved','Check available storage.','error']:
+            m.invalidCurrentKey?['Settings','Current value corrected','Setting: '+m.invalidCurrentKey,'limited']:
+            m.invalidHistoryKey?['Settings','History value corrected','Snapshot: '+m.invalidHistoryKey,'limited']:
         ['Settings',m.settingsIssue?'Review settings':m.settingsIssue===false?'No issue reported':'Unknown',
             m.settingsIssue?'Check Advanced > System > Kit settings':'See Help for restoration',m.settingsIssue?'limited':'unknown'],
         ['Cluster renderer',status==='Inactive'?'Inactive':d.connected?'Connected':d.phase==='incompatible'?'Incompatible':d.phase==='quarantine'?'Protection active':d.phase==='missing'?'Client missing':d.phase==='failed'?'Unavailable':

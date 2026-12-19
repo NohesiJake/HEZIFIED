@@ -1,3 +1,9 @@
+# HEZIFIED DEV06 local engineering
+
+The [support menu and optional relay](docs/DEV06-SUPPORT.md) include GitHub QR drafts, private report review, local saving and receipt history. Keep the relay disabled until deployment and verification. Offline tests use simulated providers.
+
+Continue on `local/054-dev06` from DEV05 `0e13270`. See [offline evidence and open checks](docs/DEV06.md) and [powertrain coverage](docs/DEV06-POWERTRAIN.md). The working diff retains the base manifest for offline testing. It must not be distributed under that identity. Preserve all earlier releases and use a higher version at release preparation.
+
 # HEZIFIED 0.5.3-DEV05 · local engineering
 
 Resume on local/053-dev05 from the latest verified checkpoint. The published 0.5.2-DEV04 branch at 698d4ca is frozen. Preserve all customer destinations and prior testing releases. See [current changes and backlog](docs/DEV05.md), [proposed supervised checks](BETA_TEST_PLAN.md) and [Store maintenance](release/PREFLIGHT.md). Validation evidence and private coordination remain outside the repository. Older entries are historical.

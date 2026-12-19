@@ -320,6 +320,7 @@ function drawDigitalW(cv, s, fx) {
     cv.fillRect(bx, by, bw, 4, '#1b1d21');
     if (f > 0) cv.fillRect(bx, by, Math.round(bw * f), 4, bcol(f));
     // four readings
+    if (s.widgetFields) s.widgetFields.add('lambda');
     const lam = s.lambda, cells = [['OIL', s.oil, 120], ['COOLANT', s.coolant, 110], ['GEARBOX', s.gearbox, 115]];
     const cw = (W - 60) / 4;
     cells.forEach(([n, v, w2], i) => tempCell(cv, s, 30 + cw * i + cw / 2, H - 72, n, v, w2, 'center'));
@@ -415,6 +416,7 @@ function drawWide(cv, s, fx) {
 
     // five readings under a rule
     cv.fillRect(30, 318, W - 60, 2, '#26292f');
+    if (s.widgetFields) s.widgetFields.add('lambda');
     const lam = s.lambda, lc = !isNum(lam) ? CREAM : lam < 0.95 ? GOLD : lam > 1.05 ? '#ff5a4e' : '#3ddc84';
     [['OIL', s.oil, 120, true], ['COOLANT', s.coolant, 110, true], ['GEARBOX', s.gearbox, 115, true], ['INTAKE AIR', s.iat, 60, true], [Units.name(), lam, null, false]].forEach(([n, v, warn, temp], i) => {
         const x = 28 + i * ((W - 56) / 5);
@@ -439,6 +441,7 @@ function bottomRow(cv, s, W, H) {
     const lit = isNum(thr) ? Math.round(clamp(thr / 100, 0, 1) * N) : 0;
     for (let i = 0; i < N; i++) seg(cv, x0 + i * (sw + g), y, sw, 14, i < lit ? (i >= N - 3 ? ORANGE : GOLD) : '#22252a');
     if (s.brake) seg(cv, x1 + 8, y, 18, 14, RED);
+    if (s.widgetFields) s.widgetFields.add('lambda');
     const lam = s.lambda, lc = !isNum(lam) ? '#8c9097' : lam < 0.95 ? GOLD : lam > 1.05 ? '#ff5a4e' : '#3ddc84';
     cv.text(Units.name(), W - 156, y + 13, 14, '#bdb9b0', { font: 'bold', spacing: 0.3 });
     cv.text(Hold.txt('cluster.legacy.'+Units.name(), Units.ratio(lam), undefined, lc), W - 30, y + 16, 26, lc, { align: 'right', font: 'num' });
@@ -718,6 +721,11 @@ function start(ctx, src) {
     let geoNow = geo();
     const trace = [];
     let widgetAt = 0;
+    const widgetFields = new Set();
+    function paintWidget(cv,s,fx) {
+        widgetFields.clear();
+        drawWidget(cv, Object.assign({},s,{widgetFields}), fx);
+    }
     const layerState = {}, targetState = {}, faults = {};
     const REDO_MS = 8000;
     // Protocol 1 creates the image before its first pixels arrive. The client
@@ -829,10 +837,14 @@ function start(ctx, src) {
         peerCheck=mono()+2000;
         try {otherHud=HudClaim.others(appId).length>0;} catch (_) {otherHud=true;}
     }
-    function recoverLayers() {
+    function recoverLayers(w,s,nowMs) {
         for (const name of Object.keys(recovery)) {
             const entry=recovery[name];
             if (!faults[name] || !entry.retryAt || entry.retryAt>mono() || CD.block(targetState[name])) continue;
+            // A menu widget is a separate target. Preserve the popup retry
+            // until it can serve a widget, alert, startup or pull report.
+            if (name==='popup' && !(w.widget && wTarget()===name) && !w.popups &&
+                !(w.start && !welcomed) && !xmasAt && !pendingReport(s,w,nowMs)) continue;
             if (name==='hud' && otherHud) continue;
             const attempts=layerRetries[name] || (layerRetries[name]=[]);
             const now=mono();
@@ -1651,7 +1663,6 @@ function start(ctx, src) {
         if (w.hud!=='off' || xmasAt) checkPeer();
         observePressure();
         expireFirstPixels();
-        recoverLayers();
         const design = settings.get('clusterTheme7');
         if (requested !== design) { if (requested) { panelFault=''; delete faults.panel; } requested = design; }
         // An unavailable or parked display does not justify extra diagnostic
@@ -1662,6 +1673,7 @@ function start(ctx, src) {
             (w.hud!=='off' && demand('hud',out.hud)) || (w.guide!=='off' && !(id7 && w.widget) && demand(id7?'map':'guide',out.guide));
         const s = passive || src.data(fast);
         if (!s || s.stopped) { suspend(); return; }
+        recoverLayers(w,s,now);
         core = CD.core(s);
         const eligible = !panelBlock(w,true);
         if (themeOn && !eligible) releasePanel();
@@ -1753,7 +1765,7 @@ function start(ctx, src) {
             const hh = geoNow.h, rows = [];
             for (let y = 0; y < hh; y += 48) rows.push([y, Math.min(hh, y + 48)]);      // (the other looks: even bands)
             const bands = s.design !== 'classic' || big ? rows : wide ? [[0, 112], [112, 134], [134, 310], [310, 326], [326, 420], [420, WIDE.h]] : [[0, 112], [112, 134], [134, 300], [300, 326], [326, 440], [440, WIDGET.h]];
-            push(o, targetNow, (cv) => drawWidget(cv, s, fx), wide || big ? key + '|' + (traceMoves() ? Math.floor(now / 1000) : '') + '|' + fmt(s.iat, 0) + (big ? '|' + [s.gear, isNum(s.speed) ? Math.round(s.speed) : '', isNum(s.torque) ? Math.round(s.torque / 5) : '', fmt(s.ambient, 0)].join(',') : '') : key, bands, geoNow);
+            push(o, targetNow, (cv) => paintWidget(cv, s, fx), wide || big ? key + '|' + (traceMoves() ? Math.floor(now / 1000) : '') + '|' + fmt(s.iat, 0) + (big ? '|' + [s.gear, isNum(s.speed) ? Math.round(s.speed) : '', isNum(s.torque) ? Math.round(s.torque / 5) : '', fmt(s.ambient, 0)].join(',') : '') : key, bands, geoNow);
             const hot = isNum(s.boost) ? clamp((s.boost - max * 0.45) / (max * 0.45), 0, 1) : 0;
             overlay(out.glow, 1, drawGlow, fxOn ? (peakNow ? 0.75 + 0.25 * Math.sin(now / 50) : hot * 0.6) : 0, 0.5);
             overlay(out.flash, 2, drawFlash, now - (fxs.psstUntil - 900) < 200 && psst ? 0.16 : 0, 0.125);
@@ -1806,6 +1818,11 @@ function start(ctx, src) {
     if (timer.unref) timer.unref();
     settings.onChange(safe('settings', (k) => { if (/^hud|^cluster|^boostFx/.test(k)) { out.hud.key = out.widget.key = out.guide.key = ''; } }));
     return {
+        needsLambda() {
+            return !ended && !held() && !stalled() && want().widget && targetNow===wTarget() &&
+                availableTarget(targetNow) && !subscriptionPending(targetNow) &&
+                shown(out.widget,targetNow) && widgetFields.has('lambda');
+        },
         stop: () => { ended=true; clearInterval(timer); suspend(); },
         suspend,
         retry() {

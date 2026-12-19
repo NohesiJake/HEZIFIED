@@ -365,8 +365,22 @@ function testRestoreOpacity() {
         assert(!h.app.health().ok,'connection and free target alone cannot prove display');
         h.cr.target(name,'shown','us');h.step();
         assert(h.app.health().ok,name+' layer plus ownership');
+        assert(h.app.needsLambda(),name+' visible AFR');
+        for(const value of [null,.93]){
+            const frames=h.cr.frames.length;
+            h.data.lambda=value;h.step();
+            assert(h.cr.frames.length>frames,name+' redraw on lambda change');
+        }
+        h.data.pro={proL2:'oil'};h.step();
+        assert(!h.app.needsLambda(),name+' AFR slot removed');
+        h.data.pro={proL2:'lambda'};h.step();
+        assert(h.app.needsLambda());
+        h.prefs.clusterWidget='off';
+        assert(!h.app.needsLambda());
+        h.prefs.clusterWidget='on';
         h.data.report=report();h.step();
         assert.equal(widget()[1].opacity,0,name+' temporary cover');
+        assert(!h.app.needsLambda());
         const set=h.cr.set.bind(h.cr);
         let rejected=0;
         h.cr.set=(ref,opts)=>{
@@ -638,11 +652,40 @@ function testPanelRecovery(){
         assert.equal(h.app.diagnostics().allocations,h.app.diagnostics().releases,'every layer allocated must be released');
     } finally {process.hrtime=real;}
 }
+function testPopupToMenu() {
+    const h=harness({clusterWidget:'on',clusterMode:'always',clusterSize:'compact',clusterDesign:'hez_twinpro',hud:'on'});
+    try {
+        h.step();
+        const layer=name=>[...h.cr.layers].find(([,o])=>o.target===name);
+        const ref=layer('popup')[0];
+        h.cr.event({ev:'layer',ref,state:'stalled'});
+        assert(!layer('popup') && !h.app.needsLambda());
+        assert.equal(h.app.diagnostics().phase,'failed');
+        h.prefs.clusterMode='menu';h.step();
+        assert(layer('widget'));
+        h.cr.target('widget','shown','us');h.step();
+        const d=h.app.diagnostics();
+        assert.equal(d.phase,'shown');
+        assert.notEqual(d.hudPhase,'shown');
+        assert(h.app.needsLambda());
+        h.step(16000);
+        assert(!layer('popup'));
+        assert.equal(h.app.diagnostics().layerRetries,0,'inactive popup consumed a retry');
+        h.cr.target('popup','suspended','factory');
+        h.prefs.clusterMode='always';h.step(16000);
+        assert(!layer('popup') && !h.app.needsLambda());
+        h.cr.target('popup');h.step();
+        assert(layer('popup'));
+        assert.equal(h.app.diagnostics().layerRetries,1);
+        h.cr.target('popup','shown','us');h.step();
+        assert(h.app.needsLambda());
+    } finally {h.stop();}
+}
 function testRecoveryBounds() {
     const real=process.hrtime;
     try {
         process.hrtime=()=>[Math.floor(time/1000),(time%1000)*1000000];
-        testPanelTraffic();testRestoreOpacity();
+        testPanelTraffic();testRestoreOpacity();testPopupToMenu();
         const late=harness({hud:'on'});
         try {
             silent=true;late.step();late.step(45000);assert(late.cr.closed);

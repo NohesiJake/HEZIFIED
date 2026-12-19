@@ -1,0 +1,174 @@
+'use strict';
+const assert=require('assert').strict,fs=require('fs'),os=require('os'),path=require('path');
+const stage=path.resolve(process.argv[2]||'dist/hezified');
+const load=k=>require(path.join(stage,'source/javascript',k));
+const P=load('hz_powertrain'),{Logger}=load('qm_logger'),{TTL}=load('qm_freshness');
+const {headUnit}=require('../kit/tools/hu-stub');
+const ids=P.rows.map(r=>r.id);
+const {logRound}=load('hz_schedule');
+const available=['iat','lambda','throttle','timing','hpfp','egs'];
+for(let mask=0;mask<64;mask++)for(const pair of [false,true]){
+    const chosen=available.filter((_,i)=>mask&(1<<i)), seen=new Set();
+    for(let n=0;n<6;n++){
+        const keys=logRound(chosen,pair,n);
+        assert.equal(keys.length,new Set(keys).size);
+        assert(keys.length+Number(keys.includes('boostCtl'))<=3);
+        keys.forEach(k=>seen.add(k));
+    }
+    assert.deepEqual(seen,new Set(pair?chosen.concat('boostCtl'):chosen));
+}
+assert.equal(P.diagnosticId('throttle','Accelerator pedal'),'pedal');
+assert.equal(P.diagnosticId('throttle','Engine pedal'),'pedal');
+assert.equal(P.diagnosticId('throttle','Engine unit'),null);
+assert.equal(P.diagnosticId('egs','EGS oil sensor'),'egs');
+assert.equal(P.diagnosticId('gearbox','Vehicle signal'),'transOil');
+assert.equal(new Set(ids).size,23);
+assert.equal(P.candidates(['MHD']).length,19);
+assert.equal(P.candidates(['BM3']).length,13);
+assert.deepEqual(P.candidates(['BM3','MHD','MHD','BM3']).map(r=>r.id),ids);
+const extensions=['MHD+','PI+','ReFlex legacy','ReFlex+','REV2'];
+assert.deepEqual(P.candidates(extensions),[]);
+assert.equal(new Set(P.rows.map(r=>r.column)).size,P.rows.length);
+const sample=(r,v,source)=>({[r.key]:v,freshness:{[r.key]:{
+    status:'VALID',source:source || (Array.isArray(r.source)?r.source[0]:r.source),ageMs:0
+}}});
+// Source selection uses the existing reader result, never identity hints.
+for(const config of [
+    {family:'S58',tune:'MHD',sensor:'BM3',flex:true},
+    {family:'B58',tune:'BM3',controller:'ReFlex',sharedCAN:false},
+    {family:'B58',tune:'BM3',controller:'REV2',sharedCAN:true},
+    {family:'S58',tune:'MHD+',controller:'ReFlex+',pi:true}
+]){
+    const c=P.create(), identity={present:true,...config};
+    const d=sample(P.byId.get('rpm'),900);
+    for(const key of ['ethanol','ethanolMain','ethanolCAN','ethanolActive','piDuty','auxPressure','rev2Ethanol','reflexEthanol']){
+        d[key]=35;d.freshness[key]={source:'Engine-reported (DME)',status:'VALID',ageMs:0};
+    }
+    c.observe(d,identity);
+    assert.deepEqual(c.list().map(r=>r.id),['rpm']);
+    assert.deepEqual(c.readiness(d,extensions),{observed:0,fresh:0});
+    assert.deepEqual(c.readiness(d,['MHD','BM3']),{observed:1,fresh:1});
+    d.freshness.rpm.status='STALE';c.observe(d,identity);
+    assert.deepEqual(c.readiness(d),{observed:1,fresh:0});
+}
+const dme=require('../apps/hezified/app.json').config.dme;
+for(const [key,id] of [['lambda','lambda'],['timing','timing'],['hpfp','hpfp'],['throttle','platePct']]){
+    for(const spec of dme[key]){
+        const source=P.decodedSource(key,spec,true);
+        const expected=key==='throttle' && (spec.did==='F449'||spec.obd==='49')?'pedal':id;
+        assert(source);
+        const d=sample(P.byId.get(expected),1,source);
+        assert.equal(P.value(expected,d),1);
+        if(key==='throttle')assert.equal(P.value(expected==='pedal'?'platePct':'pedal',d),null);
+    }
+    assert.equal(P.decodedSource(key,{},true),null);
+}
+assert.equal(P.decodedSource('hpfp',{did:'F459'},false),null);
+assert.equal(P.decodedSource('hpfp',{did:'F422'},true),null);
+assert.equal(P.decodedSource('throttle',{obd:'11'},true),'Throttle plate sensor');
+assert.equal(P.diagnosticId('throttle','Throttle plate sensor'),'platePct');
+for(const [id,wrong] of [['timing','Cylinder 2 advance'],['timing','Cylinder 1 correction'],
+    ['lambda','Bank 2'],['lambda','Commanded mixture'],['hpfp','Rail absolute'],['hpfp','Rail target'],
+    ['maf','Modelled airflow'],['boostActual','Pre-throttle RAM']])
+    assert.equal(P.value(id,sample(P.byId.get(id),1,wrong)),null);
+for(const family of ['B58','S58']){
+    const c=P.create(),identity={family,present:true};
+    assert.deepEqual(c.list(),[]);
+    for(const r of P.rows){
+        const d=sample(r,Math.max(0,r.min)), f=d.freshness[r.key];
+        c.observe(d,identity);
+        assert(c.allows(r.id));
+        assert.equal(P.value(r.id,d),d[r.key]);
+        assert.notEqual(P.display(r,d,{}).text,'--');
+        assert.equal(P.value(r.id,sample(r,r.max+1)),null);
+        assert.equal(P.value(r.id,sample(r,d[r.key],'Unknown')),null);
+        assert.equal(P.value(r.id,{}),null);
+        for(const age of [NaN,-1,TTL[r.key]||120000]){
+            f.ageMs=age;c.observe(d,identity);
+            assert.equal(P.value(r.id,d),null);assert(c.allows(r.id));
+        }
+        f.ageMs=1;
+        for(const status of ['ESTIMATED','INVALID','STALE','UNAVAILABLE','SIMULATED']){
+            f.status=status;c.observe(d,identity);
+            assert.equal(P.value(r.id,d),null);assert(c.allows(r.id));
+        }
+        f.status='UNSUPPORTED';c.observe(d,identity);
+        assert(!c.allows(r.id));
+        f.status='VALID';c.observe(d,identity);
+    }
+    // An unsupported result on the shared intake reader withdraws both
+    // candidates. Only fresh source-specific evidence brings each one back.
+    assert(!c.allows('iat') && c.allows('chargeAir'));
+    c.observe(sample(P.byId.get('iat'),21),identity);
+    assert(!c.allows('pedal') && c.allows('platePct'));
+    c.observe(sample(P.byId.get('pedal'),0),identity);
+    assert.deepEqual(c.list().map(r=>r.id),ids);
+    for(const key of ['dashAuxTwinpro','studioCVector','proL2Racepro','traceChannel'])
+        assert.deepEqual(c.options(key,['rpm','lambda','power','torque','boost','throttle','ethanol','oil','off']),['rpm','lambda','oil','off']);
+    assert.deepEqual(c.options('tempUnit',['c','f']),['c','f']);
+    c.observe(sample(P.byId.get('rpm'),1500),{family:'other',present:true});
+    assert.equal(c.list().length,0);
+    c.observe(sample(P.byId.get('rpm'),1500),null);
+    assert.deepEqual(c.list().map(r=>r.id),['rpm']);
+    c.reset();assert.equal(c.list().length,0);
+}
+assert.equal(P.value('pedal',sample(P.byId.get('pedal'),80,'Engine unit')),null);
+assert.equal(P.value('iat',sample(P.byId.get('chargeAir'),40)),null);
+assert.equal(P.value('chargeAir',sample(P.byId.get('iat'),40)),null);
+assert.equal(P.value('boostActual',sample(P.byId.get('boostTarget'),1)),null);
+assert.equal(P.value('boostActual',sample(P.byId.get('boostActual'),1,'Engine unit (baro estimated)')),null);
+assert.equal(P.value('transOil',sample(P.byId.get('egs'),60)),null);
+assert.equal(P.display(P.byId.get('oil'),sample(P.byId.get('oil'),0),{T:v=>v*1.8+32,tU:'°F'}).text,'32.0');
+assert.equal(P.display(P.byId.get('speed'),sample(P.byId.get('speed'),100),{V:v=>v/1.609344,vU:'mph'}).text,'62.1');
+assert.equal(P.display(P.byId.get('boostActual'),sample(P.byId.get('boostActual'),1),{P:v=>v*14.5038,pDec:1,pU:'psi'}).text,'14.5');
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hz-channel-fixture-'));
+try{
+    process.env.MGU_RENDERER='software';
+    const file=path.join(dir,'settings.json');
+    const old={logChannels:'rpm,gearbox,ethanol,lambda,g',logMine1:'gear,torque,throttle',
+        playLayout:'twinpro',proL2Twinpro:'lambda',traceChannel:'ethanol'};
+    fs.writeFileSync(file,JSON.stringify(old));
+    const hu=headUnit(stage,{dataDir:dir,production:true});
+    const Settings=hu.settings.constructor, settings=new Settings(hu.spec.settings);
+    const catalog=P.create(), logger=new Logger({dir,settings,powertrain:catalog,log:{info(){},warn(){}}});
+    assert.deepEqual(logger.channels(),['g']);
+    assert.equal(fs.readFileSync(file,'utf8'),JSON.stringify(old));
+    catalog.observe(sample(P.byId.get('rpm'),0));
+    const late=sample(P.byId.get('rpm'),1550);
+    late.freshness.rpm.ageMs=751;
+    assert.equal(P.value('rpm',late),1550);
+    assert.equal(logger.measured('rpm',late),null);
+    logger.toggle('rpm');
+    logger.toggle('ethanol'); // a held preference can be explicitly removed
+    logger.toggle('ethanol'); // cannot re-add an unsupported source
+    const restored=new Settings(hu.spec.settings);
+    assert.equal(restored.get('logChannels'),'gearbox,lambda,g');
+    for(const k of ['logMine1','playLayout','proL2Twinpro','traceChannel'])assert.equal(restored.get(k),old[k]);
+    for(const r of P.rows)catalog.observe(sample(r,Math.max(0,r.min)));
+    assert.deepEqual(logger.channels(),['lambda','g']);
+    logger.loadMine(1);
+    assert.deepEqual(logger.channels(),['gear']);
+    assert.deepEqual(logger.pending(),['torque','throttle']);
+    assert.equal(settings.get('logMine1'),old.logMine1);
+    assert.deepEqual(logger.allChannels().map(r=>r[0]).filter(k=>P.byId.has(k)),ids);
+    settings.set('logChannels',ids.join(','));
+    settings.set('logQuality','on');
+    logger.start();
+    const rec=logger.rec;
+    assert.deepEqual(rec.ch,ids);
+    for(const [i,r] of P.rows.entries()){
+        const d=sample(r,Math.max(0,r.min));
+        logger.feed(d,{num:8},rec.t0+i*100);
+    }
+    catalog.reset();
+    logger.feed(sample(P.byId.get('rpm'),850),null,rec.t0+ids.length*100);
+    logger.stop();
+    const [header,...lines]=fs.readFileSync(rec.file,'utf8').trim().split('\n');
+    assert.deepEqual(header.split(',').slice(2,2+ids.length),P.rows.map(r=>r.column));
+    for(const [i,line] of lines.entries()){
+        const values=line.split(',').slice(2,2+ids.length);
+        assert.deepEqual(values,P.rows.map((r,j)=>i===j?Math.max(0,r.min).toFixed(r.digits):''));
+    }
+    assert.equal(lines.length,ids.length+1);
+}finally{fs.rmSync(dir,{recursive:true,force:true});}
+console.log('Powertrain mixed configurations, source separation, freshness, persisted selections and 23 CSV columns passed.');

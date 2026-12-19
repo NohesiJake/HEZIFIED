@@ -698,4 +698,4 @@ function create(options) {
     }
     return {event,view,frame,display,attachCluster,mark,flush,checkpoint,files,info,select,toggle,clear,exportLocal,exportUsb,shutdown};
 }
-module.exports={create,sanitize,line,names,caught,quick,shortCluster,checksum,clusterLines:Cluster.lines};
+module.exports={create,sanitize,line,names,caught,quick,shortCluster,checksum,decodeSession:decode,clusterLines:Cluster.lines};

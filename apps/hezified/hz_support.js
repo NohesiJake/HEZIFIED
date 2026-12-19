@@ -73,6 +73,8 @@ function create(spec, dir, clock) {
 // used by the feedback export, so no private log or telemetry enters the UI.
 function draw(cv, info, options) {
     const W=options.width, top=options.top, bottom=options.bottom;
+    const reports=options.reports;
+    if(reports&&reports.draw(cv,0,top,W,bottom-top,options.targetOffset||0))return;
     const ink='#e8f3ff', dim='#9bb5ce', blue='#0088ff', line='#263d52';
     const cells=[
         ['BUILD',info.version+' / '+info.build],
@@ -98,6 +100,12 @@ function draw(cv, info, options) {
         cv.text(text,x+14,y+h-8,size,ink,{font:'bold'});
     });
     const y=bottom-36;
+    if(reports){
+        const enabled=reports.allowed();
+        cv.roundRect(W-684,y-8,306,40,5,enabled?'#0060b8':'#152333');
+        cv.text(enabled?'REPORT AN ISSUE':'PARK TO REPORT',W-531,y+18,16,ink,{font:'bold',align:'center'});
+        if(enabled&&cv.target)cv.target(W-684+(options.targetOffset||0),y-8,306,40,reports.open,'support.open',7);
+    }
     cv.text(options.status||'Save local beta feedback in Settings',32,y+20,14,dim);
     cv.roundRect(W-360,y,328,31,5,'#0b3963');
     cv.text('SAVE LOCAL BETA FEEDBACK',W-196,y+21,14,ink,{font:'bold',align:'center'});
@@ -179,6 +187,7 @@ function earlyFailure(e,code) {
     }catch(ignore){ /* no writable app context yet */ }
 }
 function developer(cv,ui,x,y,w,h,off){
+    if(ui.reports&&ui.reports.draw(cv,x,y,w,h,off))return;
     const d=ui.debug, state=ui.state;
     const info=d.info(),s=info.session,now=Date.now(),cw=w-48;
     const white='#eef6ff',dim='#adbed1',blue='#5cb8ff',warn='#ffb64f',red='#ff6980';
@@ -200,8 +209,10 @@ function developer(cv,ui,x,y,w,h,off){
             catch(e){d.event('exception',e);}
         },'debug.'+key,6);
     }
-    label('DEVELOPER & SUPPORT',24,37,26,white,cw*.55);
-    label('S'+s.id+'  /  '+(info.offset?'HISTORY':'CURRENT')+'  /  '+s.status.toUpperCase(),w*.57,35,17,blue,w*.41);
+    label('DEVELOPER & SUPPORT',24,37,26,white,cw*.40);
+    label('S'+s.id+'  /  '+(info.offset?'HISTORY':'CURRENT')+'  /  '+s.status.toUpperCase(),w*.43,35,17,blue,w*.30);
+    if(ui.reports&&!state.debugLines)button('issue','REPORT AN ISSUE',w*.75,7,w*.25-24,
+        ui.reports.open,!ui.reports.allowed()||info.busy);
     const foot=h-60;
     if(state.debugLines){
         const quick=state.debugTitle==='QUICK REPORT';

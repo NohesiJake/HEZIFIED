@@ -64,6 +64,22 @@ try {
     const goodHistory={before:{tempUnit:'f'},changes:[{key:'tempUnit'}],by:'user'};
     fs.writeFileSync(limited.histFile,'\ufeff'+JSON.stringify([goodHistory,{...goodHistory,by:{}}]));
     assert.equal(limited.history().length,1);
+    assert(['mixNow','mixTarget'].includes(limited.invalidCurrentKey));
+    const historyOnly=load('{}').s;
+    const snapshots=Array.from({length:10},()=>goodHistory);
+    snapshots[9]={...goodHistory,before:{tempUnit:'invalid'}};
+    const bytes=JSON.stringify(snapshots);
+    fs.writeFileSync(historyOnly.histFile,bytes);
+    assert.equal(historyOnly.history().length,10);
+    assert.equal(historyOnly.invalidHistoryKey,'tempUnit');
+    assert(!historyOnly.invalidCurrentKey);
+    assert.equal(fs.readFileSync(historyOnly.histFile,'utf8'),bytes);
+    try {
+        Settings.writeWhole=(dest,data)=>{if(dest===historyOnly.histFile)throw Error('synthetic');return write(dest,data);};
+        historyOnly.set('tempUnit','c','user');
+        assert(historyOnly.historyFailure && !historyOnly.writeFailure);
+        assert.equal(fs.readFileSync(historyOnly.histFile,'utf8'),bytes);
+    } finally { Settings.writeWhole=write; }
     const original=fs.readFileSync(file);
     for (const method of ['writeSync','fsyncSync','renameSync']) {
         const originalMethod=fs[method];

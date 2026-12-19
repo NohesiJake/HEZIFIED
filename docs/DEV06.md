@@ -1,0 +1,49 @@
+# DEV06 offline engineering
+
+Base `0e13270`. Source and synthetic head-unit evidence only. The manifest, dependencies, settings schema, diagnostic identifiers, limits and release channels are unchanged.
+
+## Widget AFR
+
+The fake-clock replay opens Fuel & Ignition, spends 15 seconds on Thermals and returns to Fuel. With a simulated reader taking 25 ms per value, the original scheduler made zero lambda requests during Thermals. The cluster source returned 29 blank samples before recovering on Fuel. Its redraw key already included mixture. A separate renderer replay checks redraw on loss and recovery for ID7 map and ID8 menu widgets.
+
+After the change the same trace made 11 lambda reads with zero blanks. Only an acknowledged widget that actually drew a mixture field requests this extra work. The serialized fuel loop uses a spare slot and skips samples younger than one second. Existing Fuel, Live, Dash, Sensors, logging, pulls and sharing schedules retain priority. Slow background groups still run when vehicle signals supply boost. The three-second expiry remains in force. Slow replies, contention or missing data can still cause gaps.
+
+The replay checks link parking, three failed reads, backoff, recovery, sharing and withdrawal. Renderer checks cover removing the slot, disabling the widget and covering it with a report. These fixtures separate polling from renderer ownership. They cannot establish physical visibility.
+
+## Popup and diagnostics
+
+An injected ID8 popup stall followed by a switch to Compact TWIN PRO menu mode consumed a retry after 15 seconds with no popup submission. The retry now waits while the popup has no consumer. The test verifies independent menu acknowledgement, pending HUD, factory priority and subsequent popup recovery. Initial transfer failure and the reason for any HUD interruption remain unknown. Retry limits and arbitration are unchanged.
+
+Advanced Diagnostics separates center GPU availability from cluster and HUD phases. System Health distinguishes current and historical validation corrections by schema key and reports failed history writes separately. It keeps the existing warning flags and does not expose saved values. A ten-entry history with an invalid snapshot and a simulated failed save retained the original file bytes. A full history alone is expected.
+
+## Other findings
+
+- Auto boost selects trusted sport-display data before engine boost. Engine actual and target are separate paired readings. Live MAP is now labelled calculated because it adds measured atmospheric pressure to selected gauge boost. Missing pressure stays blank. EGS can supply the transmission display when the vehicle field is missing. Tire targets and measurements retain independent validation.
+- Verify the default sport-display scale of 215 kW (about 288 hp) against the vehicle configuration before interpreting power. No scale change or qualification of oil pressure or knock was made.
+- Ethanol uses only the existing DME 550D and OBD 52 candidates independently of tune selection. Failure identifies the candidate group instead of attributing an absent value to a successful source. Unsupported describes these reads. It gives no evidence of a missing sensor or a zero blend. Separate comparison with a known channel label and reading remains open.
+- The timing replay on both platforms feeds 150, 900 and 800 ms followed by 256 frames at 8 ms. It records one rate-limited slow-frame warning, 900 ms maximum, 8 ms rolling p95 and 15.05 ms mean across all 259 frames. A latest warning cannot classify previous events. No heap leak or cause of a field stall was established. Dependency text reports requirements only.
+
+## Reproduction
+
+All commands below passed from the worktree root with local Node and Python. The full validator exited 0, including 32 Python tests, the JavaScript suites and 12 offline replay layouts. SDK packaging and hardware were excluded.
+
+```powershell
+python3 kit/tools/build.py --preview-only hezified
+node tests/test_schedule.js
+node tests/test_field_readouts.js
+node tests/test_runtime_telemetry.js
+node tests/test_telemetry.js
+node tests/test_displays.js
+node tests/test_cluster_settings.js
+node tests/test_settings_backup.js
+node tests/test_health.js
+node tests/test_passive_tyres.js
+node tests/test_debug_reports.js
+python3 tools/validate.py
+```
+
+For direct migration, set `HEZIFIED_UPGRADE_FIXTURES` to a temporary JSON array of the version and settings from each local frozen manifest and run `node tests/test_upgrade_settings.js`. DEV02 through DEV05 each passed with 261 definitions, customized preferences, disarmed controls and restart. The validator's default upgrade fixtures alone do not cover those definitions.
+
+## Separately authorized parked checks
+
+Repeat the page sequence on both generations with sample ages and simultaneous displays. Verify popup startup separately from menu selection, factory takeover and restoration, and HUD visibility after interruptions. Check the settings category without resetting or rolling back. Compare separate ethanol observations without simultaneous diagnostic clients. Real upgrade, second update, dependency checks and release qualification remain outstanding.

@@ -1,6 +1,7 @@
 'use strict';
 const Units=require('./hz_units');
 const Dme=require('./hz_dme_channels');
+const Powertrain=require('./hz_powertrain');
 
 /** The availability page is a read-only consumer of the runtime telemetry snapshot. */
 const rows = [
@@ -11,7 +12,7 @@ const rows = [
     ['hpfp', 'HPFP Actual', 'pressure'], ['ethanol', 'Ethanol Content', '%'], ['timing', 'Ignition Timing', '°'],
     ['loadTarget', 'Air charge requested', '%'], ['loadActual', 'Air charge actual', '%'], ['oil', 'Engine oil temperature', 'temp'],
     ['coolant', 'Coolant temperature', 'temp'], ['iat', 'Intake Air Temp (IAT)', 'temp'], ['gearbox', 'Transmission Temperature', 'temp'],
-    ['egs', 'Transmission oil (EGS)', 'temp', 'gearbox'], ['ambient', 'Outside temperature', 'temp'],
+    ['egs', 'Transmission oil (EGS)', 'temp'], ['ambient', 'Outside temperature', 'temp'],
     ['gLat', 'Lateral acceleration', 'g', 'g'], ['gLong', 'Longitudinal acceleration', 'g', 'g'], ['splitRear', 'Torque split rear', '%'],
     ['pFL', 'Tyre pressure · FL', 'pressure'], ['pFR', 'Tyre pressure · FR', 'pressure'], ['pRL', 'Tyre pressure · RL', 'pressure'], ['pRR', 'Tyre pressure · RR', 'pressure'],
     ['tFL', 'Tyre temperature · FL', 'temp'], ['tFR', 'Tyre temperature · FR', 'temp'], ['tRL', 'Tyre temperature · RL', 'temp'], ['tRR', 'Tyre temperature · RR', 'temp'],
@@ -97,9 +98,10 @@ function draw(cv, t, G, data, st, layout, o) {
         else if (unit === 'speed') { v = o.V(v); u = o.vU; }
         const text = key==='knock'?Dme.flagText(value):key==='knockRetard'&&meta.valid?value.toFixed(1)+'°':meta.valid && G.isNum(v) ? G.fmt(v, unit==='flow'?2:unit==='trim'?1:unit==='pressure'?(o.pU==='psi'?(key==='hpfp'?0:1):2):key==='ethanol'||key==='timing'?1:['g', ''].includes(unit) && !['gear', 'rpm'].includes(key) ? 2 : 0) + (u ? ' ' + u : '') : '--';
         const age = meta.ageMs == null ? '--' : meta.ageMs < 1000 ? meta.ageMs + ' ms' : (meta.ageMs / 1000).toFixed(1) + ' s';
-        const channel = logKey || key;
+        const channel = logKey || Powertrain.diagnosticId(key,meta.source);
         const log = Array.isArray(o.channels) && o.channels.includes(channel) ? 'Selected' : Array.isArray(o.loggingChannels) && o.loggingChannels.includes(channel) ? 'Not selected' : '--';
-        const values = [key==='lambda'?(Units.name()==='AFR'?'Lambda (AFR)':'Lambda'):key==='lambdaCmd'?'Commanded '+Units.name():title, mixture&&meta.valid?Units.ratio(value):text, meta.source || '--', meta.status, age, log];
+        const name=channel==='pedal'?'Accelerator pedal':channel==='chargeAir'?'Charge air temperature':title;
+        const values = [key==='lambda'?(Units.name()==='AFR'?'Lambda (AFR)':'Lambda'):key==='lambdaCmd'?'Commanded '+Units.name():name, mixture&&meta.valid?Units.ratio(value):text, meta.source || '--', meta.status, age, log];
         const col = meta.status === 'VALID' ? C.green : meta.status === 'ESTIMATED' ? C.sky : meta.status === 'INVALID' || meta.status === 'STALE' ? C.amber : C.muted;
         values.forEach((str, j) => {
             if (j === 3) { Secondary.badge(cv, str, columns[j], yy + (h - 24) / 2, widths[j] - 5, col); return; }

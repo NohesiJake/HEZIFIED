@@ -50,7 +50,9 @@ assert(busy.capacity && busy.support==='Limited' && busy.poll==='Off' && !busy.g
 assert.equal(fresh.status,'Fresh');
 assert(!JSON.stringify(rows).includes('private'));
 assert(!Health.system({}).some(r=>r[3]==='normal'));
-for(const [field,label] of [['readFailure','Settings locked'],['memoryOnly','Temporary settings'],['writeFailure','Changes not saved']]){
+for(const [field,label] of [['historyFailure','History not saved'],
+    ['invalidCurrentKey','Current value corrected'],['invalidHistoryKey','History value corrected'],
+    ['readFailure','Settings locked'],['memoryOnly','Temporary settings'],['writeFailure','Changes not saved']]){
     const row=Health.system({...base,[field]:true}).find(r=>r[0]==='Settings');
     assert.equal(row[1],label);assert(['limited','error'].includes(row[3]));
 }

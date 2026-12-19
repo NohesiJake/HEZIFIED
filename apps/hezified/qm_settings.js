@@ -276,7 +276,8 @@ function cards(ui, groupShown, probe, simple) {
         r.tools.forEach((it) => out.push({ kind: 'run', it, tool: true }));
     }
     if (group === 'Recording' && active(ui) && ui.logger) {
-        ui.logger.allChannels().forEach((c) => out.push({ kind: 'chan', key: c[0], label: 'Record ' + (c[0]==='lambda'?Units.name()+' (raw ratio in CSV)':c[0]==='hpfp'?'HPFP Actual':c[0]==='lpfp'?'LPFP':c[1]) }));
+        ui.logger.allChannels().forEach((c) => out.push({ kind: 'chan', key: c[0], label: 'Record ' +
+            (c[0]==='lambda'?'O2 sensor 1 (raw ratio in CSV)':c[1]) }));
     }
     if (group === 'System' && active(ui) && ui.openKit) out.push({ kind: 'kit' });
     if (group === 'Appearance' && active(ui)) {
@@ -288,11 +289,14 @@ function cards(ui, groupShown, probe, simple) {
     if (group === 'About HEZIFIED') out.push({ kind: 'about' });
     if (group === 'Diagnostics' && ui.support) {
         const d = ui.support();
+        const outputs = ui.clusterDiagnostics && ui.clusterDiagnostics();
+        const cluster = outputs && outputs.requestedTarget==='hud' ? 'off' : outputs && outputs.phase;
         out.push(
             {kind:'diag', label:'BUILD', value:d.version + ' / ' + d.build},
             {kind:'diag', label:'SESSION', value:d.session},
             {kind:'diag', label:'LAYOUT / PROFILE', value:d.layout + ' / ' + d.profile},
-            {kind:'diag', label:'RENDERER / CLUSTER', value:d.renderer + ' / ' + d.cluster},
+            {kind:'diag', label:'CENTER GPU', value:d.renderer},
+            {kind:'diag', label:'CLUSTER / HUD', value:(cluster || 'unknown') + ' / ' + (outputs && outputs.hudPhase || 'unknown')},
             {kind:'diag', label:'FRESHNESS', value:'Valid '+d.freshness.VALID+' · Stale '+d.freshness.STALE},
             {kind:'diag', label:'UNAVAILABLE / INVALID', value:String(d.freshness.UNAVAILABLE)+' / '+d.freshness.INVALID},
             {kind:'diag', label:'PERFORMANCE', value:d.performance.frames+' frames · '+d.performance.averageMs+' ms avg'},
@@ -660,9 +664,10 @@ function settingText(st,s,v,current) {
             st.numberText(s,v) : String(v)+(s.unit?' '+s.unit:'');
     return Units.text(s.key,v,fallback,st);
 }
-function valuesOf(st, s) {
+function valuesOf(st, s, catalog) {
     const raw=s.type==='choice'?s.options.map(o=>o[0]):s.steps||[];
-    return raw.map(v=>[v,settingText(st,s,v,false)]);
+    const ids=catalog?catalog.options(s.key,raw):raw;
+    return ids.map(v=>[v,settingText(st,s,v,false)]);
 }
 function layoutThumbnail(cv, name, x, y) {
     const w = 90, h = 36, blue = '#0088ff', track = '#26394d';
@@ -723,7 +728,11 @@ function drawPicker(cv, ui, rx, top, rw, bot) {
         cv.text(S.tryMode?'PREVIEW ON':'TRY BEFORE APPLY',bx-145,by+25,16,CREAM,{align:'center',font:'bold'});
         target(cv,bx-255,by,220,36,()=>{ S.tryMode=!S.tryMode; },'set.tryMode');
     }
-    const vals = valuesOf(st, s), cur = st.get(s.key);
+    const vals = valuesOf(st, s, ui.powertrain), cur = st.get(s.key);
+    if (!vals.length) {
+        cv.text('Waiting for supported readings',rx+24,top+100,19,DIM);
+        return;
+    }
     const cols = vals.length > 8 ? 3 : 2, bw = (rw - 48 - (cols - 1) * 12) / cols, bh = 54, y0 = top + 70;
     const rows = Math.max(1, Math.floor((bot - 16 - y0 + 10) / (bh + 10))), per = rows * cols, pages = Math.ceil(vals.length / per);
     S.pickPage = Math.max(0, Math.min(pages - 1, S.pickPage || 0));
@@ -736,6 +745,7 @@ function drawPicker(cv, ui, rx, top, rw, bot) {
         if (on) cv.polyline([[x + bw - 34, y + bh / 2], [x + bw - 26, y + bh / 2 + 8], [x + bw - 14, y + bh / 2 - 8]], 3, GOLD);
         target(cv, x, y, bw, bh, () => {
             if (!active(ui) || S.pick!==s.key) {S.pick=null;return;}
+            if (ui.powertrain && !ui.powertrain.options(s.key,[v[0]]).length) return;
             if (s.key==='playLayout' && ui.trial && S.tryMode && canEditPresentation(ui)) {ui.trial(v[0]); return;}
             if (!PRESENTATION.has(s.key) || canEditPresentation(ui)) st.set(s.key, v[0], 'user');
             S.pick = null;

@@ -63,6 +63,7 @@ function displays(theme,units) {
             Object.assign({},units,{baro:101,portFitted:false,demo:false})),width);
         const turbo = page('turbo');
         assert(turbo.includes('+47°F over outside') && !turbo.includes('under target'));
+        assert(page('port').includes('MAP · CALCULATED'));
         assert(page('port').some(t=>t.includes('38.4%') && t.includes('Engine-reported')));
     }
     assert.equal(units.P(null),null);
@@ -103,7 +104,11 @@ async function replay() {
         },
         clear(h){if(h===pending)pending=null;},every(){return dummy;},size:()=>0,close(){}
     });
-    load('qm_cluster').start=()=>null;
+    let clusterSource, visibleWidget=false;
+    load('qm_cluster').start=(_,src)=>{
+        clusterSource=src;
+        return {needsLambda:()=>visibleWidget,stop(){},suspend(){}};
+    };
     load('qm_share').state=()=>({shared:sharing});
     Diag.prototype.init=async function(){this.available=true;return this;};
     // No misfire replies in this offline mixture fixture. Stub both fallback routes.
@@ -111,7 +116,11 @@ async function replay() {
     Diag.prototype.functional=async()=>[];
     const fixture={boost:120,baro:100,boostTarget:150,boostActual:145,loadTarget:130,loadActual:125,
         hpfp:140,lpfp:5,lambda:1.02,timing:4,throttle:10,iat:25,oil:91,egs:78};
-    DidReader.prototype.value=async function(k){calls.push(k);clock.advance(25);return fixture[k] ?? null;};
+    DidReader.prototype.value=async function(k){
+        calls.push(k);clock.advance(25);
+        if(fixture[k]!=null)this.pick[k]=0;
+        return fixture[k] ?? null;
+    };
     DidReader.prototype.read=async function(){attempts++;clock.advance(25);return ethanol;};
     const secondary=load('qm_secondary'),stat=secondary.stat;
     const tiles=new Map();
@@ -146,7 +155,66 @@ async function replay() {
     assert.equal(tiles.get('HPFP Actual').unit,'psi');assert.equal(tiles.get('LPFP').unit,'psi');
     assert(Math.abs(tiles.get('HPFP Actual').value-2030.528328)<.001);
     assert.equal(tiles.get('Ignition Timing (BTDC)').unit,'°');
+    // Isolate the engine timer from the renderer. test_displays checks
+    // real ownership, slot selection and redraw on both generations.
+    visibleWidget=true;
+    async function thermal(ms) {
+        calls.length=0;
+        const start=Date.now(), samples=[];
+        while(Date.now()-start<ms){
+            clusterSource.data(true);
+            await round();await app.loopFn();
+            samples.push(clusterSource.data(true).lambda);
+        }
+        return {reads:calls.filter(k=>k==='lambda').length, blanks:samples.filter(x=>x==null).length};
+    }
+    await app.ctx.display.onTab(3);
+    const channelButton=key=>app.display.pageTargets.find(t=>t.key==='powertrain.'+key);
+    tiles.clear();
+    await channelButton('open').run();
+    assert.equal(tiles.get('Boost actual').unit,'psi');
+    assert.equal(tiles.get('Boost target').unit,'psi');
+    assert.equal(tiles.get('Intake air').unit,'°F');
+    assert(!tiles.has('Charge air') && !tiles.has('ENGINE ETHANOL'));
+    await channelButton('filter').run();
+    await channelButton('back').run();
+    const trace=await thermal(15000);
+    await app.ctx.display.onTab(4);
+    await round();await app.loopFn();
+    console.log('Thermals 15s',trace,'Fuel return',clusterSource.data(true).lambda);
+    assert.equal(clusterSource.data(true).lambda,1.02);
+    assert(trace.reads>=5 && trace.reads<=15 && !trace.blanks);
+    await app.ctx.display.onTab(3);
+    link.parkedSince=Date.now();
+    assert.equal((await thermal(4000)).reads,0);
+    assert.equal(clusterSource.data(true).lambda,null);
+    link.parkedSince=0;
+    await thermal(2000);
+    assert.equal(clusterSource.data(true).lambda,1.02);
+    fixture.lambda=null;
+    const loss=await thermal(6000);
+    assert.equal(loss.reads,3);
+    assert.equal(clusterSource.data(true).lambda,null);
+    fixture.lambda=.94;
+    assert.equal((await thermal(5000)).reads,0);
+    clock.advance(31000);
+    await thermal(2000);
+    assert.equal(clusterSource.data(true).lambda,.94);
+    sharing=true;
+    assert.equal((await thermal(6000)).reads,0);
+    sharing=false;
+    visibleWidget=false;
+    assert.equal((await thermal(6000)).reads,0);
+    fixture.lambda=1.02;
     await app.ctx.display.onTab(5);
+    const logButtons=app.display.pageTargets.map(t=>t.key);
+    for(const id of ['iat','boostTarget','boostActual','atmosphere','lambda','timing','hpfp'])assert(logButtons.includes('log.c.'+id),id);
+    for(const id of ['boost','ethanol','throttle','platePct','power','chargeAir'])
+        assert(!logButtons.includes('log.c.'+id),id);
+    calls.length=0;
+    await round();
+    assert(calls.includes('boostActual') && calls.includes('boostTarget'));
+    assert(!calls.includes('loadActual') && !calls.includes('lambda'));
     displays(app.ctx.theme(),units);
     await app.ctx.display.onTab(8);
     const next=async()=>app.display.pageTargets.find(t=>t.key==='sensors.next').run();
@@ -164,13 +232,17 @@ async function replay() {
     ethanol=null;
     for(let i=0;i<10;i++){await round();await app.loopFn();}
     assert.equal(snapshot.ethanol,null);
+    assert.equal(snapshot.freshness.ethanol.source,'DME / OBD candidates');
     const before=attempts;
     for(let i=0;i<5;i++){await round();await app.loopFn();}
     assert.equal(attempts,before,'read failure backoff');
     sharing=true;
     calls.length=0;
-    await round();
-    assert(!calls.includes('loadTarget'));
+    // Sharing permits one background group every six slow rounds.
+    // Cover every phase, independent of prior page dwell time.
+    for(let i=0;i<6;i++){await round();assert.equal(pending.ms,5000);}
+    assert.equal(calls.filter(k=>k==='loadTarget').length,1);
+    assert(!calls.includes('lambda'));
     sharing=false;
     clock.advance(31000);ethanol=0;
     await app.loopFn();

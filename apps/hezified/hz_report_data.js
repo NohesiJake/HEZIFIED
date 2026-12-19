@@ -1,0 +1,82 @@
+'use strict';
+// The head unit and optional relay use the same projection. Never serialize
+// a session, filesystem entry, stack, UI object or raw CSV into a request.
+const Debug=require('./hz_debug');
+const columns=new Set();
+require('./qm_logger').CHANNELS.forEach(c=>c[2].split(',').forEach(k=>columns.add(k)));
+require('./hz_powertrain').rows.forEach(c=>columns.add(c.column));
+const limit=512*1024;
+
+function software(raw) {
+    const r=Debug.decodeSession(raw), d=r.clusterDetails||{};
+    function event(e) {
+        if(!e)return null;
+        const out={ms:e.ms,code:e.code};
+        if(e.page)out.page=e.page;
+        if(e.error)out.error={type:e.error.type,message:e.error.message,code:e.error.code};
+        return out;
+    }
+    return {build:r.build,platform:r.platform,layout:r.layout,renderer:r.renderer,
+        clusterDetails:{phase:d.phase||'unknown',hudPhase:d.hudPhase||'unknown'},
+        lastError:event(r.lastError),timeline:r.timeline.slice(-32).map(event),
+        frames:r.frames,metrics:{p95:r.metrics.p95},max:r.max};
+}
+
+function describe(s) {
+    const d=s.clusterDetails, e=s.lastError, warning=s.timeline.slice().reverse().find(t=>
+        ['slowFrame','gpuLost','memoryPressure','disconnect','timeout','storage'].includes(t.code));
+    const category=e?e.code:['failed','stalled'].includes(d.phase)?'Cluster':
+        ['failed','stalled'].includes(d.hudPhase)?'HUD':warning?warning.code:'General';
+    const error=e&&e.error?e.error.code:category;
+    return {category,error,lines:[s.platform+' / '+s.build+' / '+s.layout,
+        'Cluster '+d.phase+' / HUD '+d.hudPhase,category+(error!==category?' / '+error:'')]};
+}
+
+function draft(s,feature) {
+    const info=describe(s);
+    const title=s.platform+' '+s.build+' '+(feature?'Feature request':info.category);
+    const lines=feature?['Requested feature','', 'How it would help']:
+        [info.lines[1],'Category '+info.lines[2],'Layout '+s.layout,'What happened?','Expected behavior','Steps to reproduce'];
+    return {title,lines,url:'https://github.com/NohesiJake/HEZIFIED/issues/new?title='+
+        encodeURIComponent(title)+'&body='+encodeURIComponent(lines.join('\n'))};
+}
+
+// Rebuild rows with relative time only. Drop absolute timestamps, marks,
+// quality metadata and filenames. Reject unknown columns and spreadsheet text.
+function recording(text,source) {
+    if(typeof text!=='string'||text.length>limit||!text.endsWith('\n'))throw Error('Size or incomplete file');
+    const lines=text.slice(0,-1).split('\n'), header=lines.shift().split(',');
+    if(source && header.shift()!=='t_iso')throw Error('Format');
+    if(header.shift()!=='t_ms'||!lines.length||lines.length>20000)throw Error('Format');
+    let tail=0;
+    if(source){
+        if(header.slice(-2).join(',')==='sample_quality,ethanol_source'){header.splice(-2);tail=2;}
+        if(header.pop()!=='mark')throw Error('Format');
+        tail++;
+    }
+    if(!header.length||new Set(header).size!==header.length||header.some(k=>!columns.has(k)))throw Error('Channels');
+    let previous=-1;
+    const out=['t_ms,'+header.join(',')];
+    for(const line of lines){
+        const row=line.split(',');
+        if(source){row.shift();row.splice(-tail);}
+        if(row.length!==header.length+1||!/^\d{1,10}$/.test(row[0])||Number(row[0])<previous)throw Error('Time');
+        previous=Number(row.shift());
+        row.forEach((v,i)=>{
+            if(v===''||/^-?\d{1,7}(\.\d{1,5})?$/.test(v))return;
+            if(header[i]==='gear'&&/^[PRNDS]$/.test(v))return;
+            throw Error('Invalid measurement');
+        });
+        out.push(previous+','+row.join(','));
+    }
+    return out.join('\n')+'\n';
+}
+
+function validate(value) {
+    if(!value||typeof value.publish!=='boolean')throw Error('Missing choice');
+    const clean={publish:value.publish,software:software(value.software)};
+    if(value.csv!==undefined)clean.csv=recording(value.csv,false);
+    if(JSON.stringify(clean)!==JSON.stringify(value))throw Error('Unexpected fields');
+    return clean;
+}
+module.exports={software,describe,draft,recording,validate,limit};

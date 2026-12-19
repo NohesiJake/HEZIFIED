@@ -767,6 +767,7 @@ function thermalCells(cv, s, x, y, w, size) {
     });
 }
 function widgetFooter(cv, s, x, W, H) {
+    if (s.widgetFields) s.widgetFields.add('lambda');
     const w = W - x * 2;
     cv.fillRect(x, H - 117, w, 1, P.line);
     thermalCells(cv, s, x, H - 96, w, W >= 780 ? 35 : 29);

@@ -50,6 +50,17 @@ function spare(keys){
     const used=cost(keys.filter(k=>k!=='boost' && k!=='boost2'));
     return Math.max(0,3-used);
 }
+// Pack selected single reads around the indivisible boost pair. A full
+// selection must not starve the pair. Engine banks remain in the caller.
+function logRound(singles, pair, round){
+    const keys=pair?['boostCtl',...singles]:singles;
+    if(cost(keys)<=3)return keys;
+    const first=pair?1:3;
+    const phase=round%(1+Math.ceil((singles.length-first)/3));
+    if(!phase)return pair?['boostCtl',...singles.slice(0,1)]:singles.slice(0,3);
+    const start=first+3*(phase-1);
+    return singles.slice(start,start+3);
+}
 // The existing dashboard timer waits this long *after* all replies. At
 // most one extra group may use a round. With 1 s expiry, even zero-latency
 // reads cannot revisit three groups in time. Never displace the existing
@@ -84,4 +95,4 @@ function dashboardSlot(base,ctx,needs,actual){
     // phase, null means the requested configuration has no safe assignment.
     return spare(actual)>=costOf(key)?key:null;
 }
-module.exports = { select, sensors, spare, dashboardSlot, DASH_WAIT_MS };
+module.exports = { select, sensors, spare, logRound, dashboardSlot, DASH_WAIT_MS };

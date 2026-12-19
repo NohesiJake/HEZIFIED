@@ -38,8 +38,11 @@ function draw(cv,state,ui,lay,render,close,alive) {
         },'design.'+key,5);
     }
     const next=(k,dir)=>{
-        const values=field(k).options.map(o=>o[0]);
-        q[k]=values[(values.indexOf(q[k])+dir+values.length)%values.length];
+        const ids=field(k).options.map(o=>o[0]);
+        const values=ui.powertrain?ui.powertrain.options(k+suffix,ids):ids;
+        if(!values.length){state.note='Waiting for supported readings';return render();}
+        const index=values.indexOf(q[k]);
+        q[k]=values[index<0?(dir<0?values.length-1:0):(index+dir+values.length)%values.length];
         if(k===D.signals[part]){
             q['range'+pos]='auto';q['mark'+pos]='off';
             state.note='Reading changed. Set an upper marker for the new gauge if needed.';
@@ -80,9 +83,16 @@ function draw(cv,state,ui,lay,render,close,alive) {
     const data=ui.studioPreview(id,q);
     const previewH=Math.min(col*.355,region-row-10),previewW=Math.min(col,previewH*3.2);
     D.draw(cv,data,{x:left+(col-previewW)/2,y:start,w:previewW,h:previewH,alarm:data.alarm});
-    const options=Object.keys(D.presets);
+    const presets=ui.powertrain?{
+        Temperatures:['oil','gearbox','coolant','iat'],
+        'Boost target':['boostTarget','iat','oil','coolant']
+    }:D.presets;
+    const availablePreset=name=>!ui.powertrain ||
+        presets[name].every(id=>ui.powertrain.options('dashGauge',[id]).length);
+    const options=Object.keys(presets).filter(availablePreset);
     options.forEach((name,i)=>button('preset'+i,name,left+i*col/4,start+region-row,col/4-8,btnH,()=>{
-        D.signals.forEach((k,j)=>{ q[k]=D.presets[name][j];q['mark'+D.positions[j]]='off';q['range'+D.positions[j]]='auto'; });
+        if(!availablePreset(name))return;
+        D.signals.forEach((k,j)=>{ q[k]=presets[name][j];q['mark'+D.positions[j]]='off';q['range'+D.positions[j]]='auto'; });
         state.note='Gauge set changed. Custom upper markers cleared.';return render();
     }));
     const positions=['A  Top left','B  Bottom left','C  Top right','D  Bottom right'];

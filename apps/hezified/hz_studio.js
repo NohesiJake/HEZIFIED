@@ -167,6 +167,7 @@ function draw(cv,s,box) {
     }
     for(let i=0;i<4;i++){
         const tag=positions[i],m=reading(s,q,i);
+        if(s.widgetFields) s.widgetFields.add(m.key);
         if(s.visible && s.items && s.items[m.key] && s.items[m.key].unit===m.unit)s.visible.add(m.key);
         const a=i<2?.023:.739, b=(halo?.139:.39)+(i%2)*(halo?.424:.301);
         const width=.238,h=halo?.395:.272, mid=a+width/2;

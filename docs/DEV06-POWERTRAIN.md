@@ -1,0 +1,60 @@
+# Powertrain selection and evidence
+
+## Scope
+
+The two inventories contain 215 publisher-specific entries across configurations. They provide a lower bound. Of these, 33 have offline measurement candidates and 182 lack a qualified mapping. Two punctuation variants of ambient pressure share one mapping. Nine measurements occur in both comparison sets, leaving 23 distinct catalog entries. No channel was verified against a vehicle or an external publisher in this pass.
+
+| Reference group | Entries | Candidate labels | Still open |
+| --- | ---: | ---: | ---: |
+| MHD standard | 102 | 20 | 82 |
+| MHD+ | 13 | 0 | 13 |
+| PI+ | 20 | 0 | 20 |
+| ReFlex labels in MHD | 12 | 0 | 12 |
+| BM3 standard | 31 | 13 | 18 |
+| BM3 RAM | 35 | 0 | 35 |
+| BM3 specific | 2 | 0 | 2 |
+
+The 45 extension entries are already included in the MHD total of 147. ReFlex labels do not identify a controller generation. The BM3 inventory provides no confirmed REV2-specific labels. The injection end angle unit is unknown. Each cylinder correction had one readable unit and one damaged field. Neither timing advance nor a generic knock value can fill those gaps.
+
+The source registry describes quantities already available from existing subscribers and readers. It contains no diagnostic addresses, tune definitions, raw exports or guessed values. A label match alone cannot establish sensor location, calibration, filtering or equivalence to an external tool.
+
+## Using the catalog
+
+Open **Thermals → Powertrain channels** for six digital gauges per page. The header counts fresh readings among observed channels. **Show log selection** narrows the list to the channels selected in Datalogger. The same measured sources drive Datalogger, Recording settings and compatible dashboard, trace and designer choices. The new digital view supports all 23 entries. Existing layouts support subsets according to their original slot types. The fixed Fuel & Ignition tiles, Sensors, Signal Health, safety functions and historical layouts retain their own source diagnostics.
+
+Vehicle choices appear only after a valid sample with matching provenance. Neither the screen generation nor a tune preference enables a source. B58 and S58 use the same evidence rule. A known different family is excluded. Without family identification an observed standard reading can still appear. No family-specific feature is inferred. A stale or invalid sample leaves the selection in place with a blank. Explicit unsupported status withdraws the option. Pausing the app clears session evidence. The isolated design editor retains legacy templates.
+
+| Measurement | CSV unit | Source constraint |
+| --- | --- | --- |
+| RPM, speed, gear | rpm, km/h, gear index | Vehicle signals. Estimated gear excluded from the catalog. |
+| Accelerator pedal | % | Vehicle pedal or engine pedal position. Throttle plate percent and angle excluded. |
+| Throttle plate | % | Measured throttle position only. The shared reader can return pedal instead, leaving this channel blank. No angle in degrees or request is inferred. |
+| Rail gauge pressure | bar gauge | Direct gauge source or absolute rail pressure converted using a measured barometer. Excludes low pressure, target and rail mean. |
+| Cylinder 1 advance | degrees BTDC | Timing advance for cylinder 1 only. Does not supply correction, adaptation or other cylinders. |
+| Wideband sensor 1 | ratio | Actual mixture, with AFR displayed using the existing 14.7 convention. The sensor index does not establish a bank. |
+| Actual boost, target boost | bar gauge | Separate engine pair with measured barometer. Exclude estimated atmospheric pressure, sport display and manifold fallback. |
+| Ambient pressure, ambient temperature | bar absolute, °C | Measured barometer and exterior signal. |
+| Intake and charge air temperatures | °C | Distinct sources on the existing fallback reader. Only one can supply a sample at a time. |
+| Coolant, engine oil | °C | Existing engine temperature signals and supported oil fallback. |
+| Transmission oil, TCU oil | °C | Vehicle oil signal and the specific EGS oil sensor are separate. The unconfirmed alternate EGS candidate is excluded. |
+| Air mass, short and long trim bank 1, commanded mixture | g/s, %, %, ratio | Passive observations from the existing supported-PID Sensors visit. No continuous logging guarantee. Target AFR uses the selected display convention. |
+| Fuel level | L | Numeric tank signal with age and plausibility checks. Manual fuel mix inputs are excluded. |
+
+The logger keeps its stricter freshness limits and freezes columns at recording start. Old IDs remain on disk. A held ID is omitted from new recordings until its exact source is eligible. Changing another toggle does not discard held IDs. Existing profiles, historical CSVs and saved groups remain readable. No automatic conversion of legacy mixed readings into different sources occurs. The graph in a vehicle session uses RPM, engine boost actual and pedal position. The legacy logger contract remains available for offline compatibility checks.
+
+The catalog never polls as a group. The existing loop rotates ordinary selected logging reads within three slots beyond the existing engine banks. The boost pair stays together. The separate pull path and gearbox fallback remain in place. Existing supported-PID observations remain restricted to Sensors. Recording, a slow link, a page change or a busy engine reader can leave cells empty. No extra timer, address or discovery operation was added.
+
+## Open evidence
+
+Confirm source identity, units and sampling against an independent reference for each applicable engine, gearbox and calibration. Verify pressure references, intake sensor location, mixture scale and gear encoding first. Cylinder corrections, boost deviation, rail pressure means, percent versus dimensionless trims, tune-specific channels and optional hardware need independent definitions. Oil pressure and knock qualification gates remain closed.
+
+- Keep MHD active, MHD CAN, BM3 main, REV2 sensor and ReFlex+ ethanol independent. A tune selection or sensor manufacturer proves none of these sources. The existing generic engine reading stays in diagnostics.
+- MHD+ needs independent definitions for modeled pressure, airflow, load, safety and loop terms. PI+ needs separate direct and port mass, duty, duration, pressure, compensation, status, requested and final split definitions.
+- ReFlex evidence includes six CAN labels, two output requests, one legacy factor and three generation-unspecified labels. Keep auxiliary output feedback separate from engine requests and preserve the difference between base duty, final duty and pulse width.
+- ReFlex+ capability groups include optional ethanol, injection, pressure inputs, output feedback, EGT and status. REV2 investigation covers fuel, coolant, nitrous and exhaust pressure, both EGT probes, methanol level and flow, turbine speed, ethanol, fuel temperature, ride height and injector, wastegate and pump duty. None has a qualified hardware binding. Hardware groups are excluded from the inventory totals.
+
+For applicable 8HP configurations, clutch state by clutch, solenoid current by clutch, converter slip and clutch slip each need separate evidence. No current-to-pressure conversion is assumed. No gearbox capability follows from an engine family alone.
+
+## Offline checks
+
+After `python3 kit/tools/build.py --preview-only hezified`, run `node tests/test_powertrain.js`, `node tests/test_field_readouts.js`, `node tests/test_paused_actions.js` and `python3 tools/validate.py`. These passed offline. The powertrain fixture covers 128 scheduling combinations, four mixed configurations, all 23 CSV columns, freshness, display, unsupported and stale states, zeroes, restart, mixed-source rejection and held preferences. The head-unit replay checks gauge navigation, the logger target list, pressure pair selection and continued AFR recovery. These tests do not qualify a vehicle or release.

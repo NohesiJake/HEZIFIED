@@ -156,6 +156,10 @@ function check(platform,W,H) {
     assert(!ui.state.pick && has('Simple settings') && taps['set.developer'] && taps['set.hudLogo']);
     assert.deepStrictEqual(prefs,Object.assign({},original,{advanced:true}));
     ui.state={};draw();assert(taps['set.developer'],'saved Advanced mode lost');
+    ui.feedbackStatus=()=>'';ui.state={group:'Diagnostics'};
+    diag.phase='shown';diag.hudPhase='waiting';
+    draw();
+    assert(has('CENTER GPU') && has('CLUSTER / HUD') && has('shown / waiting'));
     tap('set.advanced');draw();assert.deepStrictEqual(prefs,original);
     tap('set.g.15');draw('simple-safety');assert(taps['set.stopAll'] && taps['set.hezifiedActive']);
     prefs.hud='off';prefs.clusterWidget='off';

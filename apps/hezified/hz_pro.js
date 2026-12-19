@@ -284,6 +284,7 @@ function bank(cv,x,y,w,h,right,s,c,count) {
         if(i===count) break;
         const item=reading(s,c,c.slots[i+(right?4:0)]);
         if(!item) continue;
+        if(s.widgetFields) s.widgetFields.add(c.slots[i+(right?4:0)]);
         if(s.visible && item.key)s.visible.add(item.key);
         const center=x+w*.5+(right?-1:1)*(bw*.57);
         const valueColor=item.hot?'#ff5362':item.ratio===null?'#a8b6c0':c.value;
