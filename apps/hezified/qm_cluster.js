@@ -1,5 +1,6 @@
 'use strict';
 const Units=require('./hz_units');
+const {temperatureDelta}=require('./hz_measurements');
 
 /**
  * qm_cluster.js - Queensland Motorsport on the instrument cluster and the head-up display (iDrive 8),
@@ -448,6 +449,8 @@ const GRADE_COL = { A: '#3ddc84', B: GOLD, C: ORANGE, D: '#ff5a4e', F: RED };
  * against the best pull in that gear at the bottom. r = report with peakP / pUnit / T / tUnit added (main.js).
  */
 function drawPullReport(cv, r) {
+    const tempUnit=r.tUnit || Units.unit('tempUnit');
+    const rise=temperatureDelta(r.iatRise,tempUnit);
     const W = cv.w, H = cv.h, ms = MSTYLE.on(), graded = !!r.grade && isNum(r.score);
     const gc0 = graded ? (GRADE_COL[r.grade] || CREAM) : '#ffbd67', gc = ms && gc0 === ORANGE ? '#ff3b4e' : gc0;
     cv.strokeRoundRect(1, 1, W - 2, H - 2, 25, 3, [245, 184, 20, 140]);
@@ -471,7 +474,7 @@ function drawPullReport(cv, r) {
     const rows = [
         ['PEAK BOOST', isNum(r.peakP) ? r.peakP.toFixed(1) + ' ' + (r.pUnit || 'psi') : '--', CREAM],
         [Units.name(), isNum(r.lamMin) ? Units.ratio(r.lamMin) + (isNum(r.lamMax) && r.lamMax - r.lamMin > 0.02 ? '–' + Units.ratio(r.lamMax) : '') : '--', isNum(r.lamMax) && r.lamMax > 0.92 ? '#ff5a4e' : CREAM],
-        ['IAT RISE', isNum(r.iatRise) ? (r.iatRise >= 0 ? '+' : '') + Math.round(r.iatDelta != null ? r.iatDelta : r.iatRise) + ' ' + (r.tUnit || '°C') : '--', isNum(r.iatRise) && r.iatRise > 15 ? ORANGE : CREAM],
+        ['IAT RISE', isNum(r.iatRise) ? (r.iatRise >= 0 ? '+' : '') + Math.round(rise) + ' ' + tempUnit : '--', isNum(r.iatRise) && r.iatRise > 15 ? ORANGE : CREAM],
         ['BOOST HOLD', isNum(r.fade) ? Math.round((1 - r.fade) * 100) + ' %' : '--', isNum(r.fade) && r.fade > 0.2 ? ORANGE : CREAM],
     ];
     rows.forEach(([n, v, c], i) => {
@@ -481,7 +484,14 @@ function drawPullReport(cv, r) {
         cv.fillRect(254, y + 16, W - 288, 1, '#22252a');
     });
     const gaps = r.coverage && r.coverage.incomplete || [];
-    const nTxt = r.notes && r.notes.length ? r.notes.join(' · ') : r.coverage && r.coverage.status === 'complete' ? 'NO FLAGS IN SAMPLED DATA' : gaps.length ? 'NEED '+gaps.join(' / ').toUpperCase() : 'CHECK DATA COVERAGE';
+    // Reformat the two numeric flags from the original samples at display
+    // time. Never reinterpret the rounded note text or change the score.
+    const flag = note => {
+        if (/^LEAN /.test(note) && isNum(r.lamMax)) return 'LEAN '+Units.name()+' '+Units.ratio(r.lamMax);
+        if (/^IAT /.test(note) && isNum(rise)) return 'IAT +'+Math.round(rise)+' '+tempUnit;
+        return note;
+    };
+    const nTxt = r.notes && r.notes.length ? r.notes.map(flag).join(' · ') : r.coverage && r.coverage.status === 'complete' ? 'NO FLAGS IN SAMPLED DATA' : gaps.length ? 'NEED '+gaps.join(' / ').toUpperCase() : 'CHECK DATA COVERAGE';
     cv.text(nTxt, 254, 344, Math.min(15, fitSize(cv, nTxt, 15, W - 34 - 254, 'bold')), r.notes && r.notes.length ? ORANGE : DIM, { font: 'bold', spacing: 0.2 });
     // against the best
     cv.fillRect(30, 362, W - 60, 2, '#26292f');
@@ -710,6 +720,18 @@ function start(ctx, src) {
     let widgetAt = 0;
     const layerState = {}, targetState = {}, faults = {};
     const REDO_MS = 8000;
+    // Protocol 1 creates the image before its first pixels arrive. The client
+    // can still have those bytes queued behind socket backpressure. Allow a
+    // single bounded wait for a fresh ID8 widget or HUD, never for lost output.
+    const FIRST_PIXELS_MS = 3000;
+    const waitingPixels = o => !!(o.layer && layerState[o.layer] && layerState[o.layer].state==='stalled');
+    function expireFirstPixels() {
+        for (const part of [out.widget,out.hud]) {
+            if (!waitingPixels(part) || mono()<part.pixelsUntil) continue;
+            failedTarget(part===out.hud?'hud':targetNow,'layer stalled');
+            observe();
+        }
+    }
     // A parked offer can wait indefinitely for selection. The service owns
     // arbitration. Never force reacquisition by recycling an accepted layer.
     function paused(o) {
@@ -821,7 +843,7 @@ function start(ctx, src) {
             attempts.push(now);
             entry.attempts++; entry.retryAt=0; delete faults[name];
             stats.layerRetries=(stats.layerRetries||0)+1; stats.lastRecovery=Date.now();
-            debugEvent('recovery');
+            debugEvent('layerRetry');
         }
     }
     const held = () => !!(settings.get('hezifiedActive')===false || (ctx.panic && ctx.panic.on) || (src.stopped && src.stopped()));
@@ -938,6 +960,7 @@ function start(ctx, src) {
         if (!part || !part.layer) return 'available';
         if (paused(part) || part.hid) return 'suspended';
         if (shown(part,name)) return subscriptionPending(name)?'waiting':'shown';
+        if (waitingPixels(part)) return 'waiting';
         if (part.first) return 'registered';
         const t=targetState[name];
         if (name==='widget' && (t.state==='idle'||t.state==='parked')) return 'menu';
@@ -1136,13 +1159,22 @@ function start(ctx, src) {
             stats.layerEvents++;
             if (state === 'shown') stats.layerAcks++;
             if (!/^(shown|waiting|suspended|stalled|hidden|error)$/.test(state)) state = 'error';
+            const was = layerState[ref];
+            const part=[out.hud,out.widget,out.guide].find(o=>o.layer===ref);
+            if (state==='stalled' && part && !part.first && (!was || was.state==='stalled') &&
+                    mono()<part.pixelsUntil) {
+                if (!was) {
+                    stats.initialStalls=(stats.initialStalls||0)+1;
+                    layerState[ref]={state, since:Date.now()};
+                    observe();
+                }
+                return; // no resend, no claim, no extended deadline on repeats
+            }
             if (state === 'error' || state === 'suspended' || state === 'stalled') {
                 const why = state === 'error' ? 'layer rejected' : state === 'suspended' ? 'layer suspended' : 'layer stalled';
                 reject(why);
                 if (panelOwns(ref) && state !== 'suspended') { panelFault = why; releasePanel(); observe(); return; }
             }
-            const was = layerState[ref];
-            const part=[out.hud,out.widget,out.guide].find(o=>o.layer===ref);
             if (part) {
                 const name=part===out.hud?'hud':part===out.widget?targetNow:(id7?'map':'guide');
                 if (state==='error'||state==='stalled') {
@@ -1243,6 +1275,7 @@ function start(ctx, src) {
             if (o === out.widget) widgetAt = Date.now();
             const sz = place || { x: 0, y: 0, w: o.cur.w, h: o.cur.h };
             o.layer = allocate('image',{ target, klass: klass || 'overlay', z: z || 0, x: sz.x, y: sz.y, w: sz.w, h: sz.h, iw: o.cur.w, ih: o.cur.h, fps: 10, sampling: 'bilinear', opacity: o === out.widget && covered() ? 0 : 1 });
+            o.pixelsUntil=known8 && (target==='widget' || target==='hud') ? mono()+FIRST_PIXELS_MS : 0;
             o.failedUploads=0;
             if (o === out.widget) o.hid = covered();
             o.first = true; o.key = '';
@@ -1402,6 +1435,7 @@ function start(ctx, src) {
             s.intro<1?Math.floor(s.intro*30):1].join('|');
     }
     const telemetryKey = (s) => [
+        Units.get('mixtureUnit'),
         proKey(s,s.playLayout), /^hez_/.test(s.design) && proKey(s,s.design.slice(4)),
         s.rpm, s.speed, s.gear, s.boost, s.boostTarget, s.boostMax, s.peak,
         s.oil, s.coolant, s.gearbox, s.iat, s.brake, s.throttle, s.lambda,
@@ -1589,7 +1623,7 @@ function start(ctx, src) {
             if (!resumeAt || mono()<resumeAt || linkHold) return;
             frameRetries.push(mono());
             degraded=false; resumeAt=0; linkError=false;
-            stats.lastRecovery=now; debugEvent('recovery');
+            stats.lastRecovery=now; debugEvent('frameRetry');
         }
         // The native socket client already retries with backoff. Stop its
         // timer after a bounded outage, even if hello never arrived.
@@ -1599,6 +1633,7 @@ function start(ctx, src) {
         connect();
         if (!connected) return;
         if (w.hud!=='off' || xmasAt) checkPeer();
+        expireFirstPixels();
         recoverLayers();
         const design = settings.get('clusterTheme7');
         if (requested !== design) { if (requested) { panelFault=''; delete faults.panel; } requested = design; }
@@ -1802,6 +1837,7 @@ function start(ctx, src) {
             };
             const part = (label,name,o) => {
                 if (!sizes[name]) { block('absent'); return label + ' target absent'; }
+                if (waitingPixels(o)) return label + ' awaiting first pixels';
                 if (shown(o,name)) return label + (subscriptionPending(name)?' waiting for display':' shown');
                 const t = targetState[name];
                 const region=o===out.widget && geo();

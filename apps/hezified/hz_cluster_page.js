@@ -169,7 +169,7 @@ function draw(cv,ui,x,y,w,h,target,fit) {
         inactive?'Enable HEZIFIED while parked to use the cluster.':
         'While parked, check the display for HEZIFIED.';
     line(ownership+'   /   Visibility unconfirmed',r,rows-4,denied?amber:title);
-    line((d.lastFrame?'Frame submitted':'No submitted frame')+'   /   Last ack is layer status only',r,rows-3,dim);
+    line((d.lastFrame?'Frame queued':'No queued frame')+'   /   Initial stalls '+d.initialStalls+'   /   Layer acks '+d.layerAcks,r,rows-3,dim);
     line(hint,r,rows-1,dim);
     button(0,'back','Back',()=>{s.clusterDetails=false; s.clusterAction='';});
     button(1,'help','Why no widget?',()=>{s.clusterHelp=true;});

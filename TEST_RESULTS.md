@@ -1,6 +1,6 @@
 # DEV03 offline verification
 
-The integrated QA tests cover interrupted backup writes, the actual guarded send wrapper over a recording stub, 768 seeded delta cases and repeated panel failures. Peer video hints at 1, 2 and 15 fps leave normal image updates intact. Shared upload limits, priority handback, the hourly recovery limit and manual retry were exercised offline. No vehicle result is implied.
+The integrated QA tests cover interrupted backup writes, the actual guarded send wrapper over a recording stub, 768 seeded delta cases and repeated panel failures. Peer video hints at 1, 2 and 15 fps leave normal image updates intact. Shared upload limits, priority handback, the hourly recovery limit and manual retry were exercised offline. ID7 and ID8 settings callbacks exercised 126 temperature selections, including exact warning boundaries. Twelve dashboards across seven surfaces were rendered in US and metric modes. The ID8 R02 replay exercises delayed image delivery, six allocations and releases, four automatic layer retries, zero reconnects, stale acknowledgements, priority blocks and manual recovery. No vehicle result is implied.
 
 See [DEV03 evidence and safety hold](docs/DEV03.md). The DEV02 endurance workload covers only the earlier application and kit. Verify the exact candidate against its separate validation record before supervised use. Keep DEV02 and the five customer refs frozen. Earlier entries below are historical.
 

@@ -35,6 +35,15 @@ try{
         'fc6a69f842249581c8f859f9aae472499fb24bd2274bf8b56522044a50e058a6');
     assert(QR.encode('a'.repeat(106)));assert.strictEqual(QR.encode('a'.repeat(107)),null);
     assert.strictEqual(QR.encode('bad\u0000'),null);
+    const r02=require('./id8-r02-stall.json');
+    const corrected=Debug.quick(r02), lines=corrected.lines.join(' ').replace(/\s+/g,' ');
+    assert(!JSON.stringify(corrected).includes('reconnected'));
+    for(const value of ['Cluster failed','HUD failed','layerRetry','Manual retries 0','Layer retries 4',
+        'Reconnects 0','Last warning slowFrame','Warnings 5','Frames 24940','P95 33 ms','Max 1511 ms','Dropped 0'])
+        assert(lines.includes(value),value+' in '+lines);
+    assert.equal(r02.recovery,'reconnected','leave the original report intact');
+    const stalled=Debug.shortCluster(r02).join(' ').replace(/\s+/g,' ');
+    assert(stalled.includes('Allocated 6 / Released 6') && stalled.includes('Last rejection layer stalled'));
     let now=Date.UTC(2026,11,18),reports=0;
     const times=[];
     for(const platform of ['ID7','ID8']){

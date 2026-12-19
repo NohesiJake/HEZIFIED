@@ -15,7 +15,7 @@ STYLE.install(load('kit/gauges'));
 STYLE.enable(true);
 const fonts = load('qm_fontswap'); fonts.install(); fonts.enable(true);
 let instances = [], mockTarget = 'widget:2240x896 popup:2240x896 hud:353x203 guide:702x213';
-let peer=false;
+let peer=false, delayedWire=null;
 let holder = null, ack = true, uploads = true, activeCallbacks = [];
 const claims = [];
 
@@ -43,6 +43,10 @@ class MockRenderer extends EventEmitter {
         if(silent)return;
         if(badHello)return this.event(Object.assign({ev:'hello',backend:'id8',targets:this.targets},badHello));
         if(guardResponse) return this.event({ev:'quarantine',reason:'private-service-detail'});
+        if (delayedWire) {
+            this.wire.connected=true;
+            this.wire.sock=delayedWire;
+        }
         this.readyNative();
         if (holder) this.emit('target', 'popup', 'suspended', holder, 'factory priority');
     }
@@ -79,7 +83,7 @@ class MockRenderer extends EventEmitter {
     drop(ref) { this.wire.drop(ref); this.layers.delete(ref); }
     close() { this.closed = true; this.layers.clear(); }
     disconnectNative() { this.emit('disconnected'); }
-    readyNative(backend=/panel:|^map:/.test(this.targets)?'id7':'id8', announce=true) {
+    readyNative(backend=/panel:|^map:1088x480/.test(this.targets)?'id7':'id8', announce=true) {
         this.event({ev:'hello',proto:1,backend,targets:this.targets});
         if (announce) for(const item of this.targets.split(/[,\s]+/))this.target(item.split(':')[0]);
     }
@@ -705,6 +709,103 @@ function testRecoveryBounds() {
         assert(!h.cr.layers.size);assert.equal(h.app.diagnostics().layerRetries,2);h.stop();
     } finally {process.hrtime=real;}
 }
+// Reconstructed from four ID8 R02 screens. Delay bytes in the real client's
+// queue. The screenshots do not establish the actual timing or service build.
+function testID8FirstPixels() {
+    const expected=require('./id8-r02-stall.json').clusterDetails;
+    const advertised=Object.entries(expected.targets).map(([k,t])=>k+':'+t.w+'x'+t.h).join(' ');
+    const config={clusterWidget:'on',clusterMode:'menu',clusterDesign:'hezified',hud:'on'};
+    const real=process.hrtime, writes=[], events=[];
+    const start=()=>{
+        const h=harness(config,advertised);
+        writes.length=events.length=0;
+        h.ctx.debug={event:c=>events.push(c),display(){}};
+        ack=false;
+        h.step();
+        return h;
+    };
+    const stall=h=>{
+        assert.deepStrictEqual([...h.cr.layers.values()].map(o=>o.target).sort(),['hud','widget']);
+        for(const ref of h.cr.layers.keys()){
+            assert(h.cr.wire.layers.get(ref).whole,'first pixels buffered by the client');
+            h.cr.event({ev:'layer',ref,state:'stalled'});
+        }
+        assert.equal(h.app.diagnostics().phase,'waiting');
+        assert.equal(h.app.diagnostics().hudPhase,'waiting');
+        assert(!claims.at(-1));
+    };
+    const drain=h=>{h.cr.wire.blocked=false;h.cr.wire._pump();};
+    try {
+        process.hrtime=()=>[Math.floor(time/1000),(time%1000)*1000000];
+        delayedWire={write(buf){
+            assert.equal(buf.readUInt32LE(0),buf.length-4);
+            if(buf[4]===0x46) {
+                writes.push({op:'pixels',ref:buf.readUInt32LE(5),bytes:buf.length-19});
+                return true;
+            }
+            const msg=JSON.parse(buf.slice(5).toString());
+            writes.push(msg);
+            return msg.op!=='layer'; // create delivered, socket needs drain
+        }};
+        let h=start();
+        for(let round=0;round<3;round++){
+            stall(h);
+            h.step(2999); stall(h); // repeat must not extend the deadline
+            const stale=[...h.cr.layers.keys()];
+            h.step(1);
+            assert.equal(h.cr.layers.size,0);assert.equal(h.cr.wire.layers.size,0);
+            drain(h);
+            for(const ref of stale)h.cr.event({ev:'layer',ref,state:'shown'});
+            h.step(14999);assert(!h.cr.layers.size);
+            h.step(1);
+        }
+        h.step(60000);
+        const d=h.app.diagnostics();
+        for(const key of Object.keys(expected)){
+            if(key!=='targets')assert.deepStrictEqual(d[key],expected[key],key);
+        }
+        assert.equal(Object.keys(d.targets).length,5);
+        for(const [k,t] of Object.entries(expected.targets)){
+            for(const field of Object.keys(t))assert.equal(d.targets[k][field],t[field]);
+        }
+        assert.equal(d.initialStalls,6);
+        assert.equal(d.layerAcks,0);assert.equal(d.targetAcks,0);
+        assert.equal(h.app.health().state,'failed');
+        assert.equal(events.filter(e=>e==='layerRetry').length,4);
+        assert(!events.includes('recovery'));assert(!claims.length);
+        assert.deepStrictEqual(writes.filter(m=>m.op==='drop').map(m=>m.ref).sort(),
+            writes.filter(m=>m.op==='layer').map(m=>m.ref).sort());
+        assert(!writes.some(m=>m.op==='pixels'));
+        h.cr.target('widget','waiting','stock');
+        assert(/priority/.test(h.app.retry()));h.cr.target('widget');
+        assert(/Reconnecting/.test(h.app.retry()));h.step();
+        assert.equal(h.app.diagnostics().retries,1);
+        stall(h);h.step(2000);drain(h);
+        const refs=[...h.cr.layers.keys()];
+        for(const ref of refs){
+            const o=h.cr.layers.get(ref);
+            assert(writes.some(m=>m.op==='pixels' && m.ref===ref && m.bytes===o.iw*o.ih*4));
+            h.cr.event({ev:'layer',ref,state:'waiting'});
+        }
+        h.step(4000);assert(!h.app.health().ok);assert(!claims.at(-1));
+        for(const ref of refs)h.cr.event({ev:'layer',ref,state:'shown'});
+        assert(!h.app.health().ok);assert(!claims.at(-1));
+        for(const target of ['widget','hud'])h.cr.target(target,'shown','us');
+        h.step();assert(h.app.health().ok);assert(claims.at(-1));
+        assert.equal(h.app.diagnostics().allocations,8);
+        h.cr.event({ev:'layer',ref:refs[1],state:'stalled'});
+        assert(!h.cr.layers.has(refs[1]),'post-ack loss releases immediately');
+        h.stop();assert(!claims.at(-1));
+        h=start();stall(h);
+        h.cr.target('popup','waiting','stock');h.cr.target('hud','waiting','foreign');
+        assert.equal(h.cr.layers.size,0);drain(h);h.step(20000);
+        assert(!writes.some(m=>m.op==='pixels'));assert.equal(h.app.diagnostics().layerRetries,0);
+        h.stop();
+        h=start();stall(h);h.ctx.panic.on=true;h.step();
+        assert(h.cr.closed);assert.equal(h.app.diagnostics().releases,2);h.stop();
+        console.log('ID8 R02 delayed first pixels, 6/6 releases, 4 retries, 0 reconnects, priority and recovery passed');
+    } finally {process.hrtime=real;delayedWire=null;ack=true;}
+}
 function testSupport() {
     const h = harness({clusterMode:'menu'});
     assert.strictEqual(h.app.health(), null);
@@ -957,7 +1058,7 @@ function testVisuals() {
     picture('partial-report', 600, 470, (cv) => cluster.drawPopup(cv, { kind: 'pull', r: report() }), ['INSUFFICIENT DATA', 'CHECK DATA COVERAGE', 'SPOT ON'], ['CLEAN PULL']);
 }
 try {
-    testPanelRecovery();
+    testID8FirstPixels(); testPanelRecovery();
     testRendererGuard(); testMissingRenderer(); testProtocol0911(); testDeliveryEvidence(); testRecoveryBounds(); testSupport(); testObservedTransitions(); testSubscriptionEvidence(); testLifecycle(); testDefault(); testDisabled(); testOwnershipAndRecovery(); testPopupsAndSurfaces(); testDashboards(); testVisuals(); testSurfaceExtremes();
     console.log('Cluster delivery, ownership, restart, popup priorities and extended display bounds checks passed');
 } finally {

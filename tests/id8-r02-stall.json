@@ -1,0 +1,80 @@
+{
+  "build": "0.4.2-R02",
+  "platform": "ID8",
+  "mode": "active",
+  "renderer": "gpu",
+  "width": 2880,
+  "height": 764,
+  "frames": 24940,
+  "metrics": {
+    "p95": 33,
+    "dropped": 0
+  },
+  "max": 1511,
+  "counts": {
+    "WARNING": 5,
+    "ERROR": 0,
+    "CRITICAL": 0
+  },
+  "timeline": [
+    {
+      "code": "slowFrame"
+    }
+  ],
+  "recovery": "reconnected",
+  "clusterDetails": {
+    "connected": true,
+    "generation": "ID8",
+    "requestedTarget": "widget",
+    "mode": "menu",
+    "design": "car",
+    "widget": "hezified",
+    "phase": "failed",
+    "hudPhase": "failed",
+    "output": "none",
+    "targetShown": false,
+    "shown": 0,
+    "created": 0,
+    "expected": 0,
+    "lastAck": 0,
+    "lastOutput": "hud",
+    "allocations": 6,
+    "releases": 6,
+    "retries": 0,
+    "layerRetries": 4,
+    "reconnects": 0,
+    "rejection": "layer stalled",
+    "targets": {
+      "map": {
+        "w": 874,
+        "h": 749,
+        "state": "idle",
+        "owner": "free"
+      },
+      "hud": {
+        "w": 353,
+        "h": 203,
+        "state": "idle",
+        "owner": "free"
+      },
+      "widget": {
+        "w": 2240,
+        "h": 896,
+        "state": "idle",
+        "owner": "free"
+      },
+      "popup": {
+        "w": 2240,
+        "h": 896,
+        "state": "idle",
+        "owner": "free"
+      },
+      "guide": {
+        "w": 702,
+        "h": 213,
+        "state": "idle",
+        "owner": "free"
+      }
+    }
+  }
+}

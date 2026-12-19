@@ -20,6 +20,22 @@ Review-only source. No customer release, installation or vehicle qualification. 
 - The current build label, production startup guidance, pinned motion guard and noreply release identity were verified against the integrated source. The diagnostic transport, original write allowlist and settings schema remain unchanged.
 - The [renderer protocol](https://github.com/robertnisipeanu/idrive-apps/blob/2960c1476a862df116564d060703eeade3504cb5/native/cluster-render/PROTOCOL.md) distinguishes videos from image updates. The shared governor remains authoritative. An actual display rate cannot be inferred from offline submission counts.
 
+## Measurements and alert settings
+
+New installs use Fahrenheit, mph, psi, lb-ft, mechanical HP, miles, US gallons, US MPG and gasoline-equivalent AFR. Existing explicit units, per-gauge overrides and driver profiles remain selectable. Quick settings → Measurements changes display preferences while parked. The Metric preset and the separate raw Lambda option remain available.
+
+Appearance cards and picker rows both convert the stored choice for display. Coolant 110 °C displays as 230 °F and gearbox 115 °C as 239 °F. Choosing a row writes its original key, never a rounded reverse conversion. Intake and oil follow the same rule. Temperature differences use only the scale factor. Raw alert comparisons, independent factory-related warnings, stored graph samples, diagnostic data, CSV and saved profiles keep their original units. The boost-light setting retains its gauge percentage and derives its pressure hint from the selected dial. Pull report flags, headlamp temperature messages and front axle torque follow display units.
+
+## ID8 first image and recovery reports
+
+Four 2024 ID8 screens from 0.4.2-R02 showed five idle, free targets, both widget and HUD failed, last rejection “layer stalled”, six allocations, six releases, four layer retries and no manual retries or reconnects. Quick Report showed 24,940 frames, five warnings, slowFrame, P95 33 ms and maximum 1,511 ms. These are separate snapshots. The timing sample cannot establish why the layers stalled.
+
+The Protocol 1 image client sends layer creation separately from pixels. A successful local queue operation can precede socket drain. The reference compositor can report stalled until content exists. R02 and the earlier DEV03 code immediately dropped the reference, which can discard the pending pixels. A connected service and an idle target provide no proof of delivery. The installed service version and actual event order are unknown.
+
+The offline replay delays socket drain. A new ID8 widget or HUD has a single three-second window from allocation for initial stalled status to clear. Duplicate events cannot extend it. No extra upload, ownership request or display claim is issued to clear the stall. Refusals, priority changes, Stop All and loss after acknowledgement still withdraw immediately. A persistent stall follows bounded cleanup and retry. Quick Report separates manual attempts, layer retries and actual reconnects. Contradictory old snapshots are interpreted without rewriting them.
+
+While parked under separate approval, compare initial stall, target and layer acknowledgements, actual visibility and factory handback. Acknowledgements alone do not prove projection. Keep the renderer and other clients in place.
+
 ## Panel regression
 
 The same 50 synthetic steps at 100 ms intervals varied speed, RPM, boost and throttle. We measured submitted pixels plus 19 framing bytes and eight bytes per rectangle. The initial three bitmaps used 3,110,457 bytes in both implementations. TWIN PRO went from 2,471,316 to 1,400,020 bytes/s. RACE PRO went from 1,627,590 to 1,083,398 bytes/s. The native client reconstructed identical RGBA sequences for each workload. These figures exclude service-side scheduling and physical display behavior.

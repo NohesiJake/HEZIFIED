@@ -178,7 +178,7 @@ function drawXdriveCard(cv, G, t, d, o, x, y, w, h) {
     // one row of big numbers, side by side: front-axle torque | gearbox temp | engine torque | power
     const m = 20, cw = (w - 2 * m) / 4, NF = Math.min(40, Math.floor(cw * 0.42)), ny = y + 120, sy = y + 142;
     const cell = (i, val, sub, col) => { const vx = x + m + i * cw, fs = Math.min(NF, Math.floor(NF * (cw - 16) / Math.max(1, cv.textWidth(val, NF, { font: 'num' })))); cv.text(val, vx, ny, fs, col, { font: 'num' }); cv.text(sub, vx + 1, sy, 13, col === RED ? RED : DIM, { font: 'bold', spacing: 0.1 }); };
-    cell(0, nm == null ? '--' : G.fmt(nm, 0), 'Nm front', nm == null ? DIM : CREAM);
+    cell(0, nm == null ? '--' : G.fmt(Units.convert(nm,'torqueUnit'), 0), Units.unit('torqueUnit')+' front', nm == null ? DIM : CREAM);
     cell(1, G.isNum(gb) ? G.fmt(o.T(gb), 0) : '--', (o.tU || '') + ' gearbox', !G.isNum(gb) ? DIM : gbHot ? RED : CREAM);
     cell(2, G.isNum(o.torque) ? G.fmt(G.smooth('qm.xd.tq', o.torque, 10), 0) : '--', (o.torqueU || 'Nm') + ' torque', G.isNum(o.torque) ? CREAM : DIM);
     // 4th slot: front-split trend line instead of a number

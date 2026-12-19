@@ -543,9 +543,7 @@ function drawSettings(cv, t, G, ui, lay) {
         }
         // a choice / number: label above, value below; one tap (or controller press) opens its values to pick from
         const rawValue = st.get(s.key);
-        const choice = s.type === 'choice' && (s.options || []).find(o => o[0] === rawValue);
-        let val = typeof st.display === 'function' ? String(st.display(s.key)) : String(choice ? choice[1] : rawValue);
-        val=Units.text(s.key,rawValue,val,st);
+        let val = settingText(st,s,rawValue,true);
         if (((/^dashGauge/.test(s.key) && !PRO.isPro(st.get('playLayout'))) || s.key === 'shiftIndicator') && st.get('displayProfile') && st.get('displayProfile') !== 'custom') val += ' · Custom';
         if (s.key === 'displayProfile') {
             const summaries = { daily: 'Gearbox / dots', performance: 'Boost target / split', track: 'Intake / segments', diagnostics: Units.name()+' / segments' };
@@ -563,9 +561,18 @@ function drawSettings(cv, t, G, ui, lay) {
 }
 
 /** The values of one choice / number setting over the right panel, to pick one (BACK or a pick closes it). */
+// Cards and picker rows share one conversion. Keep the schema key and
+// value (including string choices) untouched when the user taps a row.
+function settingText(st,s,v,current) {
+    const option=s.type==='choice' && s.options.find(o=>o[0]===v);
+    const fallback=current && typeof st.display==='function' ? String(st.display(s.key)) :
+        option ? option[1] : s.type==='number' && typeof st.numberText==='function' ?
+            st.numberText(s,v) : String(v)+(s.unit?' '+s.unit:'');
+    return Units.text(s.key,v,fallback,st);
+}
 function valuesOf(st, s) {
-    if (s.type === 'choice') return s.options.map((o) => [o[0],Units.text(s.key,o[0],o[1],st)]);
-    return (s.steps || []).map(v=>[v,Units.text(s.key,v,typeof st.numberText==='function'?st.numberText(s,v):String(v)+(s.unit?' '+s.unit:''),st)]);
+    const raw=s.type==='choice'?s.options.map(o=>o[0]):s.steps||[];
+    return raw.map(v=>[v,settingText(st,s,v,false)]);
 }
 function layoutThumbnail(cv, name, x, y) {
     const w = 90, h = 36, blue = '#0088ff', track = '#26394d';

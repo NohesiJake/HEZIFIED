@@ -1,6 +1,6 @@
 # HEZIFIED 0.5.1-DEV03 review candidate
 
-The integrated independent review covers damaged-file writes, transport checks, ID7 deltas and renderer recovery. Validate the exact review commit locally and in hosted CI. Never use its branch as a Store source. See [DEV03 evidence and safety hold](docs/DEV03.md). The DEV02 endurance workload covers only the earlier application and kit. Verify the exact candidate against its separate validation record before supervised use. Keep DEV02 and the five customer refs frozen. Earlier entries below are historical.
+The integrated independent review covers damaged-file writes, transport checks, ID7 deltas and renderer recovery. The measurement audit covers cards, picker options, alerts, graphs and all twelve layouts. Check the physical early-alert values in both unit systems during qualification. The ID8 replay distinguishes first-pixel delay from a persistent stall. Verify real renderer events and physical visibility separately. Validate the exact review commit locally and in hosted CI. Never use its branch as a Store source. See [DEV03 evidence and safety hold](docs/DEV03.md). The DEV02 endurance workload covers only the earlier application and kit. Verify the exact candidate against its separate validation record before supervised use. Keep DEV02 and the five customer refs frozen. Earlier entries below are historical.
 
 # HEZIFIED 0.5.0-DEV02 · supervised testing
 

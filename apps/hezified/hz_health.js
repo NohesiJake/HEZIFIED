@@ -123,7 +123,7 @@ function system(m) {
         ['Vehicle data',status,quantity(good,'fresh field')+'  /  Open Signal Health',live?'normal':status==='Inactive'||status==='Unknown'?'unknown':'limited'],
         ['Platform and screen',platform+'   '+screen,'App surface   '+dimensions(m.surface)],
         ['App uptime',duration(m.uptime),'Initialized   '+time(m.initializedAt)],
-        ['Last recovery attempt',time(last),quantity(d.retries,'manual retry','manual retries')+'   /   '+quantity(d.reconnects,'reconnect')],
+        ['Last recovery attempt',time(last),d.retries+' manual / '+d.layerRetries+' layer / '+quantity(d.reconnects,'reconnect')],
         ['Frame time',samples?metrics.median+' ms median':'No samples',
             samples?'p95   '+metrics.p95+' ms   /   '+metrics.samples+' frames':'Check debug logging'],
         ['App resources',dbg.heap>0?dbg.heap+' MiB heap':'Heap unknown',

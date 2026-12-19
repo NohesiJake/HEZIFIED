@@ -3,6 +3,9 @@
 // No raw samples, logger rows, limits or diagnostic request definitions are rewritten.
 const finite=Number.isFinite;
 const PSI=100000*0.0254*0.0254/(0.45359237*9.80665);
+// Same dial endpoints as the live boost gauge, including legacy rounded scales.
+const BOOST_MAX = { '2.55': [2.55, 37, 255], '2.0': [2, 30, 200], '2.5': [2.5, 36, 250], '3.0': [3, 44, 300], '3.5': [3.5, 50, 350] };
+for (const psi of [60,70,80]) BOOST_MAX[String(psi/PSI)] = [psi/PSI,psi,100*psi/PSI];
 const HP=550*0.3048*0.45359237*9.80665/1000;
 const FT_LB=0.3048*0.45359237*9.80665;
 const GAL=231*Math.pow(.0254,3)*1000;
@@ -58,17 +61,29 @@ function name(){return get('mixtureUnit')==='lambda'?'LAMBDA':'AFR';}
 function fixed(v,n=2){return finite(v)?(Math.round((v+Math.sign(v)*Number.EPSILON*Math.max(1,Math.abs(v)))*Math.pow(10,n))/Math.pow(10,n)).toFixed(n):'--';}
 function ratio(v){return fixed(mix(v));}
 function pressure(v,dec){return fixed(convert(v,'pressUnit'),dec===undefined?(get('pressUnit')==='bar'?2:1):dec)+' '+unit('pressUnit');}
-function text(key,v,fallback,st){
+function temperature(c,st){
+    return finite(c)?fixed(convert(c,'tempUnit',st),0)+' '+unit('tempUnit',st):'--';
+}
+function lightNote(note,st){
+    return typeof note==='string'?note.replace(/(-?\d+(?:\.\d+)?) °C/g, (_,v)=>temperature(Number(v),st)):note;
+}
+function text(key,v,fallback,st=source){
     const n=Number(v);
     const value=(x,k,d)=>fixed(convert(x,k,st),d)+' '+unit(k,st);
-    if(['oilWarn','iatAlert','gearboxAlert','coolantAlert'].includes(key)&&finite(n)&&n>0)return value(n,'tempUnit',0);
+    if(['oilWarn','iatAlert','gearboxAlert','coolantAlert'].includes(key)&&finite(n)&&n>0)return temperature(n,st);
     if(key==='tankSize')return value(n,'volumeUnit',2);
     if(key==='maxPower')return value(n,'powerUnit',1);
     if(key==='maxTorqueKgm')return value(n*9.80665,'torqueUnit',1);
     if(key==='boostMax')return value(n,'pressUnit',2);
     if(/^proSpeed/.test(key))return value(n*1.609344,'speedUnit',0);
     if(/^proBoost/.test(key)&&n>0)return value(n/PSI,'pressUnit',2);
-    if(v==='lambda')return name();
+    if(key==='ambientFrom' && finite(n)){
+        const top=BOOST_MAX[st && st.get('boostMax')]||BOOST_MAX['2.55'];
+        const u=get('pressUnit',st);
+        const limit=top[u==='psi'?1:u==='kpa'?2:0]*n/100;
+        return n+'% (about '+fixed(limit,u==='bar'?2:1)+' '+unit('pressUnit',st)+')';
+    }
+    if(v==='lambda' && key!=='mixtureUnit')return get('mixtureUnit',st)==='lambda'?'LAMBDA':'AFR';
     return fallback;
 }
 function graph(g){
@@ -80,4 +95,4 @@ function graph(g){
     const label=k?title.split(' · ')[0]+' · '+unit(k).toUpperCase():name();
     return Object.assign({},g,{range:[label,fn(g.range[1]),fn(g.range[2])],samples:g.samples.map(p=>[p[0],fn(p[1])])});
 }
-module.exports={bind,unbind,get,keys,usa,metric,preset,changes,unit,convert,mixture,mix,name,ratio,text,pressure,graph,fixed,PSI,HP,GAL};
+module.exports={BOOST_MAX,temperature,lightNote,bind,unbind,get,keys,usa,metric,preset,changes,unit,convert,mixture,mix,name,ratio,text,pressure,graph,fixed,PSI,HP,GAL};

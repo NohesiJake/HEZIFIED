@@ -71,7 +71,7 @@ function timingLine(t) {
 }
 const levels={
     DEBUG:['modules','settings','renderer','firstFrame','display','frameRecovered','focusRestored'],
-    INFO:['start','ready','paused','resumed','layout','page','mark','generate','export','usb','clear','shutdown','enabled','disabled','connect','connected','recovery','clusterClosed','panelAcquired','panelReleased','widgetAcquired','widgetReleased','hudInit','hudAcquired','hudReleased','hudRestored','gpuReady'],
+    INFO:['start','ready','paused','resumed','layout','page','mark','generate','export','usb','clear','shutdown','enabled','disabled','connect','connected','recovery','layerRetry','frameRetry','clusterClosed','panelAcquired','panelReleased','widgetAcquired','widgetReleased','hudInit','hudAcquired','hudReleased','hudRestored','gpuReady'],
     WARNING:['incomplete','focusLost','duplicateCallback','invalidSetting','timeout','slowFrame','dimensions','disconnect','memoryPressure','gpuLost','unavailable','storage','historyInvalid'],
     ERROR:['exception','rejection','rendererError','renderFailed','layoutFailed','blank','resource','settingsCorrupt','settingsSave','exportFailed','moduleFailed'],
     CRITICAL:['startupFailed','uncaught']
@@ -180,6 +180,11 @@ function decodeEvent(e){
 const events=(a,limit)=>Array.isArray(a)?a.slice(-limit).map(decodeEvent).filter(Boolean):[];
 function decode(raw) {
     const r=raw||{},counts={};
+    const details=r.clusterDetails?Cluster.clean(r.clusterDetails):null;
+    // R02 also logged a layer retry as a link recovery. Keep the original
+    // file intact and do not assert a reconnect contradicted by its counters.
+    const recovery=r.recovery==='reconnected' && details && !details.reconnects ?
+        (details.layerRetries?'layerRetry':'unknown') : r.recovery;
     Object.keys(levels).forEach(k=>{counts[k]=number(r.counts&&r.counts[k],1e9);});
     return {id:number(r.id,999999999),version:typeof r.version==='string'&&/^\d{1,2}\.\d{1,2}\.\d{1,2}$/.test(r.version)?r.version:'unknown',
         build:typeof r.build==='string'&&/^(?:0\.5\.1-DEV03|0\.5\.0-DEV0[12]|0\.4\.2-R02-LAB|\d{1,2}\.\d{1,2}\.\d{1,2}(?:-beta\.\d{1,4}|-R\d{2})?)$/.test(r.build)?r.build:'unknown',
@@ -188,9 +193,9 @@ function decode(raw) {
         renderer:pick(r.renderer,renderers),width:number(r.width,8192),height:number(r.height,8192),
         timers:number(r.timers,4096),heap:number(r.heap,32768),frames:number(r.frames,1e9),total:number(r.total,1e12),
         max:number(r.max,1e8),lastRender:time(r.lastRender),stage:pick(r.stage,stages),
-        clusterDetails:r.clusterDetails?Cluster.clean(r.clusterDetails):null,worst:timing(r.worst),
+        clusterDetails:details,worst:timing(r.worst),
         cluster:pick(r.cluster,['offline','connecting','connected','disconnected','closed']),
-        recovery:pick(r.recovery,['reconnected','disconnected','frameRecovered','focusRestored','hudRestored']),
+        recovery:pick(recovery,['layerRetry','frameRetry','reconnected','disconnected','frameRecovered','focusRestored','hudRestored']),
         lastAction:decodeEvent(r.lastAction),lastError:decodeEvent(r.lastError),lastFault:decodeEvent(r.lastFault),counts,
         timeline:events(r.timeline,EVENT_LIMIT),marked:events(r.marked,16)};
 }
@@ -239,8 +244,8 @@ function quick(raw) {
     const ack=s=>s==='shown'?'renderer ack':s;
     const lines=[
         r.build+'   /   '+r.platform+'   /   '+r.mode+'   /   '+r.renderer+'   /   '+r.width+' x '+r.height,
-        'Cluster  '+ack(phase)+'   /   HUD  '+ack(hud)+'   /   Recovery  '+r.recovery,
-        'Retries  '+(d?d.retries:'--')+'   /   Reconnects  '+(d?d.reconnects:'--')+'   /   Last warning  '+(warning?warning.code:'none in history'),
+        'Cluster  '+ack(phase)+'   /   HUD  '+ack(hud)+'   /   Last recovery  '+r.recovery,
+        'Manual retries '+(d?d.retries:'--')+' / Layer retries '+(d?d.layerRetries:'--')+' / Reconnects '+(d?d.reconnects:'--')+' / Last warning '+(warning?warning.code:'none in history'),
         'Layout  '+layoutName(r.layout)+'   /   Errors  '+r.counts.ERROR+'   /   Critical  '+r.counts.CRITICAL+'   /   Warnings  '+r.counts.WARNING,
         'Latest  '+code,
         'Source  '+(err?errorSite(err):'unavailable'),
@@ -271,7 +276,8 @@ function shortCluster(raw) {
         'HUD  '+d.hudPhase+'   /   '+target('hud'),
         'Target shown  '+d.targetShown+'   /   Layers created  '+d.created+' of '+d.expected+'   /   Shown  '+d.shown,
         'Panel  '+d.reason+'   /   Last rejection  '+d.rejection,
-        'Retries  '+d.retries+'   /   Reconnects  '+d.reconnects+'   /   Allocated  '+d.allocations+'   /   Released  '+d.releases,
+        'Manual retries '+d.retries+' / Layer retries '+d.layerRetries+' / Reconnects '+d.reconnects+' / Allocated '+d.allocations+' / Released '+d.releases,
+        'Initial stalls '+d.initialStalls+' / Target acks '+d.targetAcks+' / Layer acks '+d.layerAcks,
         'Renderer acknowledgement only. Check visibility on the display.'
     ]);
 }
@@ -426,7 +432,7 @@ function create(options) {
             if(code==='connected')current.cluster='connected';
             if(code==='recovery'){current.cluster='connected';current.recovery='reconnected';}
             if(code==='clusterClosed')current.cluster='closed';
-            if(code==='frameRecovered'||code==='focusRestored'||code==='hudRestored')current.recovery=code;
+            if(code==='layerRetry'||code==='frameRetry'||code==='frameRecovered'||code==='focusRestored'||code==='hudRestored')current.recovery=code;
             if(important){
                 current.lastError=e;
                 if(e.error&&e.error.stack.length)current.lastFault=e;

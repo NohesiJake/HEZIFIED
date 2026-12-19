@@ -40,6 +40,11 @@ const series={range:['LAMBDA',.5,1.6],samples:[[0,1],[1,null],[2,.81]]};
 assert.deepEqual(U.graph(series).samples.slice(0,2),[[0,14.7],[1,null]]);
 assert.equal(U.graph(series).range[0],'AFR');assert.equal(series.samples[0][1],1);
 assert.equal(U.graph(U.graph(series)).samples[0][1],14.7);
+assert.equal(U.text('ambientFrom','50','',{get:k=>k==='boostMax'?'2.0':'bar'}),'50% (about 1.00 bar)');
+assert.equal(U.text('ambientFrom','25','',{get:k=>k==='boostMax'?'2.0':'kpa'}),'25% (about 50.0 kPa)');
+assert.equal(U.lightNote('Stopped (90 °C)',st),'Stopped (194 °F)');
+assert.equal(U.lightNote('Stopped (90 °C)',{get:k=>U.metric[k]}),'Stopped (90 °C)');
+assert.equal(U.lightNote(null,st),null);
 const session=splits.create(st);
 const defs=splits.definitions(st);
 assert.deepEqual(defs.map(x=>x.label),['0–30 MPH','0–60 MPH','0–100 MPH','30–70 MPH','60–130 MPH','100–150 MPH','60 ft','1/8 mile','1/4 mile','1/2 mile']);
@@ -54,6 +59,60 @@ session.sample(0,800);session.sample(5,900);session.sample(260,3000);
 assert(session.list().every(r=>r[1]==='--'));
 assert.equal(splits.definitions({get:k=>U.metric[k]})[1].label,'0–100 km/h');
 U.unbind(st);
+const menu=load('qm_settings'), pro=load('hz_pro'), instruments=load('hz_instruments');
+let picks=0;
+for(const [platform,W,H] of [['ID7',1300,450],['ID8',1600,600]]){
+ const prefs=Object.fromEntries(spec.settings.map(q=>[q.key,q.default]));
+ Object.assign(prefs,{advanced:true,hezifiedActive:true,ambientBoost:true});
+ const writes=[],settings={schema:spec.settings,get:k=>prefs[k],
+  display(k){const q=fields.get(k);return q.options?.find(([v])=>v===prefs[k])?.[1]||String(prefs[k])+' '+(q.unit||'');},
+  set(k,v,who){assert.equal(who,'user');writes.push([k,v]);prefs[k]=v;}};
+ const state={},ui={settings,state,platform:()=>platform,presentationEdit:()=>true};
+ const cv=new (load('kit/canvas').Canvas)(W,H);
+ let taps,labels;
+ cv.text=(text,x,y,size)=>labels.push([String(text),size]);
+ cv.target=(x,y,w,h,run,key)=>{taps[key]=run;};
+ const draw=()=>{labels=[];taps={};menu.drawSettings(cv,null,{TOP:0,BOTTOM:H},ui,{W,bottom:H});};
+ const seek=k=>{
+  state.group=menu.groupOf(fields.get(k));state.page=0;draw();
+  for(let i=0;i<30&&!taps['set.'+k]&&taps['set.next'];i++){taps['set.next']();draw();}
+  assert(taps['set.'+k],platform+' '+k+' missing from '+state.group);
+ };
+ for(const tempUnit of ['f','c','f']){
+  prefs.tempUnit=tempUnit;
+  const f=tempUnit==='f', u=f?'°F':'°C';
+  const label=v=>(f?Number(v)*9/5+32:Number(v))+' '+u;
+  const graph={range:['INTAKE · °C',-40,120],samples:[[0,110],[1,null]]};
+  U.bind(settings);
+  assert.deepEqual(U.graph(graph).samples,[[0,f?230:110],[1,null]]);
+  assert.equal(graph.samples[0][1],110);
+  for(const [k,sensor] of Object.entries({coolantAlert:'coolant',gearboxAlert:'gearbox',iatAlert:'iat',oilWarn:'oil'})){
+   const q=fields.get(k), choices=q.steps||q.options.map(o=>o[0]);
+   const before=writes.length;
+   seek(k);
+   assert(labels.some(([v,n])=>n===20&&v===label(prefs[k])),platform+' '+k+' '+label(prefs[k]));
+   assert.equal(writes.length,before);
+   for(const [i,raw] of choices.entries()){
+    taps['set.'+k]();draw();
+    assert.deepEqual(labels.filter(([v,n])=>n===18&&/°[FC]/.test(v)).map(([v])=>v),choices.map(label));
+    taps['set.v.'+i]();draw();
+    assert.deepEqual(writes.at(-1),[k,raw]);assert.equal(prefs[k],raw);
+    assert(labels.some(([v,n])=>n===20&&v===label(raw)));
+    const alarms=instruments.presentation(settings,'twinpro');
+    assert.equal(alarms[sensor+'Warn'],Number(raw));
+    for(const offset of [-.01,0,.01]){
+     const reading=pro.reading({...alarms,[sensor]:Number(raw)+offset,T:c=>U.convert(c,'tempUnit'),tUnit:u},{},sensor);
+     assert.equal(reading.hot,offset>=0);assert.equal(reading.unit,u);
+    }
+    picks++;
+   }
+  }
+  assert.equal(U.text('ambientFrom','50','',settings),'50% (about 18.5 psi)');
+  assert.equal(U.text('mixtureUnit','lambda','Lambda',settings),'Lambda');
+  U.unbind(settings);
+ }
+}
+console.log(picks+' ID7/ID8 alert picker selections, saved values and exact warning boundaries passed');
 const sim=require('../tools/simulator/render').create(stage,path.resolve(__dirname,'telemetry-fixtures.json'));
 let words=[];
 for(const c of [load('kit/canvas').Canvas,load('kit/record').Recorder]){
@@ -63,11 +122,21 @@ function frame(surface,layout,telemetry,p={}){
  words=[];sim.render({preferences:{surface,layout,...p},telemetry,reset:true});
  return words.join(' ');
 }
+const report={gear:3,rpm0:2000,rpm1:5000,secs:3,iatRise:13.4,lamMin:.85,lamMax:.95,notes:['LEAN 0.95','IAT +13°']};
+for(const [tUnit,mixtureUnit,delta,flag] of [['°F','afr',24,'AFR 13.97'],['°C','lambda',13,'LAMBDA 0.95']]){
+ const source={get:k=>k==='mixtureUnit'?mixtureUnit:undefined};
+ U.bind(source);words=[];
+ load('qm_cluster').drawPopup(new (load('kit/canvas').Canvas)(600,470),{kind:'pull',r:{...report,tUnit}});
+ assert(words.includes('LEAN '+flag+' · IAT +'+delta+' '+tUnit),words.join(' '));
+ U.unbind(source);
+}
 for(const surface of sim.schema.surfaces){
  for(const layout of sim.schema.layouts){
   const text=frame(surface,layout,{lambda:1,ethanol:60});
   assert(!/LAMBDA|km\/h|°C|\b(?:bar|kgm|Nm|kPa|kW)\b/i.test(text),layout+'/'+surface+' '+text);
   assert(!/NaN|undefined|Infinity/.test(text));
+  const metric=frame(surface,layout,{lambda:1,ethanol:60},{units:'metric'});
+  assert(!/°F|\b(?:MPH|PSI|mph|psi|lb-ft|HP(?! FUEL| [0-9.]+ bar)|MPG|miles)\b|US gal|NaN|undefined|Infinity/.test(metric),layout+'/'+surface+' '+metric);
  }
  const opts=surface==='hud'?{gauge:'lambda'}:{};
  const layout=surface==='hud'?'vector':'twinpro';
@@ -82,4 +151,4 @@ for(const surface of sim.schema.surfaces){
   assert(text.includes('AFR')&&!text.includes('14.70')&&text.includes('--'),surface+' '+text);
  }
 }
-console.log('US conversions, thresholds, ten interpolated splits, raw graph gaps, 84 default layouts, seven AFR / Lambda surfaces, E0–E85 and absence cases passed.');
+console.log('US conversions, thresholds, ten interpolated splits, raw graph gaps, 84 US and 84 metric layouts, seven AFR / Lambda surfaces, E0–E85 and absence cases passed.');

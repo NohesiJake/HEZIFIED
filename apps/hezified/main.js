@@ -135,14 +135,12 @@ const RANGE = {
  */
 // (tyre temperatures are not doubtful any more: with the right scaling a car's "no data" is 65535)
 /** boostMax setting -> the boost dial's top in bar, in psi and in kPa */
-const BOOST_MAX = { '2.55': [2.55, 37, 255], '2.0': [2, 30, 200], '2.5': [2.5, 36, 250], '3.0': [3, 44, 300], '3.5': [3.5, 50, 350] };
+const BOOST_MAX = Units.BOOST_MAX;
 /**
  * Pressure units (values arrive in bar): [factor from bar, label, decimals for boost / LPFP / tyres].
  * kPa reads in whole numbers like psi (1 bar = 100 kPa = 14.5038 psi).
  */
 const PRESS = { bar: [1, 'bar', 2, 1, 1], psi: [Units.PSI, 'psi', 1, 0, 0], kpa: [100, 'kPa', 0, 0, 0] };
-// Display scale only. Native plausibility limits and protected operations stay unchanged.
-for (const psi of [60,70,80]) BOOST_MAX[String(psi/Units.PSI)] = [psi/Units.PSI,psi,100*psi/Units.PSI];
 // (the EGS reading is a real gearbox unit value, with its own plausible range in config.dme: not held back until it moves,
 // which a gearbox idling in P can take a long time to do)
 const MOVE = { gearbox: 1, boostFes: 0.03, boostDme: 0.03 };
@@ -1006,9 +1004,9 @@ async function startApplication(ctx,debug) {
         }, 1000);
 
         /* ---------- units ---------- */
-        const T = (c) => (c == null ? null : settings.get('tempUnit') === 'f' ? c * 9 / 5 + 32 : c);
-        const tU = () => (settings.get('tempUnit') === 'f' ? '°F' : '°C');
-        const pressU = () => PRESS[settings.get('pressUnit')] || PRESS.bar;
+        const T = c => Units.convert(c,'tempUnit',settings);
+        const tU = () => Units.unit('tempUnit',settings);
+        const pressU = () => PRESS[Units.get('pressUnit',settings)] || PRESS.psi;
         const P = (b) => (b == null ? null : b * pressU()[0]);
         const Pt = P;
         const pU = () => pressU()[1];
@@ -1102,10 +1100,10 @@ async function startApplication(ctx,debug) {
             return { kw: G.isNum(d.powerCalc) ? d.powerCalc : null, calc: true };
         }
         const PW = (kw) => (G.isNum(kw) ? Units.convert(kw,'powerUnit') : null);
-        const pwU = () => ({ kw: 'kW', hp: 'HP', ps: 'PS' }[settings.get('powerUnit')] || 'kW');
+        const pwU = () => Units.unit('powerUnit',settings);
         // torque: the car sends Nm; lb-ft or kgm on request (1 Nm = 0.737562 lb-ft = 1 / 9.80665 kgm)
         const TQ = (nm) => (G.isNum(nm) ? Units.convert(nm,'torqueUnit') : null);
-        const tqU = () => ({ nm: 'Nm', lbft: 'lb-ft', kgm: 'kgm' }[settings.get('torqueUnit')] || 'Nm');
+        const tqU = () => Units.unit('torqueUnit',settings);
         /**
          * End of the torque bar. kgm: the "Torque gauge max (kgm only)" setting as it is (40 = a 0-40 kgm bar);
          * its default 100 is the Nm scale's end in kgm (900 Nm = 91.8 kgm, rounded up), as before this setting.
@@ -1142,7 +1140,7 @@ async function startApplication(ctx,debug) {
             const p = G.panel(cv, t, x, y, w, h, 'Speed');
             const sp = V(G.hold('speed', d.speed, 1000 / settings.get('speedRate'))), sy = tall ? y + 220 : y + 160;
             const sw = cv.text(G.fmt(sp, 0), x + 22, sy, sz, sp == null ? t.dim : t.text, { font: 'num' });
-            cv.text(settings.get('speedUnit') === 'mph' ? 'mph' : 'km/h', x + 30 + sw, sy, tall ? 34 : 26, t.dim);
+            cv.text(Units.unit('speedUnit',settings), x + 30 + sw, sy, tall ? 34 : 26, t.dim);
             // gear: D / S / M + number (R, N, P alone)
             const gr = gearText(d), gy = tall ? p.y + p.h - 30 : y + 162;
             if (gr) {
@@ -1194,10 +1192,10 @@ async function startApplication(ctx,debug) {
             ["boost", "torque"].forEach((k) => raise(pk, k, d[k]));
             raise(pk, 'power', power(d).kw);
             if (G.isNum(d.gLat) && G.isNum(d.gLong)) raise(pk, 'g', Math.hypot(d.gLat, d.gLong));
-            const pu = settings.get('pressUnit'), bm = BOOST_MAX[settings.get('boostMax')] || BOOST_MAX['2.55'];
+            const pu = Units.get('pressUnit',settings), bm = BOOST_MAX[settings.get('boostMax')] || BOOST_MAX['2.55'];
             const dashData = coherent(d, ['boost', 'boostTarget']) || d.boost == null ? d : Object.assign({}, d, { boostTarget: null });
             try { QM.drawQm(cv, t, dashData, Object.assign({}, visualState(d,false,selected), {
-                G, P, pU: pU(), pDec: pressU()[2], T, tU: tU(), V, vU: settings.get('speedUnit') === 'mph' ? 'mph' : 'km/h',
+                G, P, pU: pU(), pDec: pressU()[2], T, tU: tU(), V, vU: Units.unit('speedUnit',settings),
                 red: engine.redline(), max: engine.scaleMax(), boostMax: pu === 'psi' ? bm[1] : pu === 'kpa' ? bm[2] : bm[0],
                 pro:Pro.settings(settings,selected), gearText, peakBoost: settings.get('peaks') && G.isNum(d.boost) ? pk.boost : null, xd: xdriveSplit(d),
                 shiftCall: pulls && settings.get('pullCoach') !== false ? pulls.call() : null,
@@ -1345,10 +1343,10 @@ async function startApplication(ctx,debug) {
         let profilePage=null,studioPage=null,unitPage=null;
         const Designer=require('./hz_designer');
         function studioPreview(id,q) {
-            const d=data(),g=gearText(d),pu=settings.get('pressUnit'),bm=BOOST_MAX[settings.get('boostMax')]||BOOST_MAX['2.55'];
+            const d=data(),g=gearText(d),pu=Units.get('pressUnit',settings),bm=BOOST_MAX[settings.get('boostMax')]||BOOST_MAX['2.55'];
             const s=Object.assign({},d,Instruments.presentation(settings,id),{
                 playLayout:id,studio:q,contrast:Appearance.settings(settings,ctx.display && ctx.display.isNight,false).contrast,
-                speed:V(d.speed),vUnit:settings.get('speedUnit')==='mph'?'mph':'km/h',gear:g?(g.est?'~':'')+(g.num||g.letter):'',
+                speed:V(d.speed),vUnit:Units.unit('speedUnit',settings),gear:g?(g.est?'~':'')+(g.num||g.letter):'',
                 boost:P(d.boost),boostTarget:coherent(d,['boost','boostTarget'])?P(d.boostTarget):null,
                 boostMax:pu==='psi'?bm[1]:pu==='kpa'?bm[2]:bm[0],pUnit:pU(),tUnit:tU(),
                 red:engine.redline(),max:engine.scaleMax(),coldLimit:coldZone(d.oil,engine.redline())
@@ -1452,7 +1450,7 @@ async function startApplication(ctx,debug) {
         let lastHoldView = null;
         const displayUnits = () => ({
             P, T, V, TQ, PW, pU: pU(), pDec: pressU()[2], tU: tU(), tqU: tqU(), pwU: pwU(),
-            vU: settings.get('speedUnit') === 'mph' ? 'mph' : 'km/h'
+            vU: Units.unit('speedUnit',settings)
         });
         function drawSensorPage(cv, t, d) {
             const now = Date.now();
@@ -1480,7 +1478,12 @@ async function startApplication(ctx,debug) {
             } else QMLog.drawLogger(cv, t, logger, G, { units: displayUnits() });
         }
         /* ---- Lights (qm_lights.js): a tab on the Exhaust page, private property only ---- */
-        lights = new QMLights.Lights({ signals: ctx.signals, log, settings,
+        // Convert only the UI note. The guarded module keeps its original
+        // cutoff, status text, logs and control implementation.
+        class DisplayLights extends QMLights.Lights {
+            get note() { return Units.lightNote(super.note,settings); }
+        }
+        lights = new DisplayLights({ signals: ctx.signals, log, settings,
             stopped: () => !isActive() || stopAllOn,
             parked: () => { const d = data(); if (!isActive()) return null; return G.isNum(d.speed) ? d.speed < 1 : null; } });
         const lightsEnabled = lights.enabled.bind(lights);
@@ -1539,9 +1542,9 @@ async function startApplication(ctx,debug) {
             .catch((e) => log.warn('exhaust settings: ' + e)));
 
         function qmOpts() {
-            const pu = settings.get('pressUnit'), bm = BOOST_MAX[settings.get('boostMax')] || BOOST_MAX['2.55'];
+            const pu = Units.get('pressUnit',settings), bm = BOOST_MAX[settings.get('boostMax')] || BOOST_MAX['2.55'];
             return {
-                G, P, pU: pU(), pDec: pressU()[2], T, tU: tU(), V, vU: settings.get('speedUnit') === 'mph' ? 'mph' : 'km/h',
+                G, P, pU: pU(), pDec: pressU()[2], T, tU: tU(), V, vU: Units.unit('speedUnit',settings),
                 red: engine.redline(), max: engine.scaleMax(), boostMax: pu === 'psi' ? bm[1] : pu === 'kpa' ? bm[2] : bm[0],
                 gearText, full: settings.get('dashFull') !== false, side: !!side,
             };
@@ -1608,7 +1611,7 @@ async function startApplication(ctx,debug) {
                 G.bar(cv, t, x, y + gap, w, 92, Object.assign({ label: 'Torque', value: TQ(d.torque), unit: tqU(), decimals: settings.get('torqueUnit') === 'kgm' ? 1 : 0, ramp: 'hot', peak: showPk ? TQ(pk.torque) : null, peakText: true }, tqScale()));
             };
             if (shown('boost')) {
-                const pu = settings.get('pressUnit'), psi = pu === 'psi', kpa = pu === 'kpa';
+                const pu = Units.get('pressUnit',settings), psi = pu === 'psi', kpa = pu === 'kpa';
                 const bmax = BOOST_MAX[settings.get('boostMax')] || BOOST_MAX['2.5'], pmax = psi ? bmax[1] : kpa ? bmax[2] : bmax[0];
                 G.segBar(cv, t, 24, G.TOP + 242 + half, 1062, 226 - half, {
                     label: 'Boost', value: P(d.boost), unit: pU(), decimals: pressU()[2], min: 0, max: pmax,
@@ -2109,7 +2112,7 @@ async function startApplication(ctx,debug) {
             data: (fast) => {
                 // boost from the engine unit is read fast only while the widget or the HUD shows (popups alone don't)
                 if (fast) { engineSeen = Date.now(); kickFuel(); }   // also keeps the gearbox (EGS) read going
-                const d = data(), pu = settings.get('pressUnit'), bm = BOOST_MAX[settings.get('boostMax')] || BOOST_MAX['2.55'];
+                const d = data(), pu = Units.get('pressUnit',settings), bm = BOOST_MAX[settings.get('boostMax')] || BOOST_MAX['2.55'];
                 const gr = gearText(d);
                 return Object.assign({}, visualState(d,true), ClusterDiag.selector(d,gr), {
                     proFor:name=>Pro.settings(settings,name),
@@ -2117,7 +2120,7 @@ async function startApplication(ctx,debug) {
                     power:PW(power(d).kw),powerEstimated:power(d).calc,powerU:pwU(),powerMax:PW(settings.get('maxPower')),
                     proTorque:TQ(d.torque),torqueU:tqU(),torqueMax:tqScale().max,
                     accentFor:name=>Instruments.presentation(settings,name).appearanceAccent,
-                    rpm: d.rpm, boostTarget: coherent(d, ['boost', 'boostTarget']) ? P(d.boostTarget) : null, coldLimit: coldZone(d.oil, engine.redline()), stopped: !isActive() || stopAllOn, displayProfile: settings.get('displayProfile'), shiftIndicator: settings.get('shiftIndicator'), ethanol: d.ethanol, freshness: d.freshness, speed: V(d.speed), vUnit: settings.get('speedUnit') === 'mph' ? 'mph' : 'km/h', boost: P(d.boost), peak: settings.get('peaks') && G.isNum(d.boost) ? P((peak).boost) : null,
+                    rpm: d.rpm, boostTarget: coherent(d, ['boost', 'boostTarget']) ? P(d.boostTarget) : null, coldLimit: coldZone(d.oil, engine.redline()), stopped: !isActive() || stopAllOn, displayProfile: settings.get('displayProfile'), shiftIndicator: settings.get('shiftIndicator'), ethanol: d.ethanol, freshness: d.freshness, speed: V(d.speed), vUnit: Units.unit('speedUnit',settings), boost: P(d.boost), peak: settings.get('peaks') && G.isNum(d.boost) ? P((peak).boost) : null,
                     ghost: pulls && settings.get('pullGhost') !== false ? (function () { const g = pulls.ghost(); return g ? { delta: g.delta, boost: P(g.boost) } : null; })() : null,
                     // the report pops up once you're off the throttle (not mid-run when the gearbox shifts into the next gear)
                     report: pulls && pulls.report() && !pulls.active() && !(G.isNum(d.throttle) && d.throttle > 40) ? Object.assign({}, pulls.report(), { peakP: P(pulls.report().peak), pUnit: pU(), tUnit: tU(), iatDelta: G.isNum(pulls.report().iatRise) ? (tU() === '°F' ? pulls.report().iatRise * 1.8 : pulls.report().iatRise) : null }) : null, boostMax: pu === 'psi' ? bm[1] : pu === 'kpa' ? bm[2] : bm[0], pUnit: pU(),
@@ -2145,7 +2148,7 @@ async function startApplication(ctx,debug) {
         // the ambient light follows boost and revs: settings ambientBoost, ambientShift, colours (qm_ambient.js)
         ambient = QMAmbient.start(ctx, {
             data: () => {
-                const d = data(), pu = settings.get('pressUnit'), bm = BOOST_MAX[settings.get('boostMax')] || BOOST_MAX['2.55'];
+                const d = data(), pu = Units.get('pressUnit',settings), bm = BOOST_MAX[settings.get('boostMax')] || BOOST_MAX['2.55'];
                 return { boost: P(d.boost), boostMax: pu === 'psi' ? bm[1] : pu === 'kpa' ? bm[2] : bm[0], rpm: d.rpm, red: engine.redline() };
             },
         });
