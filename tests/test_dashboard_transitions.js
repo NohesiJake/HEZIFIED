@@ -1,7 +1,9 @@
 'use strict';
 // Use the same head-unit placement and Record commands as the gallery. The
 // gallery disables the hold by default, so turn it on AFTER requiring it.
-const assert=require('assert').strict;
+const assert=require('assert').strict,fs=require('fs'),path=require('path');
+const out=process.argv[3];
+if(out)fs.mkdirSync(out,{recursive:true});
 const {draw,d,o,load,layouts,Units}=require('../tools/telemetry_gallery');
 const hold=load('qm_hold'), clock=process.hrtime;
 const valid={status:'VALID',ageMs:0}, gone={status:'UNAVAILABLE',ageMs:null};
@@ -15,7 +17,10 @@ try {
         const name=id+' '+face;
         const run=(t,patch={},options={},layout=face)=>{
             time=t;frames++;
-            return draw(id,layout,{...data,...patch},{...o,...options},false);
+            const capture=!!out && t<=100;
+            const frame=draw(id,layout,{...data,...patch},{...o,...options},capture);
+            if(capture)fs.writeFileSync(path.join(out,id+'-'+face+'-'+t+'.png'),frame.screen.png());
+            return frame;
         };
         const text=(frame,label)=>{
             const i=frame.labels.indexOf(label);

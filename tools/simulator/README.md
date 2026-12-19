@@ -2,6 +2,12 @@
 
 Windows: run Launch-HEZIFIED-Simulator.cmd. In a repository checkout first run python kit/tools/build.py --preview-only hezified. The standalone simulator package has an already-staged software runtime, so it only needs the existing Node.js installation. The launcher opens a local browser window. If it prints a URL without opening the browser, open that loopback URL.
 
+## Offline DEV04 readings
+
+Select **Main dashboard** and choose **Synthetic DME**. The default is unqualified with no oil pressure or knock data. Try SET, CLR, positive mean, Stale and Missing on any layout. SET is a sampled condition. The signed mean is shown in degrees. A zero mean cannot rule out retard on one cylinder. These synthetic display examples never authorize a query. Both B58 and S58 profiles are disabled in production.
+
+**High boost** uses 54.9 psi with a target of 55.4 psi. **Boost scale** changes the displayed range up to 80 psi. Pro dials keep their independent scale menu. Switching to metric preserves the physical range. Clear a numeric input to simulate a missing field. Reset returns to USA, AFR, 37 psi and unqualified DME.
+
 Choose **VECTOR** or **HALO** for the four-position designer. Use Street, Track, Engine or Turbo, then choose the readings at A through D. Gauge colors, display units, RPM scale and upper markers are independent per layout. The marker is a visual percentage of the gauge range. The HUD retains its compact presentation. Reset design restores the selected layout. Browser edits last for this session. Use Driver profiles in the application to save a design.
 
 The simulator opens on RACE PRO. Choose **TWIN PRO** for the dual analog design. **Gauge theme** changes the face. Expand **Instrument scales, colors and side slots** to edit each layout. **Design reference**, **42.5 PSI demo** and **Shift lights** are simulated presets. The red sector setting only paints the scale. The independent shift warning retains its own threshold.

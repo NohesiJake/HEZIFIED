@@ -60,6 +60,8 @@ nav button[data-value$="pro"]{min-width:116px;white-space:nowrap}
 <label><span id="gaugeLabel">Primary slot</span><select id="gauge"></select></label>
 <label><span id="auxLabel">Auxiliary slot</span><select id="aux"></select></label>
 <label>TRACE channel<select id="trace"></select></label>
+<label>Boost scale<select id="boostScale"></select></label>
+<label>Synthetic DME<select id="dmeFixture"></select></label>
 </div>
 <details id="studioControls" hidden open><summary>Dashboard designer</summary>
 <p>A and B are on the left. C and D are on the right. Changing the gauge or scale clears its visual warning. The warning uses a percentage of the selected range. The HUD keeps its compact readout.</p>
@@ -99,6 +101,7 @@ nav button[data-value$="pro"]{min-width:116px;white-space:nowrap}
 </section>
 <section class="panel section">
 <h2>Simulated telemetry scenarios</h2>
+<p class="note">Synthetic DME samples are for the center dashboard only. SET is a sampled condition. A zero mean can hide a single cylinder’s retard. Production checks remain off. Pro dials use their own boost scale.</p>
 <div class="scenarios" id="scenarios"></div><div class="row" style="margin-top:12px"><button id="pause" disabled>Pause motion</button><button id="reset">Reset simulator</button><small id="status">Reference telemetry active</small></div>
 </section>
 <section class="panel section">
@@ -112,7 +115,7 @@ nav button[data-value$="pro"]{min-width:116px;white-space:nowrap}
 const $=id=>document.getElementById(id);
 const names={dashboard:'Main dashboard',id7:'iDrive 7 full panel',compact:'iDrive 8 Compact',wide:'iDrive 8 Wide',big:'iDrive 8 Big',panorama:'iDrive 8 Panorama',hud:'Head-up display'};
 const titleFor=v=>v.toUpperCase().replace(/PRO$/,' PRO');
-const scenic=[['approved','Design reference'],['performance','42.5 PSI demo'],['shift','Shift lights'],['cold','Cold start'],['idle','Idle'],['normal','Normal operation'],['acceleration','Acceleration'],['gears','Gear changes'],['high','High RPM'],['warning','Warnings'],['missing','Missing telemetry'],['invalid','Invalid signals'],['stale','Stale telemetry'],['disconnected','Disconnect'],['recovered','Recovery']];
+const scenic=[['approved','Design reference'],['performance','42.5 PSI demo'],['highBoost','High boost'],['shift','Shift lights'],['cold','Cold start'],['idle','Idle'],['normal','Normal operation'],['acceleration','Acceleration'],['gears','Gear changes'],['high','High RPM'],['warning','Warnings'],['missing','Missing telemetry'],['invalid','Invalid signals'],['stale','Stale telemetry'],['disconnected','Disconnect'],['recovered','Recovery']];
 const labels={rpm:'Engine RPM',speed:'Road speed',boost:'Boost actual',boostTarget:'Boost target',oil:'Oil temperature',coolant:'Coolant temperature',gearbox:'Transmission temperature',iat:'Intake temperature',throttle:'Throttle',lambda:'AFR',ethanol:'Ethanol',lpfp:'LPFP',hpfp:'HPFP Actual',torque:'Torque',power:'Power'};
 let schema,state,prefs,slots,rendering=false,pending=false,objectUrl,frameBlob,animation=null,phase=0,resetHistory=true,started=null,sweepTimer=null,stopped=false;
 const controls=new Map();
@@ -136,6 +139,8 @@ function unit(k){
  if(k==='ethanol'||k==='throttle')return '%';return '';
 }
 function refresh(){
+ fill('boostScale',schema.boostScales.map(v=>[String(v[1]),prefs.units==='metric'?(+v[0].toFixed(2))+' bar':v[1]+' psi']),prefs.boostScale);
+ $('dmeFixture').disabled=prefs.surface!=='dashboard';
  $('selection').disabled=$('generation').value!=='id8'||prefs.surface==='hud';
  $('hud').disabled=prefs.surface!=='hud';
  const mixName=prefs.mixture==='lambda'?'Lambda':'AFR';
@@ -185,7 +190,7 @@ function buildFields(){
   const number=document.createElement('input');number.type='number';number.setAttribute('aria-label',labels[key]+' value');
   const range=document.createElement('input');range.type='range';range.min=lo;range.max=hi;range.step=step;range.setAttribute('aria-label',labels[key]);
   range.oninput=()=>{halt();prefs.status='normal';$('status').textContent='Manual telemetry';state[key]=Number(range.value);refresh();request()};
-  number.onchange=()=>{halt();prefs.status='normal';$('status').textContent='Manual telemetry';const n=conv(key,Number(number.value),true);state[key]=Math.max(lo,Math.min(hi,n));refresh();request()};
+  number.onchange=()=>{halt();prefs.status='normal';$('status').textContent='Manual telemetry';const n=conv(key,number.valueAsNumber,true);state[key]=Number.isFinite(n)?Math.max(lo,Math.min(hi,n)):null;refresh();request()};
   field.append(label,number,range);$('telemetry').append(field);controls.set(key,{range,number,unit:u});
  }
  for(const [id,title,opts] of [['gear','Gear',['P','R','N','D','1','2','3','4','5','6','7','8','9','10']],['brake','Brake',['off','on']]]){
@@ -336,7 +341,7 @@ function bindTransport(){
 }
 async function init(){
  schema=await (await fetch('/schema')).json();$('version').textContent='v'+schema.build+' · Interactive desktop simulator';
- slots=structuredClone(schema.layoutDefaults);state={...schema.scenarios.reference};prefs={layout:'phantom',surface:'dashboard',units:'imperial',mixture:'afr',theme:'night',accent:'phantom',profile:'custom',gauge:'gearbox',aux:'off',trace:'boost',status:'normal'};
+ slots=structuredClone(schema.layoutDefaults);state={...schema.scenarios.reference};prefs={layout:'phantom',surface:'dashboard',units:'imperial',mixture:'afr',theme:'night',accent:'phantom',profile:'custom',gauge:'gearbox',aux:'off',trace:'boost',status:'normal',dmeFixture:'dme-unqualified',boostScale:'37'};
  for(const [name,values] of Object.entries({...schema.studioPresets,'Reset design':null})){
    const b=document.createElement('button');b.textContent=name;
    b.onclick=()=>{const v=prefs.layout;
@@ -354,6 +359,7 @@ async function init(){
    sel.onchange=()=>{prefs[sel.id]=slots[prefs.layout][sel.id]=sel.value;designChange(sel.id);refresh();request()};
  }
  for(const v of schema.layouts){const b=document.createElement('button');b.textContent=titleFor(v);b.dataset.value=v;b.onclick=()=>{selectLayout(v);refresh();request()};$('layouts').append(b)}
+ fill('dmeFixture',Object.entries(schema.dmeFixtures),'dme-unqualified');
  fill('surface',schema.surfaces.map(x=>[x,names[x]]),'dashboard');fill('accent',schema.accents,'phantom');fill('profile',schema.profiles,'custom');
  fill('gauge',schema.gauges,'gearbox');fill('aux',schema.gauges,'off');fill('trace',schema.traces,'boost');
  for(const field of schema.proFields.filter(f=>f.key.startsWith('pro'))){
@@ -362,11 +368,11 @@ async function init(){
    fill(field.key,field.options,field.options[0][0]);
    sel.onchange=()=>{prefs[field.key]=slots[prefs.layout][field.key]=sel.value;presetColor(field.key);refresh();request()};
  }
- for(const k of ['surface','units','mixture','theme','accent','profile','gauge','aux','trace'])$(k).onchange=()=>{if(k==='surface')chooseSurface($(k).value);else prefs[k]=$(k).value;if(['gauge','aux','accent'].includes(k))slots[prefs.layout][k]=prefs[k];designChange(k);presetColor(k);refresh();request()};
+ for(const k of ['surface','units','mixture','theme','accent','profile','gauge','aux','trace','boostScale','dmeFixture'])$(k).onchange=()=>{if(k==='surface')chooseSurface($(k).value);else prefs[k]=$(k).value;if(['gauge','aux','accent'].includes(k))slots[prefs.layout][k]=prefs[k];designChange(k);presetColor(k);refresh();request()};
  buildFields();buildColors();bindTransport();
  for(const [k,title] of scenic){const b=document.createElement('button');b.textContent=title;if(['warning','missing','invalid','stale','disconnected'].includes(k))b.className='danger';b.onclick=()=>scenario(k);$('scenarios').append(b)}
  $('pause').onclick=()=>{halt();$('status').textContent='Motion paused'};
- $('reset').onclick=()=>{halt();resetTransport();if(sweepTimer!==null)clearTimeout(sweepTimer);sweepTimer=null;started=null;slots=structuredClone(schema.layoutDefaults);state={...schema.scenarios.reference};prefs.layout='phantom';prefs.status='normal';prefs.units='imperial';prefs.theme='night';prefs.accent='phantom';prefs.profile='custom';prefs.gauge='gearbox';prefs.aux='off';prefs.trace='boost';prefs.surface='dashboard';for(const k of ['surface','units','theme','accent','profile','gauge','aux','trace'])$(k).value=prefs[k];selectLayout('phantom');$('status').textContent='Reference telemetry reset';resetHistory=true;refresh();request()};
+ $('reset').onclick=()=>{halt();resetTransport();if(sweepTimer!==null)clearTimeout(sweepTimer);sweepTimer=null;started=null;slots=structuredClone(schema.layoutDefaults);state={...schema.scenarios.reference};prefs.layout='phantom';prefs.status='normal';prefs.units='imperial';prefs.theme='night';prefs.accent='phantom';prefs.profile='custom';prefs.gauge='gearbox';prefs.aux='off';prefs.trace='boost';prefs.dmeFixture='dme-unqualified';prefs.boostScale='37';prefs.mixture='afr';prefs.surface='dashboard';for(const k of ['surface','units','mixture','dmeFixture','theme','accent','profile','gauge','aux','trace'])$(k).value=prefs[k];selectLayout('phantom');$('status').textContent='Reference telemetry reset';resetHistory=true;refresh();request()};
  $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('preview').requestFullscreen();
  $('capture').onclick=()=>{if(!frameBlob)return;const url=URL.createObjectURL(frameBlob),a=document.createElement('a');a.href=url;a.download='HEZIFIED-'+prefs.layout+'-'+prefs.surface+'-DEMO.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)};
  $('sweep').onclick=sweep;$('quit').onclick=async()=>{halt();clearTimeout(recoveryTimer);stopped=true;pending=false;if(sweepTimer!==null)clearTimeout(sweepTimer);await fetch('/quit',{method:'POST'});$('message').textContent='Simulator stopped. You can close this page.';};

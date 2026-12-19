@@ -49,6 +49,11 @@ try { load('qm_hold').setOn(false); } catch (error) { if (!upstream) throw error
 const fixtureKeys = Object.keys(d);
 d.freshness = Object.fromEntries(fixtureKeys.map(key => [key, {status: d[key] == null ? (scenario==='invalid'?'INVALID':scenario==='stale'?'STALE':scenario==='unsupported'?'UNSUPPORTED':'UNAVAILABLE') : 'VALID', ageMs: d[key] == null ? null : 0, source:'Synthetic fixture'}]));
 if (!upstream) {
+    if(f.dmeState)require('./simulator/render').syntheticDme(d,f);
+    if(f.custom)Object.assign(o,{appearanceAccent:'purple',gaugeChoice:'iat',auxChoice:'hpfp',
+        appearance:{primary:'purple',secondary:'ice',needle:'orange',bar:'ice'},
+        pro:{custom:{needle:'#ff9b54',bar:'#52e3ff',value:'#f7ede2',face:'#54257c'}},
+        studio:{dashGauge:'iat',dashAux:'hpfp',studioC:'oil',studioD:'gearbox',rangeA:'4'}});
     if(fs.existsSync(path.join(stage,'source/javascript/hz_units.js'))){
         const u=load('hz_units');u.bind({get:k=>(f.metric?u.metric:u.usa)[k]});
     }
@@ -61,6 +66,12 @@ if (!upstream) {
     if(f.metric)Object.assign(o,{pU:'bar',pDec:2,P:n=>n,T:n=>n,V:n=>n,tU:'°C',vU:'km/h',boostMax:2.55,
         power:map(o.power,n=>n*0.7456998715822702),powerU:'kW',powerMax:447,peakPower:map(o.peakPower,n=>n*0.7456998715822702),
         torque:map(o.torque,n=>n*1.3558179483314004),torqueU:'Nm',torqueMax:902,peakTorque:map(o.peakTorque,n=>n*1.3558179483314004)});
+    if(f.boostScalePsi){
+        const scale=Object.values(load('hz_units').BOOST_MAX).find(v=>v[1]===f.boostScalePsi);
+        if(!scale)throw Error('Unknown boost scale');
+        o.boostMax=scale[f.metric?0:1];
+        o.pro=Object.assign({},o.pro,{proBoost:String(f.boostScalePsi)});
+    }
     Date.now=()=>scenario==='flashOff'?180:0;
 }
 const layouts = upstream ? ['upstream'] : ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace', 'twinpro', 'racepro', 'vector', 'halo'];

@@ -179,6 +179,7 @@ def validate_build(package, full_gallery=False):
         fixtures = load(ROOT / 'tests/telemetry-fixtures.json')
         for scenario in fixtures:
             run('node', 'tools/display_matrix.js', STAGE, 'preview/matrix', scenario)
+            run('node', 'tools/telemetry_gallery.js', STAGE, 'preview/centers/' + scenario, scenario)
             if scenario != 'comparison':
                 run('node', 'tools/preview_layouts.js', STAGE, 'preview/scenarios/' + scenario, scenario)
     for name in ('phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace', 'twinpro', 'racepro', 'vector', 'halo', 'compare'):

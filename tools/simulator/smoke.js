@@ -32,6 +32,18 @@ async function smoke(){
             unique.add(crypto.createHash('sha256').update(b).digest('hex'));
         }
         assert.equal(unique.size,84,'all twelve layouts must be distinct on seven surfaces');
+        assert.equal(Object.keys(schema.dmeFixtures).length,6);
+        assert(schema.boostScales.some(v=>v[1]===80));
+        for(const layout of schema.layouts){
+            const images={};
+            for(const dmeFixture of Object.keys(schema.dmeFixtures))
+                images[dmeFixture]=await frame({layout,surface:'dashboard',dmeFixture,boostScale:'80'},schema.scenarios.highBoost,null,null,true);
+            assert(!images['dme-set'].equals(images['dme-clr']),layout);
+            assert(!images['dme-set'].equals(images['dme-positive']),layout);
+            for(const missing of ['dme-missing','dme-stale','dme-unqualified'])
+                assert(!images['dme-set'].equals(images[missing]),layout+' '+missing);
+        }
+        console.log('72 synthetic DME dashboard exports passed on the 80 psi setting.');
         const p={layout:'trace',surface:'dashboard',theme:'day',units:'metric',accent:'ice',gauge:'ethanol',aux:'hpfp'};
         const one=await frame(p,schema.scenarios.reference);
         for(const status of ['missing','stale','disconnected'])assert(!(await frame({...p,status},schema.scenarios.reference)).equals(one));

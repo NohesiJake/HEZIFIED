@@ -65,6 +65,22 @@ function simulatedOutput(diag, surface, config, data) {
     return wait(result.shown === expected ? 'Renderer reports shown' : 'Awaiting layer acknowledgement');
 }
 
+// Test-only data at the presentation boundary. No diagnostic reader,
+// approval table or production setting is used or changed by the simulator.
+function syntheticDme(d,fixture) {
+    const mode=fixture.dmeState;
+    const status=mode==='synthetic'?'VALID':mode==='stale'?'STALE':mode==='missing'?'UNAVAILABLE':'UNSUPPORTED';
+    for(const key of ['oilPressure','knock','knockRetard']){
+        const value=fixture[key];
+        d[key]=(status==='VALID'||status==='STALE')&&Number.isFinite(value)?value:null;
+        d.freshness[key]={status:status==='VALID'&&d[key]==null?'UNAVAILABLE':status,
+            ageMs:status==='STALE'?1000:d[key]==null?null:0,source:'Synthetic fixture'};
+    }
+    if(Array.isArray(fixture.misfire)){
+        d.misfire=fixture.misfire.slice();
+        d.freshness.misfire={status:'VALID',ageMs:0,source:'Synthetic fixture'};
+    }
+}
 function create(stage, fixtureFile) {
     const load = name => require(path.join(stage,'source/javascript',name));
     const spec = JSON.parse(fs.readFileSync(path.join(stage,'source/javascript/kit/app-spec.json'),'utf8'));
@@ -86,10 +102,16 @@ function create(stage, fixtureFile) {
             boost:bar(f.boostPsi),boostTarget:bar(f.targetPsi),oil:c(f.oilF),coolant:c(f.coolantF),
             gearbox:c(f.gearboxF),iat:c(f.intakeF),throttle:f.throttle,lambda:f.lambda,ethanol:f.ethanol,
             lpfp:f.lpfp,hpfp:f.hpfp,torque:finite(f.torqueLbFt,x=>x*1.3558179483314004),power:finite(f.powerHp,x=>x*0.7456998715822702),
-            brakeOn:!!f.brakeOn};
+            peakBoost:bar(f.peakPsi),peakPower:finite(f.peakPowerHp,x=>x*0.7456998715822702),
+            peakTorque:finite(f.peakTorqueLbFt,x=>x*1.3558179483314004),brakeOn:!!f.brakeOn};
     }
+    const dmeFixtures={
+        'dme-unqualified':'Unqualified · off','dme-set':'SET · −1.5° mean','dme-clr':'CLR · 0.0° mean',
+        'dme-positive':'SET · +1.1° mean','dme-stale':'Stale · 1 second','dme-missing':'Missing'
+    };
     const scenarios={cold:scenario('cold'),idle:scenario('idle'),normal:scenario('normal'),high:scenario('redline'),
         warning:scenario('warning-shift'),recovered:scenario('recovered'),reference:scenario('comparison')};
+    scenarios.highBoost=scenario('high-boost');
     scenarios.performance=Object.assign({}, scenarios.reference,{rpm:6500,gear:'4',speed:120/0.621371192237334,boost:bar(42.5),ethanol:70,lpfp:bar(76),throttle:100});
     scenarios.approved=Object.assign({}, scenarios.reference,{rpm:4100,gear:'3',speed:62/0.621371192237334,boost:bar(12.4),ethanol:72,lpfp:bar(76),throttle:68,lambda:.82,oil:c(215),coolant:c(194),iat:c(85)});
     scenarios.shift=Object.assign({}, scenarios.approved,{rpm:7200,gear:'4',speed:117/0.621371192237334});
@@ -119,6 +141,7 @@ function create(stage, fixtureFile) {
         d.brakeOn=missing?null:!!raw.brakeOn; d.awd=missing?null:'_4WD_ALTERNATIV';
         d.powerCalc=d.power; d.freshness=Object.fromEntries(Object.keys(d).map(k=>[k,{status:d[k]==null?(status==='stale'?'STALE':status==='invalid'?'INVALID':'UNAVAILABLE'):'VALID',
             ageMs:d[k]==null?(status==='stale'?20000:null):0,source:'Synthetic simulator'}]));
+        if(!missing)syntheticDme(d,resolve(choose(p.dmeFixture,Object.keys(dmeFixtures),'dme-unqualified')));
         // The desktop canvas models a fresh RPM signal only in normal mode.
         // Keep the source and DEMO label explicit. Never ship a simulated
         // signal exception in the app or light the strip for missing samples.
@@ -145,12 +168,15 @@ function create(stage, fixtureFile) {
         const channel=choose(p.trace,opts('traceChannel').map(x=>x[0]),'boost');
         if(input.reset)history=load('hz_instruments').history();
         const graph=history(d,Number(process.hrtime.bigint()/1000000n),channel,8,true);
+        const scale=Object.values(units.BOOST_MAX).find(v=>String(v[1])===p.boostScale)||units.BOOST_MAX['2.55'];
+        const peak=(key,v)=>Number.isFinite(raw[key]) && Number.isFinite(v) && raw[key]>=v?raw[key]:null;
         const options={G,P,T,V,pU:metric?'bar':'psi',pDec:metric?2:1,tU:metric?'°C':'°F',vU:metric?'km/h':'mph',
-            red:7200,max:8000,boostMax:metric?2.55:37,playLayout:layout,
+            red:7200,max:8000,boostMax:scale[metric?0:1],playLayout:layout,
             gearText:x=>x.gear?{letter:'D',num:String(x.gear),est:false}:x.gearMode?{letter:x.gearMode,num:'',est:false}:null,
-            peakBoost:d.boost,xd:missing?null:{rear:70,nm:204},demo:true,torque:finite(d.torque,x=>metric?x:x/1.3558179483314004),
+            peakBoost:peak('peakBoost',d.boost),xd:missing?null:{rear:70,nm:204},demo:true,torque:finite(d.torque,x=>metric?x:x/1.3558179483314004),
             torqueU:metric?'Nm':'lb-ft',torqueMax:metric?902:665,power:finite(d.power,x=>metric?x:x/0.7456998715822702),
-            powerU:metric?'kW':'HP',powerMax:metric?447:600,peakTorque:null,peakPower:null,peakG:null,
+            powerU:metric?'kW':'HP',powerMax:metric?447:600,peakTorque:finite(peak('peakTorque',d.torque),x=>metric?x:x/1.3558179483314004),
+            peakPower:finite(peak('peakPower',d.power),x=>metric?x:x/0.7456998715822702),peakG:null,
             full:false,coldLimit:d.oil!=null&&d.oil<50?4500:null,contrast:p.theme==='day'?'day':'night',
             appearanceAccent:accent,displayProfile:profile,gaugeChoice:gauge,auxChoice:aux,
             shiftIndicator:'segments',graph,oilWarn:120,coolantWarn:110,gearboxWarn:115,iatWarn:60,
@@ -175,7 +201,7 @@ function create(stage, fixtureFile) {
             play(rec.words(),cv);return cv;
         }
         const state=Object.assign({},d,options,{design:'hezified',gear,speed:V(d.speed),vUnit:options.vU,tUnit:options.tU,pUnit:options.pU,
-            boost:P(d.boost),boostTarget:P(d.boostTarget),peak:null,brake:d.brakeOn});
+            boost:P(d.boost),boostTarget:P(d.boostTarget),peak:P(options.peakBoost),brake:d.brakeOn});
         if(surface==='id7'){
             const cv=new Canvas(1920,720);
             ['left','centre','right'].forEach((part,i)=>{
@@ -218,8 +244,8 @@ function create(stage, fixtureFile) {
             return 1/reading.level;
         });
     }
-    const schema={ranges,studioFields,studioLayouts:Studio.layouts,studioPresets:Studio.presets,proFields,version:spec.version,build:load('hz_build').label(spec),layouts,surfaces,limits,scenarios,layoutDefaults,
+    const schema={dmeFixtures,boostScales:Object.values(load('hz_units').BOOST_MAX),ranges,studioFields,studioLayouts:Studio.layouts,studioPresets:Studio.presets,proFields,version:spec.version,build:load('hz_build').label(spec),layouts,surfaces,limits,scenarios,layoutDefaults,
         accents:opts('appearanceAccent'),gauges:opts('dashGaugePhantom'),profiles:opts('displayProfile'),traces:opts('traceChannel')};
     return {render,schema};
 }
-module.exports={create,layouts,limits,customColors,simulatedOutput};
+module.exports={create,layouts,limits,customColors,simulatedOutput,syntheticDme};

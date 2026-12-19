@@ -71,7 +71,7 @@ function viewer(out,names) {
         return '<section '+(i===0?'':'hidden')+'>'+panels.join('')+'</section>';
     }).join('');
     const html=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>HEZIFIED · Dashboard comparison</title><style>
+    <title>HEZIFIED · Offline simulation · ${scenario}</title><style>
     *{box-sizing:border-box}body{margin:0;font:14px var(--font-sans,system-ui);color:var(--foreground,#162033)}
     nav{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}button{font:inherit;color:inherit;cursor:pointer}
     nav button{border:1px solid var(--border,#bac6d4);background:transparent;min-height:34px;border-radius:7px;font-size:11px;font-weight:650}
@@ -82,7 +82,7 @@ function viewer(out,names) {
     img{width:100%;height:auto;display:block}p{margin:10px 0 4px;line-height:1.45;font-size:12px}
     section.zoom{display:block}section.zoom .expand{cursor:zoom-out;width:100%}
     @media(max-width:570px){nav{grid-template-columns:repeat(3,1fr)}section{grid-template-columns:1fr}}
-    </style></head><body><nav aria-label="Select a dashboard">${buttons}</nav>${sections}
+    </style></head><body><p><strong>HEZIFIED</strong> · Offline simulation · ${scenario}</p><nav aria-label="Select a dashboard">${buttons}</nav>${sections}
     <p>Offline simulation · ${scenario} · Select a dashboard, then click a display to switch between paired and full-width views. Dashes indicate unavailable readings.</p>
     <script>
     const rows=Array.from(document.querySelectorAll('section')), tabs=Array.from(document.querySelectorAll('nav button'));
@@ -95,6 +95,7 @@ function viewer(out,names) {
 function gallery(out) {
     fs.mkdirSync(out,{recursive:true});
     const names=layouts.map(x=>x.toUpperCase().replace('PRO',' PRO'));
+    const report={scenario,synthetic:true,frames:[]};
     let sheet;
     for(const [i,layout] of layouts.entries()){
         const row=i%4;
@@ -109,15 +110,29 @@ function gallery(out) {
         const y=68+row*568;
         sheet.text(names[i],30,y+37,25,'#e7f2ff',{font:'bold'});
         for(const [j,id] of Object.keys(faces).entries()){
-            const {screen}=draw(id,layout,d,o,true);
+            const {screen,boxes}=draw(id,layout,d,o,true);
+            const fields=load('hz_telemetry').snapshot(d,o).items;
+            const selected={};
+            for(const k of ['knock','knockRetard','oilPressure']){
+                const item=fields[k], idx=boxes.findIndex(b=>b.str===item.label);
+                const value=boxes[idx+1].str===item.unit?boxes[idx+2].str:boxes[idx+1].str;
+                assert(idx>=0 && (value===item.text || value===item.text+item.unit),
+                    id+' '+layout+' '+scenario+' '+k+' '+value+' / '+item.text);
+                selected[k]=item.text;
+            }
+            const pl=placement(id);
+            report.frames.push({id,layout,width:screen.w,height:screen.h,scale:pl.scale,
+                textCount:boxes.length,minimumLogicalSize:Math.min(...boxes.map(b=>b.n)),
+                dme:selected,boxes});
             fs.writeFileSync(path.join(out,id+'-'+layout+'.png'),screen.png());
             const width=1410, height=screen.h*width/screen.w;
             sheet.drawImage(screen.d,screen.w,screen.h,30+j*1450,y+45+(520-height)/2,width,height);
         }
         if(row===3)fs.writeFileSync(path.join(out,'pair-'+(1+Math.floor(i/4))+'.png'),sheet.png());
     }
+    fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report));
     viewer(out,names);
     console.log('Rendered 12 dashboard pairs on ID7 and ID8 • '+scenario);
 }
-module.exports={draw,layouts,load,d,o,Units};
+module.exports={draw,layouts,load,d,o,Units,placement};
 if(require.main===module)gallery(path.resolve(process.argv[3]||'preview/telemetry'));

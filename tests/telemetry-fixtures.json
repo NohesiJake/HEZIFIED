@@ -2,7 +2,7 @@
   "comparison": {"rpm": 6500, "speedMph": 100, "gear": 4, "gearMode": "S", "boostPsi": 28, "targetPsi": 29, "oilF": 215, "coolantF": 195, "intakeF": 85, "gearboxF": 176, "throttle": 100, "brakeOn": false, "gLat": 0.27, "gLong": 0.31, "lambda": 0.82, "powerHp": 493, "torqueLbFt": 487, "peakPsi": 30, "peakPowerHp": 520, "peakTorqueLbFt": 514, "peakG": 0.79, "hpfp": 207, "lpfp": 5.1, "ethanol": 42.3},
   "idle": {"rpm": 740, "speedMph": 0, "gear": null, "gearMode": "P", "boostPsi": 0, "targetPsi": 0, "throttle": 0, "gLat": 0, "gLong": 0, "lambda": 1, "powerHp": 0, "torqueLbFt": 0},
   "cold": {"rpm": 1800, "speedMph": 23, "gear": 2, "boostPsi": 1.5, "oilF": 91, "coolantF": 101, "intakeF": 64, "throttle": 19, "powerHp": 40, "torqueLbFt": 88},
-  "normal": {"rpm": 2600, "speedMph": 55, "gear": 6, "boostPsi": 3, "throttle": 24, "powerHp": 92, "torqueLbFt": 186, "lambda": 1},
+  "normal": {"targetPsi": 3.2, "rpm": 2600, "speedMph": 55, "gear": 6, "boostPsi": 3, "throttle": 24, "powerHp": 92, "torqueLbFt": 186, "lambda": 1},
   "redline": {"rpm": 7350, "speedMph": 100, "gear": 4, "boostPsi": 30, "throttle": 100},
   "shift": {"rpm": 4860, "speedMph": 96, "gear": 4, "gearMode": "M", "throttle": 100, "shiftCall": {"word": "SPOT ON", "tone": "green", "rpm": 6900, "from": 3, "to": 4}},
   "warning": {"rpm": 5850, "speedMph": 92, "gear": 4, "oilF": 257, "coolantF": 239, "intakeF": 151, "boostPsi": 36, "peakPsi": 36, "lambda": 1.12},
@@ -27,8 +27,17 @@
   "neutral": {"extends": "idle", "gearMode": "N"},
   "reverse": {"extends": "idle", "gearMode": "R", "speedMph": 3},
   "unknownGear": {"gearMode": null, "gear": null},
-  "maximum": {"rpm": 12000, "speedMph": 245, "gear": 8, "gearMode": "M", "oilF": 338, "intakeF": 230, "gearboxF": 320, "coolantF": 320, "targetPsi": 58, "boostPsi": 58, "peakPsi": 58, "ethanol": 100, "hpfp": 350, "lambda": 1.6, "lpfp": 15, "powerHp": 1240, "torqueLbFt": 1040},
+  "maximum": {"rpm": 12000, "speedMph": 245, "gear": 8, "gearMode": "M", "oilF": 338, "intakeF": 230, "gearboxF": 320, "coolantF": 320, "targetPsi": 58, "boostPsi": 58, "peakPsi": 58, "ethanol": 100, "hpfp": 350, "lambda": 1.6, "lpfp": 15, "powerHp": 1240, "torqueLbFt": 1040, "peakPowerHp": 1240, "peakTorqueLbFt": 1040},
   "triple": {"speedMph": 188},
   "peak": {"extends": "normal", "peakPsi": 33.6},
-  "flashOff": {"extends": "redline"}
+  "flashOff": {"extends": "redline"},
+  "high-boost": {"extends": "high", "boostPsi": 54.9, "targetPsi": 55.4, "peakPsi": 55.6, "boostScalePsi": 80},
+  "custom": {"extends": "normal", "custom": true, "boostScalePsi": 80, "ethanol": 68.5},
+  "dme-set": {"extends": "normal", "dmeState": "synthetic", "oilPressure": 4.75, "knock": 1, "knockRetard": -1.5, "misfire": [0,0,0,0,0,0]},
+  "dme-clr": {"extends": "dme-set", "knock": 0, "knockRetard": 0},
+  "dme-positive": {"extends": "dme-set", "metric": true, "knockRetard": 1.125},
+  "dme-zero": {"extends": "dme-clr", "rpm": 0, "gear": null, "gearMode": "P", "speedMph": 0, "boostPsi": 0, "targetPsi": null, "oilPressure": 0, "peakPsi": null, "peakPowerHp": null, "peakTorqueLbFt": null, "powerHp": 0, "torqueLbFt": 0, "throttle": 0, "lambda": null},
+  "dme-stale": {"extends": "dme-set", "dmeState": "stale"},
+  "dme-missing": {"extends": "normal", "dmeState": "missing"},
+  "dme-unqualified": {"extends": "dme-set", "dmeState": "unqualified"}
 }

@@ -18,7 +18,7 @@ async function until(fn,limit=200){
     const profile=fs.mkdtempSync(path.resolve('preview','hezified-browser-'));
     const download=fs.mkdtempSync(path.resolve('preview','simulator-download-'));
     const browser=spawn(chrome,['--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check','--disable-background-networking',
-        '--disable-component-update','--disable-sync','--disable-extensions','--disable-default-apps',
+        '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--disable-component-update','--disable-sync','--disable-extensions','--disable-default-apps',
         '--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+profile,
         '--window-size=1440,1080',url],{stdio:['ignore','ignore','pipe'],windowsHide:true});
     let browserError='';browser.stderr.on('data',b=>{browserError=(browserError+b.toString()).slice(-1600)});
@@ -34,6 +34,17 @@ async function until(fn,limit=200){
         const js=async expression=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.text);return r.result.value;};
         await until(()=>js("document.querySelector('#frame').naturalWidth===1600 && document.querySelectorAll('#layouts button').length===12"));
         assert(await js("prefs.layout==='racepro'&&state.rpm===4100&&state.gear==='3'"));
+        const select=async (id,value)=>js("(()=>{const el=document.getElementById('"+id+"');el.value='"+value+"';el.dispatchEvent(new Event('change'));return true})()");
+        assert(await js("prefs.dmeFixture==='dme-unqualified' && prefs.boostScale==='37'"));
+        await select('boostScale','80');
+        await select('dmeFixture','dme-set');
+        await until(()=>js("!pending&&!rendering&&prefs.boostScale==='80'&&prefs.dmeFixture==='dme-set'"));
+        await select('units','metric');
+        assert(await js("document.querySelector('#boostScale option:checked').textContent.includes('bar') && prefs.boostScale==='80'"));
+        await select('dmeFixture','dme-clr');await select('units','imperial');
+        await js("scenario('highBoost');true");
+        assert(await js("prefs.dmeFixture==='dme-clr'&&Math.abs(state.boost*14.5038-54.9)<.01"));
+        await select('dmeFixture','dme-unqualified');await select('boostScale','37');
         await js("scenario('performance');true");
         await until(()=>js("!pending&&!rendering&&Math.abs(state.boost*14.5038-42.5)<.01&&state.rpm===6500"));
         for(const [key,value] of [['accent','yellow'],['proRpm','10000'],['proNeedle','white'],['proL3','hpfp']]){
@@ -97,7 +108,6 @@ async function until(fn,limit=200){
         await js("document.querySelector('#capture').click();true");
         await until(()=>fs.readdirSync(download).some(n=>n.endsWith('.png')));
         for(const n of fs.readdirSync(download).filter(n=>n.endsWith('.png'))){const data=fs.readFileSync(path.join(download,n));assert.equal(data.readUInt32BE(16),1600);}
-        const select=async (id,value)=>js("(()=>{const el=document.getElementById('"+id+"');el.value='"+value+"';el.dispatchEvent(new Event('change'));return true})()");
         const outcome=async message=>until(()=>js("!pending&&!rendering&&document.getElementById('outcome').textContent.includes('"+message+"')"));
         await js("document.getElementById('g80').click();true");
         await outcome('Selection unknown');
@@ -123,6 +133,7 @@ async function until(fn,limit=200){
         console.log('Browser: generation, G80 and X3 presets, missing signals, HUD, peer, hold, renderer reconnection and selection passed');
         await js("document.querySelector('#reset').click();true");
         await until(()=>js("document.querySelector('#surface-title').textContent.includes('PHANTOM') && document.querySelector('#frame').naturalWidth===1600"));
+        assert(await js("prefs.dmeFixture==='dme-unqualified' && prefs.boostScale==='37' && prefs.mixture==='afr'"));
         assert(await js("!prefs.custom&&!Object.keys(slots.twinpro.custom).length&&!Object.keys(slots.racepro.custom).length"));
         await delay(700);
         const pt=await js("(()=>{const r=document.querySelector('#full').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()");
