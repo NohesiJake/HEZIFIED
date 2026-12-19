@@ -1057,7 +1057,12 @@ function testVisuals() {
     }
     picture('partial-report', 600, 470, (cv) => cluster.drawPopup(cv, { kind: 'pull', r: report() }), ['INSUFFICIENT DATA', 'CHECK DATA COVERAGE', 'SPOT ON'], ['CLEAN PULL']);
 }
-try {
+// The endurance worker has its own clock, module cache and mock wire. The
+// normal test command always runs the entire suite below.
+const worker=require('worker_threads');
+if(!worker.isMainThread && worker.workerData && worker.workerData.offlineRecovery===true){
+    module.exports={harness,active:()=>activeCallbacks.filter(t=>t.active).length};
+} else try {
     testID8FirstPixels(); testPanelRecovery();
     testRendererGuard(); testMissingRenderer(); testProtocol0911(); testDeliveryEvidence(); testRecoveryBounds(); testSupport(); testObservedTransitions(); testSubscriptionEvidence(); testLifecycle(); testDefault(); testDisabled(); testOwnershipAndRecovery(); testPopupsAndSurfaces(); testDashboards(); testVisuals(); testSurfaceExtremes();
     console.log('Cluster delivery, ownership, restart, popup priorities and extended display bounds checks passed');
