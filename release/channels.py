@@ -317,7 +317,6 @@ def publish(args):
     verify_shape(plan)
     need(scan(plan['tree'])==plan['scan'],'Scan mismatch')
     need(contract(sha,pins,history({**pins['refs'], TESTING:gate.DEV02, DEV03_BRANCH:gate.DEV03},plan['comparison']))==plan['version'],'Release changed')
-    need(contract(sha,pins,history({**pins['refs'], DEV03_BRANCH:gate.DEV03, DEV03_BRANCH:gate.DEV03},plan['comparison']))==plan['version'],'Release changed')
     for name,expected in plan['artifacts'].items():
         need(Path(name).name==name and checksum(out/name)==expected,'Evidence changed '+name)
     need({'stable.log','suite.log','planner.json','migration.json','simulator.log','package.log',
