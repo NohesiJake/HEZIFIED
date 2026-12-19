@@ -115,7 +115,55 @@ function testMigration(dir) {
     assert.equal(bad.get('playLayout'),'phantom');assert.equal(bad.get('tankSize'),bad.item('tankSize').default);
     fs.writeFileSync(file,'{bad json');
     const broken=new Settings(spec.settings);
-    assert(broken.readFailure);Session.choose(broken);
+    assert(broken.readFailure);const safeBroken=Session.choose(broken);
+    assert(!safeBroken.active(),'unreadable settings must start inactive');
+    const backup=file+'.damaged';
+    assert.equal(fs.readFileSync(backup,'utf8'),'{bad json');
+    const historyBefore=fs.readFileSync(history,'utf8');
+    broken.set('hezifiedActive',true,'user');broken.set('hud','on','user');
+    broken.resetDefaults();broken.restore(0);
+    assert(!safeBroken.active());assert(safeBroken.locked('hud'));
+    assert.equal(fs.readFileSync(history,'utf8'),historyBefore);
+    assert.equal(fs.readFileSync(file,'utf8'),'{bad json');
+    const again=new Settings(spec.settings);
+    assert(again.readFailure);assert(again.backupSaved);
+    fs.writeFileSync(file,'null');
+    const changed=new Settings(spec.settings);
+    assert(changed.readFailure);assert(!Session.choose(changed).active());
+    assert.equal(fs.readFileSync(backup,'utf8'),'{bad json');
+    assert.equal(fs.readFileSync(backup+'.1','utf8'),'null');
+    const invalid=Buffer.concat([Buffer.from('{"note":"'),Buffer.from([255]),Buffer.from('"}')]);
+    fs.writeFileSync(file,invalid);
+    again.load();
+    assert(again.readFailure && again.backupSaved);
+    assert.deepStrictEqual(fs.readFileSync(backup+'.2'),invalid);
+    for(let i=0;i<4;i++){
+        const bytes=Buffer.from([255,i,0]);
+        fs.writeFileSync(file,bytes);
+        again.load();
+        const guard=Session.choose(again);
+        again.set('hezifiedActive',true,'user');
+        assert(again.readFailure && !again.backupSaved && !guard.active() && guard.locked('arm'));
+        assert.deepStrictEqual(fs.readFileSync(file),bytes);
+        assert(!fs.existsSync(backup+'.3'));
+    }
+    const originalOpen=fs.openSync;
+    let copies=0;
+    try {
+        fs.openSync=(dest,...args)=>{
+            if(dest===backup && args[0]==='wx'){copies++;throw Object.assign(new Error('full'),{code:'ENOSPC'});}
+            return originalOpen(dest,...args);
+        };
+        again.load();
+        assert(again.readFailure && !again.backupSaved && copies===1);
+    } finally {fs.openSync=originalOpen;}
+    assert.deepStrictEqual(fs.readFileSync(backup+'.2'),invalid);
+    assert.deepStrictEqual(fs.readFileSync(file),Buffer.from([255,3,0]));
+    write({hezifiedActive:true,hud:'on',arm:'on'});
+    again.load();
+    assert(!again.readFailure && Session.choose(again).active());
+    assert.equal(again.get('hud'),'off');assert.equal(again.get('arm'),'off');
+    fs.writeFileSync(file,'{bad json');
     assert.equal(broken.get('arm'),'off');assert.equal(fs.readFileSync(file,'utf8'),'{bad json');
     console.log(cases.length+' session cases, production file migration, history, load, replacement, memory-only, failed setters and corrupt settings passed');
 }
@@ -157,7 +205,7 @@ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hezified-migration-'));
 try {testMigration(dir);testSport();}
 finally {
     // Only remove this test's files. Leave unexpected output for inspection.
-    for(const name of ['settings.json','settings-history.json']) {
+    for(const name of ['settings.json','settings-history.json','settings.json.damaged','settings.json.damaged.1','settings.json.damaged.2']) {
         const file=path.join(dir,name);
         if(fs.existsSync(file))fs.unlinkSync(file);
     }

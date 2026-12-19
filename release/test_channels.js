@@ -22,6 +22,20 @@ async function main(){
     const [app]=apps;assert.equal(app.id,'hezified');assert.equal(app.version,version);
     assert.equal(app.build,'unit');assert.equal(app.requires['mgu-inputgate'],'1.1.0');
     const tests=[];
+    // Exercise direct inputgate dependencies via the pinned planner. Native
+    // provider selection and actual activation still need a head unit.
+    const dep='mgu-inputgate',minimum=app.requires[dep];
+    const dependencies=[];
+    for(const [installed,want] of [[null,'available'],['1.0.9','update'],[minimum,'installed'],['1.2.0','newer']]){
+        const tool={id:dep,version:minimum,kind:'tool',artifact:{}};
+        const rows=plan([{entry:app,source:'hz'},{entry:tool,source:'tools'}],
+            installed?[{...tool,version:installed}]:[]);
+        assert.equal(rows.find(r=>r.id===dep).status,want);
+        assert.equal(rows.filter(r=>r.id===app.id).length,1);
+        dependencies.push({installed,minimum,status:want});
+    }
+    const parts=version.split('.').map(Number);parts[2]++;
+    const next={...app,version:parts.join('.')}; // synthetic subsequent update only
     for(const branch of [...Object.keys(targets),null]){
         const source={type:'github',id:'hz',repo:'NohesiJake/HEZIFIED',channel:branch?'branch:'+branch:'branch'};
         checkStored(source);
@@ -41,6 +55,10 @@ async function main(){
             };
             verify('fresh',[],'available');
             verify('repeat',[{id:app.id,kind:'app',version}],'installed');
+            const again=plan([{source:source.id,entry:next}],[{id:app.id,kind:'app',version}]);
+            assert.equal(again.length,1);assert.equal(again[0].id,app.id);
+            assert.equal(again[0].status,'update');
+            tests.push({branch:branch||'default branch',platform,name:'synthetic second update',status:'update'});
             verify('newer numeric fixture',[{id:app.id,kind:'app',version:'999.0.0'}],'newer');
             for(const old of rows){
                 if(old.id==='hezified_play'){
@@ -53,6 +71,6 @@ async function main(){
             }
         }
     }
-    console.log(JSON.stringify({sha,version,tests},null,2));
+    console.log(JSON.stringify({sha,version,dependencies,tests},null,2));
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

@@ -374,6 +374,7 @@ async function startApplication(ctx,debug) {
         let selOwns = false;     // live.gear / stage came from DataPowerTrain2's gear selection
         let gearLogs = 0, lastModeKey = '';
         const put = (k, v, source = 'Vehicle signal', options) => {
+            if ((k === 'rpm' || k === 'speed') && faults && (v !== 0 || !telemetry.fresh(k))) faults.cancelClear();
             if (!G.isNum(v)) { telemetry.fail(k, 'INVALID', source); return; }
             lastCar = Date.now();
             const r = RANGE[k];
@@ -404,7 +405,7 @@ async function startApplication(ctx,debug) {
         let tankLive = null, tankT = 0, handL = null;     // the Fuel mix page's fuel in the tank (drawMix)
         const watches = [
             ['de.bmw.infotainment.vehicle.CDS', {
-                statusEngineSpeed2: (v) => put('rpm', sc('rpm', v.actualValueRPMEngineCrankshaft)),
+                statusEngineSpeed2: (v) => put('rpm', v && Number.isFinite(v.actualValueRPMEngineCrankshaft) ? sc('rpm', v.actualValueRPMEngineCrankshaft) : null),
                 statusEngineTemperature: (v) => {
                     logRaw('engine temperatures', [v.temperatureEngineDrive, v.temperatureEngineOilDrive]);
                     put('coolant', sc('engineTemp', v.temperatureEngineDrive));
@@ -451,7 +452,7 @@ async function startApplication(ctx,debug) {
                 },
             }],
             ['de.bmw.infotainment.vehicle.Vehicle2', Object.assign({ statusCarSpeed2: (v) => {
-                const speed=sc('speed', v.speedVehicleCentreOfGravity);
+                const speed=v && Number.isFinite(v.speedVehicleCentreOfGravity) ? sc('speed', v.speedVehicleCentreOfGravity) : null;
                 put('speed',speed);
                 if(!isActive()||stopAllOn||!telemetry.fresh('speed')||bad.speed!==undefined)splits.interrupt();
                 else splits.sample(speed,telemetry.clock());
@@ -627,7 +628,7 @@ async function startApplication(ctx,debug) {
         const fuelT = {}, fuelFail = {}, fuelTry = {};
         let sensorSeen = 0, sensorRound = 0;
         let fuelSeen = 0, qmSeen = 0, engineSeen = 0, liveSeen = 0, fuelTimer = null, fuelBusy = false, fuelLast = 0;
-        let baro = 101.3, baroT = 0, baroValidAt = null;
+        let baro = 101.3, baroT = null, baroValidAt = null, pressureEpoch = 0;
         const baroEstimated = () => baroValidAt == null || telemetry.clock() - baroValidAt >= 120000 || telemetry.clock() < baroValidAt;                                       // outside air pressure, kPa
         /*
          * Misfires per cylinder (OBD service 06 monitor results, MIDs A2.. = cylinder 1..; test
@@ -754,8 +755,9 @@ async function startApplication(ctx,debug) {
             return counts.length === misCyl ? counts : null;
         }
         /** Boost from the engine unit: charge / manifold pressure (absolute, kPa) minus outside air pressure. */
-        async function readBoost() {
-            await freshBaro();
+        async function readBoost(current) {
+            await freshBaro(current);
+            if (!current()) return null;
             const m = await rd.value('boost', dme.boost);
             return m === null ? null : (m - (baroEstimated() ? 101.3 : baro)) / 100;
         }
@@ -768,9 +770,10 @@ async function startApplication(ctx,debug) {
         const B2_MS = 600;
         const boost2List = (dme.boost || []).map((c) => Object.assign({}, c, { ecu: TwinDme.SLAVE, timeoutMs: B2_MS }));
         const boost2Wanted = () => boost2List.length > 0 && settings.get(SHOW.boost) !== 'off' && twin.on();
-        async function readBoost2() {
+        async function readBoost2(current) {
             if (!await twin.detect()) return null;       // a twin answer kept from another car: not before the index says so
-            await freshBaro();
+            await freshBaro(current);
+            if (!current()) return null;
             const c = boost2List[rd.pick.boost || 0];
             const m = await rd.value('boost2', [c]);
             const r = rd.raws[rd.key(c)];
@@ -782,10 +785,15 @@ async function startApplication(ctx,debug) {
             return m === null ? null : (m - (baroEstimated() ? 101.3 : baro)) / 100;
         }
         /** Outside air pressure (kPa), read again once a minute: boost = absolute pressure minus it. */
-        async function freshBaro() {
-            if (Date.now() - baroT > 60000 || Date.now() < baroT) {
+        function forgetPressureReference() {
+            pressureEpoch++;
+            baroValidAt = null; baroT = null; baro = 101.3;
+        }
+        async function freshBaro(current) {
+            if (!current()) return;
+            if (baroT == null || Date.now() - baroT > 60000 || Date.now() < baroT) {
                 baroT = Date.now(); const b = await rd.value('baro', dme.baro);
-                if (b !== null) { baro = b; baroValidAt = telemetry.clock(); }
+                if (current() && G.isNum(b)) { baro = b; baroValidAt = telemetry.clock(); }
             }
         }
         /**
@@ -793,15 +801,16 @@ async function startApplication(ctx,debug) {
          * Boost comes as absolute kPa and is turned into bar above the outside air pressure;
          * air charge is in % as the engine unit sends it.
          */
-        async function readPair(k) {
+        async function readPair(k, current) {
             const [tk, ak] = PAIR[k];
             let target = await rd.value(tk, dme[tk]);
             const targetAt = telemetry.clock();
-            if (target === null) return null;
+            if (target === null || !current()) return null;
             let actual = await rd.value(ak, dme[ak]);
             const actualAt = telemetry.clock();
             if (k === 'boostCtl') {
-                await freshBaro();
+                await freshBaro(current);
+                if (!current()) return null;
                 const atmospheric = baroEstimated() ? 101.3 : baro;
                 target = (target - atmospheric) / 100;
                 actual = actual === null ? null : (actual - atmospheric) / 100;
@@ -864,6 +873,10 @@ async function startApplication(ctx,debug) {
             // another tool on the OBD port (an MHD adapter logging): only what the car's own signals can't give
             // (boost when the sport display has none, a recording's channels), and a slower round (qm_share.js)
             const sharing = shareState().shared;
+            // An old callback may finish after a complete pause/resume or Stop all cycle.
+            const pressureSession = pressureEpoch;
+            const currentRound = () => isActive() && token === subscriptions.generation() &&
+                pressureSession === pressureEpoch && !stopAllOn && link.available && (sharing || !shareState().shared);
             if (sharing) {
                 fast = logKeys && logKeys.length ? logKeys : onFuelPage ? FUEL.concat('lambda').filter(allowed) : liveKeys && liveKeys.length ? liveKeys : engineKeys.length && (now - engineSeen < 1500 || now - qmSeen < 1500) ? engineKeys : null;
                 if (!fast && (pollFuel.n || 0) % 6 !== 0) { pollFuel.n = (pollFuel.n || 0) + 1; fuelBusy = false; fuelTimer = timers.later(pollFuel, 5000); return; }
@@ -908,12 +921,12 @@ async function startApplication(ctx,debug) {
                 if (link.available) {
                     const keys = (fast || FUEL.filter(want).concat(engineKeys, needOil ? ['oil'] : [], want('egs') ? ['egs'] : [])).concat(misNow ? ['misfire'] : [], egsNow ? ['egs'] : []);
                     for (const k of keys) {
-                        if (!isActive() || token !== subscriptions.generation() || stopAllOn || !link.available || (!sharing && shareState().shared)) break;
+                        if (!currentRound()) break;
                         if ((fuelFail[k] || 0) >= 3 && Date.now() - (fuelTry[k] || 0) < 30000) continue;
                         fuelTry[k] = Date.now();
                         if (k === 'observations') {
                             const visit=sensorVisit,selectedPage=sensorState.page;
-                            const current=()=>isActive() && !stopAllOn && token===subscriptions.generation() &&
+                            const current=()=>currentRound() &&
                                 sensorVisit===visit && selectedPage===sensorState.page && !showSet && PAGES[page]==='sensors' &&
                                 Date.now()>=sensorSeen && Date.now()-sensorSeen<1500 && link.available && !shareState().shared &&
                                 !(logger&&logger.rec) && !(pulls&&pulls.active()) && !(faults&&faults.busy) &&
@@ -927,8 +940,8 @@ async function startApplication(ctx,debug) {
                         }
                         if (k === 'lmv') { await readLmv(token); continue; }
                         if (k === 'ethanol' && !telemetry.fresh(k)) ethanolConfirmed.clear();
-                        let v = k === 'ethanol' ? await readReportedEthanol(rd, dme.ethanol, ethanolConfirmed) : k === 'boost' ? await readBoost() : k === 'boost2' ? await readBoost2() : k === 'misfire' ? await readMisfire() : PAIR[k] ? await readPair(k) : await rd.value(k, dme[k]);
-                        if (!isActive() || token !== subscriptions.generation()) { ethanolConfirmed.clear(); break; }
+                        let v = k === 'ethanol' ? await readReportedEthanol(rd, dme.ethanol, ethanolConfirmed) : k === 'boost' ? await readBoost(currentRound) : k === 'boost2' ? await readBoost2(currentRound) : k === 'misfire' ? await readMisfire() : PAIR[k] ? await readPair(k, currentRound) : await rd.value(k, dme[k]);
+                        if (!currentRound()) { ethanolConfirmed.clear(); break; }
                         if (k === 'oil' && Date.now() - oilCarT < 15000 && telemetry.fresh('oil') && telemetry.state('oil').source === 'Vehicle signal') continue;      // the car's own value came meanwhile
                         const selected = Array.isArray(dme[k]) ? dme[k][rd.pick[k] || 0] : null;
                         if (k==='hpfp' && v!==null && selected && selected.did==='F459'){
@@ -1163,6 +1176,15 @@ async function startApplication(ctx,debug) {
             });
         }
         function drawQmPage(cv, t, d, trial) {
+            if (settings.readFailure && !trial) {
+                const x = side ? 880 : 800;
+                cv.text('HEZIFIED paused', x, 214, 42, '#ffffff', {align:'center',font:'bold'});
+                cv.text('Saved settings could not be read. Changes are locked.', x, 283, 27, '#ffc977', {align:'center'});
+                cv.text(settings.backupSaved ? 'Original file kept. A backup was saved.' :
+                    'Original file left unchanged. No backup confirmed.', x, 334, 25, '#ffffff', {align:'center'});
+                cv.text('Contact support before resetting or reinstalling.', x, 390, 24, '#ffffff', {align:'center'});
+                return;
+            }
             const selected=trial||settings.get('playLayout');
             if(!trial) qmSeen = Date.now();
             // keep the transfer-case (front-axle torque) read alive while the Dash's xDrive card is showing
@@ -1391,12 +1413,14 @@ async function startApplication(ctx,debug) {
             cv.xf();
         }
         /* ---- Fault codes (qm_faults.js): its own guarded link, opened on first use ---- */
-        faults = new QMFaults.FaultScanner({ signals: ctx.signals, log, dataDir: ctx.dataDir });
+        faults = new QMFaults.FaultScanner({ signals: ctx.signals, log, dataDir: ctx.dataDir,
+            clearBlock: () => !isActive() || stopAllOn || (ctx.panic && ctx.panic.on) ? 'Vehicle diagnostics paused' :
+                QMFaults.clearReason(telemetry, live, bad) });
         for (const name of ['scan','clearAll']) {
             const run = faults[name].bind(faults);
             faults[name] = async (...args) => {
                 if (isActive() && !stopAllOn) return run(...args);
-                faults.msg = 'Vehicle diagnostics paused'; return null;
+                faults.cancelClear(); faults.msg = 'Vehicle diagnostics paused'; return null;
             };
         }
         // Mirror the existing action guard without opening the diagnostic link.
@@ -2139,6 +2163,10 @@ async function startApplication(ctx,debug) {
             const on = isActive();
             if (running === on) return;
             running = on;
+            // A queued Sensors control must not turn a page in a later activity.
+            sensorVisit++;
+            if (faults) faults.cancelClear();
+            sensorSeen = 0;
             if (on) {
                 activatedAt = Date.now();
                 subscriptions.set(true);
@@ -2164,6 +2192,7 @@ async function startApplication(ctx,debug) {
                 telemetry.entries = Object.create(null);
                 ethanolConfirmed.clear(); guess = new GearGuess();
                 stillSince = oilCarT = lastCar = 0;
+                forgetPressureReference();
                 sportOk = Activity.sportGuard(); unreliablePower = false;
                 Hold.reset('main.'); Hold.reset('dash.'); Hold.reset('live.');
                 debug.event('paused');
@@ -2178,6 +2207,7 @@ async function startApplication(ctx,debug) {
         if (ctx.onPanic) ctx.onPanic((on, by) => {
             if (on && mineForObd(by)) return;                        // our own hold for the OBD tool: QM goes on
             stopAllOn = !!on;
+            if (on) { forgetPressureReference(); if (faults) faults.cancelClear(); }
             if (!on) { log.info('stop all ended: QM goes on'); return; }
             log.warn('stop all (from ' + by + '): QM gives the car back');
             if (isActive()) autoFlap.press('OEM').catch(() => {});

@@ -1,4 +1,4 @@
-# HEZIFIED compatibility · v0.3.2-beta
+# HEZIFIED compatibility · 0.5.1-DEV03
 
 Vehicle-qualified configurations **0**. Verify the actual head unit, software level, market, rendering targets, cluster layout, HUD and installed dependencies individually. Year and chassis alone are insufficient.
 
@@ -9,7 +9,7 @@ iDrive 8 MGU | Declared | Bounded widgets, popups, guide, map and HUD | Syntheti
 iDrive 8.5 | Unconfirmed | Unconfirmed | Separate renderer and software qualification required
 F-series iDrive 6 NBT EVO | Unsupported | Unsupported | Separate platform
 
-All ten layouts were rendered on the desktop. ID7 uses three composited panels for 1920 × 720. ID8 uses bounded widgets at 600 × 470, 780 × 480 and 840 × 480, plus an experimental 1140 × 480 Panorama. The 352 × 203 HUD simulation does not establish physical fit. Factory warnings, masking and release of display ownership require separate checks.
+All twelve layouts were rendered on the desktop. ID7 uses three composited panels for 1920 × 720. ID8 uses bounded widgets at 600 × 470, 780 × 480 and 840 × 480, plus an experimental 1140 × 480 Panorama. The 352 × 203 HUD simulation does not establish physical fit. Factory warnings, masking and release of display ownership require separate checks.
 
 Potential stationary candidate | Required evidence | Status
 ---|---|---

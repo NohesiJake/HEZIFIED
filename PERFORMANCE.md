@@ -1,3 +1,7 @@
+# DEV03 panel measurements
+
+The [current measurements](docs/DEV03.md) cover image submissions and reconstructed pixels. The older timing samples below describe previous host builds.
+
 # Host rendering performance · v0.3.2-beta
 
 The clean build at 2c57c6d completed 1,000 dashboard selections and 1,000 page changes. Dashboard median and p95 were 11.85 and 28.33 ms. Page changes measured 28.10 and 48.31 ms. No application errors or growth in listeners, timers or subscriptions were observed. The isolated shutdown released all three main timers.

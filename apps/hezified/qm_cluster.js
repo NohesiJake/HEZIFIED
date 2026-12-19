@@ -86,14 +86,14 @@ function led(f) { return f > 0.85 ? RED : f > 0.7 ? ORANGE : f > 0.35 ? GOLD : C
 const fmt = (v, d) => (isNum(v) ? v.toFixed(d) : '--');
 
 /** Bounding box of the pixels that differ between a and b (w x h RGBA), or null. */
-function changedBox(a, b, w, h) {
+function changedBox(a, b, w, h, start=0, end=w) {
     // compared a pixel (4 bytes) at a time through 32-bit views: about 4x quicker than byte by byte
     const A = new Uint32Array(a.buffer, a.byteOffset, (a.byteLength >> 2)), B = new Uint32Array(b.buffer, b.byteOffset, (b.byteLength >> 2));
     let x0 = w, x1 = -1, y0 = -1, y1 = -1;
     for (let y = 0; y < h; y++) {
         const row = y * w;
         let l = -1, r = -1;
-        for (let i = 0; i < w; i++) if (A[row + i] !== B[row + i]) { if (l < 0) l = i; r = i; }
+        for (let i = start; i < end; i++) if (A[row + i] !== B[row + i]) { if (l < 0) l = i; r = i; }
         if (l < 0) continue;
         if (y0 < 0) y0 = y;
         y1 = y;
@@ -110,6 +110,39 @@ function changedBoxes(a, b, w, h, bands) {
         if (r) { r.y += y0; out.push(r); }
     });
     return out;
+}
+// Pro instruments can change on opposite edges of a nearly empty band.
+// Bound the search to 36 tiles. The native client promotes a 17th dirty
+// rect to a whole bitmap, so merge the cheapest pairs before submission.
+function panelBoxes(a,b,w,bands) {
+    const joined=(a,b)=>{
+        const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y);
+        return {x,y,w:Math.max(a.x+a.w,b.x+b.w)-x,h:Math.max(a.y+a.h,b.y+b.h)-y};
+    };
+    const cost=r=>r.w*r.h*4+8;
+    const tiles=[], rows=[];
+    for (const [y,end] of bands) {
+        const A=a.subarray(y*w*4,end*w*4),B=b.subarray(y*w*4,end*w*4);
+        let row=null;
+        for(let x=0;x<w;x+=120){
+            const r=changedBox(A,B,w,end-y,x,Math.min(w,x+120));
+            if(!r) continue;
+            r.y+=y; tiles.push(r);
+            row=row?joined(row,r):r;
+        }
+        if(row) rows.push(row);
+    }
+    while(tiles.length>16){
+        let best=Infinity, left, right;
+        for(let i=0;i<tiles.length;i++) for(let j=0;j<i;j++){
+            const extra=cost(joined(tiles[i],tiles[j]))-cost(tiles[i])-cost(tiles[j]);
+            if(extra<best){best=extra;left=j;right=i;}
+        }
+        tiles[left]=joined(tiles[left],tiles[right]);
+        tiles.splice(right,1);
+    }
+    const size=list=>list.reduce((n,r)=>n+cost(r),0);
+    return size(tiles)<size(rows)?tiles:rows;
 }
 function packRects(d, w, rs) {
     let n = 0; rs.forEach((r) => { n += r.w * r.h * 4; });
@@ -685,6 +718,7 @@ function start(ctx, src) {
     }
     function failedTarget(name, reason) {
         faults[name]=reason;
+        if (recovery[name]) { recovery[name].retryAt=0; recovery[name].healthy=0; }
         // Retry only a local widget / HUD / strip transfer fault. Refusals,
         // disputed ownership and experimental panels require explicit action.
         if (name!=='panel' && (reason==='layer stalled' || reason==='upload rejected' || reason==='update rejected')) {
@@ -731,6 +765,42 @@ function start(ctx, src) {
     let retryAfter=0, ended=false, linkError=false, linkDeadline=0, degraded=false;
     let otherHud=false, peerCheck=0;
     const recovery=Object.create(null);
+    // A missing hello or a drawing exception gets a finite retry window.
+    // Keep a live connection's ownership and refusal evidence during backoff.
+    const backoff=[5000,15000,30000];
+    // A good half-minute resets the short backoff only. Count actual
+    // attempts on the monotonic clock across reconnects and pauses.
+    const frameRetries=[], layerRetries=Object.create(null);
+    function roomForRetry(attempts, now) {
+        while (attempts.length && now-attempts[0]>=3600000) attempts.shift();
+        return attempts.length<6;
+    }
+    let resumeAt=0, failures=0, manual=0, healthySince=0;
+    function pauseFrames() {
+        if (degraded || linkHold || ended) return;
+        degraded=true; healthySince=0;
+        cancelOverlay();
+        const now=mono();
+        resumeAt=failures<backoff.length && roomForRetry(frameRetries,now) ? now+backoff[failures++] : 0;
+        if (connected) { withdrawAll(); observe(); }
+        else disconnect();
+    }
+    function trackOutput() {
+        const now=mono();
+        const active=name=>!subscriptionPending(name) && (
+            (name==='panel' && observed.panel) || (name==='hud' && observed.hud) ||
+            (name===targetNow && observed.widget) || (name===(id7?'map':'guide') && observed.guide));
+        // Only sustained target AND layer acknowledgement earns fresh retries.
+        for (const name of Object.keys(recovery)) {
+            const entry=recovery[name];
+            if (!active(name)) entry.healthy=0;
+            else if (!entry.healthy) entry.healthy=now;
+            else if (now-entry.healthy>=30000) delete recovery[name];
+        }
+        if (degraded || !connected || !['panel','hud',targetNow,id7?'map':'guide'].some(active)) healthySince=0;
+        else if (!healthySince) healthySince=now;
+        else if (now-healthySince>=30000) { failures=manual=0; }
+    }
     function checkPeer() {
         // Read the existing cooperative claim, never another app's settings.
         if (typeof HudClaim.others!=='function' || mono()<peerCheck) return;
@@ -742,6 +812,13 @@ function start(ctx, src) {
             const entry=recovery[name];
             if (!faults[name] || !entry.retryAt || entry.retryAt>mono() || CD.block(targetState[name])) continue;
             if (name==='hud' && otherHud) continue;
+            const attempts=layerRetries[name] || (layerRetries[name]=[]);
+            const now=mono();
+            if (!roomForRetry(attempts,now)) {
+                entry.hold=true; entry.retryAt=0;
+                continue; // leave only the affected output withdrawn until manual retry
+            }
+            attempts.push(now);
             entry.attempts++; entry.retryAt=0; delete faults[name];
             stats.layerRetries=(stats.layerRetries||0)+1; stats.lastRecovery=Date.now();
             debugEvent('recovery');
@@ -777,6 +854,7 @@ function start(ctx, src) {
         if (generation==='unknown') return 'awaiting target state';
         if (!validSize(name)) return 'invalid dimensions';
         if (name==='hud' && otherHud) return 'competing owner';
+        if (recovery[name] && recovery[name].hold) return 'layer stalled';
         if (faults[name]) return faults[name];
         const denied=CD.block(targetState[name]);
         if (denied) return denied;
@@ -840,7 +918,8 @@ function start(ctx, src) {
         if (!name || name==='none') return 'off';
         if (linkHold) return linkHold;
         if (!ClusterRender) return 'missing';
-        if ((linkError || degraded) && !connected) return 'failed';
+        if (degraded) return resumeAt?'recovery':'failed';
+        if (linkError && !connected) return 'failed';
         if (!connected) return observed.lostLink?'recovery':'connecting';
         if (generation==='conflict') return 'conflict';
         if (!Object.keys(sizes).length || generation==='unknown') return 'discovering';
@@ -926,6 +1005,7 @@ function start(ctx, src) {
             const guideShown=shown(out.guide,id7?'map':'guide');
             if (guideShown && !observed.guide) { stats.lastAck=Date.now(); stats.lastAckOutput=id7?'map':'guide'; }
             observed.guide=guideShown;
+            trackOutput();
             if (observed.lostHud && observed.hud && targetState.hud && targetState.hud.state === 'shown') {
                 observed.lostHud = false;
                 debugEvent('hudRestored');
@@ -939,12 +1019,7 @@ function start(ctx, src) {
     const safe = (what, fn) => (...a) => {
         try { return fn(...a); }
         catch (e) {
-            if (what==='frame' && !th.on) {
-                degraded=true; reject('render failure'); suspend();
-            }
-            if (what === 'frame' && th.on) {
-                panelFault = 'render failure'; reject(panelFault); releasePanel(); observe();
-            }
+            if (what==='frame' || what==='egg') { reject('render failure'); pauseFrames(); }
             debugEvent('rendererError', e); log.warn('cluster: ' + what + ' failed');
         }
     };
@@ -963,6 +1038,7 @@ function start(ctx, src) {
         Object.keys(faults).forEach(name=>delete faults[name]);
         Object.keys(targetState).forEach(name => delete targetState[name]);
         Object.keys(layerState).forEach(ref => delete layerState[ref]);
+        panelRate=panelBytes=nextPanel=0;
         sizes = {}; core = CD.core({}); themeOn = false; generation = 'unknown';
         panelFault = ''; requested = ''; pendingSince = 0;
     }
@@ -995,6 +1071,17 @@ function start(ctx, src) {
             if (id7 !== was7) { geoNow = null; targetNow = null; out.widget.cur = null; out.hud.cur = null; out.guide.cur = null; log.info('cluster: ' + (id7 ? 'iDrive 7 targets: widget and popups in the map area' : 'iDrive 8 targets')); }
             log.info('cluster: connected, generation ' + generation);
             out.widget.layer = 0; out.hud.layer = 0; out.guide.layer = 0; out.guide.first = true; out.glow.layer = 0; out.flash.layer = 0; out.popup.layer = 0; out.popup.report = null; out.widget.first = out.hud.first = true;
+        }));
+        // Protocol 1 fps_cap is for videos. These are image layers. Keep
+        // their normal tick and respect the shared upload governor instead.
+        cr.on('budget', safe('budget', (kb,max,reason) => {
+            if (!connected) return;
+            if (kb===0 && max===0 && reason==='no limit') {
+                panelRate=nextPanel=0;
+            } else if (Number.isSafeInteger(kb) && kb>0 && Number.isSafeInteger(max) && kb<=max) {
+                if (kb*1024>panelRate) nextPanel=0;
+                panelRate=kb*1024;
+            }
         }));
         cr.on('disconnected', safe('disconnected', () => {
             if (connected) {
@@ -1093,6 +1180,7 @@ function start(ctx, src) {
         cr.connect();
     }
     function disconnect() {
+        cancelOverlay();
         if (!cr) return;
         withdrawAll();
         try { cr.removeAllListeners(); cr.close(); } catch (e) { /* closing */ }
@@ -1166,11 +1254,18 @@ function start(ctx, src) {
         draw(o.cur);
         // Only advance the delta base after the client accepted the upload.
         let queued = false;
-        if (o.first) queued = cr.pixels(o.layer, null, asBuffer(o.cur.d));
+        const splitPanel=target==='panel' && th.style==='hezified';
+        if (o.first) {
+            queued = cr.pixels(o.layer, null, asBuffer(o.cur.d));
+            if (splitPanel && queued) panelBytes+=o.cur.d.byteLength+19;
+        }
         else {
-            const rs = changedBoxes(o.cur.d, o.prev.d, o.cur.w, o.cur.h, bands);
+            const rs = splitPanel ? panelBoxes(o.cur.d,o.prev.d,o.cur.w,bands) :
+                changedBoxes(o.cur.d, o.prev.d, o.cur.w, o.cur.h, bands);
             if (!rs.length) return;
-            queued = cr.pixels(o.layer, rs, packRects(o.cur.d, o.cur.w, rs));
+            const pixels=packRects(o.cur.d, o.cur.w, rs);
+            queued = cr.pixels(o.layer, rs, pixels);
+            if (splitPanel && queued) panelBytes+=pixels.length+19+rs.length*8;
         }
         if (!o.layer) return; // a synchronous refusal can withdraw the layer
         if (!queued) {
@@ -1215,8 +1310,8 @@ function start(ctx, src) {
         let n = th[k];
         if (!n) {
             const ref = allocate('effect',{ target: 'panel', klass: 'content', z: 3, x: Math.round(c[0] - N.w / 2), y: Math.round(c[1] - N.len), w: N.w, h: N.len, px: N.w / 2, py: N.len, rotate: a, fs: TH.NEEDLE_FS, blend: 'premultiplied' });
-            cr.uniform(ref, 'u_color', [1.0, 0.17, 0.24, 1]);     // the needles in M red
             n = th[k] = { ref, from: a, to: a, since: now, ms: 1, anim: 0 };
+            cr.uniform(ref, 'u_color', [1.0, 0.17, 0.24, 1]);     // the needles in M red
             return;
         }
         if (Math.abs(a - n.to) < 0.25) return;
@@ -1228,8 +1323,8 @@ function start(ctx, src) {
     function arcLayer(k, box, fs, val, red, fl, now) {
         if (!th[k]) {
             const ref = allocate('effect',{ target: 'panel', klass: 'content', z: 2, x: box.x, y: box.y, w: box.w, h: box.h, fs, blend: 'premultiplied' });
-            cr.uniform(ref, 'u_val', [val]); cr.uniform(ref, 'u_red', [red]); cr.uniform(ref, 'u_flash', [fl]);
             th[k] = { ref, from: val, to: val, since: now, ms: 1, anim: 0, red, fl };
+            cr.uniform(ref, 'u_val', [val]); cr.uniform(ref, 'u_red', [red]); cr.uniform(ref, 'u_flash', [fl]);
             return;
         }
         const A = th[k];
@@ -1313,7 +1408,20 @@ function start(ctx, src) {
         s.vUnit, s.pUnit, s.tUnit, (s.playLayout==='trace'||s.design==='hez_trace') && s.graph && s.graph.revision, s.ghost && s.ghost.delta, shiftKey(s), styleKey(s)
     ].join('|');
 
+    let panelRate=0, panelBytes=0, nextPanel=0;
     function themeHezified(s, now) {
+        // Pace entire revisions, never individual instruments. Eligibility,
+        // warning priority and handback are evaluated on every normal tick.
+        const at=mono();
+        if (at<nextPanel && th.left.layer && th.centre.layer && th.right.layer) return;
+        panelBytes=0;
+        drawSections(s,now);
+        // Leave headroom for other clients. The renderer owns the shared
+        // budget. Bound our own delay so a first upload cannot freeze the panel.
+        const delay=panelRate ? Math.min(500,1250*panelBytes/panelRate) : 0;
+        nextPanel=at+delay;
+    }
+    function drawSections(s, now) {
         if(s.accentFor) s.appearanceAccent=s.accentFor(s.playLayout);
         const width = 480, height = 540, layerW = TH.LAYOUT.W / 3;
         const keys = {
@@ -1441,7 +1549,7 @@ function start(ctx, src) {
      */
     function eggFrame(now) {
         if (held() || ended) { suspend(); return; }
-        if (!xmasAt || !connected || !cr) return;
+        if (!xmasAt || !connected || !cr || degraded || linkHold) return;
         const e = now - xmasAt, T = XMAS.TIMES, fr = Math.floor(e / 50);
         if (e < T.cluster[0]) XMAS.prepCluster(Canvas, WIDGET.w, WIDGET.h, 6);      // the cluster's picture, a slice a frame
         if (availableTarget('hud') && e >= T.hud[0] && e < T.hud[1]) {
@@ -1458,9 +1566,11 @@ function start(ctx, src) {
         if (e > XMAS.MS) { xmasAt = 0; XMAS.release(); if (eggTimer) { clearInterval(eggTimer); eggTimer = null; } }
     }
     let eggTimer = null;
-    function suspend() {
+    function cancelOverlay() {
         if (eggTimer) { clearInterval(eggTimer); eggTimer = null; XMAS.release(); }
         xmasAt = 0;
+    }
+    function suspend() {
         themeOn = false;
         disconnect();
     }
@@ -1475,10 +1585,16 @@ function start(ctx, src) {
         const pending = passive && pendingReport(passive, w, now);
         if (!ordinary && !pending && !(out.popup.layer && now < out.popup.until)) { disconnect(); return; }
         if (!ordinary && !cr && now < nextReportConnect) return;
+        if (degraded) {
+            if (!resumeAt || mono()<resumeAt || linkHold) return;
+            frameRetries.push(mono());
+            degraded=false; resumeAt=0; linkError=false;
+            stats.lastRecovery=now; debugEvent('recovery');
+        }
         // The native socket client already retries with backoff. Stop its
         // timer after a bounded outage, even if hello never arrived.
         if (cr && !connected && linkDeadline && mono()>=linkDeadline) {
-            degraded=true; disconnect(); debugEvent('rendererError'); return;
+            pauseFrames(); debugEvent('rendererError'); return;
         }
         connect();
         if (!connected) return;
@@ -1538,7 +1654,11 @@ function start(ctx, src) {
                 if (panel.active) pendingSince = 0;
                 else if (!pendingSince || pendingSince > now) pendingSince = now;
                 else if (now - pendingSince >= REDO_MS) panelFault = 'ack timeout';
-            } catch (e) { panelFault = 'render failure'; debugEvent('rendererError',e); }
+            } catch (e) {
+                // Never turn a rejected allocation into an automatic retry.
+                if (!panelFault && !faults.panel) throw e;
+                debugEvent('rendererError',e);
+            }
             if (panelFault) { reject(panelFault); releasePanel(); observe(); }
         } else if (th.on) themeDrop();
         const zone=availableTarget(wTarget()) && sizes[wTarget()];
@@ -1644,17 +1764,21 @@ function start(ctx, src) {
             const d=diagnostics();
             if (d.requestedTarget==='none') return 'Enable a display first';
             if (d.generation==='conflict') return 'Check the display platform';
+            if (want().hud!=='off') { peerCheck=0; checkPeer(); }
             if ((otherHud && want().hud!=='off') || Object.keys(targetState).some(n=>{
                 const why=CD.block(targetState[n]);
                 return why && why!=='renderer refused' && why!=='unavailable';
             }) || Object.keys(layerState).some(k=>layerState[k].state==='suspended')) return 'Wait for display priority to clear';
-            if (stats.retries>=3) return 'Retry limit reached for this session';
+            if (manual>=3) return 'Retry limit reached. Wait for healthy output.';
             if (mono()<retryAfter) return 'Wait 15 seconds between retries';
-            degraded=false; linkError=false; stats.retries++; retryAfter=mono()+15000; stats.lastRecovery=Date.now();
+            // A deliberate retry allows one fresh connection. It does not
+            // replenish either rolling limit or clear native protection.
+            for (const name of Object.keys(recovery)) delete recovery[name];
+            degraded=false; resumeAt=0; linkError=false; manual++; stats.retries++; retryAfter=mono()+15000; stats.lastRecovery=Date.now();
             suspend(); // normal guarded tick rediscovers capabilities
             return 'Reconnecting HEZIFIED';
         },
-        xmas: () => { if(ended || held()) return; xmasAt = Date.now(); if (!eggTimer) { eggTimer = setInterval(safe('egg', () => eggFrame(Date.now())), 50); if (eggTimer.unref) eggTimer.unref(); } },
+        xmas: () => { if(ended || held() || degraded || linkHold) return; xmasAt = Date.now(); if (!eggTimer) { eggTimer = setInterval(safe('egg', () => eggFrame(Date.now())), 50); if (eggTimer.unref) eggTimer.unref(); } },
         diagnostics,
         status: () => linkHold==='incompatible'?'Unsupported renderer protocol':linkHold?'Renderer protection active':(cr ? (connected ? 'cluster-render connected' : 'connecting to cluster-render') : 'off'),
         // Fixed status codes for Support. Only requested, persistent outputs are assessed.
@@ -1665,6 +1789,7 @@ function start(ctx, src) {
             if (linkHold==='incompatible') return {ok:false,warn:true,state:linkHold,text:'Unsupported renderer protocol'};
             if (linkHold) return {ok:false,warn:true,state:'quarantine',text:'Renderer paused until next ignition cycle.'};
             if (!ClusterRender) return { ok: false, warn: true, state: 'missing', text: 'Cluster renderer client unavailable' };
+            if (degraded && resumeAt) return {ok:false,warn:true,state:'recovery',text:'Waiting to retry renderer'};
             if (degraded || (linkError && !connected)) return {ok:false,warn:true,state:'failed',text:'Renderer unavailable. Retry in Diagnostics.'};
             if (!cr || !connected) return { ok: false, warn: true, state: 'connecting', text: 'Waiting for cluster-render' };
             if (generation === 'conflict') return { ok: false, warn: true, state: 'conflict', text: 'Display generation mismatch' };

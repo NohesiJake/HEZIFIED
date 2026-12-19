@@ -11,8 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 APP_ID = 'hezified'
 APP = ROOT / 'apps' / APP_ID
 STAGE = ROOT / 'dist' / APP_ID
-VERSION = '0.5.0'
-RELEASE_VERSION = '0.5.0'
+VERSION = '0.5.1'
+RELEASE_VERSION = '0.5.1'
 
 def read(path):
     return path.read_text(encoding='utf-8-sig')
@@ -106,13 +106,22 @@ def validate_source():
     require(settings['arm']['default'] == 'off' and settings['tuner']['default'] == 'off' and settings['wheelHold']['default'] == 'off', 'control features must start disarmed')
     # Pull and tune analysis are intentionally upgraded in 0.2.0. Dedicated
     # regression tests cover them; transport, write allowlists and safety
-    # code remain byte-identical after normalizing line endings.
+    # modules remain byte-identical after normalizing line endings. DEV03
+    # intentionally strengthens the scanner orchestration (see docs/DEV03.md).
     upgraded_analysis = {'apps/hezified/qm_pull.js', 'apps/hezified/qm_tune.js', 'apps/hezified/qm_faults.js'}
     for filename, expected in {**upstream['diagnostic_and_feature_source_hashes'], **upstream['kit_hashes']}.items():
         if filename not in upgraded_analysis:
             require(sha(read(ROOT / filename)) == expected, f'original guarded code changed: {filename}')
     fault_behavior = read(APP / 'qm_faults.js').split('/* ---------------- the page ---------------- */', 1)[0]
-    require(sha(fault_behavior) == upstream['faults_behavior_sha256'], 'original fault read/clear and guard code changed')
+    # Preserve the upstream contract and its exact request allowlist. A
+    # return to the old unguarded implementation must also fail validation.
+    require(upstream['faults_behavior_sha256'] == 'd9ffc8f1087a16b27db0ddebb7b0ee9b70a8fd4fdbd1b811b811a07c22889fe9',
+            'upstream fault read/clear reference changed')
+    require(sha(fault_behavior.split('const SHARED =', 1)[0]) ==
+            'f2f4da5ded58d39884f630ca5f2e8792ce232700d66c7c86b655f7611a6ba731',
+            'original fault read/clear allowlist changed')
+    require(sha(fault_behavior) == '2c60545292f8f1914b3bd8dd00def461b837221b3358071fbd5b6e0894b324ec',
+            'guarded fault read/clear implementation changed')
     block = read(APP / 'qm_logger.js').split('const CHANNELS = [', 1)[1].split('const PRESETS', 1)[0]
     require(sha(block) == upstream['logger_channels_sha256'], 'original logger channels or precision changed')
     require("'HEZIFIED_logs'" in read(APP / 'qm_logger.js'), 'USB export directory must be independent')
@@ -130,7 +139,7 @@ def validate_source():
     require('id8_hzified' in conf and 'id8_qm' not in conf and '4320471' not in conf and '0x4d475500471' not in conf, 'QM target/scene/content ID conflict')
     for key in ('playLayout', 'clusterWidget', 'hud', 'statsShare'):
         require(key in settings, f'missing setting {key}')
-    print(f'Parity contract passed: {len(upstream["settings"])} baseline settings including retired demo, {sum(len(s.get("options", [])) for s in upstream["settings"])} option IDs, {len(spec["signals"])} interfaces, updated 1.1.8 config and original guarded code.', flush=True)
+    print(f'Parity contract passed: {len(upstream["settings"])} baseline settings including retired demo, {sum(len(s.get("options", [])) for s in upstream["settings"])} option IDs, {len(spec["signals"])} interfaces, updated 1.1.8 config, original allowlists and guarded fault scanner.', flush=True)
 
 def validate_build(package, full_gallery=False):
     for path in sorted(APP.glob('*.js')):

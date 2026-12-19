@@ -45,6 +45,16 @@ for(const prior of fixtures)for(const platform of ['ID7','ID8']){
                     assert.deepEqual(restored.get(k),expected,prior.version+' '+k);
                 }
             }
+            // A second load after a real preference change must reuse the
+            // same namespace and never inherit the first session's grants.
+            const layout=restored.get('playLayout')==='halo'?'vector':'halo';
+            restored.set('playLayout',layout,'user');
+            const twice=new Settings(hu.spec.settings);
+            assert.equal(twice.file,file);
+            assert.deepEqual(twice.values,restored.values);
+            assert.equal(twice.get('playLayout'),layout);
+            session.choose(twice);
+            for(const [k,v] of Object.entries(session.INACTIVE))assert.deepEqual(twice.get(k),v,k);
             const data=new fresh.Freshness().snapshot({},true);
             for(const key of ['speed','rpm','boost','lambda','coolant','oil','lpfp'])assert.equal(data[key],null);
             assert(!Object.hasOwn(JSON.parse(fs.readFileSync(file,'utf8')),'demo'));

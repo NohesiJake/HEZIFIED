@@ -129,10 +129,10 @@
   ],
   "upstream": "https://github.com/schnimo/qm-apps/commit/b294426c20adce0ac29802c72cec14c031d1bcef",
   "original_settings": 110,
-  "preserved_settings": 110,
-  "total_settings": 191,
+  "preserved_settings": 109,
+  "total_settings": 261,
   "original_option_ids": 305,
-  "total_option_ids": 1116,
+  "total_option_ids": 1768,
   "numeric_steps": 111,
   "signal_groups_original": 16,
   "signal_groups_current": 16,
@@ -202,6 +202,14 @@
             [
               "racepro",
               "RACE PRO"
+            ],
+            [
+              "vector",
+              "VECTOR"
+            ],
+            [
+              "halo",
+              "HALO"
             ]
           ],
           "group": "Appearance"
@@ -210,7 +218,7 @@
           "key": "speedUnit",
           "label": "Speed unit",
           "type": "choice",
-          "default": "kmh",
+          "default": "mph",
           "options": [
             [
               "kmh",
@@ -226,7 +234,7 @@
           "key": "tempUnit",
           "label": "Temperature unit",
           "type": "choice",
-          "default": "c",
+          "default": "f",
           "options": [
             [
               "c",
@@ -336,6 +344,18 @@
             [
               "3.5",
               "3.5 bar / 50 psi"
+            ],
+            [
+              "4.136854375901017",
+              "60 psi"
+            ],
+            [
+              "4.8263301052178535",
+              "70 psi"
+            ],
+            [
+              "5.51580583453469",
+              "80 psi"
             ]
           ]
         },
@@ -343,7 +363,7 @@
           "key": "powerUnit",
           "label": "Power unit",
           "type": "choice",
-          "default": "kw",
+          "default": "hp",
           "options": [
             [
               "kw",
@@ -363,7 +383,7 @@
           "key": "torqueUnit",
           "label": "Torque unit",
           "type": "choice",
-          "default": "nm",
+          "default": "lbft",
           "options": [
             [
               "nm",
@@ -445,6 +465,42 @@
             [
               "cobalt",
               "Cobalt"
+            ],
+            [
+              "white",
+              "Arctic White"
+            ],
+            [
+              "crimson",
+              "Motorsport Red"
+            ],
+            [
+              "purple",
+              "Electric Purple"
+            ],
+            [
+              "green",
+              "Toxic Green"
+            ],
+            [
+              "yellow",
+              "Amber Gold"
+            ],
+            [
+              "midnight",
+              "Midnight Cyan"
+            ],
+            [
+              "orange",
+              "Competition Orange"
+            ],
+            [
+              "gray",
+              "Stealth Gray"
+            ],
+            [
+              "pink",
+              "Pink"
             ]
           ],
           "group": "Appearance"
@@ -453,7 +509,7 @@
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
       "simulation_evidence": "OFFLINE VERIFIED",
-      "limitation": "Ten layouts, units and tap targets. Actual signal accuracy pending.",
+      "limitation": "Twelve layouts, units and tap targets. Actual signal accuracy pending.",
       "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
@@ -925,7 +981,7 @@
           "options": [
             [
               "off",
-              "Disarmed · simulated (safe)"
+              "Disarmed · controls unavailable"
             ],
             [
               "on",
@@ -1420,7 +1476,7 @@
       "settings": [
         {
           "key": "clusterTheme7",
-          "label": "iDrive 7: the whole cluster in HEZIFIED's design",
+          "label": "Cluster theme (iDrive 7 only, unavailable on iDrive 8)",
           "type": "choice",
           "default": "car",
           "options": [
@@ -1483,6 +1539,18 @@
             [
               "hez_racepro",
               "RACE PRO"
+            ],
+            [
+              "hez_vector",
+              "VECTOR"
+            ],
+            [
+              "hez_halo",
+              "HALO"
+            ],
+            [
+              "m",
+              "STRATA · Sport panel"
             ]
           ],
           "group": "Cluster & HUD"
@@ -1512,7 +1580,7 @@
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
       "simulation_evidence": "OFFLINE VERIFIED",
-      "limitation": "Ten HEZIFIED layouts plus the three original designs. Factory warnings pending.",
+      "limitation": "Twelve HEZIFIED layouts, STRATA and the three original designs. Factory warnings pending.",
       "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
@@ -1552,7 +1620,7 @@
           "options": [
             [
               "always",
-              "By itself · stays after drive mode changes"
+              "Request automatic display (popup)"
             ],
             [
               "menu",
@@ -1687,6 +1755,14 @@
             [
               "hez_racepro",
               "RACE PRO"
+            ],
+            [
+              "hez_vector",
+              "VECTOR"
+            ],
+            [
+              "hez_halo",
+              "HALO"
             ]
           ],
           "group": "Cluster & HUD",
@@ -1750,7 +1826,7 @@
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
       "simulation_evidence": "OFFLINE VERIFIED",
-      "limitation": "Ten styles with compact, wide, large and experimental Panorama widgets. Native placement pending.",
+      "limitation": "Twelve styles with compact, wide, large and experimental Panorama widgets. Native placement pending.",
       "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
@@ -1864,7 +1940,7 @@
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
       "simulation_evidence": "OFFLINE VERIFIED",
-      "limitation": "Ten HUD styles. Warning priority needs hardware testing.",
+      "limitation": "Twelve HUD styles. Warning priority needs hardware testing.",
       "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
@@ -2477,6 +2553,14 @@
             [
               "racepro",
               "RACE PRO"
+            ],
+            [
+              "vector",
+              "VECTOR"
+            ],
+            [
+              "halo",
+              "HALO"
             ]
           ],
           "group": "Appearance"
@@ -2498,6 +2582,42 @@
             [
               "cobalt",
               "Cobalt"
+            ],
+            [
+              "white",
+              "Arctic White"
+            ],
+            [
+              "crimson",
+              "Motorsport Red"
+            ],
+            [
+              "purple",
+              "Electric Purple"
+            ],
+            [
+              "green",
+              "Toxic Green"
+            ],
+            [
+              "yellow",
+              "Amber Gold"
+            ],
+            [
+              "midnight",
+              "Midnight Cyan"
+            ],
+            [
+              "orange",
+              "Competition Orange"
+            ],
+            [
+              "gray",
+              "Stealth Gray"
+            ],
+            [
+              "pink",
+              "Pink"
             ]
           ],
           "group": "Appearance"
@@ -2529,7 +2649,7 @@
       "settings": [
         {
           "key": "statsShare",
-          "label": "Share an anonymous install count with HEZIFIED (only the version and iDrive 7 / 8, once a day)",
+          "label": "Install count disabled",
           "type": "choice",
           "default": "off",
           "options": [
@@ -2542,7 +2662,8 @@
               "Off · nothing is sent"
             ]
           ],
-          "group": "Running on the car"
+          "group": "Running on the car",
+          "hidden": true
         }
       ],
       "ID7": "MGU; pending vehicle verification",
@@ -2606,7 +2727,23 @@
       "status": "new"
     },
     {
+      "filename": "hz_activity.js",
+      "status": "new"
+    },
+    {
+      "filename": "hz_appearance.js",
+      "status": "new"
+    },
+    {
+      "filename": "hz_build.js",
+      "status": "new"
+    },
+    {
       "filename": "hz_cluster_diag.js",
+      "status": "new"
+    },
+    {
+      "filename": "hz_cluster_page.js",
       "status": "new"
     },
     {
@@ -2618,7 +2755,31 @@
       "status": "new"
     },
     {
+      "filename": "hz_designer.js",
+      "status": "new"
+    },
+    {
+      "filename": "hz_flap.js",
+      "status": "new"
+    },
+    {
+      "filename": "hz_health.js",
+      "status": "new"
+    },
+    {
       "filename": "hz_instruments.js",
+      "status": "new"
+    },
+    {
+      "filename": "hz_lighting.js",
+      "status": "new"
+    },
+    {
+      "filename": "hz_measurements.js",
+      "status": "new"
+    },
+    {
+      "filename": "hz_observations.js",
       "status": "new"
     },
     {
@@ -2626,7 +2787,39 @@
       "status": "new"
     },
     {
+      "filename": "hz_profile_page.js",
+      "status": "new"
+    },
+    {
+      "filename": "hz_profiles.js",
+      "status": "new"
+    },
+    {
+      "filename": "hz_report_qr.js",
+      "status": "new"
+    },
+    {
       "filename": "hz_schedule.js",
+      "status": "new"
+    },
+    {
+      "filename": "hz_scope.js",
+      "status": "new"
+    },
+    {
+      "filename": "hz_splits.js",
+      "status": "new"
+    },
+    {
+      "filename": "hz_startup.js",
+      "status": "new"
+    },
+    {
+      "filename": "hz_strata.js",
+      "status": "new"
+    },
+    {
+      "filename": "hz_studio.js",
       "status": "new"
     },
     {
@@ -2635,6 +2828,14 @@
     },
     {
       "filename": "hz_timers.js",
+      "status": "new"
+    },
+    {
+      "filename": "hz_unit_page.js",
+      "status": "new"
+    },
+    {
+      "filename": "hz_units.js",
       "status": "new"
     },
     {
@@ -2787,7 +2988,7 @@
     },
     {
       "filename": "qm_side.js",
-      "status": "preserved"
+      "status": "modified"
     },
     {
       "filename": "qm_strip.js",

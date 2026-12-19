@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.1-DEV03 review candidate
+
+- Cancel fault clearing when signals expire, motion starts or activity changes. Mark retained results after a failed rescan. Invalidate stale pressure references and queued Sensors actions.
+- Keep unreadable settings inactive and locked. Preserve original bytes and retry partial backup writes on restart.
+- Pace ID7 image uploads against shared bandwidth. Recover from late renderers and transient faults with short backoff and an hourly limit.
+- Preserve all 261 DEV02 settings definitions, twelve layouts, six profiles, USA defaults, selectable Lambda and gasoline-equivalent AFR. Refresh migration, Store and recovery checks.
+
+## 0.5.0-DEV02 supervised build, on hold
+
+Distributed for supervised testing only. Suspend vehicle testing due to the missing Clear All motion interlock. Keep the testing ref frozen.
+
+## Earlier testing records
+
+See [R02](docs/RELEASE-042.md), [0.4.1](docs/RELEASE-041.md) and [0.4.0](docs/RELEASE-040.md). Older entries below are historical.
+
 ## 0.3.3-beta
 
 Correct ID7 slot interpretation, require independent target and layer acknowledgements, clear layout caches on design changes and reserve the center display navigation inset. Add Cluster Diagnostics, privacy-safe timer error categories and main-frame timing. Keep the existing Store identity and settings.

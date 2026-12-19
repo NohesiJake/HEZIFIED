@@ -12,11 +12,12 @@ import uuid
 import zipfile
 from pathlib import Path
 
-from channel_history import (CHANNELS, REPO, REMOTE, STORE, SPEC, R02, git, full,
+from channel_history import (CHANNELS, TESTING, REPO, REMOTE, STORE, SPEC, R02, git, full,
                              resolve, history, validate, need)
 import store_check as gate
 
 ROOT=Path(__file__).resolve().parents[1]
+RELEASE_EMAIL='357148148+NohesiJake@users.noreply.github.com'
 DEFAULTS={'stable','release/0.3.4-candidate'}
 QUALIFICATIONS={'id7','id8','factory_handback','legacy_in_place','second_update',
                 'one_tile','ci','private_material_review','release_approval'}
@@ -57,6 +58,7 @@ def pins_ok(pins):
 
 def remote_state():
     lines=git('ls-remote','--symref',REMOTE,'HEAD','refs/heads/*','refs/tags/*').decode().splitlines()
+    need(gate.DEV02+'\trefs/heads/'+TESTING in lines,'Frozen DEV02 reference missing or changed')
     refs={}
     default=None
     for line in lines:
@@ -70,6 +72,7 @@ def remote_state():
 
 
 def local_state(pins):
+    need(resolve('refs/remotes/origin/'+TESTING)==gate.DEV02,'Frozen DEV02 reference changed')
     return dict(pins,refs={b:resolve('refs/remotes/origin/'+b) for b in CHANNELS})
 
 
@@ -134,7 +137,7 @@ def snapshot_refs(refs):
 
 
 def single_parent(tree,base,version):
-    return git('-c','user.name=HEZIFIED Release','-c','user.email=release@hezified.invalid',
+    return git('-c','user.name=HEZIFIED Release','-c','user.email='+RELEASE_EMAIL,
                'commit-tree',tree,'-p',base,'-m','HEZIFIED '+version+' reviewed source snapshot').decode().strip()
 
 
@@ -146,12 +149,12 @@ def verify_shape(plan):
         full(target)
         old=plan['pins']['refs'][branch]
         meta=git('show','-s','--format=%T%n%P%n%an%n%ae%n%B',target).decode().strip()
-        need(meta=='\n'.join([expected,old,'HEZIFIED Release','release@hezified.invalid',
+        need(meta=='\n'.join([expected,old,'HEZIFIED Release',RELEASE_EMAIL,
              'HEZIFIED '+plan['version']+' reviewed source snapshot']),'Unexpected parent, tree or metadata')
         need(git('rev-list',old+'..'+target).decode().splitlines()==[target],'Unexpected outgoing history')
         # Scan the entire raw commit too. Reject injected headers, tags or trailers.
         raw=git('cat-file','commit',target).decode().split('\n\n',1)[0].splitlines()
-        need(len(raw)==4 and all(re.fullmatch(k+r' HEZIFIED Release <release@hezified.invalid> \d+ [+-]\d{4}',v)
+        need(len(raw)==4 and all(re.fullmatch(k+r' HEZIFIED Release <'+re.escape(RELEASE_EMAIL)+r'> \d+ [+-]\d{4}',v)
              for k,v in zip(['author','committer'],raw[2:])),'Unreviewed headers')
 
 
@@ -159,6 +162,7 @@ def recover(plan, out, sha):
     base='refs/hezified/snapshots/'+uuid.uuid4().hex+'/'
     refs={base+'before/'+b:v for b,v in plan['pins']['refs'].items()}
     refs[base+'R02']=R02
+    refs[base+'DEV02']=gate.DEV02
     refs[base+'candidate-input']=sha
     refs.update({base+'proposal/'+b:v for b,v in plan['targets'].items()})
     snapshot_refs(refs)
@@ -263,7 +267,7 @@ def prepare(args):
     need(not out.is_relative_to(ROOT) and not out.is_relative_to(store),'Use independent output directory')
     out.mkdir(parents=True,exist_ok=False)
     comparisons=[resolve(r) for r in args.comparison]
-    rows=history(pins['refs'],comparisons)
+    rows=history({**pins['refs'], TESTING:gate.DEV02},comparisons)
     version=contract(sha,pins,rows)
     tree=git('rev-parse',sha+'^{tree}').decode().strip()
     plan={'sha':sha,'tree':tree,'pins':pins,'version':version,'store':STORE,
@@ -309,7 +313,7 @@ def publish(args):
     need(sha==resolve('HEAD') and plan['store']==STORE,'Unexpected candidate or Store')
     verify_shape(plan)
     need(scan(plan['tree'])==plan['scan'],'Scan mismatch')
-    need(contract(sha,pins,history(pins['refs'],plan['comparison']))==plan['version'],'Release changed')
+    need(contract(sha,pins,history({**pins['refs'], TESTING:gate.DEV02},plan['comparison']))==plan['version'],'Release changed')
     for name,expected in plan['artifacts'].items():
         need(Path(name).name==name and checksum(out/name)==expected,'Evidence changed '+name)
     need({'stable.log','suite.log','planner.json','migration.json','simulator.log','package.log',

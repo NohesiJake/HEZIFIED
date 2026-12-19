@@ -1,6 +1,8 @@
 # Feature parity
 
-The two pinned upstream contracts retain 110 settings, 305 choice IDs, 111 numeric steps, 16 signal groups and 20 original logger channels. A new opt-in ethanol field is additive. See [machine-readable inventory](FEATURE_MATRIX.json) and [upstream audit](UPSTREAM_AUDIT.md).
+The DEV03 schema contains 261 settings, 1,768 choice entries, 111 numeric steps and 16 signal groups. It retains 109 upstream settings and retires the demo key. The original 20 logger channels remain. A new opt-in ethanol field is additive. See [machine-readable inventory](FEATURE_MATRIX.json) and [upstream audit](UPSTREAM_AUDIT.md).
+
+## Historical v0.3.1 inventory
 
 | # | Original functional area | Evidence carried into v0.3.1 |
 |---:|---|---|
@@ -49,4 +51,4 @@ Every vehicle-dependent item remains **HARDWARE VERIFICATION PENDING**. The [pre
 
 ## v0.3.1 contract
 
-The preserved v0.3.0 schema is frozen in tests/v030-settings.json. All 146 prior setting definitions and 582 option IDs are compared programmatically. The current totals are 149 settings and 586 option IDs, with all 111 numeric steps, 16 signal groups and 21 logger channels. The explicit session selection replaces automatic live fallback while demo is displayed. Vehicle operations retain the original guards and require fresh session activation. Actual hardware parity remains pending.
+The preserved v0.3.0 schema is frozen in tests/v030-settings.json. All 146 prior setting definitions and 582 option IDs are compared programmatically. The v0.3.1 totals were 149 settings and 586 option IDs, with all 111 numeric steps, 16 signal groups and 21 logger channels. The explicit session selection replaces automatic live fallback while demo is displayed. Vehicle operations retain the original guards and require fresh session activation. Actual hardware parity remains pending.

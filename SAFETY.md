@@ -1,6 +1,6 @@
 # Safety and protection
 
-HEZIFIED retains the source diagnostic gate (`qm_guard.js`), feature-specific write allowlists, existing confirmations, OBD sharing, sleep guard, parked restrictions and Stop all. The contract compares original guarded code and the pinned 1.1.8 read-only configuration by hash. Appearance settings affect visual presentation only. Optional overlays and vehicle-control features retain conservative defaults. Native BMW warning priority requires hardware verification.
+HEZIFIED retains the source diagnostic gate (`qm_guard.js`), feature-specific write allowlists, existing confirmations, OBD sharing, sleep guard, parked restrictions and Stop all. The contract pins the original diagnostic gate, fault write allowlist, 1.1.8 read-only configuration and [DEV03 interlocked scanner](docs/DEV03.md) separately. Appearance settings affect visual presentation only. Optional overlays and vehicle-control features retain conservative defaults. Native BMW warning priority requires hardware verification.
 
 Pull grades require explicit data completeness, source freshness and sufficient sampled duration. Individual warning findings still appear on incomplete data. See `qm_coverage.js`. The desktop replay renderer loads drawing modules in isolation.
 

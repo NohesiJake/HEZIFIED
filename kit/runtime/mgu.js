@@ -180,11 +180,45 @@ class Settings {
         return out;
     }
     _loadSaved() {
+        let raw;
+        this.readFailure = false;
+        this.backupSaved = false;
         try {
-            const saved = JSON.parse(fs.readFileSync(this.file, 'utf8'));
+            raw = fs.readFileSync(this.file);
+            const text = raw.toString('utf8');
+            // Replacement characters otherwise make damaged JSON look valid on reload.
+            if (!Buffer.from(text, 'utf8').equals(raw)) throw new Error('Settings encoding');
+            const saved = JSON.parse(text);
             this.values = this._clean(saved);
             if (Object.prototype.hasOwnProperty.call(saved,'demo') || Object.prototype.hasOwnProperty.call(saved,'vehicleSession')) this._save();
-        } catch (e) { this.readFailure = !!e && e.code !== 'ENOENT'; }
+        } catch (e) {
+            if (raw === undefined && e && e.code === 'ENOENT') return; // first install
+            this.readFailure = true;
+            this.values.hezifiedActive = false;
+            // Never replace the source or a previous backup. Keep repeated
+            // restarts bounded even on a damaged or full storage volume.
+            if (raw === undefined) return;
+            for (let n = 0; n < 3; n++) {
+                const copy = this.file + '.damaged' + (n ? '.' + n : '');
+                let fd;
+                try { fd = fs.openSync(copy, 'wx', 0o600); }
+                catch (err) { if (err.code !== 'EEXIST') break; }
+                if (fd !== undefined) {
+                    // Only an exclusive open proves this attempt owns a new slot.
+                    // An open failure must never remove somebody else's backup.
+                    try {
+                        try { fs.writeFileSync(fd, raw); }
+                        finally { fs.closeSync(fd); }
+                    } catch (_) {
+                        try { fs.unlinkSync(copy); } catch (_) { /* original stays locked */ }
+                        break;
+                    }
+                }
+                try {
+                    if (fs.readFileSync(copy).equals(raw)) { this.backupSaved = true; break; }
+                } catch (_) { break; }
+            }
+        }
     }
     get(key) { return this.values[key]; }
     /** Leave memory-only (safe mode, started normally again): the saved settings back. */
@@ -197,7 +231,7 @@ class Settings {
      * it learned; the default), 'rollback', 'reset' or 'safe'. The settings as they were go to the history first.
      */
     set(key, value, by) {
-        if (key === 'demo' || key === 'vehicleSession') return;
+        if (this.readFailure || key === 'demo' || key === 'vehicleSession') return;
         const from = this.values[key];
         if (from !== value) this._remember([{ key, from, to: value }], by || 'app');
         this.values[key] = value;
@@ -205,7 +239,7 @@ class Settings {
         this.listeners.forEach((fn) => { try { fn(key, value); } catch (e) { log.error(e); } });
     }
     _save() {
-        if (this.memoryOnly) return;
+        if (this.memoryOnly || this.readFailure) return;
         try { Settings.writeWhole(this.file, JSON.stringify(this.values, null, 1)); } catch (e) { log.warn('settings save: ' + e); }
     }
     /**
@@ -240,6 +274,7 @@ class Settings {
     }
     /** Every setting to `values` at once (a rollback, a reset), the settings before it kept in the history first. */
     _replace(values, by) {
+        if (this.readFailure) return [];
         values = this._clean(values);
         const keys = {};
         Object.keys(this.values).concat(Object.keys(values)).forEach((k) => { if (k.charAt(0) !== '_') keys[k] = 1; });

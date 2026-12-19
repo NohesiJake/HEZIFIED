@@ -1,3 +1,9 @@
+# DEV03 offline verification
+
+The integrated QA tests cover interrupted backup writes, the actual guarded send wrapper over a recording stub, 768 seeded delta cases and repeated panel failures. Peer video hints at 1, 2 and 15 fps leave normal image updates intact. Shared upload limits, priority handback, the hourly recovery limit and manual retry were exercised offline. No vehicle result is implied.
+
+See [DEV03 evidence and safety hold](docs/DEV03.md). The DEV02 endurance workload covers only the earlier application and kit. Verify the exact candidate against its separate validation record before supervised use. Keep DEV02 and the five customer refs frozen. Earlier entries below are historical.
+
 # v0.3.3-beta.2 offline evidence
 
 A clean local clone of runtime commit `43a5223f844589f60922dec63e2b72e344270df5` passed `tools/validate.py --full-gallery`, the synthetic Store build, simulator smoke test and privacy check. The subsequent documentation commit changes no executable code.

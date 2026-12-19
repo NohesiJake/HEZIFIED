@@ -100,8 +100,9 @@ async function replay() {
     secondary.stat=function(cv,t,g,box,reading){
         tiles.set(reading.label,reading);return stat(cv,t,g,box,reading);
     };
+    let sensorDraws=0;
     const draw=sensors.draw;
-    sensors.draw=function(cv,t,g,d,...rest){snapshot=d;return draw(cv,t,g,d,...rest);};
+    sensors.draw=function(cv,t,g,d,...rest){sensorDraws++;snapshot=d;return draw(cv,t,g,d,...rest);};
     const drawLog=log.drawLogger;
     log.drawLogger=function(cv,t,L,g,layout){units=layout.units;return drawLog(cv,t,L,g,layout);};
     const app = headUnit(stage,{dataDir:dir,fresh:true,image(){},sets:{demo:'off',playLayout:'twinpro',
@@ -178,7 +179,66 @@ async function replay() {
     assert(Math.abs(snapshot.boostDelta+.05)<1e-6);
     const end=pids.length;await app.ctx.display.onTab(0);
     await round();assert.equal(pids.length,end);
+    // Replay the absolute rail path. A barometer sample belongs to one active session.
+    const rail=()=>tiles.get('HPFP Actual').value;
+    let sawLow=false, interrupt=false, afterPause=[];
+    DidReader.prototype.value=async function(k,list){
+        clock.advance(25);
+        if(k==='lpfp'){
+            assert(Array.isArray(list)&&list.length&&!list.some(x=>x.did==='F422'));
+            sawLow=true;
+        }
+        if(k==='hpfp'){
+            this.pick[k]=list.findIndex(x=>x.did==='F459');
+            assert(this.pick[k]>=0);
+            return 140+list[this.pick[k]].offset;
+        }
+        if(k==='baro' && interrupt){
+            interrupt=false;
+            app.settings.set('hezifiedActive',false,'user');
+            app.settings.set('hezifiedActive',true,'user');
+            fixture.baro=null;
+            return 85; // late reply from the previous generation
+        }
+        if(!interrupt)afterPause.push(k);
+        return fixture[k] ?? null;
+    };
+    const frames=async n=>{for(let i=0;i<n;i++){await round();await app.loopFn();}};
+    await app.ctx.display.onTab(4);
+    clock.advance(121000);fixture.baro=85;await frames(18);
+    assert(sawLow);
+    assert(Math.abs(rail()-(140-.85)*14.50377377)<.001);
+    fixture.baro=null;clock.advance(120100);await frames(12);
+    assert(rail()==null,'barometer stale');
+    fixture.baro=85;clock.advance(61000);await frames(12);
+    assert(Math.abs(rail()-(140-.85)*14.50377377)<.001);
+    fixture.baro=null;
+    app.settings.set('hezifiedActive',false,'user');
+    app.settings.set('hezifiedActive',true,'user');
+    await frames(10);
+    assert(rail()==null,'previous session barometer reused after resume');
+    clock.advance(61000);interrupt=true;afterPause=[];
+    for(let i=0;interrupt&&i<18;i++)await frames(1);
+    assert(!interrupt,'delayed reply fixture was not reached');
+    assert.deepEqual(afterPause,[],'read continued across activity generation');
+    await frames(12);
+    assert(rail()==null,'late barometer reply populated resumed session');
+    await app.ctx.display.onTab(8);
+    const button=()=>app.display.pageTargets.find(t=>t.key==='sensors.prev'||t.key==='sensors.next');
+    const queued=button();assert(queued);
+    app.settings.set('hezifiedActive',false,'user');
+    app.settings.set('hezifiedActive',true,'user');
+    await app.loopFn();
+    const initial=sensorDraws;
+    await queued.run();
+    assert.equal(sensorDraws,initial,'a delayed sensor tap crossed an activity change');
+    await button().run();
+    assert(sensorDraws>initial,'new sensor interaction should work');
+    const onExit=button();
     app.shutdown();
-    console.log('Field readouts, both display widths, 61-second sensor refresh, retry and source recovery passed.');
+    const final=sensorDraws;
+    await onExit.run();
+    assert.equal(sensorDraws,final,'late tap repainted after shutdown');
+    console.log('Field readouts, both display widths, 61-second sensor refresh, retry, pressure session boundaries and delayed Sensors controls passed.');
 }
 replay().then(()=>process.exit(0),e=>{console.error(e);process.exit(1);});

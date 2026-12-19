@@ -8,7 +8,8 @@ import sys
 # Include the highest test version exposed outside the lab. The native
 # updater can offer a same-version branch change for a known origin.
 # A fresh number is still required across channels and older installs.
-TEST_FLOOR = (0, 4, 2)
+TEST_FLOOR = (0, 5, 0)
+DEV02 = "87b23c0a347e9803afa8a7784b189601b53bea6d"
 R02 = "b4d0c07e2d68fbc40d9d1d84322e743712f9f1a7"
 SPEC = "apps/hezified/app.json"
 BETA = "b68190c6099d4fd0211d4051be31e4cd691c61d4"
@@ -81,11 +82,11 @@ def check(old, new, repo, paths):
 
 def baselines(base):
     if SPEC in files(base):
-        return [base]
+        return list(dict.fromkeys([base, commit(DEV02)]))
     require("mgu-repo.json" not in files(base), "Invalid stable catalog")
-    # The tooling-only branch has no preferences of its own. Both previously
+    # The tooling-only branch has no preferences of its own. All previously
     # exposed channels must survive the first migration. Missing history fails.
-    return [commit(BETA), commit(R02)]
+    return [commit(BETA), commit(R02), commit(DEV02)]
 
 
 def main():

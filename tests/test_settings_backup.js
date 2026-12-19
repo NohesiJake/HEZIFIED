@@ -1,0 +1,134 @@
+'use strict';
+// Offline only. Hostile saved-settings inputs against the staged Settings class: the original file is never
+// altered, HEZIFIED stays inactive and writes stay locked, and a failed backup copy cannot leave a partial file
+// that permanently occupies one of the three bounded backup slots. No SDK, vehicle or renderer calls.
+const assert = require('assert'), fs = require('fs'), path = require('path'), os = require('os');
+process.env.MGU_RENDERER = 'software';
+const { headUnit } = require('../kit/tools/hu-stub');
+const stage = path.resolve(process.argv[2] || 'dist/hezified');
+const Session = require(path.join(stage, 'source/javascript/kit/hezified_session'));
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hezified-settings-backup-'));
+const hu = headUnit(stage, { dataDir: dir, production: true });
+const Settings = hu.settings.constructor, schema = hu.spec.settings;
+const file = path.join(dir, 'settings.json'), copy = (n) => file + '.damaged' + (n ? '.' + n : '');
+const clean = () => { for (const n of fs.readdirSync(dir)) fs.rmSync(path.join(dir, n), { recursive: true, force: true }); };
+const listing = () => fs.readdirSync(dir).sort();
+const originalWrite = fs.writeFileSync;
+
+function load(bytes) {
+    if (bytes !== null) fs.writeFileSync(file, bytes);
+    const s = new Settings(schema);
+    return { s, guard: Session.choose(s) };
+}
+/** A full volume: the copy is created and partly written, then the write fails. */
+function fullDisk(keep) {
+    fs.writeFileSync = (dest, data, opt) => {
+        if (typeof dest === 'number' || String(dest).includes('.damaged')) {
+            originalWrite(dest, Buffer.from(data).subarray(0, keep), opt);
+            throw Object.assign(new Error('no space left on device'), { code: 'ENOSPC' });
+        }
+        return originalWrite(dest, data, opt);
+    };
+}
+try {
+    // ---- inputs that must be kept byte-for-byte and start HEZIFIED inactive
+    const hostile = {
+        empty: Buffer.alloc(0), nul: Buffer.alloc(64), truncated: Buffer.from('{"hud":"on","playLay'),
+        array: Buffer.from('[]'), number: Buffer.from('5'), string: Buffer.from('"x"'), literalNull: Buffer.from('null'),
+        bom: Buffer.concat([Buffer.from([0xEF, 0xBB, 0xBF]), Buffer.from('{"hud":"on"}')]),
+        latin1: Buffer.concat([Buffer.from('{"note":"'), Buffer.from([0xE9]), Buffer.from('"}')]),
+    };
+    for (const [name, bytes] of Object.entries(hostile)) {
+        clean();
+        const { s, guard } = load(bytes);
+        assert(s.readFailure, name + ' must count as damaged');
+        assert(!guard.active(), name + ': HEZIFIED must stay inactive');
+        assert(s.backupSaved, name + ': a backup should be possible');
+        assert.deepStrictEqual(fs.readFileSync(file), bytes, name + ': the original must be untouched');
+        assert.deepStrictEqual(fs.readFileSync(copy(0)), bytes, name + ': the backup must match');
+        s.set('hezifiedActive', true, 'user'); s.set('hud', 'on', 'user'); s.resetDefaults();
+        assert.deepStrictEqual(fs.readFileSync(file), bytes, name + ': a locked change must not write');
+        assert(!listing().some((n) => /\.tmp$/.test(n)), name + ': no temporary file may be left');
+        // a restart with the same bytes reuses the identical backup instead of consuming another slot
+        const again = new Settings(schema);
+        assert(again.readFailure && again.backupSaved);
+        assert.deepStrictEqual(listing(), ['settings.json', 'settings.json.damaged']);
+    }
+
+    // ---- a missing file is a first install, not damage
+    clean();
+    {
+        const { s, guard } = load(null);
+        assert(!s.readFailure && guard.active(), 'production default starts active on a first install');
+        assert.deepStrictEqual(listing(), []);
+    }
+
+    // ---- valid JSON with invalid values is normalised, not treated as unreadable, and never starts active
+    clean();
+    {
+        const { s, guard } = load(Buffer.from('{"hezifiedActive":"yes","hud":5}'));
+        assert(!s.readFailure && s.invalidSettings && !guard.active());
+        assert.deepStrictEqual(listing(), ['settings.json']);
+    }
+
+    // ---- a directory where the file belongs, or a file that cannot be read
+    clean();
+    fs.mkdirSync(file);
+    {
+        const { s, guard } = load(null);
+        assert(s.readFailure && !s.backupSaved && !guard.active());
+        assert(fs.statSync(file).isDirectory());
+        assert.deepStrictEqual(listing(), ['settings.json']);
+    }
+
+    // ---- a failed copy leaves nothing behind, so the next restart can still make a backup
+    clean();
+    fullDisk(2);
+    try {
+        for (let i = 0; i < 4; i++) {
+            const { s } = load(Buffer.from('{bad'));
+            assert(s.readFailure && !s.backupSaved);
+            assert.deepStrictEqual(listing(), ['settings.json'], 'a partial backup must be removed (restart ' + i + ')');
+        }
+    } finally { fs.writeFileSync = originalWrite; }
+    {
+        const { s } = load(Buffer.from('{bad'));
+        assert(s.readFailure && s.backupSaved, 'space is back: the backup must now succeed');
+        assert.deepStrictEqual(fs.readFileSync(copy(0)), Buffer.from('{bad'));
+    }
+
+    // An open failure must not unlink a backup created by another writer.
+    clean();
+    const open = fs.openSync;
+    try {
+        fs.openSync = (dest, flags, mode) => {
+            if (dest === copy(0) && flags === 'wx') {
+                originalWrite(dest, 'existing backup');
+                throw Object.assign(new Error('read only'), {code:'EROFS'});
+            }
+            return open(dest, flags, mode);
+        };
+        const {s} = load(Buffer.from('{broken'));
+        assert(s.readFailure && !s.backupSaved);
+        assert.equal(fs.readFileSync(copy(0),'utf8'),'existing backup');
+    } finally { fs.openSync = open; }
+    // ---- an existing, different backup is never replaced or removed by a failed attempt for newer damage
+    clean();
+    originalWrite(file, '{first');
+    new Settings(schema);
+    assert.deepStrictEqual(fs.readFileSync(copy(0)), Buffer.from('{first'));
+    originalWrite(file, '{second');
+    fullDisk(3);
+    try {
+        const s = new Settings(schema);
+        assert(s.readFailure && !s.backupSaved);
+    } finally { fs.writeFileSync = originalWrite; }
+    assert.deepStrictEqual(fs.readFileSync(copy(0)), Buffer.from('{first'), 'the older backup must survive');
+    assert.deepStrictEqual(listing(), ['settings.json', 'settings.json.damaged']);
+    assert.deepStrictEqual(fs.readFileSync(file), Buffer.from('{second'));
+    console.log('Damaged settings kept byte-identical, bounded backups, failed copies cleaned up and restarts idempotent passed.');
+} finally {
+    fs.writeFileSync = originalWrite;
+    fs.rmSync(dir, { recursive: true, force: true });
+}

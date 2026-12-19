@@ -28,13 +28,9 @@ tyreP | TYRE PRESSURES | tyre_fl,tyre_fr,tyre_rl,tyre_rr | 2
 tyreT | TYRE TEMPS | tyre_t_fl,tyre_t_fr,tyre_t_rl,tyre_t_rr | 0
 ethanol | ENGINE ETHANOL | ethanol_pct | 1
 
-Display units may differ from the canonical log headers. Quality and ethanol provenance are optional metadata. TRACE uses the units on its axis. The G meter shows lateral and longitudinal acceleration. Shift cues use configured RPM, with cold protection and warnings taking priority. Peak hold requires a usable current reading. Boost comparisons require both readings. Power calculated from torque and RPM is an estimate.
+New installations use USA display units and gasoline-equivalent AFR (raw Lambda × 14.7, two decimals). Raw Lambda remains selectable. Display choices leave recorded values and diagnostic thresholds unchanged. Quality and ethanol provenance are optional metadata. TRACE uses the units on its axis. The G meter shows lateral and longitudinal acceleration. Shift cues use configured RPM, with cold protection and warnings taking priority. Peak hold requires a usable current reading. Boost comparisons require both readings. Power calculated from torque and RPM is an estimate.
 
-Datalogger converts the current boost readout and channel labels to the selected display units. It retains the raw metric history and the CSV schema above. Temperature differences use a factor of 1.8 for Fahrenheit with no offset. Relative air charge can exceed 100%. The difference between two percentage readings is in percentage points (pp). A comparison needs running RPM above 500, a request above the idle threshold and valid samples within one second of each other.
-
-Sensors prioritizes visible engine values on the existing read timer. The second page rotates boost and lambda, air charge and timing, then fuel pressures and ethanol. The third page refreshes air charge and temperature inputs. A selected recording, pull or shared diagnostic link can limit refresh. A stale reading remains blank until a valid sample arrives. The summary covers all pages, including signals outside the current rotation.
-
-An ethanol slot, the visible ethanol row, the Port view or a selected logging channel can request the existing DME or OBD sources even on a direct injection setup. The port injection setting describes hardware. Engine ethanol needs credible engine data. Initial zero alone is inconclusive. Fuel mix entries and simulated port injection are not sensor measurements. No direct external MOTIV/ReFlex feed, verified port-injection duty, independent oil pressure, battery voltage, per-cylinder timing correction or complete rail pressure target suite is claimed.
+Engine ethanol needs credible engine data. Initial zero alone is inconclusive. Fuel mix entries and simulated port injection are not sensor measurements. No direct external MOTIV/ReFlex feed, verified port-injection duty, independent oil pressure, battery voltage, per-cylinder timing correction or complete rail pressure target suite is claimed.
 
 ## Registered groups
 

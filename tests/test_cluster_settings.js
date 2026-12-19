@@ -60,7 +60,7 @@ function check(platform,W,H) {
     assert(has('CLUSTER DIAGNOSTICS'));assert(has(platform==='ID8'?'widget menu':'Waiting for valid data'));
     assert(has(platform==='ID7'?'1920 x 720':'2240 x 896'));assert(has('Factory display has priority'));
     taps['set.cluster.help']();draw('widget-help');
-    assert(has('0.5.0-DEV02'));assert(has('WHY NO WIDGET?') && has('no owner reported') && has('Visibility unconfirmed'));
+    assert(has('0.5.1-DEV03'));assert(has('WHY NO WIDGET?') && has('no owner reported') && has('Visibility unconfirmed'));
     assert(has(platform==='ID7'?'gear':'widget menu'));
     assert(!taps['set.cluster.retry'] && !taps['set.cluster.restore']);
     taps['set.cluster.details']();draw();
@@ -84,7 +84,7 @@ function check(platform,W,H) {
     taps['set.hezifiedActive']();assert.strictEqual(prefs.hezifiedActive,true);
     taps['set.signal']();assert.equal(opened,'signal');taps['set.help']();assert.equal(opened,'help');
     ui.state.group='Quick settings';draw();assert(has('DEVICE STATUS'));
-    ui.state.group='About HEZIFIED';draw('about');assert(has('0.5.0-DEV02'));
+    ui.state.group='About HEZIFIED';draw('about');assert(has('0.5.1-DEV03'));
     assert.equal(prefs.clusterTheme7,'hez_twinpro','filtering must preserve saved ID7 design');
 }
 for(const platform of ['ID7','ID8']) for(const [w,h] of [[1600,600],[1300,450]]) check(platform,w,h);

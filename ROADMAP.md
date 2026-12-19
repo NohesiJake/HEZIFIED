@@ -1,5 +1,9 @@
 # Roadmap
 
+DEV03 is a review candidate. The next milestone is separately authorized stationary ID7 and ID8 qualification after review and CI. See [the test plan](BETA_TEST_PLAN.md).
+
+## Earlier milestones
+
 - 0.1.0-beta: offline cockpit, five layouts, appearance preferences, source-parity checks, archived previews and sanitized private source.
 - 0.2.0-beta: integrate applicable upstream 1.1.8 changes, data integrity, display redesign, availability, presentation profiles and offline log tools on the dedicated private development branch.
 - Next: SDK-backed build and owner-authorized stationary MGU qualification, native renderer and warning behavior, supported signals and read-only telemetry.

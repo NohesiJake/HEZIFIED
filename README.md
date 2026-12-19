@@ -6,9 +6,9 @@
 
 A configurable dashboard, engine monitor and logger for BMW MGU head units with iDrive 7 or iDrive 8.
 
-**0.5.0-DEV02 · local preview only**
+**0.5.1-DEV03 is a review-only candidate for supervised testing.** [Review the safety hold and offline evidence](docs/DEV03.md). Keep vehicle testing of the previously distributed DEV02 on hold. Its Clear All action lacks the motion interlock.
 
-[Customer setup and updates](INSTALL.md) · [Test checklist](docs/HARDWARE-033.md)
+[Customer setup and updates](INSTALL.md) · [Test checklist](BETA_TEST_PLAN.md)
 
 [Historical R02 gates](docs/RELEASE-042.md) · [Presentation controls](docs/ALPHA-040.md)
 
@@ -63,10 +63,14 @@ While parked, use **Appearance → Display profile** to choose Custom, Daily, Pe
 | [TRACE](docs/screenshots/trace.png) | A scrolling telemetry graph beside speed, gear and live boost. |
 | [TWIN PRO](docs/screenshots/twinpro.png) | Analog RPM and speed, separate digital insets and central gear. |
 | [RACE PRO](docs/screenshots/racepro.png) | Central tachometer, gear and speed inset and progressive shift lights. |
+| VECTOR | Four configurable positions with independent scales, colors and markers. |
+| HALO | A separate four-position design with its own saved presets and ranges. |
+
+New installations use USA units. Gasoline-equivalent AFR is raw Lambda × 14.7 with two decimals. Select raw Lambda or adjust display units in Quick settings while parked. Your choice leaves recorded data and thresholds unchanged.
 
 With a Pro layout active, use **Appearance** to choose one of eight themes, assign eight side slots and adjust scales, face, needle, value, bar, accent, shift, brightness and contrast settings. Use the desktop simulator for custom RGB input. The independent red sector only paints the dial. Warning thresholds, engine behavior and diagnostic permissions remain unchanged. Compact widgets show fewer secondary readings. A missing signal shows a dash. The labeled startup cursor travels around the bezel while the actual needles stay tied to data.
 
-[Compare all ten with the same simulated vehicle readings](docs/screenshots/compare.png).
+[Compare the ten earlier designs with simulated readings](docs/screenshots/compare.png).
 
 [Cluster limits](docs/CLUSTER_CAPABILITIES.md) · [Settings](docs/SETTINGS.md) · [Gauge and signal reference](docs/SIGNALS.md)
 
@@ -125,6 +129,6 @@ For a separately authorized removal, save any needed reports and logs, stop reco
 
 Independent software derived from [Queensland Motorsport](https://github.com/schnimo/qm-apps) and the MGU App Kit. BMW does not endorse this project. See [LICENSE](LICENSE), the [kit license](kit/LICENSE), [third-party notices](THIRD_PARTY_NOTICES.md) and the [upstream comparison](docs/UPSTREAM-033.md).
 
-Current beta.3 guidance is in the linked release review and stationary test plan. Older root-level results, release notes and session instructions describe prior builds.
+See the [DEV03 review](docs/DEV03.md) and [stationary test plan](BETA_TEST_PLAN.md). Older root-level results, release notes and session instructions describe prior builds.
 
 [Permanent customer channels and release checks](release/CHECKLIST.md)

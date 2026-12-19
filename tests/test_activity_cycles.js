@@ -34,6 +34,9 @@ async function test(){
         client.suspend=()=>{suspensions++;return suspend();};
         return client;
     };
+    const faults=load('qm_faults'), Base=faults.FaultScanner;
+    let scanner;
+    faults.FaultScanner=class extends Base { constructor(options){ super(options);scanner=this; } };
     const dash=load('qm_dash'), draw=dash.drawQm;
     dash.drawQm=(cv,theme,data,...args)=>{
         latest={rpm:data.rpm,speed:data.speed};
@@ -55,6 +58,72 @@ async function test(){
         const expected=live.size, timerLimit=lifecycle.timers();
         assert(expected>0 && guardHandles.length>0 && lifecycle.subscriptions()===expected);
         const receive=key=>Array.from(live).find(s=>s.handlers[key]).handlers[key];
+        assert(scanner.blocked());
+        const input=(k,v)=>receive(k)(v);
+        input('statusEngineSpeed2',{actualValueRPMEngineCrankshaft:0});
+        input('statusCarSpeed2',{speedVehicleCentreOfGravity:0});
+        assert.strictEqual(scanner.blocked(),'');
+        scanner.scan_={ecus:[{addr:1,dtcs:[{code:'001234',status:1}]}],pcodes:[],at:Date.now()};
+        const clearButton=()=>{
+            const cv=new (load('kit/canvas').Canvas)(1600,720);
+            let tap;
+            cv.target=(x,y,w,h,fn,key)=>{if(key==='flt.clear')tap=fn;};
+            faults.drawFaults(cv,{},load('kit/gauges'),scanner,{W:1600,bottom:720});
+            return tap;
+        };
+        const stopped=()=>{
+            input('statusEngineSpeed2',{actualValueRPMEngineCrankshaft:0});
+            input('statusCarSpeed2',{speedVehicleCentreOfGravity:0});
+        };
+        clearButton()();
+        assert(scanner.armed);
+        input('statusEngineSpeed2',null);
+        assert(!scanner.armed && !clearButton());
+        stopped();
+        input('statusCarSpeed2',undefined);
+        assert(!clearButton());
+        stopped();
+        app.ctx.panic.on=true;
+        assert(!clearButton());
+        app.ctx.panic.on=false;
+        const sent=[];
+        const Diag=load('kit/diag').Diag, init=Diag.prototype.init;
+        Diag.prototype.init=async function(){this.p={};};
+        const quiet=scanner.quiet;
+        scanner.quiet=async()=>{};
+        // Exercise both real button taps, the guarded link and Diag.send with a busy stub.
+        try {
+            for (const interrupt of [
+                ()=>{input('statusCarSpeed2',{speedVehicleCentreOfGravity:2});stopped();},
+                ()=>{app.ctx.panic.on=true;},
+                ()=>{app.settings.set('hezifiedActive',false,'user');},
+            ]) {
+                stopped();
+                scanner.signals={call:async(p,method,req)=>{
+                    sent.push(req.serviceID);await tick();interrupt();return 'BUSY';
+                }};
+                scanner.diag=null;
+                const before=sent.length;
+                clearButton()();assert(scanner.armed);
+                await clearButton()();
+                assert.deepStrictEqual(sent.slice(before),[0x14]);
+                assert(!scanner.busy && !scanner.armed && /stopped/i.test(scanner.msg));
+                app.ctx.panic.on=false;
+            }
+        } finally {
+            Diag.prototype.init=init;scanner.quiet=quiet;scanner.diag=null;
+            scanner.signals=app.ctx.signals;
+        }
+        app.settings.set('hezifiedActive',true,'user');await tick();
+        suspensions=0;stopped();
+        scanner.armed=Date.now();
+        input('statusCarSpeed2',{speedVehicleCentreOfGravity:1});
+        assert(scanner.blocked());assert(!scanner.armed);
+        input('statusCarSpeed2',{speedVehicleCentreOfGravity:'0'});
+        assert(scanner.blocked());
+        input('statusCarSpeed2',{speedVehicleCentreOfGravity:0});
+        input('statusEngineSpeed2',{actualValueRPMEngineCrankshaft:2400});
+        assert(scanner.blocked());
         for(let i=0;i<100;i++){
             protections();
             const rpm=receive('statusEngineSpeed2'), speed=receive('statusCarSpeed2');

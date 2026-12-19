@@ -14,19 +14,20 @@ def table(file, rows):
     (root/'docs'/file).write_text('\n'.join(rows).rstrip()+'\n', encoding='utf8', newline='\n')
 
 spec = data('apps/hezified/app.json')
-old = {s['key'] for s in data('tests/v020-settings.json')}
+versions = [(label,{s['key'] for s in data('tests/v'+version+'-settings.json')})
+            for label,version in [('0.2 or earlier','020'),('0.3.0','030'),('0.3.1','031')]]
 upstream = {s['key'] for s in data('tests/upstream-1.1.8-contract.json')['settings']}
 script = """const settings=require('./dist/hezified/source/javascript/qm_settings');
 console.log(JSON.stringify(require('./apps/hezified/app.json').settings.map(settings.groupOf)))"""
 groups = json.loads(subprocess.check_output(['node','-e',script],cwd=root))
 rows = ['# HEZIFIED settings', '',
-        'Open Settings or use the dashboard logo when the rail is hidden. Use Show all settings for expert rows. Some controls depend on another choice or on vehicle state. Adjust Appearance in demo or at a confirmed standstill. Select the layout first for its own slots and accent.',
-        '', 'The table maps the current schema to the in-app groups. Internal values are maintained by other controls. The in-app editor owns the new presentation and recording fields to keep the generic HMI string table within budget. Origin indicates the first compared schema containing each key. A listed control is not a hardware qualification.',
+        'Open Settings or use the dashboard logo when the rail is hidden. Use Show all settings for expert rows. Some controls depend on another choice or on vehicle state. Adjust Appearance while parked. Retired demo and vehicleSession keys are removed on migration. Select the layout first for its own slots and accent.',
+        '', 'The table maps the current schema to the in-app groups. Internal values are maintained by other controls. The in-app editor owns the new presentation and recording fields to keep the generic HMI string table within budget. Origin indicates the first compared schema containing each key. Later additions are grouped after the last pinned settings list. A listed control is not a hardware qualification.',
         '', 'Group | Label and key | Origin | Default | Choices, steps or action | Conditions and units',
         '---|---|---|---|---|---']
 for s,g in sorted(zip(spec['settings'],groups),key=lambda t:t[1]):
     k = s['key']
-    origin = 'QM' if k in upstream else '0.2 or earlier' if k in old else '0.3'
+    origin = 'QM' if k in upstream else next((name for name,keys in versions if k in keys), 'After 0.3.1')
     if s.get('hidden') and not s.get('cockpitOnly'):g='Internal'
     choices = s.get('options',s.get('steps',s.get('action',s['type'])))
     meta = {key:s[key] for key in ('when','unit','units','unitBy','aliases','labels','reset') if key in s}
@@ -37,7 +38,7 @@ rows = ['# Signal and gauge reference', '',
         '', '## Recorded quantities', '', 'Key | Label | CSV column or pair | Decimal places', '---|---|---|---']
 for key,label,col,digits in data('FEATURE_MATRIX.json')['logger_schema']:
     rows.append(f'{key} | {label} | {col} | {digits}')
-rows += ['', 'Display units may differ from the canonical log headers. Quality and ethanol provenance are optional metadata. TRACE uses the units on its axis. The G meter shows lateral and longitudinal acceleration. Shift cues use configured RPM, with cold protection and warnings taking priority. Peak hold requires a usable current reading. Boost comparisons require both readings. Power calculated from torque and RPM is an estimate.',
+rows += ['', 'New installations use USA display units and gasoline-equivalent AFR (raw Lambda × 14.7, two decimals). Raw Lambda remains selectable. Display choices leave recorded values and diagnostic thresholds unchanged. Quality and ethanol provenance are optional metadata. TRACE uses the units on its axis. The G meter shows lateral and longitudinal acceleration. Shift cues use configured RPM, with cold protection and warnings taking priority. Peak hold requires a usable current reading. Boost comparisons require both readings. Power calculated from torque and RPM is an estimate.',
          '', 'Engine ethanol needs credible engine data. Initial zero alone is inconclusive. Fuel mix entries and simulated port injection are not sensor measurements. No direct external MOTIV/ReFlex feed, verified port-injection duty, independent oil pressure, battery voltage, per-cylinder timing correction or complete rail pressure target suite is claimed.',
          '', '## Registered groups', '']
 for key,fields in spec['signals'].items():

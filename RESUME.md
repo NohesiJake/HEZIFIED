@@ -1,4 +1,10 @@
-# HEZIFIED 0.5.0-DEV02 · local only
+# HEZIFIED 0.5.1-DEV03 review candidate
+
+The integrated independent review covers damaged-file writes, transport checks, ID7 deltas and renderer recovery. Validate the exact review commit locally and in hosted CI. Never use its branch as a Store source. See [DEV03 evidence and safety hold](docs/DEV03.md). The DEV02 endurance workload covers only the earlier application and kit. Verify the exact candidate against its separate validation record before supervised use. Keep DEV02 and the five customer refs frozen. Earlier entries below are historical.
+
+# HEZIFIED 0.5.0-DEV02 · supervised testing
+
+DEV02 at `87b23c0a347e9803afa8a7784b189601b53bea6d` was published for supervised testing on `release/0.5.0-candidate`. Treat 0.5.0 as distributed. Require a higher numeric version, preserve the DEV02 settings schema, verify its frozen ref and include it in recovery. This testing branch stays outside the five customer destinations. Never reuse the earlier 0.5.0 rehearsal for promotion.
 
 Runtime checkpoint 1fa97b4 follows c0dea11. See release/CHECKLIST.md for the permanent five-channel policy. Keep all customer tips frozen until qualification and approval. Review the platform and migration evidence from the exact proposed tree. Older channel instructions below are historical. Profile format 5 reads 1–4.
 

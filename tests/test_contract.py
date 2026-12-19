@@ -61,6 +61,19 @@ class ContractTests(unittest.TestCase):
             with self.assertRaisesRegex(AssertionError,'fault read/clear'):
                 validate.validate_source()
 
+    def test_fault_interlock_required(self):
+        for before,after in [('this.checkClear();',''),('maxRetries: 0','maxRetries: 4'),
+                             ("state.status !== 'VALID'",'false'),('s === 0x14','s !== 0x14')]:
+            def mutate(path):
+                text=self.read(path)
+                if path != validate.APP/'qm_faults.js':
+                    return text
+                self.assertIn(before,text)
+                return text.replace(before,after,1)
+            with patch.object(validate,'read',side_effect=mutate):
+                with self.assertRaisesRegex(AssertionError,'fault read/clear'):
+                    validate.validate_source()
+
     def test_safety_default_changed(self):
         def enable(s):
             next(v for v in s['settings'] if v['key'] == 'arm')['default'] = 'on'

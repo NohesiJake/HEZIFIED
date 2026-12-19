@@ -76,12 +76,48 @@ function parsePcodes(u) {
     return out;
 }
 
+function clearReason(telemetry, live, bad) {
+    for (const key of ['speed','rpm']) {
+        const state = telemetry.state(key);
+        if (bad[key] !== undefined || state.status !== 'VALID' || state.source !== 'Vehicle signal' ||
+            !Number.isFinite(state.ageMs) || state.ageMs < 0 || !Number.isFinite(live[key]) || live[key] < 0) {
+            return key === 'speed' ? 'Waiting for fresh speed' : 'Waiting for fresh RPM';
+        }
+        if (live[key] !== 0) return key === 'speed' ? 'Stop the vehicle first' : 'Switch the engine off first';
+    }
+    return '';
+}
+
 class FaultScanner {
     constructor(o) {
         this.signals = o.signals; this.log = o.log; this.file = path.join(o.dataDir, 'faults.json');
         this.diag = null; this.phase = 'idle'; this.msg = ''; this.replies = 0; this.armed = 0;
+        this.clearBlock = o.clearBlock;
+        this.clearing = false;
+        this.cancelled = false;
         this.scan_ = null;
         try { this.scan_ = JSON.parse(fs.readFileSync(this.file, 'utf8')); } catch (e) { /* none yet */ }
+    }
+    blocked() {
+        try {
+            if (this.paused && this.paused()) return 'Vehicle diagnostics paused';
+            if (typeof this.clearBlock === 'function') {
+                const reason = this.clearBlock();
+                if (typeof reason === 'string') return reason;
+            }
+        } catch (_) { /* lost signal provider */ }
+        return 'Vehicle state unavailable';
+    }
+    cancelClear() {
+        this.armed = 0;
+        if (this.clearing) this.cancelled = true;
+    }
+    checkClear() {
+        const why = this.blocked();
+        if (!this.clearing || this.cancelled || why) {
+            this.cancelClear();
+            throw new Error(why || 'Vehicle state changed');
+        }
     }
     get last() { return this.scan_; }
     get busy() { return this.phase === 'scanning' || this.phase === 'clearing'; }
@@ -94,7 +130,14 @@ class FaultScanner {
         // more and longer retries than the default here (a scan is rare and can wait a few seconds)
         d.busyMs = 1500;
         const send = d.send.bind(d);
-        d.send = (target, sid, data, opts) => send(target, sid, data, Object.assign({ maxRetries: 10 }, opts || {}));
+        d.send = (target, sid, data, opts) => {
+            if (this.clearing || FAULT_WRITES(target, sid, data || [])) {
+                this.checkClear();
+                // A transport-internal delayed retry cannot revalidate motion.
+                return send(target, sid, data, Object.assign({}, opts, { maxRetries: 0 }));
+            }
+            return send(target, sid, data, Object.assign({ maxRetries: 10 }, opts || {}));
+        };
         QMGuard.guard(d, this.log, FAULT_WRITES);
         await d.init();
         this.diag = d;
@@ -105,10 +148,12 @@ class FaultScanner {
     async quiet() { await new Promise((r) => setTimeout(r, 1200)); }
     async scan() {
         if (this.busy) return;
+        this.armed = 0;
         this.phase = 'scanning'; this.msg = 'Asking every control unit'; this.replies = 0; this.started = Date.now();
         try {
             const d = await this.link();
             await this.quiet();
+            if (this.clearing) this.checkClear();
             const res = await d.functional(0x19, [0x02, 0x0C], { onReply: (e, n) => { this.replies = n; } });
             const ecus = [];
             res.forEach((uds, addr) => {
@@ -116,11 +161,13 @@ class FaultScanner {
                 ecus.push({ addr, dtcs: p.dtcs.map((x) => ({ code: x.code, status: x.status })), nrc: p.ok ? null : p.nrc });
             });
             // the engine unit's OBD codes (P-codes)
+            if (this.clearing) this.checkClear();
             let pcodes = [];
             try {
                 const r = await d.physical(0x12, 0x03, [], 3000, (u) => u[0] === 0x43 || (u[0] === 0x7F && u[1] === 0x03));
                 pcodes = parsePcodes(r);
             } catch (e) { this.log.warn('faults: OBD 03: ' + e); }
+            if (this.clearing) this.checkClear();
             ecus.sort((a, b) => b.dtcs.length - a.dtcs.length || a.addr - b.addr);
             this.scan_ = { at: Date.now(), ecus, pcodes };
             try { QMSave.write(this.file, JSON.stringify(this.scan_)); } catch (e) { this.log.warn('faults: save: ' + e); }
@@ -135,8 +182,9 @@ class FaultScanner {
         }
     }
     async clearUnit(d, addr) {
-        const ask = () => d.physical(addr, 0x14, [0xFF, 0xFF, 0xFF], 8000, (u) => u[0] === 0x54 || (u[0] === 0x7F && u[1] === 0x14));
-        const session = (n) => d.physical(addr, 0x10, [n], 3000, (u) => (u[0] === 0x50 && u[1] === n) || (u[0] === 0x7F && u[1] === 0x10));
+        const request = (...args) => { this.checkClear(); return d.physical(...args); };
+        const ask = () => request(addr, 0x14, [0xFF, 0xFF, 0xFF], 8000, (u) => u[0] === 0x54 || (u[0] === 0x7F && u[1] === 0x14));
+        const session = (n) => request(addr, 0x10, [n], 3000, (u) => (u[0] === 0x50 && u[1] === n) || (u[0] === 0x7F && u[1] === 0x10));
         let r = await ask();
         if (!r) r = await ask();
         if (r && r[0] === 0x7F && RETRY_NRC.indexOf(r[2]) >= 0) {
@@ -149,28 +197,43 @@ class FaultScanner {
     /** CLEAR ALL: the first tap arms it for 5 s, the second clears. */
     async clearAll() {
         if (this.busy) return;
+        const why = this.blocked();
+        if (why) { this.cancelClear(); this.msg = why; return; }
         if (!this.scan_ || !this.count()) { this.msg = this.scan_ ? 'Nothing to clear' : 'Scan first'; return; }
-        if (!this.armed || Date.now() - this.armed > 5000) { this.armed = Date.now(); return; }
+        if (!this.armed || Date.now() < this.armed || Date.now() - this.armed >= 5000) { this.armed = Date.now(); return; }
         this.armed = 0;
+        this.clearing = true; this.cancelled = false;
         this.phase = 'clearing'; this.msg = 'Clearing every control unit...';
         const failed = [];
         try {
             const d = await this.link();
             await this.quiet();
+            this.checkClear();
             let all = new Map();
             try { all = await d.functional(0x14, [0xFF, 0xFF, 0xFF], { idleMs: 5000 }); } catch (e) { this.log.warn('faults: clear all: ' + e); }
             for (const e of this.scan_.ecus.filter((x) => x.dtcs.length)) {
+                this.checkClear();
                 const r = all.get(e.addr);
                 if (r && r[0] === 0x54) continue;
                 this.msg = 'Clearing ' + ecuName(e.addr) + '...';
                 try { const why = await this.clearUnit(d, e.addr); if (why) failed.push(ecuName(e.addr) + ': ' + why); } catch (err) { failed.push(ecuName(e.addr) + ': ' + (err.message || err)); }
             }
+            this.checkClear();
             if ((this.scan_.pcodes || []).length) { try { await d.physical(0x12, 0x04, [], 4000, (u) => u[0] === 0x44 || (u[0] === 0x7F && u[1] === 0x04)); } catch (e) { this.log.warn('faults: OBD 04: ' + e); } }
-            this.log.info('faults: cleared' + (failed.length ? ', not: ' + failed.join('; ') : ''));
-        } catch (e) { failed.push(String(e.message || e)); }
-        this.phase = 'idle';
-        await new Promise((r) => setTimeout(r, 1500));
-        await this.scan();
+            this.checkClear();
+            await new Promise((r) => setTimeout(r, 1500));
+            this.checkClear();
+            this.phase = 'idle';
+            await this.scan();
+            this.checkClear();
+            if (this.phase === 'error' || !this.scan_ || !this.scan_.ecus.length) return;
+        } catch (e) {
+            this.msg = 'Clear stopped. ' + (e.message || 'Check vehicle state') + '. Scan again when safe.';
+            return;
+        } finally {
+            this.clearing = false;
+            if (this.phase === 'clearing') this.phase = 'idle';
+        }
         if (failed.length) this.msg = 'Not cleared: ' + failed.join('; ');
         else if (this.count()) this.msg = 'Cleared. Faults that came straight back are still present (the cause is still there)';
         else this.msg = 'All clear';
@@ -216,7 +279,7 @@ function drawFaults(cv, t, G, F, lay, state) {
     /* ---- left: summary and the buttons ---- */
     const lx = 24, lw = Math.max(420, Math.min(470, Math.round(W * 0.27)));
     panel(cv, lx, top, lw, bot - top);
-    UI.heading(cv, 'FAULT CODES', lx + 22, top + 34);
+    UI.heading(cv, S && F.phase === 'error' ? 'PREVIOUS SCAN' : 'FAULT CODES', lx + 22, top + 34);
     const n = F.count();
     const replied = S ? S.ecus.filter((e) => e.nrc == null).length : 0;
     const refused = S ? S.ecus.length - replied : 0;
@@ -251,9 +314,13 @@ function drawFaults(cv, t, G, F, lay, state) {
     const paused = !!(F.paused && F.paused());
     const bw = lw - 52 - 14;
     button(cv, lx + 26, bot - 150, bw, 58, F.busy ? (F.phase === 'clearing' ? 'CLEARING' : 'SCANNING') : paused ? 'DIAGNOSTICS PAUSED' : S ? 'SCAN AGAIN' : 'SCAN', F.busy || paused ? '#17191c' : GOLD, F.busy || paused ? '#4a4e55' : '#111111', F.busy || paused ? null : () => { F.scan(); }, 'flt.scan');
-    const armed = !paused && F.armed && Date.now() - F.armed < 5000;
-    button(cv, lx + 26, bot - 80, bw, 58, armed ? 'TAP AGAIN TO CLEAR' : 'CLEAR ALL', armed ? RED : '#1e2126', armed ? '#ffffff' : n && !paused ? CREAM : '#4a4e55', F.busy || paused || !n ? null : () => { F.clearAll(); }, 'flt.clear');
-    if (F.msg) {
+    const blocked = F.blocked && F.blocked();
+    if (blocked && F.armed) F.cancelClear();
+    const armed = !blocked && !paused && F.armed && Date.now() - F.armed < 5000;
+    button(cv, lx + 26, bot - 80, bw, 58, armed ? 'TAP AGAIN TO CLEAR' : 'CLEAR ALL', armed ? RED : '#1e2126', armed ? '#ffffff' : n && !paused && !blocked ? CREAM : '#4a4e55', F.busy || paused || blocked || !n ? null : () => F.clearAll(), 'flt.clear');
+    if (blocked && n && !paused && !F.busy) {
+        cv.text(blocked, lx + 26, top + 248, 15, ORANGE);
+    } else if (F.msg) {
         const lines = [], words = F.msg.split(' ');
         let cur = '';
         words.forEach((w) => { const tt = cur ? cur + ' ' + w : w; if (cv.textWidth(tt, 15) > lw - 52 && cur) { lines.push(cur); cur = w; } else cur = tt; });
@@ -318,4 +385,4 @@ function drawFaults(cv, t, G, F, lay, state) {
     });
 }
 
-module.exports = { FaultScanner, drawFaults, parsePcodes, FAULT_WRITES };
+module.exports = { clearReason, FaultScanner, drawFaults, parsePcodes, FAULT_WRITES };

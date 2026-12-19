@@ -6,6 +6,7 @@ from pathlib import Path
 
 CHANNELS = ('stable','overnight/v0.1.0-beta','development/v0.3.2',
             'development/v0.3.3','release/0.3.4-candidate')
+TESTING = 'release/0.5.0-candidate'
 REPO = 'NohesiJake/HEZIFIED'
 REMOTE = 'https://github.com/'+REPO+'.git'
 STORE = 'b744890f90ada37226336b132d726242be85c177'
@@ -104,7 +105,7 @@ def validate(rows, candidate):
 if __name__=='__main__':
     import sys
     dest=Path(sys.argv[1])
-    rows=history({b:resolve('origin/'+b) for b in CHANNELS},[resolve(x) for x in sys.argv[2:]])
+    rows=history({b:resolve('origin/'+b) for b in (*CHANNELS, TESTING)},[resolve(x) for x in sys.argv[2:]])
     dest.write_text(json.dumps(rows),'utf8')
     print(len(rows),'manifests for',sum(len(r['commits']) for r in rows),'application commits')
     validate(rows,json.loads(Path(SPEC).read_text('utf8')))

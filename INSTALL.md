@@ -1,12 +1,14 @@
 # HEZIFIED updates
 
-**0.5.0-DEV02 is a local preview.** No customer update has been announced for it. Keep your current installation and source.
+**0.5.1-DEV03 is for code review only. Do not subscribe to a review branch.** Keep your current installation and subscribed source. No customer update has been announced.
+
+**DEV02 testers should suspend vehicle testing.** The distributed 0.5.0 build lacks the motion interlock for Clear All. Do not use that action. See the [testing notice](docs/DEV03.md).
 
 ## Already using HEZIFIED
 
 After an approved update is announced, park the car, keep any existing settings backup and connect to Wi-Fi. Open MGU Store and check for updates under **Settings → Check now**. Open **Installed → HEZIFIED**, confirm the announced version and tap **Update**. Follow any Store restart prompt. Check **About HEZIFIED**, your saved layout, units, colors and profiles. Optional outputs may need separate authorization again. A missing reading appears as a dash.
 
-Keep one existing source for **NohesiJake/HEZIFIED**. A supported subscription to stable, overnight/v0.1.0-beta, development/v0.3.2, development/v0.3.3 or release/0.3.4-candidate can stay on that branch when synchronized. You do not need to uninstall the app, reinstall the Store, delete your settings or change branches each time. A demo switch will disappear. Live readings require valid data.
+Keep one existing source for **NohesiJake/HEZIFIED**. A supported subscription to stable, overnight/v0.1.0-beta, development/v0.3.2, development/v0.3.3 or release/0.3.4-candidate can stay on that branch when synchronized. You do not need to uninstall the app, reinstall the Store, delete your settings or change branches each time. Upgrades remove retired demo controls. Live readings require valid data.
 
 ## New customers after the first stable release
 
@@ -26,6 +28,6 @@ Leave HEZIFIED installed. Check that the Store is online, that your selected sou
 
 ## Stationary qualification
 
-Confirm a compatible MGU Store, stock SDK donor, dependencies and recovery route first. Record the previously installed version and treat any missing settings or duplicate tile as a failed upgrade. Verify the original BMW display and warning priority before enabling optional outputs. See the [display checklist](docs/HARDWARE-033.md) for separate ID7 and ID8 tests.
+Confirm a compatible MGU Store, stock SDK donor, dependencies and recovery route first. Record the previously installed version and treat any missing settings or duplicate tile as a failed upgrade. Verify the original BMW display and warning priority before enabling optional outputs. See the [display checklist](BETA_TEST_PLAN.md) for separate ID7 and ID8 tests.
 
 Stop if a warning is obscured, the display freezes or factory content fails to return. Use **Settings → Cluster → Restore factory display** and **Settings → System → HEZIFIED active → Off**. Confirm the physical result. Do not drive with an impaired display.

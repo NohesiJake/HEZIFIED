@@ -1,5 +1,5 @@
 @echo off
-title HEZIFIED v0.5.0 - offline simulator
+title HEZIFIED v0.5.1 - offline simulator
 cd /d "%~dp0"
 where node.exe >nul 2>nul || (echo Node.js is required. & pause & exit /b 1)
 node server.js --open

@@ -1,4 +1,8 @@
-# 0.5.0-DEV02 · offline review only
+# 0.5.1-DEV03 review candidate
+
+Clear All requires fresh zero speed and RPM. Unreadable settings leave the app inactive and preserve the original file. ID7 image updates respect shared bandwidth independently of video limits. Recurring renderer faults now stop automatic retries. A failed rescan labels older results, and a partial backup can be retried after space is available. See [scope and qualification](docs/DEV03.md).
+
+# 0.5.0-DEV02 distributed for supervised testing, now on hold
 
 Adds conditional engine observations on Sensors, tighter pressure handling, configurable Vector and Halo scales, per-layout lighting and theme settings, saved profile migration and simulator controls. USA defaults include gasoline-equivalent AFR. Data availability depends on the ECU. No production demo or new vehicle permissions. See INSTALL.md for the customer update path after qualification. Earlier instructions are historical.
 

@@ -73,7 +73,7 @@ function exercise(W,bottom,offX,model) {
         }
     };
     draw();assert(strings.includes('CLUSTER RENDERER'));
-    if(model===base)assert(strings.some(line=>line.includes('0.5.0-DEV02')));
+    if(model===base)assert(strings.some(line=>line.includes('0.5.1-DEV03')));
     const tap=k=>{const fn=hits['health.'+k];assert(fn,k);fn();draw();};
     tap('signal'); const signalLabels=new Set();
     for(let i=0;i<20;i++) {

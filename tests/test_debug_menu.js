@@ -9,7 +9,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let last,errors=0;
 const logged=[];
 fs.writeFileSync(path.join(dataDir,'settings.json'),'{invalid');
-const app=headUnit(stage,{dataDir,fresh:true,isolated:true,sets:{hezifiedActive:false,playLayout:'racepro'},
+const app=headUnit(stage,{dataDir,fresh:false,isolated:true,
     log:{info(){},debug(){},warn(){},error(message){errors++;logged.push(message);}},image:(_,cv)=>{last=cv;}});
 async function test(){
     const before=process.listenerCount('uncaughtException');
@@ -71,8 +71,8 @@ async function test(){
     fail();
     assert(logged.includes('HEZIFIED timer setTimeout PROPERTY_READ'));
     assert(!logged.some(message=>String(message).includes('untrusted-probe')));
-    assert.equal(state().build,'0.5.0-DEV02');
-    assert(JSON.stringify(d.files()).includes('0.5.0-DEV02'));
+    assert.equal(state().build,'0.5.1-DEV03');
+    assert(JSON.stringify(d.files()).includes('0.5.1-DEV03'));
     const event=state().lastError;
     assert.equal(event.operation,'setTimeout');assert.equal(event.page,'sensors');
     assert.equal(event.error.stack[0],'qm_sensors.js:25:11');
@@ -81,6 +81,14 @@ async function test(){
     assert.equal(event.error.fn,'draw');
     assert(!JSON.stringify(d.files()).includes('untrusted-probe'));
     await app.ctx.display.onTab(0);
+    // An unreadable file shows recovery guidance instead of a live dashboard.
+    assert(app.settings.readFailure && app.settings.backupSaved);
+    assert(!app.ctx.session.active());
+    assert.equal(fs.readFileSync(path.join(dataDir,'settings.json'),'utf8'),'{invalid');
+    await shots('settings-recovery');
+    fs.writeFileSync(path.join(dataDir,'settings.json'),JSON.stringify({hezifiedActive:false,playLayout:'racepro'}));
+    app.settings.load();
+    assert(!app.settings.readFailure && !app.ctx.session.active());
     const face=load('qm_dash'),actual=face.drawQm;
     face.drawQm=()=>{throw new TypeError('untrusted-probe');};
     try {

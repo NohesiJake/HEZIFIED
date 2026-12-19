@@ -16,6 +16,20 @@ class Channels(unittest.TestCase):
                            version='0.5.0',evidence=dict.fromkeys(c.QUALIFICATIONS,'offline fixture only'))
         self.pins=dict(repository=c.REPO,default='stable',refs=self.targets)
 
+    def test_test_release_never_targeted(self):
+        self.assertEqual(c.gate.DEV02, '87b23c0a347e9803afa8a7784b189601b53bea6d')
+        heads = ['ref: refs/heads/stable\tHEAD'] + [
+            sha+'\trefs/heads/'+key for key, sha in self.targets.items()]
+        for tip in ('', 'f'*40, c.gate.DEV02):
+            extra = [tip+'\trefs/heads/'+c.TESTING] if tip else []
+            with patch.object(c, 'git', return_value='\n'.join(heads+extra).encode()):
+                if tip == c.gate.DEV02:
+                    self.assertEqual(c.remote_state(), self.pins)
+                    self.assertNotIn(c.TESTING, c.CHANNELS)
+                else:
+                    with self.assertRaisesRegex(ValueError, 'Frozen DEV02'):
+                        c.remote_state()
+
     def test_never_auto_approve(self):
         with self.assertRaises(ValueError):
             c.authorize(dict(self.plan,label='0.5.0-DEV02'),'c'*64,self.approval)
@@ -30,6 +44,33 @@ class Channels(unittest.TestCase):
         self.approval['targets']['stable']='d'*40
         with self.assertRaises(ValueError):
             c.authorize(self.plan,'c'*64,self.approval)
+
+    def test_release_identity(self):
+        self.assertEqual(c.RELEASE_EMAIL,'357148148+NohesiJake@users.noreply.github.com')
+        parent,tree,target='a'*40,'b'*40,'c'*40
+        with patch.object(c,'git',return_value=target.encode()) as git:
+            self.assertEqual(c.single_parent(tree,parent,'0.5.1'),target)
+            self.assertIn('user.email='+c.RELEASE_EMAIL,git.call_args.args)
+        plan=dict(self.plan,tree=tree,pins=dict(refs=dict.fromkeys(c.CHANNELS,parent)),
+                  version='0.5.1',targets=dict.fromkeys(c.CHANNELS,target))
+        def fixture(command,*args):
+            if command=='rev-parse':return tree.encode()
+            if command=='rev-list':return target.encode()
+            if command=='show':
+                return f'{tree}\n{parent}\nHEZIFIED Release\n{c.RELEASE_EMAIL}\nHEZIFIED 0.5.1 reviewed source snapshot'.encode()
+            self.assertEqual(command,'cat-file')
+            return (f'tree {tree}\nparent {parent}\n'+
+                    ''.join(f'{role} HEZIFIED Release <{email}> 1 +0000\n'
+                            for role,email in zip(('author','committer'),identities))).encode()
+        with patch.object(c,'git',side_effect=fixture), patch.object(c,'full',side_effect=lambda rev:rev):
+            identities=[c.RELEASE_EMAIL]*2
+            c.verify_shape(plan)
+            for index in (0,1):
+                for bad in ('release@hezified.invalid',c.RELEASE_EMAIL.replace('.', 'x')):
+                    identities=[c.RELEASE_EMAIL]*2
+                    identities[index]=bad
+                    with self.assertRaisesRegex(ValueError,'Unreviewed headers'):
+                        c.verify_shape(plan)
 
     def test_exact_allowlist(self):
         for wrong in (dict(repository='foreign/HEZIFIED'),dict(default='other'),

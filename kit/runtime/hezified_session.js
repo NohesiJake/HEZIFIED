@@ -15,7 +15,7 @@ function choose(settings) {
     const rawGet = settings.get.bind(settings), rawSet = settings.set.bind(settings);
     const unlocked = new Set();
     const active = () => {
-        if (!settings.memoryOnly) return rawGet('hezifiedActive') === true;
+        if (!settings.memoryOnly && !settings.readFailure) return rawGet('hezifiedActive') === true;
         // A safe-mode observation invalidates optional grants. Keep Stop All available.
         unlocked.forEach(key => { if (key !== 'stopAll') unlocked.delete(key); });
         return false;

@@ -1,3 +1,7 @@
+# DEV03 Store review
+
+Review builds are outside customer subscriptions. Keep existing sources unchanged. The [installation guide](../INSTALL.md) lists customer destinations. The current [release procedure](../release/CHECKLIST.md) requires a higher version than all distributed builds, including frozen DEV02. The audited Store planner tests direct inputgate versions, in-place and synthetic second upgrades. Native resolution, one tile, actual installation and restoration must be qualified separately on both platforms.
+
 > Current customer source after launch: [NohesiJake/HEZIFIED on stable](../INSTALL.md). All earlier setup notes below are historical.
 
 > **Historical v0.3.3 source build.** The public source was `NohesiJake/HEZIFIED`, branch `development/v0.3.3`, version `0.3.3`. The [Store publishing guide](https://github.com/robertnisipeanu/mgu-store/blob/main/docs/PUBLISHING.md) describes the repository-tree Python build. The Store supplies the SDK from a compatible on-unit donor. The offline source check uses a disposable synthetic marker. The private repository discussion below is historical. See [session changes](SESSION_AND_COEXISTENCE.md).
@@ -54,6 +58,6 @@ The current Store [undo availability](https://github.com/robertnisipeanu/mgu-sto
 1. Separate owner authorization for the planned session, stable stationary vehicle and a verified recovery route.
 2. Verify the actual MGU hardware, software, already working Store/updater and the Store's supported private repository access. Check the selected branch and exact revision. For first install, verify the app's catalog metadata before initiating the build.
 3. Verify the dependency versions, available storage, Store build worker and applicable stock SDK donor. Observe actual source download, injected SDK build, package validation, manifest fit, installation and startup through the Store. Any failure requires diagnosis through supported logs and an approved rollback.
-4. Begin with demo mode, factory cluster and HUD, controls disarmed. Observe input, settings and shutdown. Enable renderer targets individually only after the basic app qualifies, following BETA_TEST_PLAN.md. Read-only live data, warning priority, restoration, sleep and power remain qualification items.
+4. Begin with the factory cluster and HUD, controls disarmed and no simulated values. Observe input, settings and shutdown. Enable renderer targets individually only after the basic app qualifies, following BETA_TEST_PLAN.md. Read-only live data, warning priority, restoration, sleep and power remain qualification items.
 
 No vehicle connection, installation, SDK acquisition, permission change or Store code change was part of this audit.

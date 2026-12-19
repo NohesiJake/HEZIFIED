@@ -67,8 +67,8 @@ const layouts = upstream ? ['upstream'] : ['phantom', 'apex', 'velocity', 'steal
 module.exports={d,o,layouts,f,load,Canvas,scenario};
 if(require.main===module){
 const tabs = ['Dash', 'Exhaust & Tune', 'Live view', 'Thermals', 'Fuel & ignition', 'Datalogger', 'Tune Analyser', 'Fault codes'];
-if (!upstream && ['0.2.0','0.3.0','0.3.1','0.3.2','0.3.3','0.3.4','0.4.0','0.4.1','0.4.2','0.5.0'].includes(spec.version)) tabs.push('Sensors');
-if (!upstream && ['0.3.1','0.3.2','0.3.3','0.3.4','0.4.0','0.4.1','0.4.2','0.5.0'].includes(spec.version)) tabs.push('Support');
+if (!upstream && ['0.2.0','0.3.0','0.3.1','0.3.2','0.3.3','0.3.4','0.4.0','0.4.1','0.4.2','0.5.0','0.5.1'].includes(spec.version)) tabs.push('Sensors');
+if (!upstream && ['0.3.1','0.3.2','0.3.3','0.3.4','0.4.0','0.4.1','0.4.2','0.5.0','0.5.1'].includes(spec.version)) tabs.push('Support');
 fs.mkdirSync(output, { recursive: true });
 const sheet = new Canvas(3240, 2970);
 sheet.clear('#080d16');

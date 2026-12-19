@@ -1,4 +1,12 @@
-# Session isolation and coexistence
+# DEV03 session behavior
+
+Production uses available vehicle signals. Pause HEZIFIED to release its requests. Stop All affects cooperating applications. Optional controls require a new grant after launch or pause. Safe mode and unreadable settings leave the application inactive. Retired demo and vehicleSession values are removed on migration. Only the offline desktop simulator uses synthetic fixtures. See [DEV03](DEV03.md) and [support](DEBUG.md).
+
+## Historical session design
+
+The earlier isolation and recovery instructions below do not apply to DEV03.
+
+### Session isolation and coexistence
 
 ## Session contract
 

@@ -1,5 +1,7 @@
 # HEZIFIED project rules
 
+DEV02 at `87b23c0a347e9803afa8a7784b189601b53bea6d` was published for supervised testing on `release/0.5.0-candidate`. Treat 0.5.0 as distributed. Require a higher numeric version, preserve the DEV02 settings schema, verify its frozen ref and include it in recovery. This testing branch stays outside the five customer destinations. Never reuse the earlier 0.5.0 rehearsal for promotion.
+
 - Application title and vendor: HEZIFIED. App ID: `hezified`. Repository: `NohesiJake/HEZIFIED`, public. Primary accent: `#0088FF`.
 - Continue from the existing checkout and maintain recoverable Git checkpoints. The original baseline is Queensland Motorsport 1.1.5 at `2e781ad2e585e949cdf741b1df25ab8998536452`; the v0.2.0 integration reference is 1.1.8 at `b294426c20adce0ac29802c72cec14c031d1bcef`. Preserve both contracts.
 - Preserve the upstream feature, settings, diagnostic and safety contracts. Document intentional deviations and distinguish source, emulator and vehicle evidence.

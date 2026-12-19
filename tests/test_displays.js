@@ -22,13 +22,13 @@ const claims = [];
 // Exercise the pinned client decoder with real length-prefixed JSON records.
 // No socket is ever opened. Only layer creation and the service are emulated.
 const Native = load('cluster_render_client').ClusterRender;
-let guardResponse=false, badHello=null;
+let guardResponse=false, badHello=null, silent=false;
 class MockRenderer extends EventEmitter {
     constructor(id) {
         super();
         assert.strictEqual(id, 'hezified');
         this.targets = mockTarget; this.backend = 'mock';
-        this.frames = []; this.layers = new Map(); this.created = [];
+        this.bytes=0;this.frames = []; this.layers = new Map(); this.created = [];
         this.closed = false;
         instances.push(this);
     }
@@ -37,9 +37,10 @@ class MockRenderer extends EventEmitter {
         this.wire.on('ready',()=>{
             this.backend=this.wire.backend; this.targets=this.wire.targets; this.emit('ready');
         });
-        for(const name of ['target','layer','refused'])this.wire.on(name,(...args)=>this.emit(name,...args,this.wire.targetRendering));
+        for(const name of ['target','layer','refused','budget','fps_cap'])this.wire.on(name,(...args)=>this.emit(name,...args,this.wire.targetRendering));
         this.wire.on('quarantine',(...args)=>{assert.equal(args.length,0);this.emit('quarantine');});
         this.wire.on('incompatible',()=>this.emit('incompatible'));
+        if(silent)return;
         if(badHello)return this.event(Object.assign({ev:'hello',backend:'id8',targets:this.targets},badHello));
         if(guardResponse) return this.event({ev:'quarantine',reason:'private-service-detail'});
         this.readyNative();
@@ -66,6 +67,10 @@ class MockRenderer extends EventEmitter {
         assert(this.layers.has(ref));
         if (!uploads) return false;
         if(!this.wire.pixels(ref,rects,bytes))return false;
+        if(this.layers.get(ref).target==='panel') {
+            assert(!rects || rects.length<=16);
+            this.bytes+=bytes.length+19+(rects?rects.length*8:0);
+        }
         this.frames.push(ref);
         if (ack) this.event({ev:'layer',ref,state:'shown'});
         return true;
@@ -497,15 +502,199 @@ function testRendererGuard() {
     }
 }
 
+function testPanelTraffic(){
+    for(const layout of ['twinpro','racepro']){
+        const h=harness({clusterTheme7:'hez_'+layout},'map:1088x480 panel:1920x720');
+        h.step();h.cr.target('panel','shown','us');h.step();h.step();
+        assert.equal(h.cr.layers.size,3);
+        const first=h.cr.bytes;
+        const digest=require('crypto').createHash('sha256');
+        for(let i=0;i<50;i++){
+            Object.assign(h.data,{speed:50+i,rpm:2000+75*i,boost:5+i/3,throttle:10+i});
+            h.step();
+            for(const layer of h.cr.wire.layers.values())digest.update(layer.image);
+        }
+        // SHA-256 over the native client's reconstructed RGBA layers after
+        // every tick of the original nine-band implementation.
+        const reference=layout==='twinpro'?
+            '2869dcb37bb637f84d2283ac12a243cc6405edfa74e6c505fa72dca7802789b0':
+            '0004b37abae0e44196d19c57723f08ae94c07db5e1f5420f8b312cbf6fe74190';
+        assert.equal(digest.digest('hex'),reference);
+        assert.equal(first,3*(480*540*4+19));
+        const rate=(h.cr.bytes-first)/5;
+        assert(rate<(layout==='twinpro'?1500000:1200000));
+        console.log(layout,'first bytes',first,'mean B/s',rate);
+        const update=()=>{h.data.speed++;h.data.rpm+=80;h.data.boost+=1;h.step();};
+        h.cr.event({ev:'budget',cap_kb_per_s:128,max_kb_per_s:5500});
+        update();let before=h.cr.bytes;
+        update();assert.equal(h.cr.bytes,before,'rate hint must pace complete revisions');
+        h.cr.event({ev:'budget',cap_kb_per_s:'invalid',max_kb_per_s:5500});
+        update();assert.equal(h.cr.bytes,before);
+        h.cr.event({ev:'budget',cap_kb_per_s:5500,max_kb_per_s:5500});
+        update();assert(h.cr.bytes>before);
+        // Video-only caps must neither slow image instruments nor bypass
+        // the shared upload budget. Use the native event decoder.
+        for (const fps of [1,2,15,0]){
+            h.cr.event({ev:'fps_cap',fps,app:'private-app'});
+            for(let n=0;n<3;n++){
+                before=h.cr.bytes;update();
+                assert(h.cr.bytes>before,'image update skipped for video cap '+fps);
+            }
+        }
+        h.cr.event({ev:'budget',cap_kb_per_s:128,max_kb_per_s:5500});
+        update();before=h.cr.bytes;
+        h.cr.event({ev:'fps_cap',fps:0});
+        h.cr.event({ev:'budget',cap_kb_per_s:128,max_kb_per_s:5500});
+        h.cr.event({ev:'budget',cap_kb_per_s:0,max_kb_per_s:5500});
+        update();assert.equal(h.cr.bytes,before,'invalid cap or peer release bypassed budget');
+        h.cr.event({ev:'budget',cap_kb_per_s:0,max_kb_per_s:0,reason:'no limit'});
+        update();assert(h.cr.bytes>before);
+        h.cr.event({ev:'budget',cap_kb_per_s:128,max_kb_per_s:5500});
+        update();
+        h.cr.target('panel','waiting','stock');
+        assert.equal(h.cr.layers.size,0,'priority release cannot wait for pacing');
+        h.cr.event({ev:'fps_cap',fps:0});
+        h.cr.target('panel','shown','us');h.step();h.step();h.step();
+        assert(!JSON.stringify([h.logs,h.app.diagnostics()]).includes('private-app'));
+        assert.equal(h.cr.layers.size,3);
+        h.stop();
+    }
+}
+// A drawing exception while the ID7 panel is shown: every layer is withdrawn so the factory cluster is never
+// blocked, retries are bounded and paced, a failure that follows sustained healthy output starts a fresh budget,
+// and nothing leaks. (The HUD loop in testRecoveryBounds does not reach the panel path.)
+function testPanelRecovery(){
+    const real=process.hrtime;
+    try {
+        process.hrtime=()=>[Math.floor(time/1000),(time%1000)*1000000];
+        const h=harness({clusterTheme7:'hez_twinpro'},'map:1088x480 panel:1920x720');
+        h.step();h.cr.target('panel','shown','us');h.step();h.step();
+        assert.equal(h.cr.layers.size,3);
+        const realPixels=h.cr.pixels;
+        const fail=()=>{h.cr.pixels=()=>{throw Error('synthetic panel failure');};h.data.rpm+=300;h.data.speed+=5;h.step();h.cr.pixels=realPixels;};
+        for(let i=0;i<4;i++){                                    // spaced failures, each after sustained healthy output
+            fail();
+            assert.equal(h.cr.layers.size,0,'a failed frame must withdraw every panel layer');
+            assert.equal(h.app.health().state,'recovery');
+            h.step(4999);assert.equal(h.cr.layers.size,0,'no retry before the first backoff step');
+            h.step(1);h.step();h.step();
+            assert.equal(h.cr.layers.size,3,'the panel must come back after the first backoff step');
+            h.step(30001);h.step();
+        }
+        assert.equal(instances.length,1,'recovery keeps the renderer connection');
+        // Two more recoveries, then a recurring fault must stay withdrawn
+        // even after an hour, a pause and a renderer reconnect.
+        for(let i=0;i<2;i++){
+            fail();h.step(5000);h.step();h.step();assert.equal(h.cr.layers.size,3);
+            h.step(31000);
+        }
+        fail();assert.equal(h.app.health().state,'failed');
+        h.step(60000);assert.equal(h.cr.layers.size,0);
+        h.cr.target('panel','waiting','stock');assert(/priority/.test(h.app.retry()));
+        h.cr.target('panel','shown','us');
+        h.ctx.panic.on=true;h.step();assert(/Stopped/.test(h.app.retry()));
+        h.ctx.panic.on=false;h.step(3600000);assert.equal(h.cr.layers.size,0);
+        assert(/Reconnecting/.test(h.app.retry()));h.step();h.cr.target('panel','shown','us');h.step();h.step();
+        assert.equal(h.cr.layers.size,3);
+        h.step(31000);
+        // rapid failures walk the backoff 5 s, 15 s, 30 s and then stop for good
+        for(const wait of [5000,15000,30000]){
+            fail();assert.equal(h.cr.layers.size,0);
+            h.step(wait-1);assert.equal(h.cr.layers.size,0);
+            h.step(1);h.step();h.step();assert.equal(h.cr.layers.size,3);
+        }
+        fail();
+        assert.equal(h.cr.layers.size,0);
+        h.step(3600000);h.step();
+        assert.equal(h.cr.layers.size,0,'after the budget is spent nothing retries by itself');
+        assert.equal(h.app.health().state,'failed');
+        // a manual retry is limited too, and needs no healthy period to be refused politely
+        let tries=0;
+        for(let i=0;i<8 && /Reconnecting/.test(h.app.retry());i++){tries++;h.step(16000);h.step();}
+        assert(tries>=1 && tries<=3,'manual retries are bounded ('+tries+')');
+        assert(/limit/.test(h.app.retry()));
+        h.stop();
+        assert.equal(h.app.diagnostics().allocations,h.app.diagnostics().releases,'every layer allocated must be released');
+    } finally {process.hrtime=real;}
+}
 function testRecoveryBounds() {
     const real=process.hrtime;
     try {
         process.hrtime=()=>[Math.floor(time/1000),(time%1000)*1000000];
-        testRestoreOpacity();
+        testPanelTraffic();testRestoreOpacity();
+        const late=harness({hud:'on'});
+        try {
+            silent=true;late.step();late.step(45000);assert(late.cr.closed);
+            late.step(4999);assert.equal(instances.length,1);
+            silent=false;late.step(101);assert.equal(instances.length,2);assert(late.cr.layers.size);
+            late.cr.target('hud','shown','us');late.step();
+            for(let i=0;i<5;i++){
+                late.step(30100);
+                const ref=[...late.cr.layers.keys()][0];
+                late.cr.event({ev:'layer',ref,state:'stalled'});
+                assert(!late.cr.layers.size && !claims.at(-1));
+                peer=true;late.step(15500);assert(!late.cr.layers.size);
+                peer=false;late.step(2100);assert.equal(late.cr.layers.size,1);
+            }
+            assert.equal(late.app.diagnostics().layerRetries,5);
+            for (let n=0;n<2;n++) {
+                late.step(31000);
+                late.cr.event({ev:'layer',ref:[...late.cr.layers.keys()][0],state:'stalled'});
+                late.step(16000);
+                assert.equal(late.cr.layers.size,n===0?1:0);
+            }
+            late.cr.disconnectNative();late.cr.readyNative();late.step(3600000);
+            assert.equal(late.cr.layers.size,0,'a reconnect cannot bypass the hourly layer limit');
+            assert(/Reconnecting/.test(late.app.retry()));late.step();assert.equal(late.cr.layers.size,1);
+        } finally {silent=false;late.stop();}
+        const absent=harness({clusterWidget:'on'});
+        try {
+            silent=true;absent.step();
+            for(const wait of [5000,15000,30000]){
+                absent.step(45000);assert(absent.cr.closed);
+                absent.step(wait);assert(!absent.cr.closed);
+            }
+            absent.step(45000);absent.step(600000);
+            assert(absent.cr.closed && instances.length===4);
+            assert.equal(absent.app.health().state,'failed');
+        } finally {silent=false;absent.stop();}
+        const overlay=harness({hud:'on'});
+        overlay.step();overlay.app.xmas();
+        const send=overlay.cr.pixels;
+        let fail=true;
+        overlay.cr.pixels=function(...args){
+            if(fail){fail=false;throw Error('transient draw failure');}
+            return send.apply(this,args);
+        };
+        overlay.data.speed+=10;overlay.step(6500);
+        assert(!fail);
+        assert(!overlay.cr.layers.size,'secondary timer bypassed render backoff');
+        assert.equal(activeCallbacks.filter(c=>c.active).length,1);
+        overlay.app.xmas();overlay.step(200);
+        assert.equal(activeCallbacks.filter(c=>c.active).length,1);
+        overlay.step(4800);assert.equal(overlay.cr.layers.size,1);
+        overlay.stop();
+        const broken=harness({hud:'on'});
+        broken.step();
+        for(let i=0;i<5;i++){
+            const pixels=broken.cr.pixels;
+            broken.cr.pixels=()=>{throw Error('synthetic frame failure');};
+            broken.data.rpm+=300;broken.data.speed+=5;broken.step();
+            assert(!broken.cr.layers.size);assert.equal(broken.app.health().state,'recovery');
+            broken.cr.pixels=pixels;
+            broken.step(4999);assert(!broken.cr.layers.size);
+            broken.cr.target('hud','waiting','stock');broken.step(1);assert(!broken.cr.layers.size);
+            broken.cr.target('hud','shown','us');broken.step();assert.equal(broken.cr.layers.size,1);
+            broken.step(30001);
+        }
+        assert.equal(instances.length,1);
+        broken.stop();
+        assert.equal(broken.app.diagnostics().allocations,broken.app.diagnostics().releases);
         const h=harness({clusterWidget:'on'});h.step();h.cr.disconnectNative();
         assert.equal(h.app.diagnostics().phase,'recovery');
-        h.step(46000);assert(h.cr.closed);assert.equal(h.app.diagnostics().phase,'failed');
-        const n=instances.length;h.step(60000);assert.equal(instances.length,n);
+        h.step(45000);assert(h.cr.closed);assert.equal(h.app.diagnostics().phase,'recovery');
+        const n=instances.length;h.step(4999);assert.equal(instances.length,n);
+        h.step(1);assert.equal(instances.length,n+1);assert(h.cr.layers.size);
         for(let i=0;i<3;i++){assert(/Reconnecting/.test(h.app.retry()));h.step(16000);}
         assert(/limit/.test(h.app.retry()));assert.equal(h.app.diagnostics().retries,3);
         for(let i=0;i<3;i++){
@@ -768,6 +957,7 @@ function testVisuals() {
     picture('partial-report', 600, 470, (cv) => cluster.drawPopup(cv, { kind: 'pull', r: report() }), ['INSUFFICIENT DATA', 'CHECK DATA COVERAGE', 'SPOT ON'], ['CLEAN PULL']);
 }
 try {
+    testPanelRecovery();
     testRendererGuard(); testMissingRenderer(); testProtocol0911(); testDeliveryEvidence(); testRecoveryBounds(); testSupport(); testObservedTransitions(); testSubscriptionEvidence(); testLifecycle(); testDefault(); testDisabled(); testOwnershipAndRecovery(); testPopupsAndSurfaces(); testDashboards(); testVisuals(); testSurfaceExtremes();
     console.log('Cluster delivery, ownership, restart, popup priorities and extended display bounds checks passed');
 } finally {

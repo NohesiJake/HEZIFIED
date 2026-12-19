@@ -142,6 +142,16 @@ targets = render('faults-codes', faultFrame);
 target(targets, 'flt.clear').run(); assert.strictEqual(clear, 1);
 target(targets, 'flt.pg1').run();
 targets = render('faults-codes-page-2', faultFrame, true); target(targets, 'flt.pg-1');
+F.phase='error';F.msg='Link busy. Try SCAN again.';
+let previous=false;
+targets=render('faults-rescan-busy',(cv,lay)=>{
+    const text=cv.text;
+    cv.text=function(s,...args){if(s==='PREVIOUS SCAN')previous=true;return text.call(this,s,...args);};
+    faultFrame(cv,lay);
+});
+assert(previous,'retained fault results must be identified as previous');
+target(targets,'flt.scan');
+F.msg='';
 F.busy = true; F.phase = 'scanning'; F.started = now; F.replies = 1;
 targets = render('faults-busy', faultFrame);
 assert(!targets.some((x) => x.key === 'flt.clear' || x.key === 'flt.scan'));

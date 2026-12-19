@@ -2,7 +2,9 @@
 const path=require('path'),assert=require('assert').strict;
 const load=name=>require(path.resolve(process.argv[2]||'dist/hezified','source/javascript',name));
 const spec=require('../apps/hezified/app.json'),build=load('hz_build').label(spec),debug=load('hz_debug');
-assert.equal(build,'0.5.0-DEV02');
+assert.equal(build,'0.5.1-DEV03');
+assert.equal(load('hz_build').label({version:'0.5.0',buildRevision:'0.5.0'}),'0.5.0-DEV02');
+assert(debug.quick({build:'0.5.0-DEV02'}).text.startsWith('HZ 0.5.0-DEV02 '));
 assert(debug.quick({build:'0.5.0-DEV01'}).text.startsWith('HZ 0.5.0-DEV01 '));
 assert(debug.quick({build:'0.4.2-R02'}).text.startsWith('HZ 0.4.2-R02 '));
 assert(debug.quick({build:'0.4.2-R02-LAB-private'}).text.startsWith('HZ unknown '));

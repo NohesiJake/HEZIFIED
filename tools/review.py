@@ -16,7 +16,7 @@ SIZES = {'dash':(1600,520),'id7':(1920,720),'left':(480,540),'centre':(480,540),
          'id8-compact':(600,470),'id8-wide':(780,480),'id8-large':(840,480),'id8-panorama':(1140,480),'hud':(352,203)}
 FIT = {'fit-'+n:(2240,896) for n in ('compact','wide','large','panorama')}
 OLD = {'dash':'','id7':'id7-','id8-compact':'id8-','id8-wide':'id8-wide-','id8-large':'id8-big-','hud':'hud-'}
-PREFIX = 'HEZIFIED-v0.5.0-'
+PREFIX = 'HEZIFIED-v0.5.1-'
 PAGE = """<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
@@ -36,7 +36,7 @@ img{max-width:100%;height:auto;display:block;cursor:zoom-in}.native img{max-widt
 .native{display:block}footer{margin:18px 0;line-height:1.65}a{color:#7dccff}
 @media(max-width:700px){main{margin:14px auto}nav{margin:16px 0}button,select{padding:9px;font-size:12px}}
 </style>
-<main><header><h1><b>H</b>HEZIFIED</h1><small>v0.5.0 &nbsp; / &nbsp; __TITLE__ &nbsp; / &nbsp; Offline simulation</small></header>
+<main><header><h1><b>H</b>HEZIFIED</h1><small>v0.5.1 &nbsp; / &nbsp; __TITLE__ &nbsp; / &nbsp; Offline simulation</small></header>
 <nav id="tabs" aria-label="Dashboard"></nav>
 <div class="controls"><label>Display<select id="surface"></select></label><label>Scenario<select id="scene"></select></label>
 <label id="otherLabel">Secondary view<select id="other"></select></label><button id="all">Compare layouts</button></div>
@@ -75,7 +75,7 @@ function render(){
  if(other)frame('other/'+$('other').value,viewName($('other').value));
  else for(const layout of all?db.layouts:[selected]){
     if(db.compare)frame('old/'+scene+'/'+surface+'/'+layout,db.previousVersion);
-    frame(scene+'/'+surface+'/'+layout,db.compare?'v0.5.0':layoutName(layout)+' · '+scene);
+    frame(scene+'/'+surface+'/'+layout,db.compare?'v0.5.1':layoutName(layout)+' · '+scene);
  }
  $('note').textContent=(fit?'Schematic fit on the 2240 × 896 canvas. Factory gauges, occlusion and warnings require vehicle checks. ':
  surface==='id7'?'Three native 480 × 540 layers scaled to the 1920 × 720 target. ':
