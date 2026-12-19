@@ -59,7 +59,7 @@ function card(cv, x, y, w, h, o) {
     const tagW = o.tag ? 57 : 0;
     Secondary.fit(cv, o.label, x + pad, y + 26, 17, C.muted, w - pad * 2 - tagW, { font: 'bold', spacing: .3 });
     if (o.tag) Secondary.badge(cv, o.tag, x + w - pad - 52, y + 11, 52, o.tagColor || C.blue);
-    const displayed = Hold.txt('live.card.' + o.label, o.value, undefined, o.unit || '');
+    const displayed = Hold.txt('live.card.' + o.label, o.value, undefined, [o.unit,valueColor,o.tag,o.tagColor].join('|'));
     const valueY = y + (compact ? 61 : Math.min(h - 48, 88));
     Secondary.value(cv, displayed, o.unit, x + pad, valueY, w - pad * 2, compact ? 38 : 52, has ? valueColor : C.muted);
     if (o.side) Secondary.fit(cv, o.side, x + w - pad, valueY, 22, o.sideColor || CREAM, w * .36, { font: 'num', align: 'right' });
@@ -345,7 +345,7 @@ function sensors(cv, d, o, box, F) {
     const absBar = isNum(d.boost) && !o.baroEstimated && isNum(o.baro) && o.baro>0 ? d.boost + o.baro/100 : null;
     const unit = o.pU + ' abs';
     const tile = (i, lab, val0, u, st, stC, word, short) => {
-        const val = word ? val0 : Hold.txt('live.sensor.' + lab, val0, undefined, u);
+        const val = word ? val0 : Hold.txt('live.sensor.' + lab, val0, undefined, u + '|' + st);
         const x = box.x + i * (w + gap);
         Secondary.panel(cv, x, y, w, h, stC);
         const room = w - 42 - cv.textWidth(st, 12, { font: 'bold', spacing: 0.15 });

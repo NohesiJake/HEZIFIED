@@ -112,7 +112,7 @@ async function profile(stage,cycles){
         return result;
     }finally{h.cleanup();}
 }
-module.exports={boot,pages};
+module.exports={boot,pages,layouts};
 if(require.main===module){
     function arg(name,fallback){const i=process.argv.indexOf(name);return i<0?fallback:process.argv[i+1];}
     const cycles=Number(arg('--cycles',5));

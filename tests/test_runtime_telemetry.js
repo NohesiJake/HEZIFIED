@@ -22,6 +22,18 @@ const cfg = require('../apps/hezified/app.json').config.dme;
     now = 1200; assert.equal(hold.txt('dash.rpm', '5002'), '5002');
     hold.setOn(false); assert.equal(hold.txt('dash.rpm', '6000'), '6000'); assert.equal(hold.txt('dash.rpm', '7000'), '7000');
     for (let n = 0; n < 100; n++) { assert.deepEqual(motion.pageIn('page' + n, n), { a: 1, dy: 0 }); assert(!motion.moving()); assert.equal(motion.dy(), 0); }
+    hold.setOn(true);
+    const secondary=require('../apps/hezified/qm_secondary');
+    const tile=(value,status='VALID')=>hold.txt('thermal.oil',String(value),200,
+        secondary.digitBand({value,unit:'°C',status,zones:[{from:120,to:170,color:'crit'}]}));
+    assert.equal(tile(117),'117');now+=10;assert.equal(tile(118),'117');
+    now+=10;assert.equal(tile(120),'120');now+=10;assert.equal(tile(119),'119');
+    assert.equal(tile(0),'0');assert.equal(tile(1),'1');
+    for(const state of ['100','CLR','SET','CLR','--','101'])assert.equal(hold.txt('mixed',state),state);
+    let clockCalls=0;
+    const batch=create(()=>{clockCalls++;return 200;}), stamp=batch.frameTime();
+    for(let n=0;n<20;n++)batch.txt('gauge'+n,'123',200,null,stamp);
+    assert.equal(clockCalls,1);
     now = 0;
     const f = new Freshness(() => now), sample = { rpm: 0, boostTarget: 2, boostActual: -0.4, ethanol: 42, lpfp: 4.2, timing: -5, rpmUnknown: 99 };
     f.update('rpm', 0); f.update('boostTarget', 2, 'Engine unit'); f.update('boostActual', -.4); f.update('ethanol', 42, 'Engine-reported (DME)');

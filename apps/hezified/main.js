@@ -1671,7 +1671,7 @@ async function startApplication(ctx,debug) {
             const uw1 = cv.textWidth(' ' + pU(), 26), nw = cv.textWidth(G.fmt(P(b1), dec), 64, { font: 'num' });
             let rx = x + w - 24 - uw1 - nw - 44;
             rx -= cv.text(' ' + pU(), rx, y + 60, 22, t.dim, { align: 'right' });
-            rx -= cv.text(Hold.txt('main.bank2', G.fmt(P(v), dec), undefined, pU()), rx, y + 60, 34, v === null ? t.dim : apart ? t.warn : t.text, { align: 'right', font: 'num' });
+            rx -= cv.text(Hold.txt('main.bank2', G.fmt(P(v), dec), undefined, pU() + apart), rx, y + 60, 34, v === null ? t.dim : apart ? t.warn : t.text, { align: 'right', font: 'num' });
             cv.text('Bank 2', rx - 12, y + 60, 22, t.dim, { align: 'right', font: 'bold' });
         }
         /** Why boost is missing (Auto: tells which sources were tried). */
@@ -1715,7 +1715,7 @@ async function startApplication(ctx,debug) {
             grid(tiles.length, primary).forEach((b, i) => {
                 const g = tiles[i];
                 if (g.draw) g.draw(cv, t, b.x, b.y, b.w, b.h);
-                else Secondary.stat(cv, t, G, b, Object.assign({ text: Hold.txt('main.stat.' + g.label, G.fmt(g.value, g.decimals), undefined, g.unit) }, g));
+                else Secondary.stat(cv, t, G, b, Object.assign({ text: Hold.txt('main.stat.' + g.label, G.fmt(g.value, g.decimals), undefined, Secondary.digitBand(g)) }, g));
             });
         }
 
@@ -1778,8 +1778,8 @@ async function startApplication(ctx,debug) {
             const span = (w - 54) / 2, right = x + 36 + span, base = y + (h > 180 ? 116 : 86);
             Secondary.fit(cv, 'Actual', x + 18, y + 62, 17, C.muted, span);
             Secondary.fit(cv, g.targetLabel, right, y + 62, 17, C.muted, span);
-            Secondary.value(cv, Hold.txt('main.actual.' + g.label, has ? G.fmt(a, g.decimals) : '--', undefined, g.unit), g.unit, x + 18, base, span, 43, col);
-            Secondary.value(cv, Hold.txt('main.target.' + g.label, G.fmt(tg, g.decimals), undefined, g.unit), g.unit, right, base, span, 38, G.isNum(tg) ? t.text : C.muted);
+            Secondary.value(cv, Hold.txt('main.actual.' + g.label, has ? G.fmt(a, g.decimals) : '--', undefined, g.unit + col), g.unit, x + 18, base, span, 43, col);
+            Secondary.value(cv, Hold.txt('main.target.' + g.label, G.fmt(tg, g.decimals), undefined, g.unit + col), g.unit, right, base, span, 38, G.isNum(tg) ? t.text : C.muted);
             const ha = g.histA || [], ht = g.histT || [], all = ha.concat(ht).filter(G.isNum), th = h - (base - y) - 42;
             if (all.length > 2 && th >= 18) {
                 const range = [Math.min(...all), Math.max(...all)];

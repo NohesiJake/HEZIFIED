@@ -64,6 +64,10 @@ function stateFor(g, has) {
     if (zone && zone.color === 'cold') return { text: 'COLD', color: C.cold };
     return { text: 'READING', color: C.sky };
 }
+function digitBand(g) {
+    const state=stateFor(g, num(g.value) && (g.status == null || g.status === 'VALID'));
+    return g.unit + '|' + state.text + (g.value===0 ? '|zero' : '');
+}
 function stat(cv, t, G, r, g) {
     const has = num(g.value) && (g.status == null || g.status === 'VALID');
     const { x, y, w, h } = r, pad = 18, state = stateFor(g, has);
@@ -95,4 +99,4 @@ function button(cv, G, t, x, y, w, h, label, run, options = {}) {
     if (run && !options.busy && typeof cv.target === 'function') cv.target(x, y, w, h, run, options.key || label, 6);
     return w;
 }
-module.exports = { C, LABEL, fit, panel, heading, badge, value, trace, stat, button };
+module.exports = { C, LABEL, fit, panel, heading, badge, value, trace, stat, button, digitBand };

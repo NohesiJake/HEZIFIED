@@ -5,7 +5,9 @@ const mono = () => { const t = process.hrtime(); return t[0] * 1000 + t[1] / 100
 function create(clock = mono) {
     const entries = new Map(), scopes = new Map();
     let on = true;
-    const missing = (v) => v == null || typeof v !== 'string' || /(?:--|—)|^(?:-|…|\s*)$/.test(v);
+    // Preserve formatted numeric leaders (including their units). Flags,
+    // missing samples and status words never occupy a digit slot.
+    const numeric = v => typeof v === 'string' && /^[+−-]?\d/.test(v) && !/(?:--|—)/.test(v);
     function reset(prefix) {
         if (prefix == null) { entries.clear(); scopes.clear(); return; }
         for (const key of entries.keys()) if (key.startsWith(prefix)) entries.delete(key);
@@ -14,10 +16,11 @@ function create(clock = mono) {
     function scope(prefix, identity) {
         if (scopes.get(prefix) !== identity) { reset(prefix); scopes.set(prefix, identity); }
     }
-    function txt(key, value, ms = HOLD_MS, identity) {
+    function txt(key, value, ms = HOLD_MS, identity, frameTime) {
         if (!on) return value;
-        const now = clock(), old = entries.get(key);
-        if (!old || old.identity !== identity || now < old.seen || now - old.seen >= IDLE_MS || missing(value) || missing(old.value)) {
+        if (!numeric(value)) { entries.delete(key); return value; }
+        const now = frameTime === undefined ? clock() : frameTime, old = entries.get(key);
+        if (!old || old.identity !== identity || now < old.seen || now - old.seen >= IDLE_MS) {
             entries.delete(key);
             entries.set(key, { value, requested: value, at: now, seen: now, identity });
             if (entries.size > MAX_KEYS) entries.delete(entries.keys().next().value);
@@ -34,6 +37,6 @@ function create(clock = mono) {
         for (const [key, entry] of entries) if (key.startsWith(prefix) && now - entry.seen < IDLE_MS && entry.requested !== entry.value) return true;
         return false;
     }
-    return { txt, reset, scope, setOn, pending };
+    return { txt, reset, scope, setOn, pending, frameTime: () => on ? clock() : undefined };
 }
 module.exports = Object.assign({ HOLD_MS, create }, create());
