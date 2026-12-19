@@ -16,6 +16,10 @@ const keys = Object.keys(limits).concat(['gear','gearGuess','stage','program','g
 const thermal = ['oil','coolant','iat','gearbox'];
 const fuel = ['lambda','hpfp','ethanol','oilPressure'];
 const combustion = ['knock','knockRetard','misfire'];
+// Only continuous display values. Status flags and event counts must retain
+// every sampled transition, even when their source happens to be numeric.
+const continuous = ['rpm','speed','boost','boostTarget',...fuel,'lpfp','throttle',
+    ...thermal,'knockRetard','power','torque'];
 const ribbon = ['boost','boostTarget',...fuel,'throttle',...thermal,...combustion,'power','torque'];
 
 function current(data,key) {
@@ -56,7 +60,7 @@ function snapshot(input,o) {
     const items={};
     function add(key,label,value,unit,digits,hot=false) {
         const valid=finite(value);
-        items[key]={key,label,unit,text:valid?value.toFixed(digits):'--',valid,hot:valid && hot};
+        items[key]={key,label,unit,text:valid?value.toFixed(digits):'--',valid,hot:valid && hot,zero:value===0};
     }
     const pressure=(key,label,digits,hot)=>add(key,label,finite(d[key])?o.P(d[key]):null,o.pU,digits,hot);
     pressure('boost','BOOST',o.pDec,finite(d.boost) && o.P(d.boost)>=o.boostMax*.97);
@@ -85,4 +89,4 @@ function snapshot(input,o) {
     add('speed','SPEED',finite(d.speed)?o.V(d.speed):null,o.vU,0);
     return {data:d,items,power,torque};
 }
-module.exports={MIS_WARN,MIS_CRIT,snapshot,misfires,thermal,fuel,combustion,ribbon};
+module.exports={MIS_WARN,MIS_CRIT,snapshot,misfires,thermal,fuel,combustion,continuous,ribbon};

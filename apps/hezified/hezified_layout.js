@@ -666,7 +666,15 @@ function drawQm(cv, t, d, o) {
     o.speed=d.speed;
     palette(o);
     const selection = normalizeLayout(o.playLayout);
-    scope('dash.', [selection, o.vU, o.tU, o.pU, o.powerU, o.torqueU, o.gaugeChoice, o.displayProfile]);
+    scope('dash.', [selection, o.vU, o.tU, o.pU, o.powerU, o.torqueU, Units.name(), o.gaugeChoice, o.displayProfile]);
+    // Hold formatted digits only. Feed the current sample to bars and alarms.
+    // A changed warning band, source label, or missing value ends a hold.
+    for (const key of Telemetry.continuous) {
+        const item = o.items[key];
+        const cold = (key==='oil' || key==='coolant') && item.valid && d[key]<50;
+        const band = item.hot ? 'hot' : cold ? 'cold' : key==='rpm' ? rpmColor(d.rpm,o.red) : item.label;
+        item.text = Hold.txt(holdPrefix + 'item.' + key, item.text, undefined, item.zero ? 'zero' : band);
+    }
     o.shiftIndicator = shiftStyle(o.displayProfile, o.shiftIndicator);
     const pl = cv.place;
     o.frame = dashboardFrame(pl, o.full, o.left);

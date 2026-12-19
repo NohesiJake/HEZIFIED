@@ -1,0 +1,116 @@
+{
+  "sameLayout": [
+    {
+      "layout": "phantom",
+      "meanDifference": 5.02
+    },
+    {
+      "layout": "apex",
+      "meanDifference": 6.55
+    },
+    {
+      "layout": "velocity",
+      "meanDifference": 6.74
+    },
+    {
+      "layout": "stealth",
+      "meanDifference": 6.5
+    },
+    {
+      "layout": "circuit",
+      "meanDifference": 6.74
+    },
+    {
+      "layout": "drag",
+      "meanDifference": 5.75
+    },
+    {
+      "layout": "twin",
+      "meanDifference": 6.08
+    },
+    {
+      "layout": "trace",
+      "meanDifference": 6.66
+    },
+    {
+      "layout": "twinpro",
+      "meanDifference": 33.11
+    },
+    {
+      "layout": "racepro",
+      "meanDifference": 22.65
+    },
+    {
+      "layout": "vector",
+      "meanDifference": 14.64
+    },
+    {
+      "layout": "halo",
+      "meanDifference": 10.55
+    }
+  ],
+  "distinctness": {
+    "left": {
+      "closest": [
+        {
+          "a": "twin",
+          "b": "trace",
+          "mean": 9.67
+        },
+        {
+          "a": "drag",
+          "b": "trace",
+          "mean": 10.17
+        },
+        {
+          "a": "apex",
+          "b": "trace",
+          "mean": 10.63
+        },
+        {
+          "a": "stealth",
+          "b": "trace",
+          "mean": 11.28
+        },
+        {
+          "a": "stealth",
+          "b": "twin",
+          "mean": 11.43
+        }
+      ],
+      "minimum": 9.67,
+      "median": 19.4
+    },
+    "right": {
+      "closest": [
+        {
+          "a": "twin",
+          "b": "trace",
+          "mean": 10.36
+        },
+        {
+          "a": "vector",
+          "b": "halo",
+          "mean": 10.46
+        },
+        {
+          "a": "drag",
+          "b": "trace",
+          "mean": 11.32
+        },
+        {
+          "a": "stealth",
+          "b": "trace",
+          "mean": 11.82
+        },
+        {
+          "a": "drag",
+          "b": "twin",
+          "mean": 12.16
+        }
+      ],
+      "minimum": 10.36,
+      "median": 19.7
+    }
+  }
+}

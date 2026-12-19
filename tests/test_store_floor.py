@@ -52,5 +52,33 @@ class StoreFloor(unittest.TestCase):
             gate.check(spec, dict(candidate("0.5.2"), settings=spec["settings"][:-1]), catalog, paths)
 
 
+    def test_retired_acceleration_selectors_have_one_tested_replacement(self):
+        def item(key, options, aliases=None):
+            result = {"key": key, "type": "choice", "options": [[v, v] for v in options]}
+            if aliases is not None:
+                result["aliases"] = aliases
+            return result
+        both = {"gLat": "gearbox", "gLong": "gearbox"}
+        pro = item("dashGaugeTwinpro", ["boost", "gearbox"], both)
+        self.assertTrue(gate.retained_choice(pro, "boost"))
+        self.assertTrue(gate.retained_choice(pro, "gLat") and gate.retained_choice(pro, "gLong"))
+        self.assertTrue(gate.retained_choice(item("proR4Racepro", ["gearbox"], both), "gLong"))
+        # Every other removal still needs review: other settings, missing alias, wrong target, missing target.
+        self.assertFalse(gate.retained_choice(item("playLayout", ["gearbox"], both), "gLat"))
+        self.assertFalse(gate.retained_choice(item("dashGaugeTwinpro", ["gearbox"]), "gLat"))
+        self.assertFalse(gate.retained_choice(item("dashGaugeTwinpro", ["gearbox"], {"gLat": "boost"}), "gLat"))
+        self.assertFalse(gate.retained_choice(item("dashGaugeTwinpro", ["boost"], both), "gLat"))
+        self.assertFalse(gate.retained_choice(pro, "oil"))
+
+    def test_release_tooling_has_no_duplicate_dictionary_keys(self):
+        # A repeated key silently drops the earlier entry. One such slip weakened the publish check.
+        import ast
+        for source in sorted((ROOT / "release").glob("*.py")):
+            for node in ast.walk(ast.parse(source.read_text("utf-8"))):
+                if isinstance(node, ast.Dict):
+                    names = [ast.dump(k) for k in node.keys if k is not None]
+                    self.assertEqual(len(names), len(set(names)), source.name + " line " + str(node.lineno))
+
+
 if __name__ == "__main__":
     unittest.main()

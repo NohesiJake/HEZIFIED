@@ -100,7 +100,11 @@ function reading(s, c, key) {
     case 'boost': return item('BOOST',v,unit,v,c.boost,dec,finite(v)&&v>=s.boostMax*.97,s.peak);
     case 'boostTarget': return item('TARGET',v,unit,v,c.boost,dec);
     case 'peak': return item('PEAK BOOST',v,unit,v,c.boost,dec);
-    case 'lambda': return Object.assign(item(Units.name(),Units.mix(v),'',v,1.6,2),{text:Units.ratio(v)});
+    case 'lambda': {
+        const mixture=item(Units.name(),Units.mix(v),'',v,1.6,2);
+        if(!s.items || !s.items.lambda)mixture.text=Units.ratio(v);
+        return mixture;
+    }
     case 'ethanol': return item('ETHANOL',v,'%',v,100,0);
     case 'throttle': return item('THROTTLE',v,'%',v,100,0);
     case 'lpfp': return item('LPFP',pressure(v),unit,v,10,unit==='bar'?1:0);
