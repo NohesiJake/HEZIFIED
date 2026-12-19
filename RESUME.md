@@ -1,6 +1,6 @@
-# Simplified settings • Local design review
+# HEZIFIED 0.5.2-DEV04 • Simplified settings testing candidate
 
-The local/simple-display-settings branch starts at a720e6d. It is separate from the frozen DEV04 candidate. Its inherited version fields are unchanged for offline comparison. Do not distribute this checkout as DEV04.
+The supervised testing candidate includes the simplified settings change from 2cdf721 on top of the unpublished a720e6d checkpoint. Preserve both checkpoints. Use the verified candidate SHA for the dedicated testing branch only. This candidate does not qualify a customer release.
 
 Quick settings, Appearance, Cluster, HUD, Car & safety and System Health are the everyday menu. Advanced opens the full collection. Simple settings returns to the short menu. The existing advanced preference stores the choice when writable. Navigation on a locked or inactive app stays local. Hidden controls retain their values. No dependencies, output permissions or telemetry logic changed.
 
@@ -8,7 +8,7 @@ The standard offline validation passed with 31 Python tests, 58 JavaScript files
 
 ## Frozen DEV04 integration history
 
-Continue on `local/052-dev04-integration`. The merge at `5a19f07` combines the verified telemetry and independent review tips without moving either source branch. The [integration record](docs/DEV04-INTEGRATION.md) lists the changes, finding dispositions and reproducible checks. Preserve DEV02, DEV03, R02 and all existing distribution and review refs.
+The original checkpoint is on `local/052-dev04-integration`. The merge at `5a19f07` combines the verified telemetry and independent review tips without moving either source branch. The [integration record](docs/DEV04-INTEGRATION.md) lists the changes, finding dispositions and reproducible checks. Preserve DEV02, DEV03, R02 and all existing distribution and review refs.
 
 The [DME gates](docs/DME-CHANNELS.md) remain closed. Do not add diagnostic traffic or extend expiry. The [reply contract](docs/REPLY-FORMATS.md) identifies records still requiring evidence. A connected renderer does not establish physical visibility. No installation, live test, external CI or publication is authorized for this work.
 

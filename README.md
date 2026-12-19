@@ -6,13 +6,15 @@
 
 A configurable dashboard, engine monitor and logger for BMW MGU head units with iDrive 7 or iDrive 8.
 
-**0.5.2-DEV04 is for offline development only.** See the [integration record and qualification limits](docs/DEV04-INTEGRATION.md) and [dashboard changes](docs/DASHBOARD-TELEMETRY.md). Keep the distributed DEV03 testing build separate and keep DEV02 vehicle testing suspended.
+**0.5.2-DEV04 is a supervised testing candidate.** It is pending physical qualification. Keep existing customer sources unchanged. Testing requires separate approval. See the [integration record and qualification limits](docs/DEV04-INTEGRATION.md) and [dashboard changes](docs/DASHBOARD-TELEMETRY.md). Keep the distributed DEV03 testing build separate and keep DEV02 vehicle testing suspended.
 
 [Customer setup and updates](INSTALL.md) · [Test checklist](BETA_TEST_PLAN.md)
 
 [Historical R02 gates](docs/RELEASE-042.md) · [Presentation controls](docs/ALPHA-040.md)
 
-All twelve dashboards share the essential readings and keep their own instruments, colors and gauge assignments. Open **Settings → Quick settings → Getting started** for guidance. Use **Appearance → Driver profiles** for six saved configurations. Settings and profile changes remain local.
+Open **Settings → Quick settings → Getting started** for guidance. New users see a short menu. Select **Advanced** below the sidebar for more options, including recording, gauges and Developer & Support. Choose **Simple settings** to return. Your saved choices remain in place when hidden. Users who previously enabled Show all settings start in Advanced.
+
+All twelve dashboards share the essential readings and keep their own instruments, colors and gauge assignments. Use **Appearance → Driver profiles** for six saved configurations. Settings and profile changes remain local.
 
 **Oil pressure, KNOCK and KR AVG show `--` on unqualified systems.** No B58 or S58 software is currently approved for these requests. Signal Health and Help explain the limits. The [desktop simulator](tools/simulator/README.md) can show synthetic examples. Keep existing installations on their current source.
 

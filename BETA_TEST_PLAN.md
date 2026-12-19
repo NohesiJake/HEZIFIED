@@ -1,6 +1,13 @@
 # HEZIFIED 0.5.2-DEV04 qualification plan
 
-Offline only. Verify the exact source revision and release label. No installation or physical session is authorized here. Suspend DEV02 vehicle testing because its Clear All action lacks the motion interlock. Do not install the review branch. The checks below require a separately approved candidate and session.
+Verify the exact source revision and release label. No installation or physical session is authorized here. Suspend DEV02 vehicle testing because its Clear All action lacks the motion interlock. Do not install the review branch. The checks below require a separately approved candidate and session.
+
+## Simple and Advanced settings on both platforms
+
+- [ ] For a new configuration, check that Quick settings fits on one screen. Confirm the Cluster, HUD, Car & safety and System Health entries are easy to reach by controller and touch.
+- [ ] Confirm the previous Show all settings preference is respected. Navigate between Advanced and Simple settings. Check layout, profiles, units and hidden preferences across a normal restart.
+- [ ] Confirm that the cluster diagnostics and factory restoration controls remain accessible. Keep optional controls disarmed. Do not activate vehicle functions to test menu navigation.
+- [ ] Use only the sanitized software summary for feedback. Keep raw logs private.
 
 ## ID7 retest requiring separate authorization
 

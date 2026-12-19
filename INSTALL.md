@@ -1,6 +1,8 @@
 # HEZIFIED updates
 
-**0.5.2-DEV04 is an offline development build.** Keep existing subscriptions and installations unchanged. The supervised 0.5.1-DEV03 testing branch remains frozen at a768824. No customer update is being distributed.
+**0.5.2-DEV04 is a supervised testing candidate.** The dedicated testing source is NohesiJake/HEZIFIED on `release/0.5.2-candidate`. Wait for confirmation of the published commit and separate testing instructions. This source does not authorize installation or vehicle access. The 0.5.1-DEV03 testing branch remains frozen at a768824.
+
+**Existing customers should keep their current source.** The first stable customer release is pending. Do not switch to stable or add a second source for testing.
 
 **DEV02 testers should suspend vehicle testing.** The distributed 0.5.0 build lacks the motion interlock for Clear All. Do not use that action. See the [testing notice](docs/DEV03.md).
 
