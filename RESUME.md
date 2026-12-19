@@ -4,6 +4,8 @@ Continue on `local/052-dev04-integration`. The merge at `5a19f07` combines the v
 
 The [DME gates](docs/DME-CHANNELS.md) remain closed. Do not add diagnostic traffic or extend expiry. The [reply contract](docs/REPLY-FORMATS.md) identifies records still requiring evidence. A connected renderer does not establish physical visibility. No installation, live test, external CI or publication is authorized for this work.
 
+The exact-output regression now covers individually prefixed bytes, decimal bytes and four-character groups. Use the nine-minute `--short` check for this candidate. Earlier four-hour attempts stopped at 18 checkpoints per platform and establish no extended endurance result. Preserve those samples separately.
+
 The clean-source suite at `8e63df0` passed before the final privacy and settings tests. The separate Store rehearsal then caught two ES2017 parse failures fixed in `084f1b3`. Synthetic packaging passed after correction. Use the exact revision's external validation and endurance records for final figures. Keep developer coordination and real vehicle data out of the tree. Rebuild with `python3 tools/validate.py --full-gallery` followed by `python3 tools/review.py preview/phone --linked`. Preserve the sources of the earlier results below.
 
 # HEZIFIED 0.5.1-DEV03 review candidate

@@ -136,6 +136,7 @@ function harness(config = {}, target = null) {
     const app = cluster.start(ctx, { data(fast) { calls.push(fast); return Object.assign({}, data); } });
     return {
         prefs, data, ctx, calls, logs, app,
+        acknowledge(enabled) { ack = !!enabled; },
         get cr() { return instances[instances.length - 1]; },
         step(ms = 100) { time += ms; activeCallbacks.filter((i) => i.active).forEach((i) => i.fn()); },
         stop() { app.stop(); assert(!logs.some((m) => /cluster: frame: .*(Error|TypeError|ReferenceError)/.test(m)), logs.join('\n')); },

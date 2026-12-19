@@ -2,24 +2,28 @@
 // Real elapsed time, offline software app loop and isolated renderer recovery.
 // Run inside a clean git archive with an adjacent <directory>.sha file.
 // node --expose-gc tools/dev04_endurance.js dist/hezified ID7 new-output-dir
-// --smoke is a separate, clearly marked 36 s harness check.
+// The default is a nine-minute check. Only an explicit --extended run
+// computes the four-hour trend. --smoke is a 36 s harness check only.
 const fs=require('fs'), path=require('path'), assert=require('assert').strict;
 const {createHash}=require('crypto');
 const {performance,createHistogram}=require('perf_hooks');
 const {Worker}=require('worker_threads');
 const {once}=require('events');
 const {boot,layouts,pages}=require('./profile033');
-const {syntheticDme}=require('./simulator/render');
-const fixtures=require('../tests/telemetry-fixtures.json');
+const {subscriptionProbe,varySnapshot}=require('./dev04_samples');
+const {memoryTrend}=require('./dev04_limits');
 const [stageArg,id,folder,flag]=process.argv.slice(2);
-const smoke=flag==='--smoke';
-assert(process.argv.length===(smoke?6:5) && folder && (id==='ID7'||id==='ID8') && global.gc);
+const smoke=flag==='--smoke',extended=flag==='--extended';
+assert([undefined,'--short','--smoke','--extended'].includes(flag));
+assert(process.argv.length===(flag?6:5) && folder && (id==='ID7'||id==='ID8') && global.gc);
+const mode=smoke?'smoke':extended?'extended':'short';
 const root=path.resolve(__dirname,'..'),stage=path.resolve(stageArg),out=path.resolve(folder);
 assert.equal(stage,path.join(root,'dist','hezified'));
 const sha=smoke?'smoke':fs.readFileSync(root+'.sha','utf8').trim();
 assert(smoke||/^[a-f0-9]{40}$/.test(sha));
-const duration=smoke?36000:4*3600*1000, period=smoke?3000:60000;
-const framePeriod=100, pagePeriod=smoke?1150:15000;
+const duration=smoke?36000:extended?4*3600*1000:540000;
+const period=smoke?3000:extended?60000:22500,trialEvery=extended?15:6;
+const framePeriod=100, pagePeriod=smoke?1150:extended?15000:5500;
 fs.mkdirSync(out); // An earlier run can never be overwritten.
 const save=(base,data)=>fs.writeFileSync(path.join(out,base+'.json'),JSON.stringify(data,null,2)+'\n',{flag:'wx'});
 const clock=()=>performance.now(),utc=()=>new Date().toISOString(),round=n=>Number(n.toFixed(3));
@@ -40,8 +44,8 @@ function digest(){
     }
     walk('');return hash.digest('hex');
 }
-const run={id,sha,stageSha256:digest(),pid:process.pid,node:process.version,smoke,duration,period,framePeriod,pagePeriod,
-    scope:'Offline desktop. Real elapsed time and software app frame loop. Synthetic data after snapshot. Renderer disconnects, priority changes and subscriptions use in-memory services.'};
+const run={id,sha,stageSha256:digest(),pid:process.pid,node:process.version,smoke,mode,duration,period,framePeriod,pagePeriod,
+    scope:'Offline desktop. Real elapsed time and software app frame loop. Synthetic data through the real expiry and app subscription logic. Renderer and service are memory-only. Timed fault trials use monotonic deadlines.'};
 save('run',run);
 function retained(){
     global.gc();global.gc();
@@ -50,101 +54,85 @@ function retained(){
     for(const key of process.getActiveResourcesInfo())handles[key]=(handles[key]||0)+1;
     return {heapUsed,external,arrayBuffers,rss,handles};
 }
-function subscriptions(load){
-    let opened=0,closed=0,delivered=0;
-    const callbacks=[];
-    const fail=()=>assert.fail('unexpected retry or subscription error');
-    const activity=load('hz_activity').create({
-        async watch(iface,version,handlers){
-            opened++;callbacks.push(handlers.sample);
-            return {shutdown(){closed++;}};
-        }
-    },{clear(){},later:fail},{warn:fail});
-    for(let i=0;i<6;i++)activity.register('fixture.'+i,{sample(){delivered++;}});
-    return async()=>{
-        activity.set(true);await new Promise(resolve=>setImmediate(resolve));
-        assert.equal(activity.count(),6);
-        callbacks.forEach(fn=>fn(1));
-        activity.set(false);
-        callbacks.forEach(fn=>fn(2));
-        callbacks.length=0;
-        assert.equal(activity.count(),0);assert.equal(delivered,opened);assert.equal(closed,opened);
-        return {opened,delivered,closed,active:activity.count()};
-    };
-}
 function stats(h){
     if(!h.count)return {n:0};
     const q=p=>round(h.percentile(p)/1e6);
     return {n:h.count,medianMs:q(50),p95Ms:q(95),p99Ms:q(99),maxMs:round(h.max/1e6),meanMs:round(h.mean/1e6)};
 }
-const fixtureNames=Object.keys(fixtures).filter(k=>k.startsWith('dme-'));
-function resolve(name){
-    const f=fixtures[name];return f.extends?{...resolve(f.extends),...f}:f;
-}
-const dme=fixtureNames.map(resolve);
-function varySnapshot(load){
-    const proto=load('qm_freshness').Freshness.prototype,base=proto.snapshot;
-    let frame=0;
-    proto.snapshot=function(){
-        const data=base.call(this,{}), wave=Math.sin(frame/37),block=Math.floor(frame/20)%9;
-        if(block!==8){
-            const signal={rpm:Math.round(4200+wave*3400),speed:100+wave*45,gear:4,torque:500+wave*140,powerPct:55+wave*24,
-                boostFes:1.2+wave,boostDme:1.2+wave,boostActual:1.2+wave,boostTarget:1.35+wave,lambda:.9+wave*.1,
-                iat:28+wave*4,oil:block===7?140:100,gearbox:80,coolant:88,throttle:55+wave*44,
-                hpfp:160+wave*30,lpfp:5.6,ethanol:35,timing:12,loadTarget:100,loadActual:97,ambient:18};
-            for(const key in signal){
-                data[key]=signal[key];
-                data.freshness[key]={status:'VALID',ageMs:0,source:'Synthetic',value:signal[key]};
-            }
-            syntheticDme(data,dme[block%dme.length]);
-        }
-        frame++;return data;
-    };
-    return ()=>frame;
+function failure(error){
+    const reason=String(error&&error.stack||error);
+    save('failure',{...run,at:utc(),reason});console.error(reason);process.exit(1);
 }
 async function runApp(){
     function measure(script,argv){
         const worker=new Worker(path.join(__dirname,script),{argv,workerData:{id,offlineRecovery:true}});
-        const exit=once(worker,'exit');
-        // Fail immediately even if an error occurs between checkpoints.
-        worker.on('error',e=>{throw e;});
+        // Capture early and between-sample failures in the same durable report.
+        let stopping=false;
+        worker.once('error',failure);
+        const exit=new Promise(resolve=>worker.once('exit',code=>{
+            if(!stopping||code!==0)failure(new Error(script+' unexpected exit '+code));
+            resolve();
+        }));
         return async message=>{
-            const promise=once(worker,'message');
-            worker.postMessage(message);
-            const [result]=await promise;
-            if(message.stop)assert.equal((await exit)[0],0);
-            return result;
+            assert(!stopping);
+            stopping=!!message.stop;
+            const timer=setTimeout(()=>failure(new Error(script+' reply timed out')),90000);
+            try{
+                const promise=once(worker,'message');
+                worker.postMessage(message);
+                const [result]=await promise;
+                if(stopping)await exit;
+                return result;
+            }finally{clearTimeout(timer);}
         };
     }
     const recover=measure('dev04_recovery.js',[stage]);
     const project=measure('dev04_projection.js',[stage,'unused','dme-set']);
-    const {app,counters,resources,cleanup,startup,load}=await boot(stage,id);
+    const fault=measure('dev04_faults.js',[stage]);
+    const probe=subscriptionProbe();
+    const {app,counters,resources,cleanup,startup,load,snapshot}=await boot(stage,id,probe.observe);
     try{
-        const subscribe=subscriptions(load),snapshots=varySnapshot(load);
+        const snapshots=varySnapshot(load,snapshot);
         const before=resources();
         assert.equal(before.settingsListeners,12);
         assert.equal(before.subscriptions,0);
         const faces=layouts.map((name,i)=>({name,tab:0,face:i}));
         const itinerary=[...faces,...pages.slice(1).map((name,i)=>({name,tab:i+1})),{name:'settings',tab:0}];
         const times={},all=createHistogram(),switches=createHistogram(),intervals=createHistogram();
+        const steady=createHistogram(),overheads=createHistogram();
         const sample=(h,ms)=>h.record(Math.max(1,Math.round(ms*1e6)));
         for(const p of itinerary)times[p.name]=createHistogram();
         let current=-1,lateFrames=0,missedSlots=0,last=0,checkpoints=0;
         const initial=retained(),startCPU=process.cpuUsage(),started=utc(),start=clock();
-        let due=start,next=start+period;
+        let due=start,next=start+period,previousSteady=false,priorCheckpoint=start,maxGapMs=0;
+        const trials=[];
+        // Run timed faults alongside the application. Never sleep on
+        // the main loop to imitate the renderer's 3 s / 15 s deadlines.
+        let pending=fault({}).catch(failure);
         async function checkpoint(end){
+            const began=clock();
+            if(pending && (!smoke||end)){
+                trials.push(await pending);pending=null;
+            }
+            if(!smoke && !end && (checkpoints+1)%trialEvery===0)pending=fault({}).catch(failure);
             const layout=layouts[checkpoints%layouts.length];
             const [renderer,projection]=await Promise.all([recover({layout}),project({layout})]);
-            const syntheticSubscriptions=await subscribe();
+            const syntheticSubscriptions=await probe.cycle();
             const live=resources(),metrics=counters();
             assert.deepEqual(live,before);assert.equal(metrics.attempts,0);assert.equal(metrics.errors,0);
             const memory=retained(),cpu=process.cpuUsage(startCPU),elapsedMs=clock()-start;
+            const gapMs=clock()-priorCheckpoint;priorCheckpoint=clock();
+            maxGapMs=Math.max(maxGapMs,gapMs);
+            sample(overheads,clock()-began);
             const record={id,sha,smoke,at:utc(),index:++checkpoints,elapsedMs:round(elapsedMs),cpu,
-                cpuOneCorePct:round((cpu.user+cpu.system)/(10*elapsedMs)),memory,live,metrics,snapshots:snapshots(),
+                cpuOneCorePct:round((cpu.user+cpu.system)/(10*elapsedMs)),memory,live,metrics,...snapshots(),
+                gapMs:round(gapMs),steadyInterval:stats(steady),sampleWork:stats(overheads),
+                faultTrials:trials.length,lastFault:trials[trials.length-1],
                 appFrames:stats(all),navigation:stats(switches),frameInterval:stats(intervals),lateFrames,missedSlots,
                 syntheticSubscriptions,renderer,projection};
             fs.appendFileSync(path.join(out,'checkpoints.jsonl'),JSON.stringify(record)+'\n',{flush:true});
-            if(smoke||end||checkpoints===1||checkpoints%15===0)console.log(id,checkpoints,record.elapsedMs,all.count,memory.heapUsed,metrics.attempts);
+            previousSteady=false;
+            if(smoke||end||checkpoints===1||checkpoints%trialEvery===0)console.log(id,checkpoints,record.elapsedMs,all.count,memory.heapUsed,metrics.attempts);
             return record;
         }
         while(clock()-start<duration){
@@ -153,9 +141,11 @@ async function runApp(){
                 await checkpoint(false);next+=period;continue;
             }
             if(instant<due){await pause(Math.min(due-instant,start+duration-instant));continue;}
-            if(last)sample(intervals,instant-last);last=instant;
+            if(last)sample(intervals,instant-last);
             const slot=Math.floor((instant-start)/pagePeriod)%itinerary.length;
             const page=itinerary[slot];
+            if(previousSteady && slot===current)sample(steady,instant-last);
+            previousSteady=slot===current;last=instant;
             if(slot!==current){
                 if(page.face!=null){
                     app.settings.set('playLayout',page.name,'user');
@@ -175,6 +165,9 @@ async function runApp(){
             due+=framePeriod;
             while(due<clock()){missedSlots++;due+=framePeriod;}
         }
+        // Record any due work even on a late final tick. Keep the actual
+        // spacing and fail an extended gap instead of concealing a host sleep.
+        while(next<start+duration){await checkpoint(false);next+=period;}
         const final=await checkpoint(true);
         const byPage=Object.fromEntries(itinerary.map(({name})=>[name,stats(times[name])]));
         app.shutdown();await pause(20);
@@ -182,12 +175,23 @@ async function runApp(){
         const projectionStopped=await project({stop:true});
         assert.equal(projectionStopped.frames,checkpoints);
         assert.equal(projectionStopped.attempts,0);
+        const faultStopped=await fault({stop:true});
         const after=retained(),stageAfter=digest();
+        const series=fs.readFileSync(path.join(out,'checkpoints.jsonl'),'utf8').trim().split('\n').map(s=>JSON.parse(s));
+        const trend=extended?memoryTrend(series):null;
         const result={...run,started,ended:utc(),startup,initial,before,final,byPage,stopped,rendererStopped,projectionStopped,
-            after,countersAfterShutdown:counters(),stageAfter};
+            trials,faultStopped,trend,maxGapMs:round(maxGapMs),after,countersAfterShutdown:counters(),stageAfter};
         save('measurements',result);
         assert.equal(stageAfter,run.stageSha256);
         assert.equal(checkpoints,duration/period);
+        if(!smoke){
+            assert(maxGapMs<period*1.5,'missed observation window, see gapMs');
+            if(extended)assert(trend.passed,'post-GC growth exceeds desktop guard rails, see measurements');
+        }
+        for(const k of ['VALID','STALE','UNSUPPORTED','UNAVAILABLE','staleEdges','restored'])assert(final.ageing[k]>0,k);
+        assert.equal(faultStopped.cycles,smoke?1:extended?16:4);
+        assert.equal(faultStopped.attempts,0);
+        assert.equal(trials.length,faultStopped.cycles);
         assert.equal(rendererStopped.cycles,checkpoints);
         assert.equal(rendererStopped.timers,0);assert.equal(rendererStopped.attempts,0);
         for(const k in stopped)assert.equal(stopped[k],0,k);
@@ -195,9 +199,7 @@ async function runApp(){
         assert.equal(counters().attempts,0);assert.equal(counters().errors,0);
         assert(final.elapsedMs>=duration && final.snapshots>=all.count && counters().submissions>=all.count);
         save('final',{...result,passed:true});
-        console.log('PASS',smoke?'SMOKE':'4H',id,sha,final.appFrames);
+        console.log('PASS',mode,id,sha,final.appFrames);
     } finally {cleanup();}
 }
-runApp().then(()=>process.exit(0),error=>{
-    save('failure',{...run,at:utc(),reason:error.stack});console.error(error.stack);process.exit(1);
-});
+runApp().then(()=>process.exit(0),failure);

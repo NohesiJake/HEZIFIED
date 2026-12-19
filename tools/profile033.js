@@ -20,7 +20,7 @@ function memory(force) {
     return {rssMiB:mib(m.rss),heapMiB:mib(m.heapUsed),externalMiB:mib(m.external)};
 }
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-async function boot(stage,platform='ID7') {
+async function boot(stage,platform='ID7',observe) {
     const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hz033-profile-'));
     const load=k=>require(path.join(stage,'source/javascript',k));
     let attempts=0,errors=0,submissions=0,app;
@@ -50,6 +50,7 @@ async function boot(stage,platform='ID7') {
         if(fs.existsSync(path.join(stage,'source/javascript/demo.js')))load('demo').prototype.sample=()=>({});
         assert(['ID7','ID8'].includes(platform));
         app.ui.id8=platform==='ID8';
+        if(observe)observe(app,load);
         app.start();
         for(let i=0;i<300&&(!app.handlers.BTN_PAGE||!app.ctx.lifecycle);i++)await delay(10);
         assert(app.handlers.BTN_PAGE&&app.ctx.lifecycle,'startup did not complete');
@@ -61,7 +62,7 @@ async function boot(stage,platform='ID7') {
         const resources=()=>({mainTimers:app.ctx.lifecycle.timers(),subscriptions:app.ctx.lifecycle.subscriptions(),
             settingsListeners:app.settings.listeners.length,layoutListeners:app.display.layoutHandlers.length,
             tickListeners:app.display.tickHandlers.length});
-        return {app,load,counters,resources,cleanup,startup:{initializedMs:round(initialized-marker),
+        return {app,load,counters,resources,cleanup,snapshot,startup:{initializedMs:round(initialized-marker),
             readyWithFrameMs:round(first-marker),firstLoopMs:round(first-initialized)}};
     }catch(e){cleanup();throw e;}
 }
