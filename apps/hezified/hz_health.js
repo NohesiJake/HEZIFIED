@@ -163,7 +163,7 @@ function setup(model) {
     return 'No renderer link yet. Check cluster-render 0.9.11 or 0.9.12 in Store.';
 }
 const help=[
-    ['Getting started','While parked, check Settings > System > HEZIFIED active.',
+    ['Getting started','While parked, check Quick settings > HEZIFIED active.',
         'Dashes mean no reading. See Signal Health for details.'],
     ['Dashboard customization','Choose a layout in Settings > Appearance.',
         'Use Driver profiles to save your layout and colors.'],
@@ -179,12 +179,12 @@ const help=[
         'A connected service can still be waiting for data.'],
     ['Widget missing?','Settings > Cluster > Diagnostics > Why no widget?',
         'Check Stop All and display priority before choosing Retry.'],
-    ['Other display apps','Turn off HEZIFIED active in Settings > System to pause only this app.',
+    ['Other display apps','Turn off HEZIFIED active in Quick settings to pause only this app.',
         'If another app is using the display, wait for it to finish.'],
-    ['Software reports','Settings > Developer & Support > Quick Report shows a QR code.',
+    ['Software reports','Advanced > Developer & Support > Quick Report shows a QR code.',
         'Choose Cluster Report for display issues or Full Software Report for history.'],
-    ['Restore settings','Open Settings > Appearance for layout and presentation resets.',
-        'Settings > System > Kit settings provides history and reset options.'],
+    ['Restore settings','Open Advanced > Appearance for layout and presentation resets.',
+        'Advanced > System > Kit settings provides history and reset options.'],
     ['Return to the factory display','Select Settings > Cluster > Restore factory display.',
         'While parked, verify that the original instruments and HUD return.'],
     ['Dashboard designer','Choose Vector or Halo and a corner. Set the reading, units and color.',

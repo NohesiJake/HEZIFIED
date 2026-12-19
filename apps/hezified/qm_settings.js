@@ -34,12 +34,26 @@ const GROUP_OF = {
  */
 const SWATCH = ['#ff8a1e', '#ffd21e', '#8ee03c', '#28d7a0', '#2ec9ff', '#2f6bff', '#8a52ff', '#d24bff', '#ff4fa3', '#ff2a2a', '#c8874a', '#f4f4f4'];
 
-/*
- * What the owner sees (0.37): fewer groups with plain names, the everyday switches together in "Quick settings",
- * and the rarely touched ones (EXPERT) only after "Show all settings" (the setting "advanced"; a card at the end of
- * each group that has some hidden says how many and flips it). Each setting keeps its app.json group (oldGroupOf):
- * the special cards (colour swatches, the cabin light's zones, the logger's channels, status lines) still go by that.
- */
+// The short menu is a view of the same settings. Never reset a hidden preference.
+const SIMPLE = {
+    'Quick settings': ['hezifiedActive','playLayout','clusterWidget','clusterTheme7','clusterDesign','units','help'],
+    'Appearance': ['playLayout','appearanceAccent','profiles','studio','layoutPreview','help'],
+    'Cluster': ['cluster','clusterWidget','clusterTheme7','clusterDesign','clusterMode','clusterSize','clusterDetails','factory'],
+    'HUD': ['cluster','hud','hudShift','hudBoost','hudTemps','help'],
+    'Car & safety': ['hezifiedActive','stopAll','signal','help']
+};
+const SHORT_LABEL = {
+    clusterWidget:'Cluster widget', clusterMode:'When to show', clusterDesign:'Widget design',
+    clusterTheme7:'Cluster theme', clusterSize:'Widget size', hud:'Head-up display (experimental)',
+    hudShift:'Shift light', hudBoost:'Boost', hudTemps:'Temperatures'
+};
+const SIMPLE_DESC = {
+    'Quick settings':'Choose your dashboard, display and units',
+    'Appearance':'Customize your dashboard or load a driver profile',
+    'Cluster':'Choose what appears behind the steering wheel',
+    'HUD':'Choose what appears on the windshield',
+    'Car & safety':'Pause HEZIFIED or stop all supported apps'
+};
 const SHOWN = ['Quick settings', 'Appearance', 'Screen & units', 'Exhaust & tune', 'Steering wheel', 'Live view', 'Gauges', 'Page tiles', 'Cluster', 'HUD', 'Boost light', 'Cabin light', 'Light show', 'Recording', 'Fuel mix', 'Car & safety', 'System', 'Diagnostics', 'About HEZIFIED', 'Developer & Support'];
 /** one line under each group's title: what is in it, in plain words */
 const DESC = {
@@ -106,7 +120,7 @@ const active = ui => ui.settings.get('hezifiedActive')!==false;
 function setUser(ui,key,v) {
     if (key==='hezifiedActive' || active(ui)) return ui.settings.set(key,v,'user');
 }
-const expertHidden = (ui, s) => EXPERT.indexOf(s.key) >= 0 && ui.settings.get('advanced') !== true;
+const expertHidden = (ui, s) => EXPERT.indexOf(s.key) >= 0 && !advancedView(ui);
 function fit(cv, s, size, w, opt) {
     if (cv.textWidth(s, size, opt) <= w) return s;
     while (s.length > 3 && cv.textWidth(s + '...', size, opt) > w) s = s.slice(0, -1);
@@ -140,19 +154,31 @@ function prev(settings, s) {
 }
 
 /** The cards of a group: settings, plus the logger's channels (Datalogger) and the kit's own list (System). */
-function cards(ui, groupShown, probe) {
+function cards(ui, groupShown, probe, simple) {
     const st = ui.settings, out = [], quick = groupShown === 'Quick settings';
     let hidden = 0;
     const platform=groupShown==='Cluster'||quick?ClusterPage.platform(ui):'unknown';
-    const schema = quick ? QUICK.map((k) => (st.schema || []).filter((x) => x.key === k)[0]).filter(Boolean) : (st.schema || []);
+    const keys = simple ? SIMPLE[groupShown] : quick ? QUICK : null;
+    const schema = keys ? keys.map(k => (st.schema || []).find(x => x.key === k)).filter(Boolean) : (st.schema || []);
     schema.forEach((s) => {
+        if (s.key==='advanced') return; // available from the rail in every group
+        if (simple) {
+            if (quick && s.key==='clusterDesign' && platform==='ID7') return;
+            if (s.key==='clusterTheme7' && platform!=='ID7') return;
+            if (s.when && !Object.keys(s.when).every(k=>[].concat(s.when[k]).includes(st.get(k)))) {
+                if (quick && s.key==='clusterDesign') out.push({kind:'diag',key:s.key,
+                    label:'Widget design',value:'Turn on the cluster widget to choose a design'});
+                return;
+            }
+            if (SHORT_LABEL[s.key]) s=Object.assign({},s,{label:SHORT_LABEL[s.key]});
+        }
         if (/^(dash(Gauge|Accent|Aux)|pro[A-Z])/.test(s.key) && !s.key.toLowerCase().endsWith(st.get('playLayout'))) return;
-        if ((s.hidden && !s.cockpitOnly) || (!quick && groupOf(s) !== groupShown)) return;
+        if ((s.hidden && !s.cockpitOnly) || (!keys && groupOf(s) !== groupShown)) return;
         if (s.key==='clusterTheme7' && (platform==='ID8'||(quick&&platform!=='ID7')))return;
         if (platform==='ID7' && /^(clusterMode|clusterLayout|clusterBg)$/.test(s.key)) return;
         if (s.key === 'statsShare') return;
         if (st.readFailure && s.key==='hezifiedActive') {
-            out.push({kind:'diag',label:s.label,value:SettingsAccess.lock(st)});
+            out.push({kind:'diag',key:s.key,label:s.label,value:SettingsAccess.lock(st)});
             return;
         }
         if (!active(ui) && s.key!=='hezifiedActive' && s.key!=='stopAll') {
@@ -192,7 +218,7 @@ function cards(ui, groupShown, probe) {
         out.unshift({kind:'link',key:'units',label:'Measurements · '+Units.preset(st),value:'USA, Metric, Custom and performance splits'});
     if(group==='Appearance' && ui.openStudio){
         if(ui.presentationEdit()&&!SettingsAccess.lock(st))out.unshift({kind:'link',label:'Dashboard designer',value:'Vector and Halo · preview before saving',key:'studio'});
-        else out.unshift({kind:'diag',label:'Dashboard designer',value:SettingsAccess.lock(st)||'Park before editing a dashboard'});
+        else out.unshift({kind:'diag',key:'studio',label:'Dashboard designer',value:SettingsAccess.lock(st)||'Park before editing a dashboard'});
     }
     if (group==='Appearance' && ui.openProfiles)
         out.unshift({kind:'link',label:'Driver profiles',value:'Save, switch or restore your layout',key:'profiles'});
@@ -206,7 +232,7 @@ function cards(ui, groupShown, probe) {
         const i=out.findIndex(c=>c.s && c.s.key==='hezifiedActive');
         if (i>0) out.unshift(out.splice(i,1)[0]);
     }
-    if (quick && ui.deviceStatus) out.unshift({kind:'diag', label:'DEVICE STATUS', value:ui.deviceStatus()});
+    if (quick && !simple && ui.deviceStatus) out.unshift({kind:'diag', label:'DEVICE STATUS', value:ui.deviceStatus()});
     if (group==='Cluster') {
         const order=['clusterWidget','clusterMode','clusterDesign','clusterSize','clusterTheme7','clusterGuide','boostFx'];
         const rank=c=>{const n=c.s?order.indexOf(c.s.key):-1; return n<0?order.length:n;};
@@ -221,13 +247,19 @@ function cards(ui, groupShown, probe) {
         if(active(ui)&&ui.cabin)out.unshift({kind:'cabin'});
     }
     if ((group === 'Cluster' || group === 'HUD') && ui.cluster) out.unshift({ kind: 'cluster' });
+    if (simple && group==='HUD' && st.get('hud')!=='on' && ui.openHealth)
+        out.push({kind:'link',key:'help',label:'Display help',value:'Setup and troubleshooting'});
     // the steering-wheel shortcut's line just before its settings, once it is on
     if (group === 'Steering wheel' && ui.wheel && ui.settings.get('wheelHold') && ui.settings.get('wheelHold') !== 'off') {
         const i = out.findIndex((c) => c.s && c.s.key === 'wheelHold');
         out.splice(i < 0 ? out.length : i + 1, 0, { kind: 'wheel' });
     }
     // Running on the car (qm_running.js): Stop all's state first, then every app and tool, running ones first
-    if (group === 'Car & safety' && active(ui) && ui.running) {
+    if (simple && group==='Car & safety' && ui.openHealth) {
+        out.push({kind:'link',label:'Signal Health',value:'Check missing readings',key:'signal'},
+            {kind:'link',label:'Help',value:'Setup and troubleshooting',key:'help'});
+    }
+    if (!simple && group === 'Car & safety' && active(ui) && ui.running) {
         out.unshift({ kind: 'runhead' });
         const r = ui.running();
         r.apps.forEach((it) => out.push({ kind: 'run', it, tool: false }));
@@ -238,8 +270,10 @@ function cards(ui, groupShown, probe) {
     }
     if (group === 'System' && active(ui) && ui.openKit) out.push({ kind: 'kit' });
     if (group === 'Appearance' && active(ui)) {
-        out.splice(2, 0, { kind: 'layoutReset' }, { kind: 'currentReset' }, { kind: 'presentationReset' });
-        if (ui.previewDashboard) out.push({ kind: 'layoutPreview' });
+        if (!simple) out.splice(2, 0, { kind: 'layoutReset' }, { kind: 'currentReset' }, { kind: 'presentationReset' });
+        if (ui.previewDashboard) out.push(simple
+            ? {kind:'link',key:'layoutPreview',label:'Preview dashboard',value:'Open the selected layout'}
+            : {kind:'layoutPreview'});
     }
     if (group === 'About HEZIFIED') out.push({ kind: 'about' });
     if (group === 'Diagnostics' && ui.support) {
@@ -256,9 +290,10 @@ function cards(ui, groupShown, probe) {
             {kind:'diag', label:'INPUT GATE / SDK', value:'Required · actual dependencies unverified'},
             {kind:'feedback', label:'SAVE LOCAL BETA FEEDBACK',value:ui.feedbackStatus()});
     }
-    // the rarely touched ones: how many are hidden here, and the switch to show them
-    if (hidden) out.push({ kind: 'more', n: hidden });
-    else if (!quick && ui.settings.get('advanced') === true && schema.some((x) => groupOf(x) === group && EXPERT.indexOf(x.key) >= 0)) out.push({ kind: 'more', n: 0 });
+    if (simple) {
+        const rank=c=>keys.indexOf(c.s ? c.s.key : c.key || c.kind);
+        out.sort((a,b)=>rank(a)-rank(b));
+    }
     return out;
 }
 
@@ -267,12 +302,28 @@ function drawSwitch(cv, x, y, on) {
     cv.circle(on ? x + 42 : x + 14, y + 14, 10, on ? '#111111' : '#9ea2a9');
 }
 
+function selectGroup(S, group) {
+    S.group=group; S.page=0; S.pick=null; S.pickPage=0; S.tryMode=false;
+    S.clusterHelp=false; S.clusterDetails=false; S.clusterAction='';
+    S.debugLines=null; S.clearUntil=0; S.confirmResetUntil=0;
+}
+
+// A locked or inactive app still needs navigation to support and recovery.
+// In that case change only the menu, never write to the settings store.
+function advancedView(ui) {
+    const saved=ui.settings.get('advanced')===true;
+    return typeof ui.state.localMenu==='boolean' ? ui.state.localMenu : saved;
+}
+
 function drawSettings(cv, t, G, ui, lay) {
     lay = lay || {};
     OFFX = lay.offX || 0;
     const st = ui.settings, S = ui.state, W = lay.W || 1600, top = G.TOP + 18, bot = (lay.bottom || G.BOTTOM) - 8;
     if (SHOWN.indexOf(S.group) < 0) S.group = SHOWN[0];
-    const groups = SHOWN.filter((g) => g==='Developer & Support' ? !!(ui.debug && ui.debug.info) : cards(ui, g, true).length > 0);
+    // Recovery can open System directly, even when the saved menu is simple.
+    const simple = !advancedView(ui) && !!SIMPLE[S.group];
+    const groups = simple ? Object.keys(SIMPLE) :
+        SHOWN.filter((g) => g==='Developer & Support' ? !!(ui.debug && ui.debug.info) : cards(ui, g, true).length > 0);
     if (ui.openHealth) groups.push('System Health');
 
     /* ---- groups ---- */
@@ -280,21 +331,33 @@ function drawSettings(cv, t, G, ui, lay) {
     // so every section stays directly reachable with a larger touch target.
     const cols=groups.length>12?2:1, rows=Math.ceil(groups.length/cols);
     const startX=24, rail=cols===2?376:250, gw=rail/cols;
-    const gh=Math.min(50,(bot-top-20)/rows);
+    const modeY=bot-57;
+    const gh=Math.min(simple?90:50,(modeY-top-17)/rows);
     panel(cv,startX,top,rail,bot-top);
     groups.forEach((g, i) => {
         const gx=startX+Math.floor(i/rows)*gw;
         const y=top+10+(i%rows)*gh, on=g===S.group;
         if (on) { cv.fillRect(gx, y + 4, 4, gh - 8, '#2f74ff'); cv.fillRect(gx + 4, y + 4, gw - 22, gh - 8, [47, 116, 255, 46]); }
-        let labelSize=16;
+        let labelSize=simple?20:16;
         while(labelSize>12&&cv.textWidth(g.toUpperCase(),labelSize,{font:'bold',spacing:.2})>gw-26)--labelSize;
         cv.text(fit(cv,g.toUpperCase(),labelSize,gw-26,{font:'bold',spacing:0.2}), gx + 14, y + gh / 2 + labelSize*0.36, labelSize, on ? '#ffffff' : '#9fb0cc', { font: 'bold', spacing: 0.2 });
         target(cv, gx + 4, y, gw - 16, gh, () => {
             if (g==='System Health') return ui.openHealth('system');
-            S.clusterHelp=false; S.clusterDetails=false; S.clusterAction='';
-            S.group = g; S.page = 0; S.pick = null; S.debugLines=null; S.clearUntil=0;
-        }, g==='System Health'?'set.health':g==='Developer & Support'?'set.developer':'set.g.' + i, 6, 0, null, on);
+            selectGroup(S,g);
+        }, g==='System Health'?'set.health':g==='Developer & Support'?'set.developer':'set.g.' + SHOWN.indexOf(g), 6, 0, null, on);
     });
+    const switchLabel=simple?'Advanced':'Simple settings';
+    cv.roundRect(startX+10,modeY,rail-20,46,7,'#193654');
+    cv.text(switchLabel,startX+26,modeY+30,19,GOLD,{font:'bold'});
+    const tip=startX+rail-35;
+    cv.polyline([[tip,modeY+15],[tip+7,modeY+23],[tip,modeY+31]],2,GOLD);
+    target(cv,startX+10,modeY,rail-20,46,()=>{
+        if (active(ui) && !SettingsAccess.lock(st)) {
+            st.set('advanced',simple,'user');
+            delete S.localMenu;
+        } else S.localMenu=simple;
+        selectGroup(S,SIMPLE[S.group]?S.group:'Quick settings');
+    },'set.advanced');
 
     /* ---- the group's cards ---- */
     const rx = startX + rail + 20, rw = W - 24 - rx;
@@ -309,9 +372,16 @@ function drawSettings(cv, t, G, ui, lay) {
         return;
     }
     cv.text(S.group.toUpperCase(), rx + 26, top + 42, 28, CREAM, { font: 'bold', spacing: 0.1 });
-    if (DESC[S.group]) cv.text(fit(cv, DESC[S.group], 15, rw - 260, {}), rx + 26, top + 66, 15, DIM);
-    const list = cards(ui, S.group);
-    const cx0 = rx + 24, cy0 = top + 80, cw = (rw - 48 - 14) / 2, ch = 62, gap = 10;
+    const desc=simple?SIMPLE_DESC[S.group]:DESC[S.group];
+    if (desc) cv.text(fit(cv,desc,16,rw-260,{}),rx+26,top+66,16,DIM);
+    if (simple && S.group==='Quick settings' && ui.deviceStatus) {
+        cv.text('DEVICE STATUS',rx+rw-26,top+29,14,DIM,{align:'right',font:'bold'});
+        cv.text(fit(cv,ui.deviceStatus(),18,rw/3,{}),rx+rw-26,top+54,18,CREAM,{align:'right'});
+    }
+    const list = cards(ui, S.group, false, simple);
+    const cx0 = rx + 24, cy0 = top + (simple?84:80), cw = (rw - 48 - 14) / 2, gap = simple?14:10;
+    const rowCount = S.group==='Cluster'?4:S.group==='Car & safety'?2:3;
+    const ch = simple ? Math.max(62,Math.min(124,Math.floor((bot-16-cy0+gap)/rowCount)-gap)) : 62;
     const rowsFit = Math.max(1, Math.floor((bot - 14 - cy0 + gap) / (ch + gap)));
     // lay the cards out in pages: a colour card takes a whole row and two rows' height
     const pages = [[]];
@@ -332,7 +402,8 @@ function drawSettings(cv, t, G, ui, lay) {
     const amb = S.group==='Boost light' && active(ui) && ui.ambient && ui.ambient.state ? ui.ambient.state() : null;
     if (!S.pick) pages[S.page].forEach((p, i) => {
         const c = p.c, x = cx0 + p.col * (cw + 14), y = cy0 + p.row * (ch + gap), w = p.big ? rw - 48 : cw, h = c.kind === 'colour' ? ch * 2 + gap : ch;
-        cv.roundRect(x, y, w, h, 5, CARD);
+        const mid=simple?(h-62)/2:0;
+        cv.roundRect(x, y, w, h, simple?10:5, simple?'#162a42':CARD);
         if (c.kind === 'status') {      // the boost light's state: does the car's light answer, do colours go through
             const st2 = amb ? amb.status : '', ok = /^Connected/.test(st2);
             cv.fillRect(x, y, 3, h, ok ? '#3ddc84' : /refuses|doesn/.test(st2) ? '#ff7a1a' : DIM);
@@ -384,13 +455,15 @@ function drawSettings(cv, t, G, ui, lay) {
         }
         if (c.kind==='link') {
             cv.fillRect(x,y,3,h,GOLD);
-            cv.text(fit(cv,c.label,18,w-48,{font:'bold'}),x+18,y+25,18,CREAM,{font:'bold'});
-            cv.text(fit(cv,c.value,15,w-48,{}),x+18,y+48,15,DIM);
-            cv.polyline([[x+w-26,y+23],[x+w-19,y+30],[x+w-26,y+37]],2,GOLD);
+            const labelSize=simple?21:18, detailSize=simple?17:15;
+            cv.text(fit(cv,c.label,labelSize,w-52,{font:'bold'}),x+18,y+mid+25,labelSize,CREAM,{font:'bold'});
+            cv.text(fit(cv,c.value,detailSize,w-52,{}),x+18,y+mid+49,detailSize,DIM);
+            cv.polyline([[x+w-26,y+mid+23],[x+w-19,y+mid+30],[x+w-26,y+mid+37]],2,GOLD);
             target(cv,x,y,w,h,()=>{
                 if (c.key==='clusterDetails') { S.clusterHelp=false; S.clusterDetails=true; S.clusterAction=''; }
                 else if (c.key==='factory') { S.clusterAction=ui.restoreCluster && ui.restoreCluster(); S.clusterActionUntil=Date.now()+5000; S.clusterHelp=false; S.clusterDetails=true; }
                 else if(c.key==='units')ui.openUnits();
+                else if(c.key==='layoutPreview') { if(active(ui))ui.previewDashboard(); }
                 else if (c.key==='studio') { if(ui.presentationEdit()&&!SettingsAccess.lock(st))ui.openStudio(); }
                 else if (c.key==='profiles') ui.openProfiles();
                 else ui.openHealth(c.key);
@@ -403,8 +476,9 @@ function drawSettings(cv, t, G, ui, lay) {
             const platform=ClusterPage.platform(ui);
             const hint=platform==='ID7'?'Map widget · full panel experimental':
                 platform==='ID8'?(st.get('clusterMode')==='always'?'Popup requests focus · BMW decides':'Select the widget in the BMW cluster widget menu'):'Waiting for display capabilities';
-            cv.text(fit(cv,platform+'   /   '+hint,14,w-36,{font:'bold',spacing:0.25}), x + 18, y + 22, 14, DIM, { font: 'bold', spacing: 0.25 });
-            cv.text(fit(cv, hs.text || '', 16, w - 36, {}), x + 18, y + 47, 16, hs.warn ? '#ffb27a' : CREAM);
+            const caption=S.group==='HUD'?'BMW calls and navigation take priority':hint;
+            cv.text(fit(cv,platform+'   /   '+caption,15,w-36,{font:'bold',spacing:0.25}), x + 18, y + mid + 22, 15, DIM, { font: 'bold', spacing: 0.25 });
+            cv.text(fit(cv, hs.text || '', 17, w - 36, {}), x + 18, y + mid + 47, 17, hs.warn ? '#ffb27a' : CREAM);
             return;
         }
         if (c.kind === 'locked') {      // waits on another setting: dim, with which one to set first
@@ -418,15 +492,6 @@ function drawSettings(cv, t, G, ui, lay) {
             if (pre.type === 'choice' || pre.type === 'number') target(cv, x, y, w, h, () => { S.pick = pre.key; S.pickPage = 0; }, 'set.lock.' + s3.key);
             return;
         }
-        if (c.kind === 'more') {        // the rarely touched settings of this group: shown or not
-            const on = st.get('advanced') === true;
-            cv.fillRect(x, y, 3, h, '#4a4e55');
-            cv.text(on ? 'Fewer settings' : 'Show ' + c.n + ' more setting' + (c.n === 1 ? '' : 's'), x + 18, y + 27, 17, GOLD, { font: 'bold' });
-            cv.text(on ? 'Hide the rarely used ones again' : 'Rarely needed: fine-tuning and tests', x + 18, y + 49, 14, DIM);
-            cv.polyline([[x + w - 30, y + h / 2 - 9], [x + w - 20, y + h / 2], [x + w - 30, y + h / 2 + 9]], 3, GOLD);
-            target(cv, x, y, w, h, () => st.set('advanced', !on, 'user'), 'set.more');
-            return;
-        }
         if (c.kind === 'kit') {
             cv.fillRect(x, y, 3, h, GOLD);
             cv.text('Kit settings', x + 18, y + 27, 18, CREAM, { font: 'bold' });
@@ -436,13 +501,13 @@ function drawSettings(cv, t, G, ui, lay) {
             return;
         }
         if (c.kind === 'inactive') {
-            cv.text(fit(cv,c.s.label,16,w-36,{font:'bold'}),x+18,y+27,16,DIM,{font:'bold'});
-            cv.text('Turn on HEZIFIED in System',x+18,y+49,14,DIM);
+            cv.text(fit(cv,c.s.label,16,w-36,{font:'bold'}),x+18,y+mid+27,16,DIM,{font:'bold'});
+            cv.text('Turn on HEZIFIED in Quick settings',x+18,y+mid+49,14,DIM);
             return;
         }
         if (c.kind === 'presentationLocked') {
-            cv.text(fit(cv, c.s.label, 16, w - 36, { font: 'bold' }), x + 18, y + 27, 16, DIM, { font: 'bold' });
-            cv.text('Park to edit', x + 18, y + 48, 14, DIM);
+            cv.text(fit(cv, c.s.label, 16, w - 36, { font: 'bold' }), x + 18, y + mid + 27, 16, DIM, { font: 'bold' });
+            cv.text('Park to edit', x + 18, y + mid + 48, 14, DIM);
             return;
         }
         if (c.kind === 'currentReset') {
@@ -476,8 +541,8 @@ function drawSettings(cv, t, G, ui, lay) {
             return;
         }
         if (c.kind === 'diag' || c.kind === 'feedback') {
-            cv.text(fit(cv,c.label,14,w-36,{font:'bold'}),x+18,y+24,14,DIM,{font:'bold'});
-            cv.text(fit(cv,c.value,17,w-36,{}),x+18,y+48,17,CREAM);
+            cv.text(fit(cv,c.label,14,w-36,{font:'bold'}),x+18,y+mid+24,14,DIM,{font:'bold'});
+            cv.text(fit(cv,c.value,17,w-36,{}),x+18,y+mid+48,17,CREAM);
             if(c.kind==='feedback')target(cv,x,y,w,h,()=>ui.feedback(),'set.feedback');
             return;
         }
@@ -531,8 +596,8 @@ function drawSettings(cv, t, G, ui, lay) {
         if (s.action) {                 // an action, not a switch : a button, and what came of the last press below
             const note = s.key === 'stopAll' && ui.stopAll ? ui.stopAll() : '', ok = false, bad = !!note;
             cv.fillRect(x, y, 3, h, ok ? '#3ddc84' : bad ? '#ff7a1a' : GOLD);
-            cv.text(fit(cv, s.label, 16, w - 190, { font: 'bold' }), x + 18, y + 26, 16, CREAM, { font: 'bold' });
-            cv.text(fit(cv, note, 13, w - 190, {}), x + 18, y + 48, 13, ok ? '#3ddc84' : bad ? '#ffb27a' : DIM);
+            cv.text(fit(cv, s.label, 16, w - 190, { font: 'bold' }), x + 18, y + mid + 26, 16, CREAM, { font: 'bold' });
+            cv.text(fit(cv, note, 13, w - 190, {}), x + 18, y + mid + 48, 13, ok ? '#3ddc84' : bad ? '#ffb27a' : DIM);
             const bw = 130, bh = 40, bx = x + w - bw - 26, by = y + (h - bh) / 2;
             cv.quad([[bx + 10, by], [bx + bw + 10, by], [bx + bw, by + bh], [bx, by + bh]], GOLD);
             cv.text(s.button || 'GO', bx + bw / 2 + 5, by + 27, 16, '#111111', { align: 'center', font: 'bold', spacing: 0.15 });
@@ -541,7 +606,8 @@ function drawSettings(cv, t, G, ui, lay) {
         }
         if (s.type === 'bool') {
             const on = st.get(s.key) === true;
-            cv.text(fit(cv, s.label, 16, w - 110, { font: 'bold' }), x + 18, y + h / 2 + 6, 16, on ? CREAM : '#cfcbc2', { font: 'bold' });
+            const size=simple?21:16;
+            cv.text(fit(cv, s.label, size, w - 110, { font: 'bold' }), x + 18, y + h / 2 + 6, size, on ? CREAM : '#cfcbc2', { font: 'bold' });
             drawSwitch(cv, x + w - 74, y + h / 2 - 14, on);
             target(cv, x, y, w, h, () => { if (st.get(s.key)===on) setUser(ui,s.key,!on); }, 'set.' + s.key);
             return;
@@ -555,8 +621,9 @@ function drawSettings(cv, t, G, ui, lay) {
             const profile = st.get(s.key);
             if (Object.prototype.hasOwnProperty.call(summaries, profile)) val += ' · ' + summaries[profile];
         }
-        cv.text(fit(cv, s.label, 14, w - 60, { font: 'bold', spacing: 0.1 }), x + 18, y + 22, 14, DIM, { font: 'bold', spacing: 0.1 });
-        cv.text(fit(cv, val, 20, w - 60, { font: 'bold' }), x + 18, y + 50, 20, GOLD, { font: 'bold' });
+        const labelSize=simple?17:14, valueSize=simple?23:20;
+        cv.text(fit(cv, s.label, labelSize, w - 60, { font: 'bold', spacing: 0.1 }), x + 18, y + mid + 22, labelSize, DIM, { font: 'bold', spacing: 0.1 });
+        cv.text(fit(cv, val, valueSize, w - 60, { font: 'bold' }), x + 18, y + mid + 50, valueSize, GOLD, { font: 'bold' });
         const ay = y + h / 2;
         cv.polyline([[x + w - 32, ay - 9], [x + w - 22, ay], [x + w - 32, ay + 9]], 3, CREAM);
         target(cv, x, y, w, h, () => { if (!PRESENTATION.has(s.key) || canEditPresentation(ui)) { S.pick = s.key; S.pickPage = 0; } }, 'set.' + s.key);

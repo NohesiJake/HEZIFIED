@@ -100,6 +100,43 @@ function check(platform,W,H) {
     ui.settings.memoryOnly=false;edit=false;oldDesigner();draw();
     assert(!taps['set.studio']&&has('Park before editing'));assert.equal(studio,0);
     edit=true;draw();taps['set.studio']();assert.equal(studio,1);
+
+    // Traverse the owner's menu through the canvas targets, including a
+    // restart with the saved menu choice and temporary read-only navigation.
+    Object.assign(ui,{openUnits:()=>{opened='units';},openProfiles:()=>{opened='profiles';},
+        previewDashboard:()=>{opened='preview';},debug:{info:()=>({})}});
+    Object.assign(prefs,{clusterWidget:'on',hud:'on',playLayout:'twinpro',hudLogo:false});
+    const original=Object.assign({},prefs);
+    ui.state={};draw('simple');
+    const tap=k=>{assert(taps[k],k+' missing in '+ui.state.group);taps[k]();};
+    assert(has('Advanced') && !has('STEERING WHEEL') && !taps['set.arm']);
+    assert(!taps['set.next'] && !taps['set.developer'] && taps['set.health']);
+    tap('set.units');assert.equal(opened,'units');
+    tap('set.g.1');draw('simple-appearance');
+    assert(!taps['set.presentationReset'] && !taps['set.next']);
+    tap('set.profiles');assert.equal(opened,'profiles');
+    tap('set.layoutPreview');assert.equal(opened,'preview');
+    tap('set.g.8');draw('simple-cluster');
+    assert(taps['set.factory'] && taps['set.clusterDetails'] && !taps['set.next']);
+    tap('set.g.9');draw('simple-hud');
+    assert(taps['set.hud'] && taps['set.hudShift'] && !taps['set.hudLogo']);
+    tap('set.hud');draw();assert(taps['set.v.0']);
+    tap('set.advanced');draw('advanced');
+    assert(!ui.state.pick && has('Simple settings') && taps['set.developer'] && taps['set.hudLogo']);
+    assert.deepStrictEqual(prefs,Object.assign({},original,{advanced:true}));
+    ui.state={};draw();assert(taps['set.developer'],'saved Advanced mode lost');
+    tap('set.advanced');draw();assert.deepStrictEqual(prefs,original);
+    tap('set.g.15');draw('simple-safety');assert(taps['set.stopAll'] && taps['set.hezifiedActive']);
+    prefs.hud='off';prefs.clusterWidget='off';
+    tap('set.g.9');draw('hud-off');assert(taps['set.hud']&&!taps['set.hudShift']);
+    tap('set.g.8');draw('cluster-off');assert(taps['set.factory']&&!taps['set.clusterDesign']);
+    tap('set.g.0');draw('widget-off');assert(taps['set.units']&&!taps['set.next']);
+    ui.settings.readFailure=true;prefs.hezifiedActive=false;
+    const locked=Object.assign({},prefs);
+    draw();assert(!taps['set.hezifiedActive']);
+    tap('set.advanced');draw();assert(taps['set.developer']);
+    tap('set.advanced');draw();assert(!taps['set.developer']);
+    assert.deepStrictEqual(prefs,locked,'read-only navigation wrote settings');
 }
 for(const platform of ['ID7','ID8']) for(const [w,h] of [[1600,600],[1300,450]]) check(platform,w,h);
 console.log(frames+' Cluster settings frames passed on ID7/ID8, including hit targets, health links and stale callback checks');

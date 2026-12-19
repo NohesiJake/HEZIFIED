@@ -60,6 +60,9 @@ async function test() {
     }
     saveScreenshot(renderSettings(), 'settings-quick');
     ui.state.group = 'Appearance'; ui.state.page = 0;
+    target(renderSettings(), 'set.advanced').run();
+    assert.strictEqual(hu.settings.get('advanced'),true);
+    assert.strictEqual(headUnit(stage,{dataDir,fresh:false,image(){}}).settings.get('advanced'),true);
     target(renderSettings(), 'set.layoutReset').run();
     assert.strictEqual(hu.settings.get('playLayout'), 'phantom');
     assert.strictEqual(hu.settings.get('arm'), 'off');

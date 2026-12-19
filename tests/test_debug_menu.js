@@ -25,7 +25,7 @@ async function test(){
     assert(codes().includes('ready')&&codes().includes('firstFrame'));
     const has=k=>app.display.pageTargets.find(t=>t.key===k);
     const tap=async k=>{const t=has(k);assert(t,'Missing button '+k);await t.run();await app.loopFn();};
-    await tap('dash.settings');await tap('set.developer');
+    await tap('dash.settings');await tap('set.advanced');await tap('set.developer');
     const shots=async name=>{
         if(!out)return;
         await sleep(250);await app.loopFn();await sleep(100);
