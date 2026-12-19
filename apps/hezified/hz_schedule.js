@@ -1,6 +1,7 @@
 'use strict';
 // Only redistribute approved keys inside the caller's existing timer.
 // One paired key uses two slots. Leave sharing and pull selection untouched.
+const cost = keys => keys.reduce((v,k)=>v+(k==='boostCtl'||k==='load'?2:1),0);
 function select(base, ctx) {
     if (ctx.stopped || !ctx.available) return [];
     if (!ctx.dashboard || ctx.shared || ctx.pulling) return base;
@@ -13,7 +14,6 @@ function select(base, ctx) {
         if (ctx.ethanol && n === 7) add('ethanol');
     }
     const bank = base.filter(k => k === 'boost' || k === 'boost2');
-    const cost = keys => keys.reduce((v,k)=>v+(k==='boostCtl'||k==='load'?2:1),0);
     // Never displace selected recording channels or exceed Live View's envelope.
     if (ctx.recording) return cost(base)+cost(extra) <= bank.length+8 ? base.concat(extra) : base;
     // Even rounds reserve room for throttle. The spare odd rounds guarantee
@@ -46,4 +46,8 @@ function sensors(visible, round, allowed) {
     if (thermal.length) groups.push(thermal);
     return groups.length ? groups[round % groups.length] : [];
 }
-module.exports = { select, sensors };
+function spare(keys){
+    const used=cost(keys.filter(k=>k!=='boost' && k!=='boost2'));
+    return Math.max(0,3-used);
+}
+module.exports = { select, sensors, spare };

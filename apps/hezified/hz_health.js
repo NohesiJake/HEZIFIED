@@ -68,7 +68,7 @@ const fieldMap=[
     ['awdQual','Drive qualifier','statusMSystem'],['lmvFront','Front torque'],
     ['egs','Gearbox diagnostic'],['gearGuess','Calculated gear'],['program','Gear program','dataDisplayGearbox'],
     ['batteryVoltage','Battery voltage'],['oilPressure','Oil pressure'],['portDuty','Port injector duty'],
-    ['cylinderCorrections','Cylinder corrections']
+    ['cylinderCorrections','Cylinder corrections'],['knock','Knock status'],['knockRetard','Mean knock retard']
 ];
 for (const wheel of ['FL','FR','RL','RR']) {
     fieldMap.push(['t'+wheel,wheel+' tire temperature','statusTyreTemperature'],

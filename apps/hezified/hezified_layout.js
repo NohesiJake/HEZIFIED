@@ -307,12 +307,12 @@ function sideBank(cv,x,y,w,h,d,o) {
         value(cv,item,x+w*.542,base,w*.458,Math.min(28,step*.62));
         meter(cv,x,top+step*.81,w,3,d[key],[150,125,80,140][i],item.hot?P.red:P.bar);
     });
-    const half=(w-14)/2, countY=showDrive?y+step*4.68:y+h*.777;
-    Telemetry.counts.forEach((key,i)=>{
-        const item=o.items[key], left=x+i*(half+14);
-        fit(cv,item.label,left,countY,16,half*.59,P.dim,font);
-        value(cv,item,left+half*.61,countY,half*.39,24);
-        cv.fillRect(left,countY+9,half,2,item.hot?ink(item):P.line);
+    const cell=w/Telemetry.combustion.length, countY=showDrive?y+step*4.82:y+h*.777;
+    Telemetry.combustion.forEach((key,i)=>{
+        const item=o.items[key], left=x+i*cell, mid=left+cell/2;
+        fit(cv,item.label,mid,countY-21,14,cell-6,P.dim,{font:'bold',align:'center'});
+        fit(cv,item.text+item.unit,mid,countY,21,cell-6,ink(item),{font:key==='knock'?'bold':'num',align:'center'});
+        cv.fillRect(left+3,countY+6,cell-6,2,item.hot?ink(item):P.line);
     });
     if(showDrive)driveCard(cv,x,y+h-70,w,d,o);
     else {
@@ -330,7 +330,7 @@ function instruments(cv,W,bottom,o) {
         const item=o.items[key], left=x+w*i, cx=left+w/2;
         cv.fillRect(left+3,y+3,w-6,3,item.hot?ink(item):i<7?P.bar:i<11?P.ice:P.line);
         fit(cv,item.label,cx,y+23,15,w-7,item.hot?ink(item):P.dim,{font:'bold',align:'center'});
-        fit(cv,item.text,cx,y+52,29,w-8,ink(item),{font:'num',align:'center'});
+        fit(cv,item.text,cx,y+52,29,w-8,ink(item),{font:key==='knock'?'bold':'num',align:'center'});
         if(item.unit)fit(cv,item.unit,cx,y+70,15,w-6,P.ice,{font:'bold',align:'center'});
     });
 }

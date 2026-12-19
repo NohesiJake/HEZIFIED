@@ -39,6 +39,7 @@ const Instruments = require('./hz_instruments');
 const Pro = require('./hz_pro');
 const Timers = require('./hz_timers');
 const Schedule = require('./hz_schedule');
+const DmeChannels = require('./hz_dme_channels');
 const { Freshness, readReportedEthanol, coherent } = require('./qm_freshness');
 const Sensors = require('./qm_sensors');
 const Observations = require('./hz_observations');
@@ -559,7 +560,12 @@ async function startApplication(ctx,debug) {
             if (lastCar) return 'Disconnected';
             return Date.now() - activatedAt < 1500 ? 'Initializing' : 'Waiting for vehicle data';
         }
+        let channels;
+        const dmeReady = () => isActive() && !(ctx.session && ctx.session.isolated) &&
+            !stopAllOn && !(ctx.panic && ctx.panic.on) && link.available &&
+            !link.offSince && !link.parkedSince && !shareState().shared;
         const data = () => {
+            if (channels && channels.refresh() && !dmeReady()) channels.reset();
             const v = telemetry.snapshot(live, false, Object.keys(MOVE).filter((k) => !trusted(k)));
             const src = settings.get('boostSource');
             const k = src === 'fes' ? 'boostFes' : src === 'dme' ? 'boostDme' : v.boostFes != null ? 'boostFes' : v.boostDme != null ? 'boostDme' : null;
@@ -788,6 +794,7 @@ async function startApplication(ctx,debug) {
         /** Outside air pressure (kPa), read again once a minute: boost = absolute pressure minus it. */
         function forgetPressureReference() {
             pressureEpoch++;
+            if (channels) channels.reset();
             baroValidAt = null; baroT = null; baro = 101.3;
         }
         async function freshBaro(current) {
@@ -958,6 +965,16 @@ async function startApplication(ctx,debug) {
                         if (k === 'misfire') { logRaw('misfires', v); live.misfire = v; telemetry.update('misfire', v, source); lastCar = Date.now(); remember(['misfire']); }
                         else if (PAIR[k]) { put(PAIR[k][0], v.target, source, { at: v.targetAt }); if (v.actual !== null) put(PAIR[k][1], v.actual, source, { at: v.actualAt }); else telemetry.fail(PAIR[k][1], readFailure(PAIR[k][1]), source); }
                         else put(k === 'boost' ? 'boostDme' : k, v, source, k === 'throttle' ? { ttl: 3000 } : undefined);
+                    }
+                    // Keep existing channels, logger and gearbox reads ahead of
+                    // any qualified additions. A pressure pair needs two slots.
+                    if(qmKeys && fast && !logging && !sharing && !pulling && channels.refresh()){
+                        const current=()=>currentRound() && dmeReady() && !showSet && PAGES[page]==='qm' &&
+                            Date.now()>=qmSeen && Date.now()-qmSeen<1500 &&
+                            !(logger && logger.rec) && !(pulls && pulls.active()) &&
+                            !(faults && faults.busy) && !(lights && (lights.running || lights.finding)) &&
+                            !tuneBusy() && !(xmasAt && Date.now()-xmasAt<QMXmas.MS);
+                        await channels.step(Schedule.spare(keys),current);
                     }
                 }
             } catch (e) { log.warn('engine unit poll: ' + e); }
@@ -1210,6 +1227,13 @@ async function startApplication(ctx,debug) {
         /* ---- Exhaust & Tune (qm_exhaust.js): the flap and the MHD tune ---- */
         const liveRpm = () => (!isActive() || !telemetry.fresh('rpm') || !G.isNum(live.rpm) ? null : live.rpm);
         const flap = new FlapController(ctx);
+        // Reuse only already available identification. Never trigger detection,
+        // arm a control, read a VIN or assume a family from the display type.
+        channels = DmeChannels.create(rd,()=>telemetry.clock(),(key,value,status,source,at)=>{
+            if(value===null){delete live[key]; telemetry.fail(key,status,source);}
+            else put(key,value,source,{at});
+        },()=>flap.ident);
+        link.on('available',available=>{ if(!available) channels.reset(); });
         // (Stop all: the flap only ever goes back to the car, whoever asks - a press, the driving-mode link, the hold)
         const setMode0 = flap.setMode.bind(flap);
         flap.setMode = (m) => (!isActive() || stopAllOn && m !== 'OEM' ? Promise.resolve(flap.state) : setMode0(m));

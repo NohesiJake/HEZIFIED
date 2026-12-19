@@ -1,0 +1,111 @@
+'use strict';
+// See docs/DME-CHANNELS.md. Only reviewed software-specific profiles belong
+// here. Neither a family name, a successful reply nor an SGBD alone qualifies.
+const {TTL,DME_FIELDS:fields}=require('./qm_freshness');
+const qualified=Object.freeze({B58:Object.freeze([]), S58:Object.freeze([])});
+const specs={
+    absolute:{did:'4436',bytes:2,min:1,max:32000},
+    ambient:{did:'4201',bytes:2,factor:0.0390625,min:300,max:1200},
+    knock:{did:'4A36',bytes:1,min:0,max:1},
+    knockRetard:{did:'554C',bytes:1,signed:true,factor:0.375}
+};
+const PAIR_MS=250;
+const source='DME measured';
+function match(id,profiles=qualified) {
+    if(!id || id.present!==true || id.address!==0x12 || id.twin) return null;
+    if(!profiles.B58.length && !profiles.S58.length)return null;
+    const keys=['sgbdIndex','hw','sw'];
+    if(!keys.every(k=>typeof id[k]==='string' && id[k].trim()))return null;
+    let found=null;
+    for(const family of ['B58','S58']){
+        for(const row of profiles[family]){
+            if(!keys.every(k=>row[k]===id[k]))continue;
+            if(found || (id.family && id.family!==family))return null;
+            found=row;
+        }
+    }
+    return found;
+}
+function valid(key,v){
+    if(!Number.isFinite(v))return false;
+    if(key==='knock')return v===0||v===1;
+    if(key==='knockRetard')return v>=-48 && v<=47.625 && Number.isInteger(v/0.375);
+    return key==='oilPressure' && v>=0 && v<=30;
+}
+function flagText(v){return v===1?'SET':v===0?'CLR':'--';}
+
+// One invocation consumes only unoccupied slots on the shared dashboard
+// round. No probing, independent timer, retries or alternate addresses.
+function create(reader,clock,record,identify,profiles=qualified){
+    let generation=0, blocked, identity, profile, cursor=0, pending=false;
+    const retry={};
+    function clear(){
+        generation++;
+        if(profile)for(const key of fields)record(key,null,'UNSUPPORTED',source);
+        profile=identity=null;
+        cursor=0;
+        for(const key of fields)delete retry[key];
+    }
+    function reset(){
+        if(profiles.B58.length || profiles.S58.length)blocked=identify();
+        clear();
+    }
+    function refresh(){
+        if(!profiles.B58.length && !profiles.S58.length)return false;
+        const id=identify();
+        const next=id===blocked?null:match(id,profiles);
+        if(identity!==id || next!==profile){
+            clear();
+            identity=id;
+            profile=next;
+        }
+        return !!profile;
+    }
+    async function step(slots,current){
+        if(pending || !Number.isInteger(slots) || slots<1 || slots>3 || !current() || !refresh())return;
+        const epoch=generation, start=clock(), row=profile;
+        const active=()=>epoch===generation && current() && refresh() && epoch===generation;
+        const read=k=>reader.read({...specs[k],ecu:0x12,timeoutMs:PAIR_MS});
+        for(let i=0;i<fields.length;i++){
+            const key=fields[cursor++%fields.length];
+            if(row[key]!==true || (key==='oilPressure' && slots<2) || start<retry[key])continue;
+            pending=true;
+            try {
+                let value=null;
+                if(key==='oilPressure'){
+                    const absolute=await read('absolute');
+                    if(!active())return;
+                    const age=clock()-start;
+                    if(Number.isFinite(absolute) && age>=0 && age<PAIR_MS){
+                        const ambient=await read('ambient');
+                        if(Number.isFinite(ambient))value=(absolute-ambient)/1000;
+                    }
+                }else{
+                    value=await read(key);
+                    // The catalog labels zero "----". Only a separately
+                    // verified clear condition may be shown as CLR.
+                    if(key==='knock' && value===0 && row.zeroIsClear!==true)value=null;
+                }
+                if(!active())return;
+                const age=clock()-start;
+                if(age>=0 && age<(key==='oilPressure'?PAIR_MS:TTL[key]) && valid(key,value)){
+                    record(key,value,'VALID',source,start);
+                }else{
+                    retry[key]=clock()+30000;
+                    record(key,null,'UNAVAILABLE',source);
+                }
+            }catch(e){
+                if(active()){
+                    retry[key]=clock()+30000;
+                    record(key,null,'UNAVAILABLE',source);
+                }
+            }finally{
+                pending=false;
+                if(epoch===generation && !current())clear();
+            }
+            return;
+        }
+    }
+    return {step,reset,refresh};
+}
+module.exports={create,match,valid,flagText,fields};

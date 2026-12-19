@@ -22,6 +22,17 @@
  */
 const { hex, NRC } = require('./diag');
 
+// Scalar reads must consume the complete payload. These existing compound
+// records select just one field, so validate the record, not its first field.
+function payloadSize(did, obd, width) {
+    const pid = obd !== null ? obd : (did >> 8) === 0xF4 ? did & 255 : null;
+    if (pid === 0x24 || pid === 0x34) return 4;
+    if (pid === 0x70) return 10;
+    if (pid === 0x77 || pid === 0x87) return 5;
+    if (did === 0xDB32) return 8; // LMV actual and target, each with a qualifier
+    return width;
+}
+
 class DidReader {
     constructor(diag, defaults) {
         this.diag = diag;
@@ -46,10 +57,20 @@ class DidReader {
         let uds;
         try { uds = await this.diag.physical(ecu, sid, obd === null ? [did >> 8, did & 0xFF] : [obd], c.timeoutMs || 4000, accept, c.diagOpts); } catch (e) { r.why = String(e.message || e); return null; }
         if (!uds) { r.why = 'no reply'; return null; }
-        r.bytes = uds.map((x) => hex(x)).join(' ');
-        if (uds[0] === 0x7F) { r.why = 'NRC ' + hex(uds[2]) + (NRC[uds[2]] ? ' ' + NRC[uds[2]] : ''); return null; }
-        const at = (obd === null ? 3 : 2) + (c.at || 0), n = c.bytes || 1;
-        if (uds.length < at + n) { r.why = 'reply too short'; return null; }
+        if (!Array.isArray(uds) && !(uds instanceof Uint8Array)) { r.why = 'invalid reply'; return null; }
+        const header = obd === null ? 3 : 2, at = header + (c.at || 0), n = c.bytes || 1;
+        const negative = uds[0] === 0x7F;
+        const expected = negative ? 3 : header + payloadSize(did, obd, at + n - header);
+        if (uds.length !== expected || (!negative && uds.length < at + n)) {
+            r.why = uds.length < expected ? 'reply too short' : 'unexpected reply length';
+            return null;
+        }
+        for (let i = 0; i < uds.length; i++) {
+            if (!Number.isInteger(uds[i]) || uds[i] < 0 || uds[i] > 255) { r.why = 'invalid byte'; return null; }
+        }
+        if (!accept(uds)) { r.why = 'wrong reply'; return null; }
+        r.bytes = Array.from(uds, x => hex(x)).join(' ');
+        if (negative) { r.why = 'NRC ' + hex(uds[2]) + (NRC[uds[2]] ? ' ' + NRC[uds[2]] : ''); return null; }
         let raw = 0;
         for (let i = 0; i < n; i++) raw = raw * 256 + uds[at + i];
         if (c.signed && raw >= Math.pow(2, 8 * n - 1)) raw -= Math.pow(2, 8 * n);      // two's complement

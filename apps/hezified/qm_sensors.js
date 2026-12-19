@@ -1,5 +1,6 @@
 'use strict';
 const Units=require('./hz_units');
+const Dme=require('./hz_dme_channels');
 
 /** The availability page is a read-only consumer of the runtime telemetry snapshot. */
 const rows = [
@@ -21,6 +22,7 @@ const rows = [
     ['stft2','Short trim · bank 2','trim'], ['ltft2','Long trim · bank 2','trim'],
     ['lambdaCmd','Target',''], ['boostDelta','Boost deviation','pressure'],
     ['atmosphere','Atmospheric absolute','pressure'],
+    ['knock','Knock status',''], ['knockRetard','Mean knock retard','°'],
 ];
 const PAGE_ROWS = 8;
 const { TTL } = require('./qm_freshness');
@@ -38,6 +40,8 @@ function reading(data, key) {
             (meta.ageMs != null && age === null)) status = 'INVALID';
         else if (age !== null && TTL[key] && age >= TTL[key]) status = 'STALE';
     }
+    if(Dme.fields.includes(key) && (status==='VALID'||status==='ESTIMATED') &&
+        (status==='ESTIMATED'||age===null||!Dme.valid(key,value)))status='INVALID';
     const valid = status === 'VALID' || status === 'ESTIMATED';
     return { status, valid, value: valid ? value : null, ageMs: age,
         source: typeof meta.source === 'string' ? meta.source : null };
@@ -72,7 +76,7 @@ function draw(cv, t, G, data, st, layout, o) {
         else if (unit === 'Nm' && o.TQ) { v = o.TQ(v); u = o.tqU; }
         else if (unit === 'kW' && o.PW) { v = o.PW(v); u = o.pwU; }
         else if (unit === 'speed') { v = o.V(v); u = o.vU; }
-        const text = meta.valid && G.isNum(v) ? G.fmt(v, unit==='flow'?2:unit==='trim'?1:unit==='pressure'?(o.pU==='psi'?(key==='hpfp'?0:1):2):key==='ethanol'||key==='timing'?1:['g', ''].includes(unit) && !['gear', 'rpm'].includes(key) ? 2 : 0) + (u ? ' ' + u : '') : '--';
+        const text = key==='knock'?Dme.flagText(value):key==='knockRetard'&&meta.valid?value.toFixed(1)+'°':meta.valid && G.isNum(v) ? G.fmt(v, unit==='flow'?2:unit==='trim'?1:unit==='pressure'?(o.pU==='psi'?(key==='hpfp'?0:1):2):key==='ethanol'||key==='timing'?1:['g', ''].includes(unit) && !['gear', 'rpm'].includes(key) ? 2 : 0) + (u ? ' ' + u : '') : '--';
         const age = meta.ageMs == null ? '--' : meta.ageMs < 1000 ? meta.ageMs + ' ms' : (meta.ageMs / 1000).toFixed(1) + ' s';
         const channel = logKey || key;
         const log = Array.isArray(o.channels) && o.channels.includes(channel) ? 'Selected' : Array.isArray(o.loggingChannels) && o.loggingChannels.includes(channel) ? 'Not selected' : '--';

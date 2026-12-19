@@ -15,15 +15,18 @@ const TTL = {
     loadActual: 3000, misfire: 30000,
     tFL: 25000, tFR: 25000, tRL: 25000, tRR: 25000, pFL: 25000, pFR: 25000, pRL: 25000, pRR: 25000,
     ptFL: 25000, ptFR: 25000, ptRL: 25000, ptRR: 25000,
-    oilPressure: DIAGNOSTIC, batteryVoltage: DIAGNOSTIC, portDuty: DIAGNOSTIC, cylinderCorrections: DIAGNOSTIC,
+    oilPressure: 1000, knock: 1000, knockRetard: 1000,
+    batteryVoltage: DIAGNOSTIC, portDuty: DIAGNOSTIC, cylinderCorrections: DIAGNOSTIC,
 };
-const FUTURE = ['oilPressure', 'batteryVoltage', 'portDuty', 'cylinderCorrections'];
+const DME_FIELDS = Object.freeze(['oilPressure','knock','knockRetard']);
+const FUTURE = [...DME_FIELDS, 'batteryVoltage', 'portDuty', 'cylinderCorrections'];
 const valid = (v) => v !== null && v !== undefined && (typeof v !== 'number' || Number.isFinite(v));
 class Freshness {
     constructor(clock = mono) { this.clock = clock; this.entries = Object.create(null); }
     update(k, value, source = 'Vehicle signal', options = {}) {
         if (!valid(value)) return this.fail(k, typeof value === 'number' ? 'INVALID' : 'UNAVAILABLE', source);
-        this.entries[k] = { at: options.at == null ? this.clock() : options.at, status: 'VALID', source, ttl: options.ttl };
+        const ttl = DME_FIELDS.includes(k) ? Math.min(options.ttl || TTL[k], TTL[k]) : options.ttl;
+        this.entries[k] = { at: options.at == null ? this.clock() : options.at, status: 'VALID', source, ttl };
     }
     fail(k, status = 'UNAVAILABLE', source) {
         const prior = this.entries[k];
@@ -33,7 +36,7 @@ class Freshness {
         const e = this.entries[k], ttl = e && e.ttl || TTL[k] || DIAGNOSTIC;
         if (!e) return { status: FUTURE.includes(k) ? 'UNSUPPORTED' : 'UNAVAILABLE', ageMs: null, source: null };
         const age = e.at == null ? null : now - e.at;
-        const status = e.status === 'VALID' && (age == null || age < 0 || age >= ttl) ? 'STALE' : e.status;
+        const status = e.status === 'VALID' && (!Number.isFinite(age) || age < 0 || age >= ttl) ? 'STALE' : e.status;
         return { status, ageMs: age == null || age < 0 ? null : Math.round(age), source: e.source };
     }
     fresh(k) { return this.state(k).status === 'VALID'; }
@@ -78,5 +81,5 @@ async function readReportedEthanol(reader, candidates, confirmed) {
     }
     return null;
 }
-module.exports = { Freshness, TTL, ethanolValue, readReportedEthanol, coherent };
+module.exports = { Freshness, TTL, DME_FIELDS, ethanolValue, readReportedEthanol, coherent };
 

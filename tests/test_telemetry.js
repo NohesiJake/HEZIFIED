@@ -4,17 +4,17 @@ const assert=require('assert').strict;
 const {draw,layouts,load,d,o,Units}=require('../tools/telemetry_gallery');
 const H=load('hezified_layout'), T=load('hz_telemetry'), {TTL}=load('qm_freshness');
 const state={status:'VALID',ageMs:0};
-const sample={...d,oilPressure:4.75,knock:3,misfire:[0,0,0,2,0,0],freshness:{...d.freshness,
-    oilPressure:state,knock:state,misfire:state}};
+const sample={...d,oilPressure:4.75,knock:1,knockRetard:-1.5,misfire:[0,0,0,2,0,0],freshness:{...d.freshness,
+    oilPressure:state,knock:state,knockRetard:state,misfire:state}};
 assert.equal(layouts.length,12);
 assert.equal(T.misfires([0,0,0,0]),0);
 for(const list of [[],new Array(4),null,[null],[0,0,null],[65535],[1,-1],[1.5],['0']])
     assert.equal(T.misfires(list),null);
-const unreliable={...sample,misfire:[0,null],knock:null,oilPressure:NaN,timing:8};
+const unreliable={...sample,misfire:[0,null],knock:3,knockRetard:NaN,oilPressure:NaN,timing:8};
 const stale={...sample,freshness:Object.fromEntries(Object.keys(sample.freshness)
     .map(k=>[k,{status:'VALID',ageMs:TTL[k]||15000}]))};
 const unavailable=T.snapshot(stale,o);
-for(const key of [...T.fuel,...T.thermal,...T.counts,'rpm','speed','boost','boostTarget','throttle']){
+for(const key of [...T.fuel,...T.thermal,...T.combustion,'rpm','speed','boost','boostTarget','throttle']){
     assert.equal(unavailable.items[key].text,'--',key);
     for(const status of ['UNAVAILABLE','UNSUPPORTED','STALE','INVALID']){
         const bad={...sample,freshness:{...sample.freshness,[key]:{status,ageMs:0}}};
@@ -23,7 +23,7 @@ for(const key of [...T.fuel,...T.thermal,...T.counts,'rpm','speed','boost','boos
 }
 assert.equal(T.snapshot({...sample,gearbox:null,egs:91,freshness:{...sample.freshness,egs:state}},o).items.gearbox.text,'196');
 assert.equal(T.snapshot({...sample,freshness:{...sample.freshness,boostTarget:{...state,ageMs:1501}}},o).items.boostTarget.text,'--');
-for(const k of ['oilPressure','misfire','knock'])assert.equal(T.snapshot(unreliable,o).items[k].text,'--');
+for(const k of ['oilPressure','misfire','knock','knockRetard'])assert.equal(T.snapshot(unreliable,o).items[k].text,'--');
 const ids=['ID7','ID8'];
 let frames=0;
 for(const metric of [false,true]){
@@ -36,7 +36,8 @@ for(const metric of [false,true]){
     assert.equal(items.oilPressure.text,metric?'4.75':'68.9');
     assert.equal(items.throttle.text,'100');
     assert.equal(items.misfire.text,'2');
-    assert.equal(items.knock.text,'3');
+    assert.equal(items.knock.text,'SET');
+    assert.equal(items.knockRetard.text,'-1.5');
     for(const id of ids)for(const face of layouts) {
         const run=(data,patch={})=>{
             frames++;
@@ -52,12 +53,16 @@ for(const metric of [false,true]){
             for(const u of [opts.vU,opts.pU,opts.tU,opts.powerU,opts.torqueU])assert(all.includes(u.toUpperCase()),face+' '+u);
         };
         verify(sample);
+        const clear=run({...sample,knock:0,knockRetard:0,oilPressure:0});
+        assert(clear.labels.includes('CLR'),face);
+        assert(!clear.labels.includes('SET'),face);
+        assert(clear.labels.includes(metric?'0.00':'0.0'),face);
         const pro=Object.fromEntries(load('hz_pro').slots.map(k=>[k,'off']));
         const studio={dashGauge:'lpfp',dashAux:'lpfp',studioC:'lpfp',studioD:'lpfp'};
         H.toggleRight();
         try { verify(sample,{pro,studio}); } finally { H.toggleRight(); }
         const expired=run(stale,{graph:null,peakBoost:null,torque:null,power:null,peakTorque:null,peakPower:null}).labels;
-        assert(!expired.some(t=>/6500|42\.3|68\.9|4\.75|3002|12\.05/.test(t)),face);
+        assert(!expired.some(t=>/SET|CLR|-1\.5|6500|42\.3|68\.9|4\.75|3002|12\.05/.test(t)),face);
         assert(expired.filter(t=>t.includes('--')).length>=12,face);
         const missing=run(unreliable).labels;
         assert(missing.filter(t=>t.includes('--')).length>=3,face);

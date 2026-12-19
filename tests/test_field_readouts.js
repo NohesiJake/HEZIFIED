@@ -75,6 +75,21 @@ async function replay() {
     const freshness=load('qm_freshness'), {Freshness}=freshness;
     freshness.Freshness=class extends Freshness { constructor(){ super(Date.now); } };
     let pending, snapshot, units, sharing=false, ethanol=40, attempts=0;
+    // Inject an offline qualification record at the module boundary only.
+    // No settings, file or command-line switch in the app can do this.
+    const D=load('hz_dme_channels'), create=D.create;
+    const row={sgbdIndex:'fixture',hw:'fixture',sw:'fixture',oilPressure:true,knock:true,knockRetard:true};
+    let identity,link,latest;
+    const identify=()=>{identity={present:true,address:18,...row};};
+    D.create=(reader,clock,record)=>{
+        link=reader.diag;
+        return create(reader,clock,record,()=>identity,{B58:[row],S58:[]});
+    };
+    const snapshotOf=Freshness.prototype.snapshot;
+    Freshness.prototype.snapshot=function(...args){
+        latest=snapshotOf.apply(this,args);
+        return latest;
+    };
     const calls=[];
     const dummy = {unref(){}};
     timers.create=()=>({
@@ -107,11 +122,18 @@ async function replay() {
     log.drawLogger=function(cv,t,L,g,layout){units=layout.units;return drawLog(cv,t,L,g,layout);};
     const app = headUnit(stage,{dataDir:dir,fresh:true,image(){},sets:{demo:'off',playLayout:'twinpro',
         tempUnit:'f',pressUnit:'psi',speedUnit:'mph',torqueUnit:'lbft',powerUnit:'hp',portInjection:'none'}});
+    let panic;
+    app.ctx.panic={on:false};
+    app.ctx.onPanic=fn=>{panic=fn;};
     app.start();
     for(let i=0;i<80&&!app.handlers.BTN_PAGE;i++) await new Promise(r=>setTimeout(r,50));
     assert(app.handlers.BTN_PAGE);
     async function round(){
         const task=pending;pending=null;
+        // Keep the dashboard visible while a shared slow timer winds down.
+        if(identity && task && task.ms>1000){
+            clock.advance(task.ms-400);task.ms=400;await app.loopFn();
+        }
         assert(task);clock.advance(task.ms);await task.fn();assert(pending);
     }
     await app.ctx.display.onTab(4);
@@ -235,6 +257,45 @@ async function replay() {
     await button().run();
     assert(sensorDraws>initial,'new sensor interaction should work');
     const onExit=button();
+    await app.ctx.display.onTab(0);
+    // Supply spare slots deterministically for the app lifecycle replay.
+    const requests=[];
+    schedule.select=()=>['lambda'];
+    DidReader.prototype.read=async spec=>{
+        requests.push(spec.did);
+        return ({'4436':5000,'4201':1000,'4A36':1,'554C':-1.5})[spec.did];
+    };
+    await frames(6);
+    assert.deepEqual(requests,[]);
+    identify();
+    await frames(1);
+    assert.equal(latest.oilPressure,4);
+    await frames(1);
+    assert.equal(latest.knock,1);
+    await frames(1);
+    assert.equal(latest.knockRetard,-1.5);
+    assert.deepEqual(requests,['4436','4201','4A36','554C']);
+    for(const mode of ['power','parked','share','link','panic']){
+        const before=requests.length;
+        if(mode==='power')link.offSince=Date.now();
+        if(mode==='parked')link.parkedSince=Date.now();
+        if(mode==='share')sharing=true;
+        if(mode==='link'){link.available=false;link.emit('available',false);}
+        if(mode==='panic'){app.ctx.panic.on=true;panic(true,'fixture');}
+        await app.loopFn();
+        for(const key of D.fields)assert.equal(latest[key],null,mode+' '+key);
+        await frames(3);
+        link.offSince=link.parkedSince=0;
+        sharing=false;link.available=true;app.ctx.panic.on=false;
+        if(mode==='panic')panic(false,'fixture');
+        await frames(3);
+        assert.equal(requests.length,before,'old identity after '+mode);
+        identify();
+        // An EGS round can leave only one spare slot. Wait for the next pair.
+        for(let i=0;i<4 && latest.oilPressure==null;i++)await frames(1);
+        assert.equal(latest.oilPressure,4,mode);
+    }
+    console.log('DME dashboard replay passed power, park, sharing, disconnect and panic holds with fresh identity after each.');
     app.shutdown();
     const final=sensorDraws;
     await onExit.run();

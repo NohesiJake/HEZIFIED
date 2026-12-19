@@ -3,19 +3,20 @@
 // One snapshot per center frame. Native temperatures in °C and pressures in bar.
 // No read requests here. The SDK-free replay tools also pass prefiltered samples.
 const Units = require('./hz_units');
+const Dme = require('./hz_dme_channels');
 const {TTL, coherent} = require('./qm_freshness');
 const finite = Number.isFinite;
 const MIS_WARN=100, MIS_CRIT=500;
 const limits = {
     rpm:[0,12000], speed:[0,999], oil:[-40,170], coolant:[-40,160], iat:[-40,160],
     gearbox:[-40,160], egs:[-40,160], lambda:[.5,1.6], ethanol:[0,100], throttle:[0,100],
-    boost:[-1,4], boostTarget:[-1,4], hpfp:[0,400], lpfp:[.5,15], oilPressure:[0,30]
+    boost:[-1,4], boostTarget:[-1,4], hpfp:[0,400], lpfp:[.5,15]
 };
-const keys = Object.keys(limits).concat(['gear','gearGuess','stage','program','gearMode','brakeOn','misfire','knock','torque','timing']);
+const keys = Object.keys(limits).concat(['gear','gearGuess','stage','program','gearMode','brakeOn','misfire',...Dme.fields,'torque','timing']);
 const thermal = ['oil','coolant','iat','gearbox'];
 const fuel = ['lambda','hpfp','ethanol','oilPressure'];
-const counts = ['knock','misfire'];
-const ribbon = ['boost','boostTarget',...fuel,'throttle',...thermal,...counts,'power','torque'];
+const combustion = ['knock','knockRetard','misfire'];
+const ribbon = ['boost','boostTarget',...fuel,'throttle',...thermal,...combustion,'power','torque'];
 
 function current(data,key) {
     const f=data.freshness && data.freshness[key];
@@ -42,10 +43,7 @@ function snapshot(input,o) {
         d.gearbox=d.egs;
         if (d.freshness) d.freshness=Object.assign({},d.freshness,{gearbox:d.freshness.egs});
     }
-    // There is no live knock counter on the current adapter. Never infer it
-    // from ignition angle or an earlier pull. Require explicit counter evidence.
-    if (!input.freshness || !Number.isSafeInteger(d.knock) || d.knock<0) d.knock=null;
-    if (!input.freshness) d.oilPressure=null;
+    for(const k of Dme.fields)if(!input.freshness || !Dme.valid(k,d[k]))d[k]=null;
     // Power and torque arrive in the selected display unit. Reject stale
     // upstream values even when the converted copy is still present.
     const fields=input.freshness;
@@ -75,7 +73,9 @@ function snapshot(input,o) {
     temp('coolant','COOLANT',110);
     temp('iat','INTAKE',60);
     temp('gearbox','TRANS TEMP',115);
-    add('knock','KNOCK',d.knock,'',0,d.knock>0);
+    add('knock','KNOCK',d.knock,'',0,d.knock===1);
+    items.knock.text=Dme.flagText(d.knock);
+    add('knockRetard','KR AVG',d.knockRetard,'°',1);
     const total=misfires(d.misfire);
     add('misfire','MISFIRE',total,'',0,total>=MIS_WARN);
     items.misfire.critical=total>=MIS_CRIT;
@@ -85,4 +85,4 @@ function snapshot(input,o) {
     add('speed','SPEED',finite(d.speed)?o.V(d.speed):null,o.vU,0);
     return {data:d,items,power,torque};
 }
-module.exports={MIS_WARN,MIS_CRIT,snapshot,misfires,thermal,fuel,counts,ribbon};
+module.exports={MIS_WARN,MIS_CRIT,snapshot,misfires,thermal,fuel,combustion,ribbon};

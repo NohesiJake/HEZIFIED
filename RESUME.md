@@ -2,6 +2,8 @@
 
 Worktree branch `local/052-telemetry` began at the distributed DEV03 commit `a76882440c72082ba52bc139194f662a235a40f5`. Keep both testing refs, the review ref and the five customer destinations unchanged. The Store gates now include DEV03 as a distributed version and recovery baseline. This work has no publication, connection or installation authorization.
 
+Local engine channel follow-up to f12edf4 adds guarded oil pressure, knock status and mean knock retard, expiry and strict reply framing. [Source evidence, offline results and qualification gates](docs/DME-CHANNELS.md) explain why the B58 and S58 approval lists remain empty. Keep the new reads disabled until separate, software-specific qualification and budget review.
+
 See [telemetry design and regression coverage](docs/DASHBOARD-TELEMETRY.md). Rebuild with `python3 tools/validate.py --full-gallery`. Use `node tools/telemetry_gallery.js dist/hezified preview/telemetry` to recreate the paired gallery. The following handoff entries are historical.
 
 # HEZIFIED 0.5.1-DEV03 review candidate

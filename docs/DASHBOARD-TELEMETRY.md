@@ -17,7 +17,7 @@ All twelve full center dashboards show RPM, actual and target boost, AFR or the 
 
 All faces use the existing bounded dashboard rotation for supported fuel pressure and ethanol fields. Logging, pulls, sharing, user opt-outs, sleep and Stop All retain their priority. No new diagnostic service or polling timer was added.
 
-Oil pressure has no supported live adapter in this build. No direct knock counter is available. Ignition angle, cylinder corrections and historical timing drops cannot establish a knock count. Both positions remain unavailable without valid source evidence. Misfire uses the existing monitor and reset baseline. It needs a fresh complete cylinder set. A missing bank, invalid count or expired sample suppresses the total. The existing Fuel page and slow refresh supply monitor samples. A dashboard alone does not continuously poll every cylinder.
+The [BMW channel adapter](DME-CHANNELS.md) supports oil pressure, sampled knock status and mean knock retard. Both production compatibility lists are empty. All three positions remain unavailable without verified evidence. Ignition angle, cylinder corrections and historical timing drops cannot establish a knock count. Misfire uses the existing monitor and reset baseline. It needs a fresh complete cylinder set. A missing bank, invalid count or expired sample suppresses the total. The existing Fuel page and slow refresh supply monitor samples. A dashboard alone does not continuously poll every cylinder.
 
 ## Reproduce offline
 
@@ -25,9 +25,9 @@ Oil pressure has no supported live adapter in this build. No direct knock counte
 2. Run `node tools/telemetry_gallery.js dist/hezified preview/telemetry`. Open the generated index locally or compare the three paired PNG sheets. An optional final scenario argument such as `metric`, `missing` or `warning` uses the existing fixtures.
 3. Run `python3 release/channel_history.py preview/history.json` in a full checkout with the frozen remote tracking refs available.
 
-The gallery applies the kit's display placement to a software rendering of the app content. It reserves the ID7 navigation column and uses the ID8 app surface and side rail. It omits factory chrome. Tests exercise both layouts of the screen, unit changes, custom slots, warning boundaries, stale and missing data, and text bounds. Counter and oil pressure test inputs are synthetic only. Physical sensor support, readability, renderer timing and display priority require separate vehicle qualification.
+The gallery applies the kit's display placement to a software rendering of the app content. It reserves the ID7 navigation column and uses the ID8 app surface and side rail. It omits factory chrome. Tests exercise both layouts of the screen, unit changes, custom slots, warning boundaries, stale and missing data, and text bounds. Knock, misfire and oil pressure test inputs are synthetic only. Physical sensor support, readability, renderer timing and display priority require separate vehicle qualification.
 
-## Local verification record
+## Previous verification record at f12edf4
 
 The offline suite passed with 28 Python tests and 47 JavaScript test files. Coverage included 288 full-screen dashboard cases across both placements, 6,912 layout stress frames and 3,504 matrix images. All 18 historical HEZIFIED manifests passed the settings load and restart rehearsal. Tests imported all 16 retired selectors across six profile slots and rejected 116 malformed or forbidden backups.
 
