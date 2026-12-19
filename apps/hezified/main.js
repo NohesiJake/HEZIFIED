@@ -204,6 +204,14 @@ async function startApplication(ctx,debug) {
         const scope = require('./hz_scope').create(ctx.signals);
         ctx.signals = scope.signals;
         const subscriptions = Activity.create(ctx.signals, timers, log);
+        // Keep the real store for profiles and saves, and scope only our
+        // registrations, including those made by the engine and controls.
+        const onSetting = fn => {
+            if (closed) return;
+            const detach = settings.onChange(fn);
+            if (ctx.onShutdown && typeof detach === 'function') ctx.onShutdown(detach);
+        };
+        const serviceSettings = {get: settings.get.bind(settings), set: settings.set.bind(settings), onChange: onSetting};
         ctx.lifecycle = {timers:timers.size, subscriptions:subscriptions.count};
         if (ctx.onShutdown) ctx.onShutdown(()=>{
             closed = true; Units.unbind(settings); subscriptions.set(false); scope.close(); timers.close();
@@ -392,11 +400,11 @@ async function startApplication(ctx,debug) {
             }
         };
         // engine profile (diesel / petrol): rpm bar end and the Auto redline
-        const engine = new Engine({ settings, dataDir: ctx.dataDir, log });
+        const engine = new Engine({ settings: serviceSettings, dataDir: ctx.dataDir, log });
         // S / M from the cluster's programme display, steadied with the setting programSteady (program.js, #193)
         const enumValue = (k, v) => { live[k] = v; telemetry.update(k, v); };
         const program = new Program({ steady: () => settings.get('programSteady') === true, onChange: (v) => { live.program = v; } });
-        settings.onChange((key) => { if (key === 'programSteady') program.recheck(); });
+        onSetting((key) => { if (key === 'programSteady') program.recheck(); });
         let tankLive = null, tankT = 0, handL = null;     // the Fuel mix page's fuel in the tank (drawMix)
         const watches = [
             ['de.bmw.infotainment.vehicle.CDS', {
@@ -1046,9 +1054,9 @@ async function startApplication(ctx,debug) {
         normalizeDashboardLayout();
         presentationKeys.forEach(normalizePresentation);
         QM.setAccent(settings.get('appearanceAccent'));
-        settings.onChange((k) => { if (k === 'theme') applyStyle(); });
-        settings.onChange((k) => { if (k === 'playLayout') normalizeDashboardLayout(); });
-        settings.onChange((k) => { if (presentationSpecs.has(k)) normalizePresentation(k); if (k === 'appearanceAccent') QM.setAccent(settings.get(k)); });
+        onSetting((k) => { if (k === 'theme') applyStyle(); });
+        onSetting((k) => { if (k === 'playLayout') normalizeDashboardLayout(); });
+        onSetting((k) => { if (presentationSpecs.has(k)) normalizePresentation(k); if (k === 'appearanceAccent') QM.setAccent(settings.get(k)); });
         // (the Engine page made way for Live view: a page saved as engine opens Live view)
         const pageIdx = (v) => Math.max(0, PAGES.indexOf(v === 'engine' ? 'live' : v));
         let page = pageIdx(settings.get('page'));
@@ -1272,7 +1280,7 @@ async function startApplication(ctx,debug) {
             return driveNow !== before ? 'the car went to another mode' : 'the car did not change mode';
         }
         const FLAP_NEXT = { flap: { OPEN: 'OEM' }, flapClose: { CLOSED: 'OEM' }, flapCycle: { OEM: 'OPEN', OPEN: 'CLOSED', CLOSED: 'OEM' } };
-        const wheel = new (require('./qm_wheel').Wheel)(ctx, {
+        const wheel = new (require('./qm_wheel').Wheel)({signals:ctx.signals, log, settings:serviceSettings}, {
             stopped: () => !isActive() || stopAllOn,
             window: () => { if (!isActive()) return false; const d = data(); return typeof d.speed === 'number' || typeof d.rpm === 'number'; },
             fire: async (action) => {
@@ -1326,7 +1334,7 @@ async function startApplication(ctx,debug) {
         // Pull Report + Ghost (qm_pull.js): full-throttle pulls graded, the best per gear run as a ghost
         pulls = new QMPull.PullCoach({ dir: ctx.dataDir, log });
         if (settings.get('pullReset') === true) { pulls.reset(); settings.set('pullReset', false); }
-        settings.onChange((k) => { if (k === 'pullReset' && settings.get('pullReset') === true) { pulls.reset(); settings.set('pullReset', false); log.info('pull: best pulls cleared'); } });
+        onSetting((k) => { if (k === 'pullReset' && settings.get('pullReset') === true) { pulls.reset(); settings.set('pullReset', false); log.info('pull: best pulls cleared'); } });
         function feedLog() {
             if (!isActive()) return;
             try {
@@ -1343,7 +1351,7 @@ async function startApplication(ctx,debug) {
                 freshness: data().freshness
             });
         if (settings.get('betaFeedback')) settings.set('betaFeedback',false);
-        settings.onChange(k=>{
+        onSetting(k=>{
             if(k==='betaFeedback' && settings.get(k)===true){
                 support.exportLocal(supportInput());
                 settings.set(k,false);
@@ -1550,7 +1558,7 @@ async function startApplication(ctx,debug) {
         subscriptions.register('de.bmw.infotainment.drivingexcitement.FES', {
             statusFESVehicleDynamicSwitchHMI: (s) => { driveNow = s ? s.actualValueModeDrivingExperience : null; const p = autoFlap.driveMode(s && s.actualValueModeDrivingExperience); if (p && p.catch) p.catch(() => {}); },
         }, null, sub => { fesSub = sub; });
-        settings.onChange((key) => isActive() && Promise.resolve(FLAP_KEYS.indexOf(key) >= 0 && flap.refresh())
+        onSetting((key) => isActive() && Promise.resolve(FLAP_KEYS.indexOf(key) >= 0 && flap.refresh())
             .then(() => key === 'tuner' && tune.refresh()).then(() => autoFlap.settingsChanged(key))
             .catch((e) => log.warn('exhaust settings: ' + e)));
 
@@ -2067,7 +2075,7 @@ async function startApplication(ctx,debug) {
         ctx.onTap((x, y) => { if (page === 0 && !showSet && QM.hitRight(x, y)) { QM.toggleRight(); return render(); } });
         // every screen refresh (60 fps) with the GPU renderer; 10 fps in software (PNG frames)
         ctx.loop('MAIN', 10, render, { gpuFps: 30 });     // (30 fps on the GPU renderer: smooth, half the work of 60)
-        settings.onChange((k) => {
+        onSetting((k) => {
             if (k === 'maxPower' || k === 'powerSource') { delete peak.power; }
             if (k === 'boostSource') { delete peak.boost; updBoost(); }
             if (k === 'page') page = pageIdx(settings.get('page'));
@@ -2118,7 +2126,7 @@ async function startApplication(ctx,debug) {
         clusterOut = QMCluster.start(ctx, clusterSrc);
         timers.later(() => { xmasWarmOn = true; }, 45000).unref();      // (the wallpaper's strips made and sent ahead from then: xmasWarm)
         // the cabin light (qm_cabin.js): any colour on the ambient light modules; nothing sent while it is off
-        cabin = new QMCabin.Cabin({ signals: ctx.signals, log, settings, data: () => clusterSrc.data(false) });
+        cabin = new QMCabin.Cabin({ signals: ctx.signals, log, settings: serviceSettings, data: () => clusterSrc.data(false) });
         // held while the light show or the fault scan use the body controller's link (one request at a time)
         // (and during a pull, unless it is the boost colour: the pull's data comes first)
         timers.every(() => { if (isActive() && cabin) cabin.hold('qm', !!((lights && (lights.running || lights.finding)) || (faults && faults.busy) || (pulls && pulls.active() && cabin.mode() !== 'boost'))); }, 500).unref();
@@ -2181,7 +2189,7 @@ async function startApplication(ctx,debug) {
                 debug.event('paused');
             }
         }
-        settings.onChange(k => { if (k === 'hezifiedActive') updateActivity(); });
+        onSetting(k => { if (k === 'hezifiedActive') updateActivity(); });
         updateActivity();
         const panic = ctx.panic || null;
         let obdHold = false;
@@ -2205,7 +2213,7 @@ async function startApplication(ctx,debug) {
             if (panic.on) { obdHold = false; panic.set(false); } else { obdHold = false; panic.set(true); }
         };
         stopAllBtn();
-        settings.onChange((k) => { if (k === 'stopAll') stopAllBtn(); });
+        onSetting((k) => { if (k === 'stopAll') stopAllBtn(); });
         timers.every(() => {
             if (!isActive() || !panic) return;
             const want = shareState().shared && settings.get('obdStopOthers') !== 'off';

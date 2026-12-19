@@ -148,7 +148,7 @@ class Display {
             this._syncVisible();
         });
         if (this.ui.onFocus) this.ui.onFocus((name) => { if (name === this.screen.name) { this._syncVisible(); this._lost(); } });
-        settings.onChange((k) => {
+        this.unwatchSettings = settings.onChange((k) => {
             if (k === 'layout' || k === 'renderer') this.closeSheet();
             if (k === 'layout') { this._place(); this.lastWords = null; }
             if (k === 'theme') this.bgShown = null;
@@ -1106,7 +1106,13 @@ class Display {
         return this._btns;
     }
 
-    onTick(fn) { this.tickHandlers.push(fn); }
+    onTick(fn) {
+        this.tickHandlers.push(fn);
+        return () => {
+            const index = this.tickHandlers.indexOf(fn);
+            if (index >= 0) this.tickHandlers.splice(index, 1);
+        };
+    }
     onLayout(fn) { this.layoutHandlers.push(fn); }
 }
 

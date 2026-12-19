@@ -299,7 +299,17 @@ class Settings {
         this.schema.forEach((s) => { v[s.key] = s.default; });
         return this._replace(v, by || 'reset');
     }
-    onChange(fn) { this.listeners.push(fn); }
+    onChange(fn) {
+        this.listeners.push(fn);
+        // Only release this registration. Other users may share Settings.
+        let active = true;
+        return () => {
+            if (!active) return;
+            active = false;
+            const index = this.listeners.indexOf(fn);
+            if (index >= 0) this.listeners.splice(index, 1);
+        };
+    }
     item(key) { return this.schema.find((s) => s.key === key); }
     /**
      * Whether a setting is offered: not "hidden", and its "when" holds - { key: value or [values] }, each other
@@ -706,7 +716,8 @@ function wireSettings(ctx) {
     });
     // Settings: drawn over the page by the renderer (sheet.js) where the kit runs the screen,
     // else the HMI's settings screen. The HMI's screen shows the values chosen in either.
-    settings.onChange(() => { if (!ctx.display.sheet) refresh(); });
+    const unwatch = settings.onChange(() => { if (!ctx.display.sheet) refresh(); });
+    if (ctx.onShutdown && typeof unwatch === 'function') ctx.onShutdown(unwatch);
     if (ui.comp('BTN_SETTINGS')) {
         ui.onClick('BTN_SETTINGS', () => {
             const d = ctx.display;
@@ -821,6 +832,7 @@ async function runInner(impl) {
     const ui = new Ui(app);
     const display = new Display(ui, log, SPEC, settings, () => themes.theme(settings.get('theme')));
     ui.display = display;
+    if (typeof display.unwatchSettings === 'function') shutdownFns.push(display.unwatchSettings);
     display.frontCcu(signals);
     const ctx = {
         app, ui, settings, log, spec: SPEC, dataDir: appDataDir, display, widget, background, session,
@@ -928,7 +940,7 @@ async function runInner(impl) {
                     timer = setTimeout(tick, display.gpu.waiting ? 250 : 16);
                 } else timer = setTimeout(tick, Math.max(15, 1000 / fps - (dt || 0)));
             };
-            display.onTick(() => {
+            const unwatchTick = display.onTick(() => {
                 // a tick from the renderer, or the renderer went away (then back to the timer)
                 if (!on || running) return;
                 if (timer !== null) { clearTimeout(timer); timer = null; }
@@ -939,7 +951,13 @@ async function runInner(impl) {
                 if (on && timer === null && !running) timer = setTimeout(tick, 0);
                 if (!on && timer !== null) { clearTimeout(timer); timer = null; }
             };
-            ui.onVisible((name, v) => { if (name === stateName) set(v); });
+            let finished = false;
+            shutdownFns.push(() => {
+                finished = true;
+                set(false);
+                if (typeof unwatchTick === 'function') unwatchTick();
+            });
+            ui.onVisible((name, v) => { if (!finished && name === stateName) set(v); });
             if (ui.isVisible(stateName)) set(true);
             return {
                 stop: () => set(false),

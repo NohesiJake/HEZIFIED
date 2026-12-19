@@ -86,6 +86,7 @@ function headUnit(stage, o) {
     hu.widgetFn = null;
     hu.settingsRows = [];
     const shutdownFns = [];
+    if (typeof display.unwatchSettings === 'function') shutdownFns.push(display.unwatchSettings);
     hu.shutdown = () => { shutdownFns.splice(0).forEach(fn=>fn()); if(hu.panic)hu.panic.close(); };
     const ctx = hu.ctx = {
         ui, settings, spec, dataDir: appDataDir, log, display, session,
@@ -149,10 +150,12 @@ function headUnit(stage, o) {
             if (!o.closed) ui.open(main);           // (closed: started in the background, as after the user left it)
             return ctx;
         } : async (impl) => impl.start(ctx);
-        Module._load = function (req) {
+        const localLoad = function (req) {
             if (/kit[\\/]mgu$/.test(req) || req === './kit/mgu') return { run, log: ctx.log, SPEC: spec, Settings };
             return realLoad.apply(this, arguments);
         };
+        Module._load = localLoad;
+        shutdownFns.push(() => { if (Module._load === localLoad) Module._load = realLoad; });
         require(path.join(stage, 'source', 'javascript', 'app.js'));
     };
     return hu;
@@ -255,7 +258,7 @@ function liveLoop(hu) {
             if (gpuOn()) timer = setTimeout(tick, display.gpu.waiting ? 250 : 16);
             else timer = setTimeout(tick, Math.max(15, 1000 / fps - (dt || 0)));
         };
-        display.onTick(() => {
+        const unwatchTick = display.onTick(() => {
             if (!on || running) return;
             if (timer !== null) { clearTimeout(timer); timer = null; }
             if (gpuOn()) tick(); else schedule(0);
@@ -265,7 +268,13 @@ function liveLoop(hu) {
             if (on && timer === null && !running) timer = setTimeout(tick, 0);
             if (!on && timer !== null) { clearTimeout(timer); timer = null; }
         };
-        ui.onVisible((name, v) => { if (name === stateName) set(v); });
+        let finished = false;
+        hu.ctx.onShutdown(() => {
+            finished = true;
+            set(false);
+            if (typeof unwatchTick === 'function') unwatchTick();
+        });
+        ui.onVisible((name, v) => { if (!finished && name === stateName) set(v); });
         if (ui.isVisible(stateName)) set(true);
         return {
             stop: () => set(false),
