@@ -36,4 +36,10 @@ function memoryTrend(rows){
     }
     return result;
 }
-module.exports={memoryTrend};
+// Reserve one final checkpoint. Cumulative additions to a fractional
+// performance.now() can otherwise schedule the last observation twice.
+function nextSample(start,period,duration,completed) {
+    const index=completed+1;
+    return index*period<duration ? start+index*period : Infinity;
+}
+module.exports={memoryTrend,nextSample};

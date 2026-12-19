@@ -11,7 +11,7 @@ const {Worker}=require('worker_threads');
 const {once}=require('events');
 const {boot,layouts,pages}=require('./profile033');
 const {subscriptionProbe,varySnapshot}=require('./dev04_samples');
-const {memoryTrend}=require('./dev04_limits');
+const {memoryTrend,nextSample}=require('./dev04_limits');
 const [stageArg,id,folder,flag]=process.argv.slice(2);
 const smoke=flag==='--smoke',extended=flag==='--extended';
 assert([undefined,'--short','--smoke','--extended'].includes(flag));
@@ -104,7 +104,8 @@ async function runApp(){
         for(const p of itinerary)times[p.name]=createHistogram();
         let current=-1,lateFrames=0,missedSlots=0,last=0,checkpoints=0;
         const initial=retained(),startCPU=process.cpuUsage(),started=utc(),start=clock();
-        let due=start,next=start+period,previousSteady=false,priorCheckpoint=start,maxGapMs=0;
+        let due=start,previousSteady=false,priorCheckpoint=start,maxGapMs=0;
+        const next=()=>nextSample(start,period,duration,checkpoints);
         const trials=[];
         // Run timed faults alongside the application. Never sleep on
         // the main loop to imitate the renderer's 3 s / 15 s deadlines.
@@ -137,8 +138,8 @@ async function runApp(){
         }
         while(clock()-start<duration){
             const instant=clock();
-            if(instant>=next && next<start+duration){
-                await checkpoint(false);next+=period;continue;
+            if(instant>=next()){
+                await checkpoint(false);continue;
             }
             if(instant<due){await pause(Math.min(due-instant,start+duration-instant));continue;}
             if(last)sample(intervals,instant-last);
@@ -167,7 +168,7 @@ async function runApp(){
         }
         // Record any due work even on a late final tick. Keep the actual
         // spacing and fail an extended gap instead of concealing a host sleep.
-        while(next<start+duration){await checkpoint(false);next+=period;}
+        while(Number.isFinite(next()))await checkpoint(false);
         const final=await checkpoint(true);
         const byPage=Object.fromEntries(itinerary.map(({name})=>[name,stats(times[name])]));
         app.shutdown();await pause(20);

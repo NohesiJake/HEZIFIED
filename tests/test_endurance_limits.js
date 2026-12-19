@@ -29,3 +29,16 @@ assert(low.metrics.app.deltaMiB<4&&!low.passed,'steady drift inside the window l
 const invalid=rows.slice();invalid[67]=sample(68,NaN);
 assert.throws(()=>memoryTrend(invalid));
 console.log('Desktop post-GC guard checks passed warmup, missing data, six growth series and slow drift');
+
+const {nextSample}=require('../tools/dev04_limits');
+const fractional=1200.000021;
+let drift=fractional;
+for(let k=0;k<24;k++)drift+=25000;
+assert(drift<fractional+600000,'fixture must reproduce the extra final checkpoint');
+for(const [period,total] of [[3000,12],[25000,24],[60000,240]]){
+    for(const start of [0,fractional,92185.589201]){
+        for(let i=0;i<total-1;i++)assert.equal(nextSample(start,period,total*period,i),start+(i+1)*period);
+        assert.equal(nextSample(start,period,total*period,total-1),Infinity);
+        assert.equal(nextSample(start,period,total*period,total),Infinity);
+    }
+}
