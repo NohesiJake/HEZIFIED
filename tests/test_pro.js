@@ -11,7 +11,7 @@ const val=k=>fields.find(f=>f.key===k).options.map(q=>q[0]);
 const close=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' vs '+b);
 const sets=load('kit/app-spec.json').settings;
 assert.equal(sets.length,261);
-assert.equal(sets.reduce((n,k)=>n+(k.options||[]).length,0),1768);
+assert.equal(sets.reduce((n,k)=>n+(k.options||[]).length,0),1768-16*2); // two retired G options in each Pro slot
 assert.equal(sim.schema.layouts.length,12);
 assert.deepStrictEqual(sim.schema.layouts.slice(8,10),['twinpro','racepro']);
 assert.deepStrictEqual([performance.rpm,performance.gear,performance.ethanol,performance.throttle],[6500,'4',70,100]);

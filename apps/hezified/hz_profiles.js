@@ -94,6 +94,8 @@ function create(st,dir,canEdit) {
         const result={};
         for (const k of Object.keys(input)) {
             let v=input[k];
+            const aliases=fields.get(k) && fields.get(k).aliases;
+            if ((v==='gLat'||v==='gLong') && aliases && own(aliases,v)) v=aliases[v];
             // V1 permitted partial presentation records and uppercase temperature units.
             if (legacy && k==='tempUnit' && (v==='C' || v==='F')) v=v.toLowerCase();
             check(valid(k,v) && (version>=3 || !added.has(k)) && (version>=4 || !unitKeys.includes(k)) && (version>=5 || !v5.has(k)));

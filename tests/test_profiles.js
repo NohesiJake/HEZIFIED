@@ -85,6 +85,23 @@ function test() {
     assert(events.length && events.every(k=>keys.includes(k)));
     assert(!/TESTONLY|PRIVATE_TEST/.test(original+read(bank)));
 
+    // DEV03 allowed lateral/longitudinal G in all eight slots of either Pro face.
+    const retired=JSON.parse(original);
+    const gauges=st.schema.filter(item=>item.aliases && item.aliases.gLat==='gearbox');
+    assert.equal(gauges.length,16);
+    for(const [i,item] of gauges.entries()){
+        assert(!item.options.some(([v])=>v==='gLat'||v==='gLong'));
+        for (const v of ['gLat','gLong']) assert.equal(st._clean({[item.key]:v})[item.key],'gearbox');
+        for(const values of [retired.current,...retired.profiles.map(o=>o.values)])values[item.key]=i%2?'gLat':'gLong';
+    }
+    assert(st.item('flipLong').hidden);
+    fs.writeFileSync(backup,JSON.stringify(retired));ok(p.importLocal());
+    ok(p.exportLocal());
+    const migrated=JSON.parse(read(backup));
+    for(const values of [migrated.current,...migrated.profiles.map(o=>o.values)])
+        for(const item of gauges)assert.equal(values[item.key],'gearbox');
+    fs.writeFileSync(backup,original);ok(p.importLocal());
+
     // The complete six-slot R02 format must migrate without erasing older customizations.
     const dev01=JSON.parse(original);dev01.version=4;
     for(const values of [dev01.current,...dev01.profiles.map(o=>o.values)])

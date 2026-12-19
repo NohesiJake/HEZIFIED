@@ -1,8 +1,8 @@
 {
   "id": "hezified",
   "title": "HEZIFIED",
-  "description": "HEZIFIED v0.5.1 local development preview with twelve dashboards and a parked dashboard designer for iDrive 7 and 8.",
-  "version": "0.5.1",
+  "description": "HEZIFIED v0.5.2 local development preview with twelve dashboards and a parked dashboard designer for iDrive 7 and 8.",
+  "version": "0.5.2",
   "requires": {
     "mgu-inputgate": "1.1.0"
   },
@@ -1027,7 +1027,8 @@
     },
     {
       "key": "flipLong",
-      "label": "G-force circle: swap accel / brake (brake on top)",
+      "label": "Retired display preference",
+      "hidden": true,
       "type": "bool",
       "default": false
     },
@@ -4526,6 +4527,10 @@
     },
     {
       "key": "dashGaugeTwinpro",
+      "aliases": {
+        "gLat": "gearbox",
+        "gLong": "gearbox"
+      },
       "label": "TWIN PRO · Left 1",
       "type": "choice",
       "default": "boost",
@@ -4603,14 +4608,6 @@
           "Torque"
         ],
         [
-          "gLat",
-          "Lateral G"
-        ],
-        [
-          "gLong",
-          "Longitudinal G"
-        ],
-        [
           "off",
           "Off"
         ]
@@ -4621,6 +4618,10 @@
     },
     {
       "key": "proL2Twinpro",
+      "aliases": {
+        "gLat": "gearbox",
+        "gLong": "gearbox"
+      },
       "label": "TWIN PRO · Left 2",
       "type": "choice",
       "default": "lambda",
@@ -4698,14 +4699,6 @@
           "Torque"
         ],
         [
-          "gLat",
-          "Lateral G"
-        ],
-        [
-          "gLong",
-          "Longitudinal G"
-        ],
-        [
           "off",
           "Off"
         ]
@@ -4716,6 +4709,10 @@
     },
     {
       "key": "proL3Twinpro",
+      "aliases": {
+        "gLat": "gearbox",
+        "gLong": "gearbox"
+      },
       "label": "TWIN PRO · Left 3",
       "type": "choice",
       "default": "ethanol",
@@ -4793,14 +4790,6 @@
           "Torque"
         ],
         [
-          "gLat",
-          "Lateral G"
-        ],
-        [
-          "gLong",
-          "Longitudinal G"
-        ],
-        [
           "off",
           "Off"
         ]
@@ -4811,6 +4800,10 @@
     },
     {
       "key": "proL4Twinpro",
+      "aliases": {
+        "gLat": "gearbox",
+        "gLong": "gearbox"
+      },
       "label": "TWIN PRO · Left 4",
       "type": "choice",
       "default": "throttle",
@@ -4888,14 +4881,6 @@
           "Torque"
         ],
         [
-          "gLat",
-          "Lateral G"
-        ],
-        [
-          "gLong",
-          "Longitudinal G"
-        ],
-        [
           "off",
           "Off"
         ]
@@ -4906,6 +4891,10 @@
     },
     {
       "key": "dashAuxTwinpro",
+      "aliases": {
+        "gLat": "gearbox",
+        "gLong": "gearbox"
+      },
       "label": "TWIN PRO · Right 1",
       "type": "choice",
       "default": "lpfp",
@@ -4983,14 +4972,6 @@
           "Torque"
         ],
         [
-          "gLat",
-          "Lateral G"
-        ],
-        [
-          "gLong",
-          "Longitudinal G"
-        ],
-        [
           "off",
           "Off"
         ]
@@ -5001,6 +4982,10 @@
     },
     {
       "key": "proR2Twinpro",
+      "aliases": {
+        "gLat": "gearbox",
+        "gLong": "gearbox"
+      },
       "label": "TWIN PRO · Right 2",
       "type": "choice",
       "default": "coolant",
@@ -5078,14 +5063,6 @@
           "Torque"
         ],
         [
-          "gLat",
-          "Lateral G"
-        ],
-        [
-          "gLong",
-          "Longitudinal G"
-        ],
-        [
           "off",
           "Off"
         ]
@@ -5096,6 +5073,10 @@
     },
     {
       "key": "proR3Twinpro",
+      "aliases": {
+        "gLat": "gearbox",
+        "gLong": "gearbox"
+      },
       "label": "TWIN PRO · Right 3",
       "type": "choice",
       "default": "oil",
@@ -5173,14 +5154,6 @@
           "Torque"
         ],
         [
-          "gLat",
-          "Lateral G"
-        ],
-        [
-          "gLong",
-          "Longitudinal G"
-        ],
-        [
           "off",
           "Off"
         ]
@@ -5191,6 +5164,10 @@
     },
     {
       "key": "proR4Twinpro",
+      "aliases": {
+        "gLat": "gearbox",
+        "gLong": "gearbox"
+      },
       "label": "TWIN PRO · Right 4",
       "type": "choice",
       "default": "iat",
@@ -5266,14 +5243,6 @@
         [
           "torque",
           "Torque"
-        ],
-        [
-          "gLat",
-          "Lateral G"
-        ],
-        [
-          "gLong",
-          "Longitudinal G"
         ],
         [
           "off",
@@ -5833,6 +5802,10 @@
     },
     {
       "key": "dashGaugeRacepro",
+      "aliases": {
+        "gLat": "gearbox",
+        "gLong": "gearbox"
+      },
       "label": "RACE PRO · Left 1",
       "type": "choice",
       "default": "boost",
@@ -5910,14 +5883,6 @@
           "Torque"
         ],
         [
-          "gLat",
-          "Lateral G"
-        ],
-        [
-          "gLong",
-          "Longitudinal G"
-        ],
-        [
           "off",
           "Off"
         ]
@@ -5928,6 +5893,10 @@
     },
     {
       "key": "proL2Racepro",
+      "aliases": {
+        "gLat": "gearbox",
+        "gLong": "gearbox"
+      },
       "label": "RACE PRO · Left 2",
       "type": "choice",
       "default": "lambda",
@@ -6005,14 +5974,6 @@
           "Torque"
         ],
         [
-          "gLat",
-          "Lateral G"
-        ],
-        [
-          "gLong",
-          "Longitudinal G"
-        ],
-        [
           "off",
           "Off"
         ]
@@ -6023,6 +5984,10 @@
     },
     {
       "key": "proL3Racepro",
+      "aliases": {
+        "gLat": "gearbox",
+        "gLong": "gearbox"
+      },
       "label": "RACE PRO · Left 3",
       "type": "choice",
       "default": "ethanol",
@@ -6100,14 +6065,6 @@
           "Torque"
         ],
         [
-          "gLat",
-          "Lateral G"
-        ],
-        [
-          "gLong",
-          "Longitudinal G"
-        ],
-        [
           "off",
           "Off"
         ]
@@ -6118,6 +6075,10 @@
     },
     {
       "key": "proL4Racepro",
+      "aliases": {
+        "gLat": "gearbox",
+        "gLong": "gearbox"
+      },
       "label": "RACE PRO · Left 4",
       "type": "choice",
       "default": "throttle",
@@ -6195,14 +6156,6 @@
           "Torque"
         ],
         [
-          "gLat",
-          "Lateral G"
-        ],
-        [
-          "gLong",
-          "Longitudinal G"
-        ],
-        [
           "off",
           "Off"
         ]
@@ -6213,6 +6166,10 @@
     },
     {
       "key": "dashAuxRacepro",
+      "aliases": {
+        "gLat": "gearbox",
+        "gLong": "gearbox"
+      },
       "label": "RACE PRO · Right 1",
       "type": "choice",
       "default": "lpfp",
@@ -6290,14 +6247,6 @@
           "Torque"
         ],
         [
-          "gLat",
-          "Lateral G"
-        ],
-        [
-          "gLong",
-          "Longitudinal G"
-        ],
-        [
           "off",
           "Off"
         ]
@@ -6308,6 +6257,10 @@
     },
     {
       "key": "proR2Racepro",
+      "aliases": {
+        "gLat": "gearbox",
+        "gLong": "gearbox"
+      },
       "label": "RACE PRO · Right 2",
       "type": "choice",
       "default": "coolant",
@@ -6385,14 +6338,6 @@
           "Torque"
         ],
         [
-          "gLat",
-          "Lateral G"
-        ],
-        [
-          "gLong",
-          "Longitudinal G"
-        ],
-        [
           "off",
           "Off"
         ]
@@ -6403,6 +6348,10 @@
     },
     {
       "key": "proR3Racepro",
+      "aliases": {
+        "gLat": "gearbox",
+        "gLong": "gearbox"
+      },
       "label": "RACE PRO · Right 3",
       "type": "choice",
       "default": "oil",
@@ -6480,14 +6429,6 @@
           "Torque"
         ],
         [
-          "gLat",
-          "Lateral G"
-        ],
-        [
-          "gLong",
-          "Longitudinal G"
-        ],
-        [
           "off",
           "Off"
         ]
@@ -6498,6 +6439,10 @@
     },
     {
       "key": "proR4Racepro",
+      "aliases": {
+        "gLat": "gearbox",
+        "gLong": "gearbox"
+      },
       "label": "RACE PRO · Right 4",
       "type": "choice",
       "default": "iat",
@@ -6573,14 +6518,6 @@
         [
           "torque",
           "Torque"
-        ],
-        [
-          "gLat",
-          "Lateral G"
-        ],
-        [
-          "gLong",
-          "Longitudinal G"
         ],
         [
           "off",
@@ -10571,6 +10508,6 @@
   },
   "author": "HEZIFIED",
   "internet": true,
-  "releaseVersion": "0.5.1",
-  "buildRevision": "0.5.1"
+  "releaseVersion": "0.5.2",
+  "buildRevision": "0.5.2"
 }

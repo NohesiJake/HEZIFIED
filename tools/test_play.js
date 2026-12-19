@@ -251,7 +251,7 @@ async function test() {
         assert(frames > before && last && last.length > 2000, 'missing emulator frame: ' + layout);
         const wasDrive = dash.rightIsXdrive();
         await app.display.onTap(1300, 380);
-        assert.notStrictEqual(dash.rightIsXdrive(), wasDrive, layout + ' G-force/xDrive tap');
+        assert.notStrictEqual(dash.rightIsXdrive(), wasDrive, layout + ' telemetry/xDrive tap');
         await app.display.onTap(1300, 380);
         assert.strictEqual(dash.rightIsXdrive(), wasDrive);
     }

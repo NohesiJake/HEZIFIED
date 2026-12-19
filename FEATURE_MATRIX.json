@@ -132,7 +132,7 @@
   "preserved_settings": 109,
   "total_settings": 261,
   "original_option_ids": 305,
-  "total_option_ids": 1768,
+  "total_option_ids": 1736,
   "numeric_steps": 111,
   "signal_groups_original": 16,
   "signal_groups_current": 16,
@@ -145,13 +145,13 @@
       "feature": "Dashboard and gauges",
       "source_functions_or_modules": [
         "main.js:drawQmPage",
-        "qm_dash.js:drawQm",
+        "hz_telemetry.js:snapshot",
         "hezified_layout.js:drawQm",
         "hz_pro.js:draw"
       ],
       "hezified_paths": [
         "main.js:drawQmPage",
-        "qm_dash.js:drawQm",
+        "hz_telemetry.js:snapshot",
         "hezified_layout.js:drawQm",
         "hz_pro.js:draw"
       ],
@@ -513,18 +513,18 @@
       "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
-      "feature": "G-force and xDrive",
+      "feature": "Engine readings and xDrive",
       "source_functions_or_modules": [
-        "qm_dash.js:drawXdriveCard",
+        "hz_telemetry.js:snapshot",
         "main.js:xdriveSplit",
-        "hezified_layout.js:gCard"
+        "hezified_layout.js:driveDetail"
       ],
       "hezified_paths": [
-        "qm_dash.js:drawXdriveCard",
+        "hz_telemetry.js:snapshot",
         "main.js:xdriveSplit",
-        "hezified_layout.js:gCard"
+        "hezified_layout.js:driveDetail"
       ],
-      "input_signals_or_dependencies": "CDS2, xDrive configuration",
+      "input_signals_or_dependencies": "Engine signals and xDrive configuration",
       "settings": [
         {
           "key": "xdrive",
@@ -545,18 +545,12 @@
               "Hide (RWD)"
             ]
           ]
-        },
-        {
-          "key": "flipLong",
-          "label": "G-force circle: swap accel / brake (brake on top)",
-          "type": "bool",
-          "default": false
         }
       ],
       "ID7": "MGU; pending vehicle verification",
       "ID8": "MGU; pending vehicle verification",
       "simulation_evidence": "OFFLINE VERIFIED",
-      "limitation": "G-meter/card toggle; live axle data pending.",
+      "limitation": "Legacy acceleration selections migrate to transmission temperature. Live axle data pending.",
       "hardware_evidence": "HARDWARE VERIFICATION PENDING"
     },
     {
@@ -2824,6 +2818,10 @@
     },
     {
       "filename": "hz_support.js",
+      "status": "new"
+    },
+    {
+      "filename": "hz_telemetry.js",
       "status": "new"
     },
     {

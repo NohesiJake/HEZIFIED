@@ -63,7 +63,7 @@ function config(s) {
         accent:pick('accent','proAccent',a.highlight)[1], shift,
         showStrip:!!custom.shift||!!palette(p.proShift,null)||[a.low,a.mid,a.high].some(v=>palette(v,null))||
             !!(a.single||a.pattern && a.pattern!=='outside'||a.intensity && a.intensity!==100),
-        slots: slots.map((k,i) => p[k] || defaults[i]),
+        slots: slots.map((k,i) => ['gLat','gLong'].includes(p[k]) ? 'gearbox' : p[k] || defaults[i]),
         bg, day
     };
 }
@@ -86,6 +86,11 @@ function reading(s, c, key) {
     const dec = unit==='bar' ? 2 : unit==='psi' ? 1 : 0;
     const v = s[key];
     function item(label,value,u,ratioKey,limit,digits,hot,peak) {
+        const shared=s.items && s.items[key];
+        if (shared) return Object.assign({},shared,{
+            ratio:shared.valid?scale(ratioKey,limit):null,
+            peak:shared.valid && finite(peak)?scale(peak,limit):null
+        });
         return {label, text:num(value,digits), unit:finite(value) ? u : '',
             ratio:finite(value) ? scale(ratioKey,limit) : null, hot:!!hot,
             peak:finite(value) && finite(peak) ? scale(peak,limit) : null};
@@ -110,7 +115,6 @@ function reading(s, c, key) {
     case 'gear': return {label:'GEAR',text:s.gear || '--',unit:'',ratio:scale(parseFloat(s.gear),10)};
     case 'power': return item(s.powerEstimated?'POWER EST':'POWER',v,s.powerU||'kW',v,s.powerMax||700,0);
     case 'torque': return item('TORQUE',v,s.torqueU||'Nm',v,s.torqueMax||1000,0);
-    case 'gLat': case 'gLong': return item(key==='gLat'?'LATERAL':'LONGIT.',v,'G',Math.abs(v),2,2);
     default: return null;
     }
 }
@@ -253,6 +257,7 @@ function bank(cv,x,y,w,h,right,s,c,count) {
         if(i===count) break;
         const item=reading(s,c,c.slots[i+(right?4:0)]);
         if(!item) continue;
+        if(s.visible && item.key)s.visible.add(item.key);
         const center=x+w*.5+(right?-1:1)*(bw*.57);
         const valueColor=item.hot?'#ff5362':item.ratio===null?'#a8b6c0':c.value;
         const available=w-bw-14;

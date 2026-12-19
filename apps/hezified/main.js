@@ -33,6 +33,7 @@ const path = require('path');
 const mgu = require('./kit/mgu');
 const QMSave = require('./qm_save');      // files kept whole through a power cut
 const QM = require('./qm_dash');
+const Telemetry = require('./hz_telemetry');
 const Hold = require('./qm_hold');
 const Instruments = require('./hz_instruments');
 const Pro = require('./hz_pro');
@@ -317,15 +318,17 @@ async function startApplication(ctx,debug) {
             try { if (b) QMSave.write(MIS_FILE, JSON.stringify(b)); else fs.unlinkSync(MIS_FILE); } catch (e) { /* none to remove */ }
         };
         /** The counts since Reset ({ counts, since } or { counts } this drive), from the engine unit's counts. */
-        const misShown = (counts) => {
+        const misShown = (counts, readOnly = false) => {
             if (!Array.isArray(counts) || !counts.length || !misBase) return { counts };
             // more cylinders than at the Reset (a V8's bank 2 from its second engine unit, found later): those
             // count from now on, the Reset stays
             if (Array.isArray(misBase.counts) && misBase.counts.length < counts.length && counts.slice(misBase.counts.length).every(G.isNum)) {
+                if (readOnly) return {counts:null};
                 saveMisBase(Object.assign({}, misBase, { counts: misBase.counts.concat(counts.slice(misBase.counts.length)) }));
             }
             const b = misBase.counts;
             if (b.length !== counts.length || counts.some((c, i) => G.isNum(c) && G.isNum(b[i]) && c < b[i])) {
+                if (readOnly) return {counts};
                 log.info('misfire counter: a new driving cycle, the reset is done with');
                 saveMisBase(null);
                 return { counts };
@@ -666,7 +669,7 @@ async function startApplication(ctx,debug) {
         }
         // when the misfire counts are coloured: the total from MIS_WARN (yellow) and MIS_CRIT (red), a cylinder from
         // MIS_CYL_WARN
-        const MIS_WARN = 100, MIS_CRIT = 500, MIS_CYL_WARN = 50;
+        const {MIS_WARN, MIS_CRIT} = Telemetry, MIS_CYL_WARN = 50;
         // the second engine unit's misfire monitor ids (its own list, MID A0): null = not asked yet, false = it has none
         let misSlave = null, misSlaveT = 0, misSlaveFails = 0;
         const SLAVE_RETRY_MS = 60000;
@@ -896,15 +899,12 @@ async function startApplication(ctx,debug) {
                 if (keys.length) fast = engineKeys.concat(keys);
             }
             if (qmKeys && !sharing && !pulling && !onFuelPage && !liveKeys) {
-                const get = k => settings.get(k), layout = String(get('playLayout'));
-                const suffix = layout.charAt(0).toUpperCase() + layout.slice(1);
-                const chosen = [get('dashGauge'+suffix), get('dashAux'+suffix), layout==='trace' && get('traceChannel')];
-                if (Pro.isPro(layout)) Pro.slots.forEach(k=>chosen.push(get(k+suffix)));
+                // All full faces need the same rails. Keep the existing bounded rotation,
+                // sharing gate, recording priorities and per-channel opt-outs.
                 fast = Schedule.select(fast || [], {
                     round: pollFuel.dashRound || 0, dashboard:true, recording:!!logKeys,
                     shared:sharing, pulling, stopped:stopAllOn, available:link.available,
-                    ethanol:chosen.includes('ethanol') || ['drag','velocity'].includes(layout),
-                    pressure:chosen.some(k=>k==='lpfp'||k==='hpfp') || get('displayProfile')==='performance' || ['drag','velocity','apex'].includes(layout),
+                    ethanol:true, pressure:true,
                     allowed
                 });
                 pollFuel.dashRound = (pollFuel.dashRound || 0) + 1;
@@ -1043,7 +1043,6 @@ async function startApplication(ctx,debug) {
         // (the Engine page made way for Live view: a page saved as engine opens Live view)
         const pageIdx = (v) => Math.max(0, PAGES.indexOf(v === 'engine' ? 'live' : v));
         let page = pageIdx(settings.get('page'));
-        const trail = [];
 
         const GO = '#2fd27a';
 
@@ -1191,18 +1190,17 @@ async function startApplication(ctx,debug) {
             const pk = trial ? {} : peak;
             ["boost", "torque"].forEach((k) => raise(pk, k, d[k]));
             raise(pk, 'power', power(d).kw);
-            if (G.isNum(d.gLat) && G.isNum(d.gLong)) raise(pk, 'g', Math.hypot(d.gLat, d.gLong));
             const pu = Units.get('pressUnit',settings), bm = BOOST_MAX[settings.get('boostMax')] || BOOST_MAX['2.55'];
             const dashData = coherent(d, ['boost', 'boostTarget']) || d.boost == null ? d : Object.assign({}, d, { boostTarget: null });
-            try { QM.drawQm(cv, t, dashData, Object.assign({}, visualState(d,false,selected), {
+            try { QM.drawQm(cv, t, Object.assign({},dashData,{misfire:misShown(d.misfire,true).counts}), Object.assign({}, visualState(d,false,selected), {
                 G, P, pU: pU(), pDec: pressU()[2], T, tU: tU(), V, vU: Units.unit('speedUnit',settings),
                 red: engine.redline(), max: engine.scaleMax(), boostMax: pu === 'psi' ? bm[1] : pu === 'kpa' ? bm[2] : bm[0],
                 pro:Pro.settings(settings,selected), gearText, peakBoost: settings.get('peaks') && G.isNum(d.boost) ? pk.boost : null, xd: xdriveSplit(d),
                 shiftCall: pulls && settings.get('pullCoach') !== false ? pulls.call() : null,
                 displayProfile: settings.get('displayProfile'), gaugeChoice: settings.get('dashGauge' + String(selected).replace(/^./, (c) => c.toUpperCase())), shiftIndicator: settings.get('shiftIndicator'),
                 peakPower: settings.get('peaks') && G.isNum(power(d).kw) ? PW(pk.power) : null, peakTorque: settings.get('peaks') && G.isNum(d.torque) ? TQ(pk.torque) : null,
-                peakG: settings.get('peaks') && G.isNum(d.gLat) && G.isNum(d.gLong) ? pk.g : null, powerMax: PW(settings.get('maxPower')), torqueMax: tqScale().max,
-                flipLong: settings.get('flipLong'), playLayout: selected,
+                powerMax: PW(settings.get('maxPower')), torqueMax: tqScale().max,
+                playLayout: selected,
                 oilWarn: settings.get('oilWarn'), coldLimit: coldZone(d.oil, engine.redline()), powerEstimated: power(d).calc,
                 torque: TQ(d.torque), torqueU: tqU(), power: PW(power(d).kw), powerU: pwU(),
                 full: !trial && settings.get('dashFull') !== false, left: side ? side.w : 0, dy: QMMotion.dy(),
@@ -1711,7 +1709,7 @@ async function startApplication(ctx,debug) {
         /** Misfires this driving cycle, or since Reset: the total big, each cylinder below (from OBD service 06). */
         function misfireTile(cv, t, x, y, w, h, raw) {
             const { counts, since } = misShown(raw);
-            const ok = Array.isArray(counts) && counts.length, total = ok ? counts.reduce((a, c) => a + (c || 0), 0) : null;
+            const ok = Array.isArray(counts) && counts.length, total = Telemetry.misfires(counts);
             const C = Secondary.C, col = !ok ? C.muted : total >= MIS_CRIT ? C.red : total >= MIS_WARN ? C.amber : t.text;
             Secondary.panel(cv, x, y, w, h, ok && total >= MIS_WARN ? col : C.blue);
             Secondary.heading(cv, 'Misfires', x + 18, y + 36, w - 150);
@@ -1724,7 +1722,7 @@ async function startApplication(ctx,debug) {
                 }, { key: 'misfire', confirm: true });
             }
             const sub = !ok ? (fuelWhy('misfire')) : at ? translate('since reset') + ' ' + pad(at.getHours()) + ':' + pad(at.getMinutes()) : 'This drive';
-            Secondary.value(cv, ok ? String(total) : '--', '', x + 18, y + 86, w - 150, 44, col);
+            Secondary.value(cv, total !== null ? String(total) : '--', '', x + 18, y + 86, w - 150, 44, col);
             Secondary.fit(cv, sub, x + w - 18, y + 84, 17, C.muted, w * .5, { align: 'right' });
             if (!ok) return;
             const n = counts.length, perRow = Math.min(6, n), rows = Math.ceil(n / perRow), gap = 5;
@@ -1864,17 +1862,15 @@ async function startApplication(ctx,debug) {
         function drawChassis(cv, t, d) {
             chassisSeen = Date.now();
             kickFuel();
-            if (G.isNum(d.gLat) && G.isNum(d.gLong)) { trail.push([d.gLat, d.gLong]); if (trail.length > 60) trail.shift(); }
-            // xDrive column and tyre card when shown; the g-force card takes the space of hidden ones
             const xd = settings.get('xdrive');
             const showAwd = xd === 'on' || (xd !== 'off' && (awdSeen));
             const showTyres = shown('tyres'), right = showAwd ? 1196 : 1576;
             const gw = showTyres ? 480 : right - 24;
-            // the room below the page (on the car, with no bar under it): the g-g diagram grows into it until its
-            // g line ends G.MARGIN over the panel's bottom, as the tyres' and xDrive's last lines; the xDrive bars spread over it
-            const room = G.pageBottom(cv) - G.BOTTOM, grow = Math.round(G.toMargin(room, 38) / 2), dx = G.toMargin(room, 28);
-            G.panel(cv, t, 24, G.TOP, gw, G.BOTTOM - G.TOP, 'G-force');
-            G.gmeter(cv, t, 24 + gw / 2, 258 + grow, 164 + grow, { lat: d.gLat, long: d.gLong, trail, max: 1.5, flipLong: settings.get('flipLong') });
+            const room = G.pageBottom(cv) - G.BOTTOM, dx = G.toMargin(room, 28);
+            const trans = G.isNum(d.gearbox) ? d.gearbox : d.egs;
+            G.panel(cv, t, 24, G.TOP, gw, G.BOTTOM - G.TOP, 'Transmission temperature');
+            const alert = G.isNum(trans) && trans >= (Number(settings.get('gearboxAlert')) || 115);
+            Secondary.value(cv, G.isNum(trans) ? G.fmt(T(trans)) : '--', tU(), 48, 256, gw-48, 64, alert?t.crit:t.text);
             if (showTyres) drawTyres(cv, t, 528, G.TOP, right - 528, G.BOTTOM - G.TOP, d);
             if (showAwd) {
                 const ax = 1220, aw = 356;
@@ -2083,7 +2079,7 @@ async function startApplication(ctx,debug) {
         ui.onClick('BTN_PAGE', () => { showSet=false; page = (page + 1) % pageCount(); return render(); });
         ui.onClick('BTN_PREV', () => { showSet=false; page = (page + pageCount() - 1) % pageCount(); return render(); });
         ctx.onTab((i) => { showSet = false; page = i; return render(); });
-        // Dash: tap the right panel to slide between G-force and xDrive
+        // Dash: tap the right panel to inspect xDrive
         ctx.onTap((x, y) => { if (page === 0 && !showSet && QM.hitRight(x, y)) { QM.toggleRight(); return render(); } });
         // every screen refresh (60 fps) with the GPU renderer; 10 fps in software (PNG frames)
         ctx.loop('MAIN', 10, render, { gpuFps: 30 });     // (30 fps on the GPU renderer: smooth, half the work of 60)
@@ -2116,7 +2112,7 @@ async function startApplication(ctx,debug) {
                 const gr = gearText(d);
                 return Object.assign({}, visualState(d,true), ClusterDiag.selector(d,gr), {
                     proFor:name=>Pro.settings(settings,name),
-                    lpfp:d.lpfp,hpfp:d.hpfp,timing:d.timing,gLat:d.gLat,gLong:d.gLong,
+                    lpfp:d.lpfp,hpfp:d.hpfp,timing:d.timing,
                     power:PW(power(d).kw),powerEstimated:power(d).calc,powerU:pwU(),powerMax:PW(settings.get('maxPower')),
                     proTorque:TQ(d.torque),torqueU:tqU(),torqueMax:tqScale().max,
                     accentFor:name=>Instruments.presentation(settings,name).appearanceAccent,

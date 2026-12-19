@@ -968,7 +968,7 @@ function testDashboards() {
     const D = {
         rpm: 5800, red: 7200, speed: 200, gear: 4, boost: 1.5, boostTarget: 1.7, oil: 95, coolant: 101,
         iat: 37, gearbox: 89, lambda: .81, throttle: 81, gLat: .4, gLong: .25, brakeOn: false, awd: '_4WD_STANDARD',
-        ethanol: 52, freshness: { ethanol: { status: 'VALID' } },
+        ethanol: 52,
     };
     const O = {
         G, P: (v) => v == null ? null : v * 14.5, pU: 'psi', pDec: 1,
@@ -1003,7 +1003,7 @@ function testDashboards() {
     for (const playLayout of layouts) {
         const o = Object.assign({}, O, { playLayout, gaugeChoice: 'ethanol' });
         if (HZ.rightIsXdrive()) HZ.toggleRight();
-        picture('dash-' + playLayout + '-g', 1600, 520, (cv) => HZ.drawQm(cv, {}, D, o), ['200', 'BOOST', 'AFR', 'ETOH', '52', 'SPOT ON', 'G-FORCE']);
+        picture('dash-' + playLayout + '-engine', 1600, 520, (cv) => HZ.drawQm(cv, {}, D, o), ['200', 'BOOST', 'AFR', 'ETOH', '52', 'SPOT ON', 'TRANS TEMP', 'KNOCK', 'MISFIRE'], ['G-FORCE']);
         HZ.toggleRight();
         picture('dash-' + playLayout + '-xdrive', 1600, 520, (cv) => HZ.drawQm(cv, {}, D, o), ['200', 'SPLIT', 'FRONT']);
         HZ.toggleRight();

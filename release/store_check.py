@@ -8,7 +8,8 @@ import sys
 # Include the highest test version exposed outside the lab. The native
 # updater can offer a same-version branch change for a known origin.
 # A fresh number is still required across channels and older installs.
-TEST_FLOOR = (0, 5, 0)
+TEST_FLOOR = (0, 5, 1)
+DEV03 = "a76882440c72082ba52bc139194f662a235a40f5"
 DEV02 = "87b23c0a347e9803afa8a7784b189601b53bea6d"
 R02 = "b4d0c07e2d68fbc40d9d1d84322e743712f9f1a7"
 SPEC = "apps/hezified/app.json"
@@ -49,6 +50,16 @@ def settings(spec):
     return result
 
 
+def retained_choice(item, value):
+    choices = {option[0] for option in item["options"]}
+    if value in choices:
+        return True
+    # Only the retired Pro acceleration selectors have a replacement.
+    return (value in ("gLat", "gLong") and "gearbox" in choices
+            and re.fullmatch(r"(dashGauge|dashAux|pro[LR][234])(Twinpro|Racepro)", item["key"])
+            and item.get("aliases", {}).get(value) == "gearbox")
+
+
 def check(old, new, repo, paths):
     for key, value in {"id": "hezified", "title": "HEZIFIED", "vendor": "HEZIFIED",
                        "loggingId": "HZ01"}.items():
@@ -64,8 +75,7 @@ def check(old, new, repo, paths):
     for key, item in before.items():
         require(key in after and after[key]["type"] == item["type"], "Review saved setting " + key)
         if item["type"] == "choice":
-            choices = [option[0] for option in after[key]["options"]]
-            require(all(option[0] in choices for option in item["options"]), "Review saved choices " + key)
+            require(all(retained_choice(after[key], option[0]) for option in item["options"]), "Review saved choices " + key)
     apps = repo["apps"]
     require(repo["schema"] == 1 and apps["path"] == "apps/*" and apps["manifest"] == "app.json"
             and apps["icon"] == "icon.png", "Review Store discovery")
@@ -82,11 +92,11 @@ def check(old, new, repo, paths):
 
 def baselines(base):
     if SPEC in files(base):
-        return list(dict.fromkeys([base, commit(DEV02)]))
+        return list(dict.fromkeys([base, commit(DEV02), commit(DEV03)]))
     require("mgu-repo.json" not in files(base), "Invalid stable catalog")
     # The tooling-only branch has no preferences of its own. All previously
     # exposed channels must survive the first migration. Missing history fails.
-    return [commit(BETA), commit(R02), commit(DEV02)]
+    return [commit(BETA), commit(R02), commit(DEV02), commit(DEV03)]
 
 
 def main():

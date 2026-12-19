@@ -20,6 +20,14 @@ class Channels(unittest.TestCase):
         self.assertEqual(c.gate.DEV02, '87b23c0a347e9803afa8a7784b189601b53bea6d')
         heads = ['ref: refs/heads/stable\tHEAD'] + [
             sha+'\trefs/heads/'+key for key, sha in self.targets.items()]
+        self.assertNotIn(c.DEV03_BRANCH,c.CHANNELS)
+        for tip in ('', 'f'*40):
+            extra=[c.gate.DEV02+'\trefs/heads/'+c.TESTING]
+            if tip: extra.append(tip+'\trefs/heads/'+c.DEV03_BRANCH)
+            with patch.object(c,'git',return_value='\n'.join(heads+extra).encode()):
+                with self.assertRaisesRegex(ValueError,'Frozen DEV03'):
+                    c.remote_state()
+        heads.append(c.gate.DEV03+'\trefs/heads/'+c.DEV03_BRANCH)
         for tip in ('', 'f'*40, c.gate.DEV02):
             extra = [tip+'\trefs/heads/'+c.TESTING] if tip else []
             with patch.object(c, 'git', return_value='\n'.join(heads+extra).encode()):

@@ -1,6 +1,7 @@
 'use strict';
 const Units=require('./hz_units');
 
+const Telemetry = require('./hz_telemetry');
 const Hold = require('./qm_hold');
 const Pro = require('./hz_pro');
 const Appearance = require('./hz_appearance');
@@ -103,6 +104,8 @@ function extraGauge(d, o) {
     const freshness = d.freshness && d.freshness[choice];
     const status = freshness && freshness.status;
     const unavailable = ['STALE', 'UNSUPPORTED', 'INVALID'].includes(String(status || '').toUpperCase()) ? String(status).toUpperCase() : 'NO DATA';
+    const shared=o.items && o.items[choice];
+    if(shared)return {name,value:shared.valid?shared.text+' '+shared.unit:unavailable,warn:shared.hot,available:shared.valid};
     const numericText = choice==='lambda'?Units.ratio(raw):held('extra.' + choice, value, decimals, warn);
     return { name, value: isNum(value) ? numericText + ' ' + (unit || '') : unavailable, warn, available: isNum(value) };
 }
@@ -218,8 +221,6 @@ function tempRow(cv, x, y, w, name, v, value, unit, hot, cold) {
 }
 
 let showDrive = false, rightRect = null;
-const splitTrace = [];
-let splitAt = 0;
 function toggleRight() { showDrive = !showDrive; }
 function rightIsXdrive() { return showDrive; }
 function hitRight(x, y) {
@@ -227,44 +228,128 @@ function hitRight(x, y) {
     return !!(r && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
 }
 
-function gCard(cv, x, y, w, h, d, o) {
-    const cx = x + w - 57, cy = y + h / 2, r = Math.min(43, h / 2 - 4);
-    if (showDrive) {
-        label(cv, 'xDRIVE SPLIT', x, y + 16);
-        const rear = o.xd && o.xd.rear;
-        const nm = o.xd && o.xd.nm, gb = isNum(d.gearbox) ? d.gearbox : d.egs;
-        const mode = { _4WD_STANDARD: '4WD', _4WD_ALTERNATIV: '4WD SPORT', _2WD: '2WD' }[d.awd] || '--';
-        text(cv, mode, x + w, y + 16, 13, P.ice, { font: 'bold', align: 'right' });
-        fit(cv, isNum(rear) ? 'F ' + fmt(100 - rear) + '%  R ' + fmt(rear) + '%' : '--', x, y + 43, 26, w * .61, P.text);
-        text(cv, fmt(Units.convert(nm,'torqueUnit')) + ' '+Units.unit('torqueUnit')+' FRONT', x + w, y + 36, 12, P.dim, { font: 'bold', align: 'right' });
-        text(cv, (isNum(nm) ? nm <= 5 ? 'OPEN' : 'LOCKED' : '--') + '  /  ' + fmt(o.T(gb)) + o.tU, x + w, y + 51, 12, P.dim, { font: 'bold', align: 'right' });
-        meter(cv, x, y + 56, w * .60, 8, rear, 100, P.ice);
-        if (isNum(rear)) {
-            const now = Date.now();
-            if (now - splitAt >= 250 || now < splitAt) { splitAt = now; splitTrace.push(rear); if (splitTrace.length > 60) splitTrace.shift(); }
-            if (splitTrace.length > 1) cv.polyline(splitTrace.map((v, i) => [x + w * .67 + i * w * .32 / 59, y + 66 - v * .12]), 1.7, P.ice);
-        }
-    } else {
-        label(cv, 'G-FORCE', x, y + 17);
-        const valid = isNum(d.gLat) && isNum(d.gLong);
-        text(cv, held('gForce', valid ? Math.hypot(d.gLat, d.gLong) : null, 2) + (valid ? ' g' : ''), x, y + 49, 30, P.text, num);
-        if (isNum(o.peakG)) text(cv, 'PEAK ' + fmt(o.peakG, 2), x, y + 66, 12, P.dim, font);
-        if (r > 0) {
-            cv.arc(cx, cy, r - 1, r + 1, 0, 360, P.line);
-            cv.arc(cx, cy, r / 2 - 1, r / 2 + 1, 0, 360, P.line);
-            cv.line(cx - r, cy, cx + r, cy, 1, P.line);
-            cv.line(cx, cy - r, cx, cy + r, 1, P.line);
-            if (valid) {
-                const dx = Math.max(-1, Math.min(1, d.gLat / 1.5));
-                const dy = Math.max(-1, Math.min(1, d.gLong / 1.5)) * (o.flipLong ? -1 : 1);
-                const scale = Math.max(1, Math.hypot(dx, dy));
-                cv.circle(cx + dx / scale * (r - 5), cy - dy / scale * (r - 5), 5, P.ice);
-            }
-        }
-    }
-    text(cv, showDrive ? 'TAP: G-FORCE' : 'TAP: xDRIVE', x, y + h - 3, 12, P.ice, font);
+// Fixed information groups share a snapshot, but each face chooses its own geometry.
+function ink(item) {
+    if (!item.valid) return P.dim;
+    if (item.key==='misfire' && item.hot && !item.critical) return P.amber;
+    return item.hot ? P.red : P.text;
 }
-
+function value(cv,item,x,y,w,size) {
+    const unit=item.unit || '', gap=unit ? 5 : 0;
+    const us=Math.min(17,Math.round(size*.64)), uw=Math.min(w*.38,cv.textWidth(unit,us,font));
+    if (unit) fit(cv,unit,x+w,y,us,uw,ink(item),{font:'bold',align:'right'});
+    fit(cv,item.text,x+w-uw-gap,y,size,w-uw-gap,ink(item),{font:'num',align:'right'});
+}
+function row(cv,item,x,y,w,h) {
+    const base=y+h*.69;
+    fit(cv,item.label,x,base,Math.min(19,h*.46),w*.414,item.hot?ink(item):P.dim,font);
+    value(cv,item,x+w*.43,base,w*.57,Math.min(31,h*.68));
+}
+function fuelBank(cv,x,y,w,h,o) {
+    const step=h/4;
+    Telemetry.fuel.forEach((key,i)=>{
+        const top=y+i*step;
+        cv.fillRect(x,top,w,1,P.line);
+        row(cv,o.items[key],x,top,w,step);
+    });
+}
+function charge(cv,x,y,w,h,d,o) {
+    const b=o.items.boost, target=o.items.boostTarget;
+    const peak=isNum(o.peakBoost) && b.valid ? o.P(o.peakBoost) : null;
+    fit(cv,'BOOST',x,y+h*.39,Math.min(21,h*.25),w*.32,P.ice,font);
+    value(cv,b,x+w*.33,y+h*.41,w*.67,Math.min(49,h*.415));
+    const by=y+h*.56;
+    meter(cv,x,by,w,6,o.P(d.boost),o.boostMax,b.hot?P.red:P.bar);
+    if(target.valid)cv.fillRect(x+w*fraction(o.P(d.boostTarget),o.boostMax)-1,by-3,2,12,P.text);
+    if(isNum(peak))cv.fillRect(x+w*fraction(peak,o.boostMax)-1,by,2,6,P.ice);
+    const base=y+h*.88, size=Math.min(18,h*.209);
+    fit(cv,'TARGET '+target.text,x,base,size,w*.535,target.valid?P.text:P.dim,font);
+    if(isNum(peak))fit(cv,'PEAK '+fmt(peak,o.pDec),x+w,base,size,w*.44,P.ice,{font:'bold',align:'right'});
+}
+function engineBank(cv,x,y,w,h,d,o) {
+    const head=h*.35;
+    charge(cv,x,y,w,head,d,o);
+    fuelBank(cv,x,y+head,w,h-head,o);
+}
+const splitTrace=[];
+let splitAt=0;
+function driveCard(cv,x,y,w,d,o) {
+    label(cv, 'xDRIVE SPLIT', x, y + 16);
+    const rear = o.xd && o.xd.rear;
+    const nm = o.xd && o.xd.nm, gb = isNum(d.gearbox) ? d.gearbox : d.egs;
+    const mode = { _4WD_STANDARD: '4WD', _4WD_ALTERNATIV: '4WD SPORT', _2WD: '2WD' }[d.awd] || '--';
+    text(cv, mode, x + w, y + 16, 13, P.ice, { font: 'bold', align: 'right' });
+    fit(cv, isNum(rear) ? 'F ' + fmt(100 - rear) + '%  R ' + fmt(rear) + '%' : '--', x, y + 43, 26, w * .61, P.text);
+    fit(cv, fmt(Units.convert(nm,'torqueUnit')) + ' '+Units.unit('torqueUnit')+' FRONT', x + w, y + 36, 12, w*.37, P.dim, { font: 'bold', align: 'right' });
+    fit(cv, (isNum(nm) ? nm <= 5 ? 'OPEN' : 'LOCKED' : '--') + '  /  ' + fmt(o.T(gb)) + o.tU, x + w, y + 51, 12, w*.37, P.dim, { font: 'bold', align: 'right' });
+    meter(cv, x, y + 56, w * .60, 8, rear, 100, P.ice);
+    if (isNum(rear)) {
+        const now = Date.now();
+        if (now-splitAt>3000 || now<splitAt) splitTrace.length=0;
+        if (now - splitAt >= 250 || now < splitAt) { splitAt = now; splitTrace.push(rear); if (splitTrace.length > 60) splitTrace.shift(); }
+        if (splitTrace.length > 1) cv.polyline(splitTrace.map((v, i) => [x + w * .67 + i * w * .32 / 59, y + 66 - v * .12]), 1.7, P.ice);
+    }
+}
+function driveDetail(o) {
+    const rear=o.xd && o.xd.rear, nm=o.xd && o.xd.nm;
+    return 'xDRIVE SPLIT  '+(isNum(rear)?'F '+fmt(100-rear)+'%   R '+fmt(rear)+'%':'--')+
+        (isNum(nm)?'   '+fmt(Units.convert(nm,'torqueUnit'))+' '+Units.unit('torqueUnit')+' FRONT':'');
+}
+function sideBank(cv,x,y,w,h,d,o) {
+    const step=showDrive?(h-80)/5:h*.163;
+    Telemetry.thermal.forEach((key,i)=>{
+        const top=y+i*step, item=o.items[key], cold=(i<2 && item.valid && d[key]<50);
+        const status=!item.valid?'':item.hot?'HOT':cold?'COLD':'OK';
+        const base=top+step*.60;
+        fit(cv,item.label,x,base,Math.min(18,step*.45),w*.359,P.dim,font);
+        if(status)fit(cv,status,x+w*.451,base,Math.min(15,step*.37),w*.155,
+            item.hot?P.red:cold?P.ice:P.green,{font:'bold',align:'center'});
+        value(cv,item,x+w*.542,base,w*.458,Math.min(28,step*.62));
+        meter(cv,x,top+step*.81,w,3,d[key],[150,125,80,140][i],item.hot?P.red:P.bar);
+    });
+    const half=(w-14)/2, countY=showDrive?y+step*4.68:y+h*.777;
+    Telemetry.counts.forEach((key,i)=>{
+        const item=o.items[key], left=x+i*(half+14);
+        fit(cv,item.label,left,countY,16,half*.59,P.dim,font);
+        value(cv,item,left+half*.61,countY,half*.39,24);
+        cv.fillRect(left,countY+9,half,2,item.hot?ink(item):P.line);
+    });
+    if(showDrive)driveCard(cv,x,y+h-70,w,d,o);
+    else {
+        fit(cv,'LPFP  '+o.items.lpfp.text+' '+o.pU,x,y+h*.943,19,w*.71,P.ice,font);
+        fit(cv,'xDRIVE >',x+w,y+h*.943,15,w*.25,P.dim,{font:'bold',align:'right'});
+    }
+    rightRect={x:x+o.frame.touchX,y:y+h*.53+o.frame.touchY,w,h:h*.47};
+}
+// PRO and Studio retain all independently configurable instruments above a
+// permanently visible telemetry strip. Overrides in a pod never hide a field.
+function instruments(cv,W,bottom,o) {
+    const keys=Telemetry.ribbon.filter(k=>!o.visible.has(k)), x=16, w=(W-x*2)/keys.length, y=bottom-76;
+    cv.fillRect(0,y,W,76,P.bg);
+    keys.forEach((key,i)=>{
+        const item=o.items[key], left=x+w*i, cx=left+w/2;
+        cv.fillRect(left+3,y+3,w-6,3,item.hot?ink(item):i<7?P.bar:i<11?P.ice:P.line);
+        fit(cv,item.label,cx,y+23,15,w-7,item.hot?ink(item):P.dim,{font:'bold',align:'center'});
+        fit(cv,item.text,cx,y+52,29,w-8,ink(item),{font:'num',align:'center'});
+        if(item.unit)fit(cv,item.unit,cx,y+70,15,w-6,P.ice,{font:'bold',align:'center'});
+    });
+}
+function footer(cv,W,bottom,d,o) {
+    const x=25,w=W-50,y=bottom-45;
+    const hasPower=o.playLayout==='circuit'||o.playLayout==='apex';
+    const left=w*(hasPower?.84:.42);
+    pedal(cv,x,y,left,'THROTTLE',d.throttle,100,o.items.throttle.text+'%',P.bar);
+    const brake=d.brakeOn===true?'BRAKE ACTIVE':d.brakeOn===false?'BRAKE OFF':'BRAKE --';
+    fit(cv,brake,x+left+w*.078,y+24,17,w*.135,d.brakeOn?P.red:P.dim,{font:'bold',align:'center'});
+    if(hasPower)return;
+    ['power','torque'].forEach((key,i)=>{
+        const start=x+w*(.575+i*.221),width=w*.204;
+        row(cv,o.items[key],start,y,width,34);
+        const max=i?o.torqueMax:o.powerMax, pk=i?o.peakTorque:o.peakPower;
+        meter(cv,start,y+32,width,4,o[key],max,P.ice);
+        if(isNum(o[key]) && isNum(pk))cv.fillRect(start+width*fraction(pk,max)-1,y+29,2,9,P.text);
+    });
+}
 function pedal(cv, x, y, w, name, value, max, display, colour) {
     label(cv, name, x, y + 19);
     text(cv, display, x + w, y + 19, 22, P.text, { font: 'num', align: 'right' });
@@ -293,7 +378,7 @@ function drawPhantom(cv, W, y, bottom, d, o) {
     label(cv, 'PHANTOM', W / 2, y + 27, 'center');
     headerInfo(cv, W, y, d, o);
     label(cv, 'RPM', W - edge - 159, y + 26, 'right');
-    text(cv, held('rpm', isNum(rpm) ? Math.round(rpm / 10) * 10 : rpm, 0, rpmColor(rpm, red)), W - edge, y + 29, 31, rpmColor(rpm, red), { font: 'num', align: 'right' });
+    text(cv, o.items.rpm.text, W - edge, y + 29, 31, rpmColor(rpm, red), { font: 'num', align: 'right' });
     revBand(cv, edge, y + 42, width, 23, rpm, max, red, 32);
     if (isNum(o.coldLimit)) cv.fillRect(edge + width * fraction(o.coldLimit, max), y + 38, 3, 31, P.amber);
     for (let n = 0; n <= max; n += 1000) {
@@ -312,31 +397,7 @@ function drawPhantom(cv, W, y, bottom, d, o) {
         cv.line(px+dir*2,cy+4,px+dir*15,cy+ch-6,3,P.blue);
     }
 
-    // Engine data, with a measured boost value and a target marker if available.
-    const b = o.P(d.boost), target = o.P(d.boostTarget), peak = o.P(o.peakBoost);
-    const bx = lx + 20, bw = lw - 40;
-    label(cv, 'BOOST', bx, cy + 31);
-    label(cv, o.pU.toUpperCase(), lx + lw - 20, cy + 31, 'right');
-    fit(cv, held('boost', b, o.pDec, isNum(b) && b >= o.boostMax * .9), bx, cy + 108, 71, bw, isNum(b) && b >= o.boostMax * .9 ? P.red : P.ice);
-    meter(cv, bx, cy + 122, bw, 12, b, o.boostMax, P.blue);
-    if (isNum(target)) cv.fillRect(bx + bw * fraction(target, o.boostMax) - 1, cy + 117, 2, 22, P.text);
-    if (isNum(peak)) cv.fillRect(bx + bw * fraction(peak, o.boostMax) - 1, cy + 122, 2, 12, P.ice);
-    text(cv, 'TARGET ' + held('target', target, o.pDec), bx, cy + 165, 18, P.text, font);
-    text(cv, 'PEAK ' + held('peakBoost', peak, o.pDec), lx + lw - 20, cy + 165, 18, P.text, { font: 'bold', align: 'right' });
-    const valueY = cy + ch - 20, sw = bw / 3;
-    cv.fillRect(bx, valueY - 66, bw, 1, P.line);
-    [[o.powerEstimated ? 'POWER CALC' : 'POWER', o.power, o.powerU, 0, o.peakPower, o.powerMax], ['TORQUE', o.torque, o.torqueU, 0, o.peakTorque, o.torqueMax], ['LAMBDA', d.lambda, '', 2, null, 1.25]].forEach(([name, v, unit, dec, pk, max], i) => {
-        const x = bx + i * sw;
-        if (i) cv.fillRect(x - 8, valueY - 51, 1, 44, P.line);
-        text(cv, name==='LAMBDA'?Units.name():name, x, valueY - 42, 12, P.dim, font);
-        const lean = name === 'LAMBDA' && isNum(v) && v > 1.05 && isNum(d.boost) && d.boost > .5;
-        fit(cv, name==='LAMBDA'?Units.ratio(v):held('metric.' + name,v,dec,lean), x, valueY - 12, 31, sw - 13, lean ? P.red : P.text);
-        if (unit) text(cv, unit, x, valueY + 4, 12, P.dim, font);
-        else if (name === 'LAMBDA') text(cv, !isNum(v) ? 'NO DATA' : v < .95 ? 'RICH' : v > 1.05 ? 'LEAN' : 'OK', x, valueY + 4, 12, lean ? P.red : P.dim, font);
-        if (isNum(pk)) text(cv, 'PK ' + fmt(pk), x + sw - 14, valueY + 4, 11, P.dim, { font: 'bold', align: 'right' });
-        meter(cv, x, valueY + 10, sw - 14, 3, v, max, P.blue);
-    });
-
+    engineBank(cv,lx+19,cy+10,lw-38,ch-20,d,o);
     // Speed and gear are the largest elements, separated for rapid reading.
     const split = mx + mw * .64, speedX = (mx + split) / 2, gearX = (split + mx + mw) / 2;
     const gear = o.gearText(d), gText = gear ? gear.num || gear.letter : '--';
@@ -350,19 +411,8 @@ function drawPhantom(cv, W, y, bottom, d, o) {
     label(cv, o.vU.toUpperCase(), speedX, cy + ch - 19, 'center');
     label(cv, gear && gear.est ? 'ESTIMATED' : gear && gear.num ? gear.letter : '', gearX, cy + ch - 19, 'center');
 
-    // Separate thermal rows deliberately use explicit units and missing-value dashes.
-    const tx = rx + 19, tw = rw - 38;
-    tempRow(cv, tx, cy + 15, tw, 'OIL', d.oil, o.T(d.oil), o.tU, o.oilWarn || 120, true);
-    tempRow(cv, tx, cy + 59, tw, 'COOLANT', d.coolant, o.T(d.coolant), o.tU, o.coolantWarn || 110, true);
-    tempRow(cv, tx, cy + 103, tw, 'INTAKE', d.iat, o.T(d.iat), o.tU, o.iatWarn || 60, false);
-    const gy = cy + 155, gh = ch - 167;
-    gCard(cv, tx, gy, tw, gh, d, o);
-    rightRect = { x: rx + o.frame.touchX, y: gy + o.frame.touchY, w: rw, h: gh };
-
-    const py = bottom - 45, half = (width - 38) / 2;
-    const decel = isNum(d.gLong) ? Math.max(0, -d.gLong) : null;
-    pedal(cv, edge, py, half, 'THROTTLE', d.throttle, 100, held('throttle', d.throttle) + (isNum(d.throttle) ? '%' : ''), P.blue);
-    pedal(cv, edge + half + 38, py, half, d.brakeOn ? 'BRAKE ACTIVE' : 'BRAKING', decel, 1, held('braking', decel, 2) + (isNum(decel) ? ' g' : ''), P.red);
+    sideBank(cv,rx+19,cy+9,rw-38,ch-18,d,o);
+    footer(cv,W,bottom,d,o);
 }
 
 const LAYOUTS = ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace', 'twinpro', 'racepro', 'vector', 'halo'];
@@ -373,45 +423,6 @@ function variantHeader(cv, W, y, name, d, o) {
     if(name!=='CIRCUIT' && name!=='APEX' && name!=='STEALTH' && name!=='TWIN') label(cv, 'RPM ' + held('rpmHeader', d.rpm), W - 25, y + 25, 'right');
     headerInfo(cv, W, y, d, o);
 }
-function metric(cv, x, y, w, h, name, v, unit, max, pk, target, dec = 0, color = P.ice) {
-    const val = Math.max(20, Math.min(42, h * .35)), by = y + h - 15;
-    if (name === 'BOOST' && isNum(v) && v >= max * .9) color = P.red;
-    label(cv, name, x, y + 16);
-    text(cv, unit || '', x + w, y + 16, 12, P.dim, { font: 'bold', align: 'right' });
-    fit(cv, held('metric.' + name, v, dec, name === 'BOOST' && isNum(v) && v >= max * .9), x, y + 18 + val, val, isNum(pk)?w*.53:w, color, {font:'num'});
-    const peakText = held('peak.' + name, pk, dec), targetText = held('target.' + name, target, dec);
-    if (isNum(pk)) fit(cv, 'PEAK ' + peakText, x + w, y + 18 + val, 16, w*.44, P.dim, { font: 'bold', align: 'right' });
-    meter(cv, x, by, w, 8, v, max, color);
-    if (isNum(target)) cv.fillRect(x + w * fraction(target, max) - 1, by - 3, 2, 14, P.text);
-    if (isNum(pk)) cv.fillRect(x + w * fraction(pk, max) - 1, by, 2, 8, P.text);
-    if (isNum(target)) {
-        if (h < 95) text(cv, 'TARGET ' + targetText, x + w * .66, y + 18 + val, 14, P.dim, { font: 'bold', align: 'right' });
-        else text(cv, 'TARGET ' + targetText, x, by - 4, 14, P.dim, font);
-    }
-}
-function engineRows(cv, x, y, w, h, d, o) {
-    const bh = (h - 8) / 3;
-    metric(cv, x, y, w, bh, 'BOOST', o.P(d.boost), o.pU, o.boostMax, o.P(o.peakBoost), o.P(d.boostTarget), o.pDec);
-    metric(cv, x, y + bh + 4, w, bh, o.powerEstimated ? 'POWER CALC' : 'POWER', o.power, o.powerU, o.powerMax, o.peakPower, null, 0, P.blue);
-    metric(cv, x, y + 2 * (bh + 4), w, bh, 'TORQUE', o.torque, o.torqueU, o.torqueMax, o.peakTorque, null, 0, P.ice);
-}
-function lambda(cv, x, y, w, d) {
-    label(cv, Units.name(), x, y);
-    const status = !isNum(d.lambda) ? 'NO DATA' : d.lambda < .95 ? 'RICH' : d.lambda > 1.05 ? 'LEAN' : 'OK';
-    const warning = status === 'LEAN' && isNum(d.boost) && d.boost > .5;
-    text(cv, Units.ratio(d.lambda), x + w * .61, y + 3, 27, warning ? P.red : P.text, { font: 'num', align: 'right' });
-    text(cv, status, x + w, y, 13, warning ? P.red : status === 'LEAN' ? P.amber : P.dim, { font: 'bold', align: 'right' });
-    meter(cv, x, y + 8, w, 3, isNum(d.lambda) ? d.lambda - .65 : null, .6, P.ice);
-}
-function thermals(cv, x, y, w, d, o) {
-    tempRow(cv, x, y, w, 'OIL', d.oil, o.T(d.oil), o.tU, o.oilWarn || 120, true);
-    tempRow(cv, x, y + 42, w, 'COOLANT', d.coolant, o.T(d.coolant), o.tU, o.coolantWarn || 110, true);
-    tempRow(cv, x, y + 84, w, 'INTAKE', d.iat, o.T(d.iat), o.tU, o.iatWarn || 60, false);
-}
-function rightTarget(cv, x, y, w, h, d, o) {
-    gCard(cv, x, y, w, h, d, o);
-    rightRect = { x: x + o.frame.touchX, y: y + o.frame.touchY, w, h };
-}
 function speedGear(cv, x, y, w, h, d, o, size) {
     const split = x + w * .68, gear = o.gearText(d), cx = (x + split) / 2, gx = (split + x + w) / 2;
     label(cv, 'SPEED', cx, y + 22, 'center'); label(cv, 'GEAR', gx, y + 22, 'center');
@@ -419,11 +430,6 @@ function speedGear(cv, x, y, w, h, d, o, size) {
     fit(cv, gear ? gear.num || gear.letter : '--', gx, y + h * .76, size * 1.08, w * .265, rpmColor(d.rpm, o.red), { font: 'gear', align: 'center' });
     label(cv, o.vU.toUpperCase(), cx, y + h - 5, 'center');
     label(cv, gear && gear.est ? 'EST.' : gear && gear.num ? gear.letter : '', gx, y + h - 5, 'center');
-}
-function pedals(cv, W, bottom, d) {
-    const each = (W - 84) / 2, decel = isNum(d.gLong) ? Math.max(0, -d.gLong) : null;
-    pedal(cv, 25, bottom - 43, each, 'THROTTLE', d.throttle, 100, held('throttle', d.throttle) + (isNum(d.throttle) ? '%' : ''), P.blue);
-    pedal(cv, 59 + each, bottom - 43, each, d.brakeOn ? 'BRAKE ACTIVE' : 'BRAKING', decel, 1, held('braking', decel, 2) + (isNum(decel) ? ' g' : ''), P.red);
 }
 function tachometer(cv, cx, cy, r, rpm, red, max, ticks = true) {
     const start = -132, end = 132, a = (v) => start + (end - start) * fraction(v, max);
@@ -451,12 +457,8 @@ function drawApex(cv, W, y, bottom, d, o) {
     variantHeader(cv, W, y, 'APEX', d, o);
     const cy = y + 43, h = bottom - cy - 55, side = W * .245, right = W - side - 25;
     panel(cv, 25, cy, side, h); panel(cv, right, cy, side, h);
-    metric(cv,43,cy+14,side-36,91,o.powerEstimated?'POWER CALC':'POWER',o.power,o.powerU,o.powerMax,o.peakPower,null);
-    metric(cv,43,cy+111,side-36,91,'TORQUE',o.torque,o.torqueU,o.torqueMax,o.peakTorque,null);
-    metric(cv,43,cy+208,side-36,92,'BOOST',o.P(d.boost),o.pU,o.boostMax,o.P(o.peakBoost),o.P(d.boostTarget),o.pDec);
-    lambda(cv, 43, cy + h - 20, side - 36, d);
-    thermals(cv, right + 18, cy + 13, side - 36, d, o);
-    rightTarget(cv, right + 18, cy + 150, side - 36, h - 165, d, o);
+    engineBank(cv,43,cy+12,side-36,h-24,d,o);
+    sideBank(cv,right+18,cy+10,side-36,h-20,d,o);
     const cx = W / 2, r = Math.min(167, (h - 20) / 2), mid = cy + h * .49;
     tachometer(cv, cx, mid, r, d.rpm, o.red, o.max);
     shiftLights(cv,cx-90,mid-88,180,o);
@@ -469,10 +471,11 @@ function drawApex(cv, W, y, bottom, d, o) {
     fit(cv,held('speed',o.V(d.speed)),sx,mid+11,80,W*.118,P.text,{font:'num',align:'center'});
     label(cv,o.vU.toUpperCase(),sx,mid+39,'center');
     const tx=cx+W*.18;
-    label(cv,'HP FUEL '+o.pU.toUpperCase(),tx,mid-41,'center');
-    fit(cv,held('apexFuel',o.P(d.hpfp),0),tx,mid+20,51,W*.117,P.ice,{font:'num',align:'center'});
-    fit(cv,'LP '+fmt(o.P(d.lpfp),o.pDec)+' '+o.pU,tx,mid+47,16,W*.11,P.dim,{font:'bold',align:'center'});
-    pedals(cv, W, bottom, d);
+    label(cv,o.items.power.label,tx,mid-38,'center');
+    fit(cv,o.items.power.text+' '+o.powerU,tx,mid+6,34,W*.111,P.ice,{font:'num',align:'center'});
+    label(cv,'TORQUE',tx,mid+35,'center');
+    fit(cv,o.items.torque.text+' '+o.torqueU,tx,mid+68,28,W*.11,P.dim,{font:'bold',align:'center'});
+    footer(cv,W,bottom,d,o);
 }
 function drawVelocity(cv, W, y, bottom, d, o) {
     variantHeader(cv, W, y, 'VELOCITY', d, o);
@@ -496,19 +499,18 @@ function drawVelocity(cv, W, y, bottom, d, o) {
     shiftLights(cv, x, top + barH + 34, w,o);
     const cy = top + barH + 55, h = bottom - cy - 54, lw = w * .33, rw = w * .27, mx = x + lw + 18, rx = W - x - rw, mw = rx - mx - 18;
     panel(cv, x, cy, lw, h); speedGear(cv,x+12,cy+5,lw-24,h-57,d,o,124);
-    const fuelLine='E · '+fmt(d.ethanol,1)+'%    LP '+fmt(o.P(d.lpfp),o.pDec)+'    HP '+fmt(o.P(d.hpfp))+' '+o.pU;
-    fit(cv,fuelLine,x+lw/2,cy+h-17,19,lw-28,P.ice,{font:'bold',align:'center'});
-    engineRows(cv, mx, cy + 4, mw, h - 32, d, o); lambda(cv, mx, cy + h - 4, mw, d);
-    thermals(cv, rx, cy - 3, rw, d, o);
-    rightTarget(cv, rx, cy + 116, rw, Math.max(83, h - 116), d, o);
-    pedals(cv, W, bottom, d);
+    const peakLine='PEAK  '+fmt(o.peakPower)+' '+o.powerU+'    '+fmt(o.peakTorque)+' '+o.torqueU;
+    if(isNum(o.peakPower)||isNum(o.peakTorque))fit(cv,peakLine,x+lw/2,cy+h-17,19,lw-28,P.ice,{font:'bold',align:'center'});
+    engineBank(cv,mx,cy,mw,h,d,o);
+    sideBank(cv,rx,cy,rw,h,d,o);
+    footer(cv,W,bottom,d,o);
 }
 function drawStealth(cv, W, y, bottom, d, o) {
     variantHeader(cv, W, y, 'STEALTH', d, o);
     const cy = y + 54, h = bottom - cy - 55, side = W * .25, right = W - side - 25;
     cv.fillRect(side + 45, cy, 1, h, P.line); cv.fillRect(right - 20, cy, 1, h, P.line);
-    engineRows(cv, 25, cy + 5, side - 22, h - 65, d, o); lambda(cv, 25, cy + h - 21, side - 22, d);
-    thermals(cv, right, cy + 7, side, d, o); rightTarget(cv, right, cy + 145, side, h - 160, d, o);
+    engineBank(cv,25,cy,side-22,h,d,o);
+    sideBank(cv,right,cy,side,h,d,o);
     const middleX = side + 58, middleW = right - middleX - 33, cx = middleX + middleW / 2;
     label(cv, 'RPM', cx, cy + 16, 'center');
     text(cv, held('rpm', d.rpm, 0, rpmColor(d.rpm, o.red)), cx, cy + 59, 45, rpmColor(d.rpm, o.red), { font: 'num', align: 'center' });
@@ -516,12 +518,12 @@ function drawStealth(cv, W, y, bottom, d, o) {
     cv.fillRect(middleX + 20 + (middleW - 40) * fraction(o.red, o.max), cy + 71, 2, 17, P.red);
     shiftLights(cv, middleX + 40, cy + 94, middleW - 80,o);
     speedGear(cv, middleX, cy + 123, middleW, h - 134, d, o, 158);
-    pedals(cv, W, bottom, d);
+    footer(cv,W,bottom,d,o);
 }
 function verticalGauge(cv, x, y, w, h, name, v, max, pk, target, unit, dec, color) {
-    if (name === 'BOOST' && isNum(v) && v >= max * .9) color = P.red;
+    if (name === 'BOOST' && isNum(v) && v >= max * .97) color = P.red;
     label(cv, name, x + w / 2, y + 16, 'center');
-    fit(cv, held('metric.' + name, v, dec, color), x + w / 2, y + 54, 37, w - 10, name === 'RPM' ? color : name === 'BOOST' && isNum(v) && v >= max * .9 ? P.red : P.text, { font: 'num', align: 'center' });
+    fit(cv, held('metric.' + name, v, dec, color), x + w / 2, y + 54, 37, w - 10, name === 'RPM' ? color : name === 'BOOST' && isNum(v) && v >= max * .97 ? P.red : P.text, { font: 'num', align: 'center' });
     if(unit!==name) label(cv, unit, x + w / 2, y + 74, 'center');
     const px = x + w * .24, pw = w * .52, py = y + 88, ph = h - 137;
     cv.roundRect(px, py, pw, ph, 4, P.track);
@@ -533,24 +535,25 @@ function verticalGauge(cv, x, y, w, h, name, v, max, pk, target, unit, dec, colo
     const peakText = held('peak.' + name, pk, dec), targetText = held('target.' + name, target, dec);
     const title=name==='RPM'?'COLD ':'TARGET ';
     if (isNum(pk)) fit(cv,'PEAK '+peakText,x+w/2,y+h-29,15,w-8,P.ice,{font:'bold',align:'center'});
-    fit(cv,isNum(target)?title+targetText:'MAX '+fmt(max),x+w/2,y+h-8,15,w-8,isNum(target)?P.amber:P.dim,{font:'bold',align:'center'});
+    fit(cv,name==='BOOST'||isNum(target)?title+targetText:'MAX '+fmt(max),x+w/2,y+h-8,15,w-8,isNum(target)?P.amber:P.dim,{font:'bold',align:'center'});
 }
 function drawCircuit(cv, W, y, bottom, d, o) {
     variantHeader(cv, W, y, 'CIRCUIT', d, o);
     const cy = y + 42, h = bottom - cy - 55, lw = W * .252, rw = W * .278, rx = W - 25 - rw, mx = 25 + lw + 13, mw = rx - mx - 13;
     panel(cv, 25, cy, lw, h); panel(cv, mx, cy, mw, h); panel(cv, rx, cy, rw, h);
-    speedGear(cv, 42, cy + 7, lw - 34, h * .44, d, o, 87);
-    cv.fillRect(42, cy + h * .49, lw - 34, 1, P.line);
-    label(cv, 'RPM', 42, cy + h * .57); text(cv, held('rpm', d.rpm, 0, rpmColor(d.rpm, o.red)), 25 + lw - 17, cy + h * .58, 29, rpmColor(d.rpm, o.red), { font: 'num', align: 'right' });
-    revBand(cv, 42, cy + h * .63, lw - 34, 21, d.rpm, o.max, o.red, 18);
-    shiftLights(cv, 42, cy + h * .76, lw - 34,o);
-    lambda(cv, 42, cy + h - 22, lw - 34, d);
+    speedGear(cv,42,cy+5,lw-34,h*.32,d,o,77);
+    const line=cy+h*.397;
+    label(cv,'RPM',42,line);
+    revBand(cv,102,line-14,lw-204,15,d.rpm,o.max,o.red,18);
+    fit(cv,o.items.rpm.text,25+lw-17,line,24,89,rpmColor(d.rpm,o.red),{font:'num',align:'right'});
+    shiftLights(cv,42,cy+h*.435,lw-34,o);
+    fuelBank(cv,42,cy+h*.505,lw-34,h*.47,o);
     const cell = (mw - 16) / 3;
     verticalGauge(cv, mx + 8, cy + 15, cell, h - 25, 'BOOST', o.P(d.boost), o.boostMax, o.P(o.peakBoost), o.P(d.boostTarget), o.pU, o.pDec, P.ice);
     verticalGauge(cv, mx + 8 + cell, cy + 15, cell, h - 25, o.powerEstimated ? 'POWER CALC' : 'POWER', o.power, o.powerMax, o.peakPower, null, o.powerU, 0, P.blue);
     verticalGauge(cv, mx + 8 + 2 * cell, cy + 15, cell, h - 25, 'TORQUE', o.torque, o.torqueMax, o.peakTorque, null, o.torqueU, 0, P.ice);
-    thermals(cv, rx + 16, cy + 14, rw - 32, d, o); rightTarget(cv, rx + 16, cy + 154, rw - 32, h - 168, d, o);
-    pedals(cv, W, bottom, d);
+    sideBank(cv,rx+16,cy+10,rw-32,h-20,d,o);
+    footer(cv,W,bottom,d,o);
 }
 // Graph uses actual presentation samples. Invalid or interrupted values create gaps.
 function graph(cv,g,x,y,w,h){
@@ -574,21 +577,11 @@ function graph(cv,g,x,y,w,h){
     const latest=g.samples[g.samples.length-1][1];
     fit(cv,title===Units.name()?Units.fixed(latest):fmt(latest,title.includes('BAR')?2:1),x+w*.60,y-12,19,w*.26,P.ice,{font:'num',align:'center'});
 }
-function sideBank(cv,x,y,w,h,d,o){
-    thermals(cv,x,y,w,d,o);
-    rightTarget(cv,x,y+140,w,h-145,d,o);
-}
 function drawDrag(cv,W,y,bottom,d,o){
     variantHeader(cv,W,y,'DRAG',d,o);
     const top=y+53,h=bottom-top-65,left=W*.235,right=W*.74,cx=W*.49;
     const gr=o.gearText(d);
-    metric(cv,25,top,left-45,115,'BOOST',o.P(d.boost),o.pU,o.boostMax,o.P(o.peakBoost),o.P(d.boostTarget),o.pDec);
-    const rows=[['LP FUEL',fmt(o.P(d.lpfp),o.pDec)+' '+o.pU],['HP FUEL',fmt(o.P(d.hpfp))+' '+o.pU],['ENGINE E',fmt(d.ethanol,1)+' %']];
-    rows.forEach(([name,val],i)=>{
-        label(cv,name,25,top+157+i*61);
-        fit(cv,val,left-25,top+157+i*61,25,left-154,P.text,{font:'num',align:'right'});
-    });
-    lambda(cv,25,top+h-13,left-45,d);
+    engineBank(cv,25,top,left-45,h,d,o);
     for(const sign of [-1,1]){
         const x=cx+sign*W*.196;
         for(let j=0;j<15;j++){
@@ -601,7 +594,7 @@ function drawDrag(cv,W,y,bottom,d,o){
     label(cv,gr&&gr.est?'GEAR EST.':'GEAR',cx,top+231,'center');
     fit(cv,held('speed',o.V(d.speed))+' '+o.vU,cx,top+h-19,66,W*.30,P.text,{font:'num',align:'center'});
     sideBank(cv,right,top,W-right-25,h,d,o);
-    pedals(cv,W,bottom,d);
+    footer(cv,W,bottom,d,o);
 }
 function drawTwin(cv,W,y,bottom,d,o){
     variantHeader(cv,W,y,'TWIN',d,o);
@@ -615,10 +608,9 @@ function drawTwin(cv,W,y,bottom,d,o){
     shiftLights(cv,W*.5-84,cy-121,168,o);
     fit(cv,gr?gr.num||gr.letter:'--',W*.5,cy+45,146,W*.109,rpmColor(d.rpm,o.red),{font:'gear',align:'center'});
     label(cv,gr&&gr.est?'GEAR EST.':'GEAR',W*.5,cy+78,'center');
-    engineRows(cv,25,y+60,W*.195,bottom-y-170,d,o);
-    lambda(cv,25,bottom-81,W*.195,d);
+    engineBank(cv,25,y+59,W*.195,bottom-y-126,d,o);
     sideBank(cv,W*.773,y+61,W*.227-25,bottom-y-127,d,o);
-    pedals(cv,W,bottom,d);
+    footer(cv,W,bottom,d,o);
 }
 function speedDial(cv,x,y,r,v,limit,unit){
     cv.arc(x,y,r-12,r+4,-132,132,P.track);
@@ -636,11 +628,16 @@ function drawTrace(cv,W,y,bottom,d,o){
     const x=25,top=y+55,h=bottom-top-63,w=W*.28,m=W*.33,r=W*.75;
     speedGear(cv,x,top,w,h*.53,d,o,104);
     shiftLights(cv,x,top+h*.56,w,o);
-    metric(cv,x,top+h*.62,w,h*.37,'BOOST',o.P(d.boost),o.pU,o.boostMax,o.P(o.peakBoost),o.P(d.boostTarget),o.pDec);
-    graph(cv,o.graph,m,top,W*.38,h-62);
-    lambda(cv,m,top+h-14,W*.38,d);
+    charge(cv,x,top+h*.62,w,h*.37,d,o);
+    graph(cv,o.graph,m,top,W*.38,h-97);
+    Telemetry.fuel.forEach((key,i)=>{
+        const cx=m+(i+.5)*W*.095, item=o.items[key];
+        fit(cv,item.label,cx,top+h-57,16,W*.09,P.dim,{font:'bold',align:'center'});
+        fit(cv,item.text,cx,top+h-24,29,W*.09,ink(item),{font:'num',align:'center'});
+        if(item.unit)fit(cv,item.unit,cx,top+h-4,15,W*.09,P.ice,{font:'bold',align:'center'});
+    });
     sideBank(cv,r,top,W-r-25,h,d,o);
-    pedals(cv,W,bottom,d);
+    footer(cv,W,bottom,d,o);
 }
 const Studio = require('./hz_studio');
 function proFace(cv,s,box) {
@@ -656,6 +653,17 @@ function drawQm(cv, t, d, o) {
         max: isNum(o.max) && o.max > 0 ? o.max : 8000,
         boostMax: isNum(o.boostMax) && o.boostMax > 0 ? o.boostMax : 37,
     });
+    const frame=Telemetry.snapshot(d,o);
+    d=frame.data;
+    o.items=frame.items;
+    o.power=frame.power;
+    o.torque=frame.torque;
+    if(!o.items.power.valid)o.peakPower=null;
+    if(!o.items.torque.valid)o.peakTorque=null;
+    if(!o.items.boost.valid)o.peakBoost=null;
+    o.freshness=d.freshness;
+    o.rpm=d.rpm;
+    o.speed=d.speed;
     palette(o);
     const selection = normalizeLayout(o.playLayout);
     scope('dash.', [selection, o.vU, o.tU, o.pU, o.powerU, o.torqueU, o.gaugeChoice, o.displayProfile]);
@@ -668,25 +676,14 @@ function drawQm(cv, t, d, o) {
     if (full) cv.xf(pl.scale, left * pl.scale, pl.oy + (o.dy || 0) * pl.scale);
     try {
         if (selection === 'phantom') return drawPhantom(cv, W, y, bottom, d, o);
-        if(Studio.has(selection)){
-            rightRect={x:W*.739+o.frame.touchX,y:y+.68*(bottom-y)+o.frame.touchY,w:W*.24,h:.295*(bottom-y)};
-            const rear=o.xd&&o.xd.rear;
-            const detail=showDrive?'xDRIVE   '+(isNum(rear)?fmt(100-rear)+'% F':'--'):
-                'G-FORCE   '+(isNum(d.gLat)&&isNum(d.gLong)?fmt(Math.hypot(d.gLat,d.gLong),2):'--');
-            return proFace(cv,Pro.dashboard(d,o),{w:W,h:bottom-y,y,detail});
-        }
-        if (Pro.isPro(selection)) {
-            const s=Pro.dashboard(d,o);
-            const part = W*.18;
-            const x = W-part-12, yy = y+40;
-            rightRect={x:x+o.frame.touchX,y:yy+o.frame.touchY,w:part,h:bottom-yy};
-            return proFace(cv,s,{w:W,y,h:bottom-y,aux:()=>{
-                const valid=isNum(d.gLat)&&isNum(d.gLong);
-                const split = o.xd && o.xd.rear;
-                const copy=showDrive ? 'xDRIVE SPLIT   FRONT '+(isNum(split)?fmt(100-split)+'%':'--') :
-                    'G-FORCE   '+(valid?fmt(Math.hypot(d.gLat,d.gLong),2)+' G':'--');
-                fit(cv,copy,W*.976,y+27,16,W*.18,P.dim,{font:'bold',align:'right'});
+        if(Studio.has(selection) || Pro.isPro(selection)){
+            rightRect={x:W*.739+o.frame.touchX,y:y+.5*(bottom-y)+o.frame.touchY,w:W*.24,h:.49*(bottom-y)};
+            const detail=showDrive?driveDetail(o):'xDRIVE  >';
+            o.visible=new Set();
+            proFace(cv,Pro.dashboard(d,o),{w:W,h:bottom-y-76,y,detail,aux:()=>{
+                fit(cv,detail,W*.976,y+24,16,W*.203,P.dim,{font:'bold',align:'right'});
             }});
+            return instruments(cv,W,bottom,o);
         }
         cv.fillRect(0, y, W, bottom - y, selection === 'stealth' ? Appearance.background(o.appearance && o.appearance.background,'#05090f') : P.bg);
         ({ apex: drawApex, velocity: drawVelocity, stealth: drawStealth, circuit: drawCircuit, drag:drawDrag, twin:drawTwin, trace:drawTrace })[selection](cv, W, y, bottom, d, o);

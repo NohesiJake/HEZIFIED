@@ -11,7 +11,7 @@ const prefs=(options={},night=null,cluster=false)=>A.settings({
     get:k=>Object.prototype.hasOwnProperty.call(options,k)?options[k]:defaults[k]
 },night,cluster);
 const baseline=prefs(), clock={status:'VALID', ageMs:0};
-const s={rpm:5600,red:7000,speed:0,freshness:{rpm:clock},appearance:baseline,gear:'P',
+const s={rpm:5600,red:7000,speed:0,freshness:{rpm:clock,oil:clock,speed:clock,coolant:clock,iat:clock,gearbox:clock,lambda:clock,throttle:clock,ethanol:clock,boost:clock},appearance:baseline,gear:'P',
     oil:90,coolant:86,iat:25,boost:.8,lambda:1,throttle:20,gearbox:74,ethanol:50};
 assert.equal(baseline.primary,'phantom');
 assert.equal(baseline.contrast,'night');

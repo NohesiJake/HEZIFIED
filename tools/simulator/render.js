@@ -7,7 +7,7 @@ const limits = {
     rpm:[0,10000,50],speed:[0,360,1],boost:[-1,4.2,.05],boostTarget:[-1,4,.05],
     oil:[-30,155,1],coolant:[-30,145,1],gearbox:[-30,155,1],iat:[-30,120,1],
     throttle:[0,100,1],lambda:[.55,1.6,.01],ethanol:[0,100,.5],lpfp:[0,15,.1],
-    hpfp:[0,400,2],torque:[0,1300,5],power:[0,900,5],gLat:[-2,2,.05],gLong:[-2,2,.05]
+    hpfp:[0,400,2],torque:[0,1300,5],power:[0,900,5]
 };
 const statuses = ['normal','missing','stale','disconnected','invalid'];
 // Desktop input only. Rebuild the object from fixed keys and exact six-digit RGB.
@@ -86,7 +86,7 @@ function create(stage, fixtureFile) {
             boost:bar(f.boostPsi),boostTarget:bar(f.targetPsi),oil:c(f.oilF),coolant:c(f.coolantF),
             gearbox:c(f.gearboxF),iat:c(f.intakeF),throttle:f.throttle,lambda:f.lambda,ethanol:f.ethanol,
             lpfp:f.lpfp,hpfp:f.hpfp,torque:finite(f.torqueLbFt,x=>x*1.3558179483314004),power:finite(f.powerHp,x=>x*0.7456998715822702),
-            gLat:f.gLat,gLong:f.gLong,brakeOn:!!f.brakeOn};
+            brakeOn:!!f.brakeOn};
     }
     const scenarios={cold:scenario('cold'),idle:scenario('idle'),normal:scenario('normal'),high:scenario('redline'),
         warning:scenario('warning-shift'),recovered:scenario('recovered'),reference:scenario('comparison')};

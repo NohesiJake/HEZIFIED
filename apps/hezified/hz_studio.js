@@ -82,9 +82,12 @@ function reading(s,q,i){
     const maximum=Units.fixed(display(hi),digits)+unit;
     const level=n===null?null:n/hi;
     const trip=mark?Number(mark)/100:null;
-    return {key,maximum,label:key==='lambda'?Units.name():labels[key],text:key==='lambda'?Units.ratio(n):n===null?'--':numeric(display(n),digits),unit,level,trip,
+    const shared=s.items && s.items[key];
+    const text=shared && mode==='auto' ? shared.text :
+        key==='lambda'?Units.ratio(n):n===null?'--':numeric(display(n),digits);
+    return {key,maximum,label:shared?shared.label:key==='lambda'?Units.name():labels[key],text,unit,level,trip,
         limit:trip===null?'Off':Units.fixed(display(hi*trip),digits)+unit,
-        hot:n!==null&&hot,marked:level!==null&&trip!==null&&level>=trip-1e-10};
+        hot:shared?shared.hot:n!==null&&hot,marked:level!==null&&trip!==null&&level>=trip-1e-10};
 }
 function text(cv,value,x,y,width,height,color,font='bold'){
     const t=String(value), opts={align:'center',font};
@@ -163,6 +166,7 @@ function draw(cv,s,box) {
     }
     for(let i=0;i<4;i++){
         const tag=positions[i],m=reading(s,q,i);
+        if(s.visible && s.items && s.items[m.key] && s.items[m.key].unit===m.unit)s.visible.add(m.key);
         const a=i<2?.023:.739, b=(halo?.139:.39)+(i%2)*(halo?.424:.301);
         const width=.238,h=halo?.395:.272, mid=a+width/2;
         const hue=A.palette(q['ink'+tag],accent);

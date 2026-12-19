@@ -113,7 +113,7 @@ const $=id=>document.getElementById(id);
 const names={dashboard:'Main dashboard',id7:'iDrive 7 full panel',compact:'iDrive 8 Compact',wide:'iDrive 8 Wide',big:'iDrive 8 Big',panorama:'iDrive 8 Panorama',hud:'Head-up display'};
 const titleFor=v=>v.toUpperCase().replace(/PRO$/,' PRO');
 const scenic=[['approved','Design reference'],['performance','42.5 PSI demo'],['shift','Shift lights'],['cold','Cold start'],['idle','Idle'],['normal','Normal operation'],['acceleration','Acceleration'],['gears','Gear changes'],['high','High RPM'],['warning','Warnings'],['missing','Missing telemetry'],['invalid','Invalid signals'],['stale','Stale telemetry'],['disconnected','Disconnect'],['recovered','Recovery']];
-const labels={rpm:'Engine RPM',speed:'Road speed',boost:'Boost actual',boostTarget:'Boost target',oil:'Oil temperature',coolant:'Coolant temperature',gearbox:'Transmission temperature',iat:'Intake temperature',throttle:'Throttle',lambda:'AFR',ethanol:'Ethanol',lpfp:'LPFP',hpfp:'HPFP Actual',torque:'Torque',power:'Power',gLat:'Lateral G',gLong:'Longitudinal G'};
+const labels={rpm:'Engine RPM',speed:'Road speed',boost:'Boost actual',boostTarget:'Boost target',oil:'Oil temperature',coolant:'Coolant temperature',gearbox:'Transmission temperature',iat:'Intake temperature',throttle:'Throttle',lambda:'AFR',ethanol:'Ethanol',lpfp:'LPFP',hpfp:'HPFP Actual',torque:'Torque',power:'Power'};
 let schema,state,prefs,slots,rendering=false,pending=false,objectUrl,frameBlob,animation=null,phase=0,resetHistory=true,started=null,sweepTimer=null,stopped=false;
 const controls=new Map();
 function fill(id,values,choice){$(id).replaceChildren();for(const v of values){const x=document.createElement('option');x.value=v[0];x.textContent=v[1];$(id).append(x);}$(id).value=choice}
@@ -133,7 +133,7 @@ function unit(k){
  if(['boost','boostTarget','lpfp','hpfp'].includes(k))return m?'bar':'psi';
  if(['oil','coolant','gearbox','iat'].includes(k))return m?'°C':'°F';
  if(k==='power')return m?'kW':'HP';if(k==='torque')return m?'Nm':'lb-ft';
- if(k==='ethanol'||k==='throttle')return '%';if(k==='gLat'||k==='gLong')return 'g';return '';
+ if(k==='ethanol'||k==='throttle')return '%';return '';
 }
 function refresh(){
  $('selection').disabled=$('generation').value!=='id8'||prefs.surface==='hud';
@@ -148,7 +148,7 @@ function refresh(){
   const [lo,hi,step]=schema.limits[k];const val=state[k];
   c.range.value=Number.isFinite(val)?val:lo;c.number.min=conv(k,lo);c.number.max=conv(k,hi);
   c.number.step=Math.abs(conv(k,lo+step)-conv(k,lo)).toFixed(4);
-  c.number.value=Number.isFinite(val)?(k==='lambda'?(conv(k,val)+1e-12).toFixed(2):String(+conv(k,val).toFixed(k==='gLat'||k==='gLong'?2:1))):'';
+  c.number.value=Number.isFinite(val)?(k==='lambda'?(conv(k,val)+1e-12).toFixed(2):String(+conv(k,val).toFixed(1))):'';
   c.unit.textContent=unit(k);
  }
  $('gear').value=state.gear||'P';$('brake').value=state.brakeOn?'on':'off';
@@ -202,7 +202,7 @@ function scenario(key){
    state={...schema.scenarios.normal};phase=0;$('pause').disabled=false;
    const epoch=performance.now();
    animation=setInterval(()=>{phase=Math.floor((performance.now()-epoch)/250)%40;const f=phase/39,g=key==='gears'?1+Math.floor(phase/8)%5:2+Math.floor(phase/10);
-    Object.assign(state,{rpm:1800+(phase%10)*520,speed:30+f*145,gear:String(g),boost:.3+f*1.7,boostTarget:2.1,throttle:70+f*30,torque:300+f*400,power:100+f*350,gLong:.2+f*.55,brakeOn:false});refresh();request();
+    Object.assign(state,{rpm:1800+(phase%10)*520,speed:30+f*145,gear:String(g),boost:.3+f*1.7,boostTarget:2.1,throttle:70+f*30,torque:300+f*400,power:100+f*350,brakeOn:false});refresh();request();
    },250);
  }else if(schema.scenarios[key])state={...schema.scenarios[key]};
  refresh();request();

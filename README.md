@@ -6,7 +6,7 @@
 
 A configurable dashboard, engine monitor and logger for BMW MGU head units with iDrive 7 or iDrive 8.
 
-**0.5.1-DEV03 is a review-only candidate for supervised testing.** [Review the safety hold and offline evidence](docs/DEV03.md). Keep vehicle testing of the previously distributed DEV02 on hold. Its Clear All action lacks the motion interlock.
+**0.5.2-DEV04 is a local telemetry development build.** [Dashboard changes and offline checks](docs/DASHBOARD-TELEMETRY.md). Keep the distributed DEV03 testing build separate and keep DEV02 vehicle testing suspended.
 
 [Customer setup and updates](INSTALL.md) · [Test checklist](BETA_TEST_PLAN.md)
 
@@ -76,7 +76,7 @@ With a Pro layout active, use **Appearance** to choose one of eight themes, assi
 
 ## Features
 
-- Race dashboard with speed, RPM, gear, shift lights, boost, power, torque, lambda, temperatures, throttle, braking and a switchable G-force/xDrive card.
+- Twelve center dashboards share boost and target, mixture, fuel pressure, engine ethanol, oil pressure, throttle, four temperatures, knock and misfire fields alongside RPM, speed, gear, power and torque. Tap the right panel for xDrive. Unavailable readings show dashes.
 - Turbo and port-injection information, thermal trends, fuel pressure, ignition timing, target/actual comparisons and misfire counts. Compatible B58 fuel channels use read-only definitions. Actual availability varies by vehicle. The Sensors page shows reported availability, provenance and age.
 - Exhaust and supported tuning functions, including MHD map selection, Max Cooling and an optional cruise-cancel shortcut. Control grants must be renewed after launch or a pause.
 - Twenty original logger channels, optional source-qualified engine ethanol, CSV export, pull reports with data coverage, best-run ghost and manual upshift assessment. Stale or invalid values are excluded.

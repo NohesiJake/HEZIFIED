@@ -1,3 +1,9 @@
+# HEZIFIED 0.5.2-DEV04 • Local dashboard development
+
+Worktree branch `local/052-telemetry` began at the distributed DEV03 commit `a76882440c72082ba52bc139194f662a235a40f5`. Keep both testing refs, the review ref and the five customer destinations unchanged. The Store gates now include DEV03 as a distributed version and recovery baseline. This work has no publication, connection or installation authorization.
+
+See [telemetry design and regression coverage](docs/DASHBOARD-TELEMETRY.md). Rebuild with `python3 tools/validate.py --full-gallery`. Use `node tools/telemetry_gallery.js dist/hezified preview/telemetry` to recreate the paired gallery. The following handoff entries are historical.
+
 # HEZIFIED 0.5.1-DEV03 review candidate
 
 The integrated independent review covers damaged-file writes, transport checks, ID7 deltas and renderer recovery. The measurement audit covers cards, picker options, alerts, graphs and all twelve layouts. Check the physical early-alert values in both unit systems during qualification. The ID8 replay distinguishes first-pixel delay from a persistent stall. Verify real renderer events and physical visibility separately. Validate the exact review commit locally and in hosted CI. Never use its branch as a Store source. See [DEV03 evidence and safety hold](docs/DEV03.md). The DEV02 endurance workload covers only the earlier application and kit. Verify the exact candidate against its separate validation record before supervised use. Keep DEV02 and the five customer refs frozen. Earlier entries below are historical.

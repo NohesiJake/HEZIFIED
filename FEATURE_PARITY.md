@@ -1,6 +1,8 @@
 # Feature parity
 
-The DEV03 schema contains 261 settings, 1,768 choice entries, 111 numeric steps and 16 signal groups. It retains 109 upstream settings and retires the demo key. The original 20 logger channels remain. A new opt-in ethanol field is additive. See [machine-readable inventory](FEATURE_MATRIX.json) and [upstream audit](UPSTREAM_AUDIT.md).
+The DEV04 schema contains 261 settings, 1,736 choice entries, 111 numeric steps and 16 signal groups. It retains 109 upstream settings and retires the demo key. The original 20 logger channels remain. A new opt-in ethanol field is additive. See [machine-readable inventory](FEATURE_MATRIX.json) and [upstream audit](UPSTREAM_AUDIT.md).
+
+DEV04 replaces the dashboard acceleration meter and both axis selections with engine telemetry. Saved Pro assignments migrate to transmission temperature. The hidden flip preference remains readable for compatibility. Raw acceleration measurements and the recording schema are preserved. The [dashboard notes](docs/DASHBOARD-TELEMETRY.md) describe coverage and limits.
 
 ## Historical v0.3.1 inventory
 

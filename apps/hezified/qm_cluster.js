@@ -1431,7 +1431,7 @@ function start(ctx, src) {
         if(!Pro.isPro(layout)) return '';
         const cfg=s.proFor?s.proFor(layout):s.pro;
         return [JSON.stringify(cfg),s.ethanol,s.lpfp,s.hpfp,s.timing,s.power,s.powerU,s.powerMax,
-            s.powerEstimated,s.proTorque,s.torque,s.torqueU,s.torqueMax,s.gearEstimated,s.gLat,s.gLong,
+            s.powerEstimated,s.proTorque,s.torque,s.torqueU,s.torqueMax,s.gearEstimated,
             s.intro<1?Math.floor(s.intro*30):1].join('|');
     }
     const telemetryKey = (s) => [

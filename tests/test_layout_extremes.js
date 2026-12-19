@@ -71,7 +71,7 @@ function audit(playLayout, theme, values, [part,w,h], imperial) {
     assert.equal(appearance.contrast, theme);
     const s = {...values, playLayout, appearance, red:7200, max:10000, boostMax:P(3),
         vUnit, tUnit, pUnit, T,
-        freshness:{rpm:values === missing ? {status:'UNAVAILABLE',ageMs:null} : {status:'VALID',ageMs:0}}};
+        freshness:Object.fromEntries(Object.keys(values).map(k=>[k,values===missing?{status:'UNAVAILABLE',ageMs:null}:{status:'VALID',ageMs:0}]))};
     if (part!=='dash') Object.assign(s,{boost:P(s.boost),boostTarget:P(s.boostTarget),speed:V(s.speed)});
     const cv = new Recorder(w,h), text = cv.text.bind(cv);
     const tag = [language,playLayout,part,theme,vUnit,values===high?'high':values===low?'low':'missing'].join('/');

@@ -1,6 +1,6 @@
 # HEZIFIED updates
 
-**0.5.1-DEV03 is for code review only. Do not subscribe to a review branch.** Keep your current installation and subscribed source. No customer update has been announced.
+**0.5.2-DEV04 is an offline development build.** Keep existing subscriptions and installations unchanged. The supervised 0.5.1-DEV03 testing branch remains frozen at a768824. No customer update is being distributed.
 
 **DEV02 testers should suspend vehicle testing.** The distributed 0.5.0 build lacks the motion interlock for Clear All. Do not use that action. See the [testing notice](docs/DEV03.md).
 

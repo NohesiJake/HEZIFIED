@@ -23,7 +23,7 @@ const GROUP_OF = {
     tempUnit: 'Units', pressUnit: 'Units', speedUnit: 'Units', powerUnit: 'Units', torqueUnit: 'Units',
     engine: 'Engine & gauges', redline: 'Engine & gauges', rpmScale: 'Engine & gauges', boostMax: 'Engine & gauges', boostSource: 'Engine & gauges',
     maxPower: 'Engine & gauges', powerSource: 'Engine & gauges', maxTorqueKgm: 'Engine & gauges', coldZone: 'Engine & gauges', oilWarn: 'Engine & gauges',
-    peaks: 'Engine & gauges', peakHold: 'Engine & gauges', flipLong: 'Engine & gauges', programSteady: 'Engine & gauges', xdrive: 'Engine & gauges',
+    peaks: 'Engine & gauges', peakHold: 'Engine & gauges', programSteady: 'Engine & gauges', xdrive: 'Engine & gauges',
     flexBlend: 'Fuel mix', tankSize: 'Fuel mix', e85Share: 'Fuel mix', pumpShare: 'Fuel mix',
     layout: 'System', renderer: 'System', hezifiedActive: 'System', advanced: 'System', speedRate: 'System',
 };
@@ -81,7 +81,7 @@ const NEW_OF_KEY = {
 /** the everyday switches, in this order */
 const QUICK = ['hezifiedActive','playLayout', 'clusterWidget','clusterTheme7', 'hud', 'arm', 'tuner', 'wheelHold', 'wheelAction', 'portInjection', 'ambientBoost', 'cabinMode', 'logAuto', 'pullCoach', 'speedUnit'];
 /** shown only with "Show all settings" on */
-const EXPERT = ['renderer', 'speedRate', 'layout', 'logoSweep', 'programSteady', 'flipLong', 'peakHold', 'boostSource', 'powerSource', 'maxTorqueKgm', 'rpmScale',
+const EXPERT = ['renderer', 'speedRate', 'layout', 'logoSweep', 'programSteady', 'peakHold', 'boostSource', 'powerSource', 'maxTorqueKgm', 'rpmScale',
     'platform', 'closeLimit', 'flapHandback', 'lightsRest', 'lightsBudget', 'clusterLayout', 'clusterBg', 'hudGrow', 'cabinOrder', 'cabinSpeed',
     'logAutoRpm', 'obdStopOthers', 'ambientFrom'];
 

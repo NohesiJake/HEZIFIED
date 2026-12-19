@@ -79,7 +79,7 @@ const app = headUnit(stage,{dataDir:root,fresh:true,live:true,isolated:true,
         app.settings.set('betaFeedback',true,'user');
         const feedback = JSON.parse(fs.readFileSync(path.join(app.ctx.dataDir,'hezified-beta-feedback.json'),'utf8'));
         assert.equal(feedback.session,'inactive');assert.equal(feedback.product,'HEZIFIED');
-        assert.equal(feedback.version,'0.5.1');assert(!feedback.vin && !feedback.telemetry);
+        assert.equal(feedback.version,'0.5.2');assert(!feedback.vin && !feedback.telemetry);
         await app.ctx.display.onTab(10);
         await new Promise(r=>setTimeout(r,300));
         if(process.argv[3] && latest){
