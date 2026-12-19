@@ -54,7 +54,11 @@ async function check(){
     // No header, label or word boundary can be assumed in a thrown SDK
     // error. Exercise the same strings in the log, SDK, safe boot and QR.
     const raw=Buffer.from(marker),bytes=Array.from(raw);
-    const variants=[raw,bytes,JSON.stringify(raw),bytes.join(' '),raw.toString('hex'),
+    const variants=[
+        bytes.map(v=>'0x'+v.toString(16)).join(' '),
+        bytes.map(v=>'0X'+v.toString(16)).join(', '),
+        marker.match(/.{1,4}/g).join(' '),
+        raw,bytes,JSON.stringify(raw),bytes.join(' '),raw.toString('hex'),
         raw.toString('hex').match(/../g).join(' '),raw.toString('base64'),[...marker].join(' '),
         marker.match(/.{1,4}/g).join('-'),'id'+marker+'end','vin'+marker,
         marker.slice(0,9)+'\n'+marker.slice(9)];

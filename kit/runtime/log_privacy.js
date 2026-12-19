@@ -16,9 +16,13 @@ const grouped = /(?:^|[^a-z\d])(?:[a-hj-npr-z\d][\r\n-]*){16}\d(?=$|[^a-z\d])/i;
 const spaced = /(?:^|[^a-z\d])(?:[a-hj-npr-z\d]\s+){16}\d(?=$|[^a-z\d])/i;
 const hexBytes = /(?:^|[^a-f\d])(?:[34567][a-f\d][\s,:-]*){16}[34567][a-f\d](?=$|[^a-f\d])/i;
 const decimalBytes = /(?:^|\D)(?:(?:4[89]|5[0-7]|6[5-9]|[78]\d|90|9[7-9]|1[01]\d|12[0-2])[\s,]+){16}(?:4[89]|5[0-7])(?=$|\D)/;
+// Legacy text can prefix every byte separately, or group the marker
+// into blocks of four. Keep both checks bounded to a single field.
+const prefixedHex = /(?:^|[^a-z\d])(?:0x[34567][a-f\d][\s,:-]+){16}0x[34567][a-f\d](?=$|[^a-z\d])/i;
+const spacedGroups = /(?:^|[^a-z\d])(?:[a-hj-npr-z\d]{4}[ \t]+){3}[a-hj-npr-z\d]{4}[ \t]*\d(?=$|[^a-z\d])/i;
 function encoded(s) {
     if (s.length < 17) return false;
-    if (joined.test(s) || grouped.test(s) || spaced.test(s) || hexBytes.test(s) || decimalBytes.test(s)) return true;
+    if (prefixedHex.test(s) || spacedGroups.test(s) || joined.test(s) || grouped.test(s) || spaced.test(s) || hexBytes.test(s) || decimalBytes.test(s)) return true;
     // A 17-byte field has exactly 23 base64 characters and one padding byte.
     if (s.indexOf('=') < 0) return false;
     const token = /(?:^|[^a-z\d+/])([a-z\d+/]{23}=)/ig;
