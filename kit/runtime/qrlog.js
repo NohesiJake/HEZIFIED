@@ -21,6 +21,7 @@
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
+const LogPrivacy = require('./log_privacy');
 const qr = require('./qr');
 const { pill, TOP } = require('./sheet');
 
@@ -59,7 +60,7 @@ function logText(file) {
         if (/^(loop MAIN|display: \d)/.test(m[4])) return; // frame-rate lines
         // BMW's SDK: its errors only, cut short (they run to whole stack dumps); its warnings and info left out
         if (/^SDK_/.test(m[3]) && m[3] !== 'SDK_ERROR') return;
-        const msg = m[4].slice(0, m[3] === 'SDK_ERROR' ? SDK_MAX : LINE_MAX);
+        const msg = LogPrivacy.safe(m[4]).slice(0, m[3] === 'SDK_ERROR' ? SDK_MAX : LINE_MAX);
         if (msg === last) return;                          // the same line again
         last = msg;
         if (m[1] !== day) { day = m[1]; out.push('-- ' + day + ' (UTC)'); }

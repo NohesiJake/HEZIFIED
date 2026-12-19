@@ -53,6 +53,14 @@ class ContractTests(unittest.TestCase):
             with self.assertRaisesRegex(AssertionError, 'guarded code changed'):
                 validate.validate_source()
 
+    def test_identity_privacy_pins(self):
+        for filename in ('diaglink.js', 'controller.js'):
+            def altered(path):
+                return self.read(path) + ('\n// change' if path == validate.APP / filename else '')
+            with self.subTest(filename=filename), patch.object(validate, 'read', side_effect=altered):
+                with self.assertRaisesRegex(AssertionError, 'guarded code changed'):
+                    validate.validate_source()
+
     def test_fault_behavior_modified(self):
         def fake_read(path):
             value = self.read(path)

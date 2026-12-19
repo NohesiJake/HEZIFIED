@@ -61,8 +61,8 @@ class Controller {
             this.state.comm = this.link.available ? 'OK' : 'NONE';
         } catch (e) {
             this.state.comm = 'ERROR';
-            this.state.error = String(e && e.message || e);
-            this.log.warn('diag init: ' + this.state.error);
+            this.state.error = 'Diagnostic initialization failed';
+            this.log.warn(this.state.error);
         }
         await this.refresh();
     }
@@ -234,7 +234,7 @@ class Controller {
             source: this.source,
             adapterName: this.adapter.name,
             pickReason: this.pickReason,
-            dme: this.ident && this.ident.present ? (this.ident.sgbdIndex || this.ident.vin || 'detected') : null,
+            dme: this.ident && this.ident.present ? 'detected' : null,
             modes: this.availableModes(),
             mhd: this.ident && this.ident.mhd ? this.ident.mhd : null,
             bm3: this.ident && this.ident.bm3 ? this.ident.bm3 : null,

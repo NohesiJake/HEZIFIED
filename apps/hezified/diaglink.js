@@ -20,7 +20,6 @@ const TWIN = ['0F1A10', '0F1A20', '0F242C', '0F242E', '0F2460', '0F26B8', '0F26B
 
 // Read-only identity DIDs (UDS 0x22). These only READ; they never change the car.
 const DID_SGBD_INDEX = [0xF1, 0x50];   // SGBD index - what BMW tools identify a unit by
-const DID_VIN = [0xF1, 0x90];
 const DID_HW = [0xF1, 0x91];
 const DID_SW = [0xF1, 0x95];
 // Electric-exhaust-flap state DIDs (read-only), from BMW's own DME8/MG1 SGBD
@@ -54,7 +53,7 @@ class DiagLink {
         this.available = !!this.diag.available;
         this.diag.on('available', (on) => {
             this.available = !!on;
-            this._onAvailable.forEach((fn) => { try { fn(this.available); } catch (e) { this.log.error(e); } });
+            this._onAvailable.forEach((fn) => { try { fn(this.available); } catch (e) { this.log.error('Diagnostic availability callback failed'); } });
         });
         return this;
     }
@@ -70,22 +69,20 @@ class DiagLink {
             if (reply[0] === 0x62) return { ok: true, data: reply.slice(3) };
             return { ok: false, nrc: null, reason: 'unexpected ' + hex(reply[0]) };
         } catch (e) {
-            return { ok: false, nrc: null, reason: String(e && e.message || e) };
+            return { ok: false, nrc: null, reason: 'diagnostic read failed' };
         }
     }
 
     /**
      * Identify the DME (read-only). Returns an ident object the adapters match on:
-     *   { present, sgbdIndex(hex string), vin, hw, sw }.
-     * `present` is true only when the DME answered at least one identity read.
+     *   { present, sgbdIndex(hex string), hw, sw }.
+     * `present` is true only when the engine controller answered the index read.
      */
     async identifyDme() {
-        const ident = { present: false, address: this.dme, sgbdIndex: null, vin: null, hw: null, sw: null };
+        const ident = { present: false, address: this.dme, sgbdIndex: null, hw: null, sw: null };
         if (!this.available) return ident;
         const sg = await this.readDid(DID_SGBD_INDEX);
         if (sg.ok) { ident.present = true; ident.sgbdIndex = bytesToHex(sg.data); }
-        const vin = await this.readDid(DID_VIN);
-        if (vin.ok) { ident.present = true; ident.vin = vin.data.map((c) => String.fromCharCode(c)).join('').replace(/[^\x20-\x7e]/g, ''); }
         const hw = await this.readDid(DID_HW);
         if (hw.ok) ident.hw = bytesToHex(hw.data);
         const sw = await this.readDid(DID_SW);
@@ -110,7 +107,13 @@ class DiagLink {
             positionRaw: asg.ok ? bytesToHex(asg.data) : null,
             units: units.map((u) => hex(u.addr) + (u.el ? ' el' : '') + (u.ger ? ' ger' : '')),
         };
-        this.log.info('DME ident: ' + JSON.stringify(ident));
+        // Index and software bytes stay in memory for matching. Keep only
+        // boolean availability and topology in diagnostic status logs.
+        this.log.info('DME status ' + JSON.stringify({
+            present: ident.present === true, twin: ident.twin === true,
+            hardwareRead: !!ident.hw, softwareRead: !!ident.sw,
+            flapSupported: ident.elAgk.supported === true
+        }));
         return ident;
     }
 
@@ -136,7 +139,7 @@ class DiagLink {
     /** sendToDme to a given engine unit (a V8's second unit, 0x13, drives its own flap). */
     async sendTo(addr, sid, data, timeoutMs) {
         if (!this.available) return { ok: false, reason: 'no diagnostic link' };
-        this.log.info('UDS -> ' + (addr === this.dme ? 'DME ' : 'DME ' + hex(addr) + ' ') + hex(sid) + ' ' + bytesToHex(data));
+        this.log.info('DME service requested');
         const reply = await this.diag.physical(addr, sid, data, timeoutMs || 3000, replyTo(sid, data));
         if (!reply || !reply.length) return { ok: false, reason: 'timeout' };
         if (reply[0] === 0x7F) return { ok: false, nrc: reply[2], reason: NRC[reply[2]] || ('NRC ' + hex(reply[2])) };

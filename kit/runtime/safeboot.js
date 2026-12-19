@@ -18,6 +18,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const LogPrivacy = require('./log_privacy');
 
 const FAILS = 2;
 
@@ -51,6 +52,7 @@ class SafeBoot {
             s.fails++;
             s.last = { step: s.starting.step || 'start', error: s.starting.error, at: s.starting.at };
         }
+        if (s.last && s.last.error) s.last.error = LogPrivacy.safe(s.last.error);
         s.starting = { at: this.now(), step: 'start', error: null };
         this.state = s;
         this.safe = s.fails >= FAILS;
@@ -65,7 +67,7 @@ class SafeBoot {
     /** An error at start: kept with the marker (the start does not count as through). */
     fail(err) {
         if (!this.state.starting) this.state.starting = { at: this.now(), step: 'running', error: null };
-        const msg = String(err && err.message || err).split('\n')[0];
+        const msg = LogPrivacy.safe(err && err.message || err).split('\n')[0];
         // (the first error of a start is the one that says what went wrong)
         if (!this.state.starting.error) this.state.starting.error = msg;
         this.failed = true;

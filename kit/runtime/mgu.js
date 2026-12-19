@@ -45,6 +45,7 @@ carclock.init(DATA_DIR);
 
 /* ---------------- logging: SDK logger (DLT) + small rotating file ---------------- */
 const LOG_FILE = path.join(DATA_DIR, SPEC.id + '.log');
+const LogPrivacy = require('./log_privacy');
 const RUN_TAG = Date.now().toString(36);
 // Drawn frames (the HMI screens' images without the GPU renderer, the home-screen widgets) are written to RAM, not to the
 // eMMC: /tmp is tmpfs (one mount for every process), and the HMI takes a frame from there as from the app's resource
@@ -90,7 +91,7 @@ function fileLog(level, msg) {
     try {
         const st = fs.existsSync(LOG_FILE) ? fs.statSync(LOG_FILE) : null;
         if (st && st.size > 256 * 1024) fs.renameSync(LOG_FILE, LOG_FILE + '.1');
-        fs.appendFileSync(LOG_FILE, new Date().toISOString() + ' ' + level + ' ' + msg + '\n');
+        fs.appendFileSync(LOG_FILE, new Date().toISOString() + ' ' + level + ' ' + LogPrivacy.safe(msg) + '\n');
     } catch (e) { /* data dir not writable (host preview) */ }
 }
 // The SDK can swallow the first RHMI resource error and fail later with a misleading
@@ -98,9 +99,9 @@ function fileLog(level, msg) {
 ['warn', 'error'].forEach((level) => {
     const original = sdkLog[level];
     sdkLog[level] = (...args) => {
-        const message = args.map((x) => x && x.stack || String(x)).join(' ');
+        const message = LogPrivacy.message(args);
         if (message.indexOf(SPEC.id + ': ') !== 0) fileLog('SDK_' + level.toUpperCase(), message);
-        return original.apply(sdkLog, args);
+        return original.call(sdkLog, message);
     };
 });
 // ...and the SDK's info lines that say why it did not create the app's screens (a CONFIG_STATE start, a
@@ -108,15 +109,15 @@ function fileLog(level, msg) {
 {
     const original = sdkLog.info;
     sdkLog.info = (...args) => {
-        const message = args.map((x) => x && x.stack || String(x)).join(' ');
+        const message = LogPrivacy.message(args);
         if (/conditionalLoading|_createRhmiApplication/.test(message) && message.indexOf(SPEC.id + ': ') !== 0) fileLog('SDK_INFO', message);
-        return original.apply(sdkLog, args);
+        return original.call(sdkLog, message);
     };
 }
 const log = {};
 ['error', 'warn', 'info', 'debug'].forEach((lvl) => {
     log[lvl] = (...a) => {
-        const msg = a.map((x) => (x && x.stack) ? x.stack : (typeof x === 'object' ? JSON.stringify(x) : String(x))).join(' ');
+        const msg = LogPrivacy.message(a);
         try { sdkLog[lvl](SPEC.id + ': ' + msg); } catch (e) {}
         if (lvl !== 'debug' || process.env.MGU_DEBUG) fileLog(lvl.toUpperCase(), msg);
     };

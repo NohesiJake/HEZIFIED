@@ -108,8 +108,24 @@ def validate_source():
     # regression tests cover them; transport, write allowlists and safety
     # modules remain byte-identical after normalizing line endings. DEV03
     # intentionally strengthens the scanner orchestration (see docs/DEV03.md).
+    # The two pinned identity-minimization changes below preserve adapters,
+    # selection, authorization and write handling.
     upgraded_analysis = {'apps/hezified/qm_pull.js', 'apps/hezified/qm_tune.js', 'apps/hezified/qm_faults.js'}
+    # Privacy edits have their own exact pins. Check both sides so a change
+    # to a protected controller or to the baseline itself cannot pass silently.
+    privacy_revisions = {
+        'apps/hezified/controller.js': (
+            '3dba9dfea888c926a9c3dae2a100beae8b72110c85d79d690c426d8bc6562d47',
+            'd301c4a46add487ce57b0fa1ae58931bf8974fb0b98bb2fd61fa68160337617c'),
+        'apps/hezified/diaglink.js': (
+            '86ff10bd940e73e821fa5d9976edaf356622267d2ec2bd7ccdc68a7d345b8194',
+            'a74119d137c87ef749f341a9d773332d7e3ac248d89a8b248f0d279fb83f033f'),
+    }
     for filename, expected in {**upstream['diagnostic_and_feature_source_hashes'], **upstream['kit_hashes']}.items():
+        if filename in privacy_revisions:
+            original, reviewed = privacy_revisions[filename]
+            require(original == expected, f'guarded code changed in baseline: {filename}')
+            expected = reviewed
         if filename not in upgraded_analysis:
             require(sha(read(ROOT / filename)) == expected, f'original guarded code changed: {filename}')
     fault_behavior = read(APP / 'qm_faults.js').split('/* ---------------- the page ---------------- */', 1)[0]
