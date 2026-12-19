@@ -50,6 +50,10 @@ assert(busy.capacity && busy.support==='Limited' && busy.poll==='Off' && !busy.g
 assert.equal(fresh.status,'Fresh');
 assert(!JSON.stringify(rows).includes('private'));
 assert(!Health.system({}).some(r=>r[3]==='normal'));
+for(const [field,label] of [['readFailure','Settings locked'],['memoryOnly','Temporary settings']]){
+    const row=Health.system({...base,[field]:true}).find(r=>r[0]==='Settings');
+    assert.equal(row[1],label);assert(['limited','error'].includes(row[3]));
+}
 assert(!Health.signals({}).some(r=>r.tone==='normal'));
 assert(!Health.system({...base,status:'Inactive'}).some(r=>r[3]==='normal'));
 const bad=Health.system({...base,debug:{counts:{ERROR:1,WARNING:0,CRITICAL:1}},cluster:{phase:'failed'}});
@@ -78,8 +82,8 @@ function exercise(W,bottom,offX,model) {
     const draw=()=>{
         cv.clear([3,11,28,255]);hits={};strings=[];boxes=[];renders++;
         Health.draw(cv,state,{W,bottom,offX},model,()=>called++,()=>closed++);
-        if(output && W===1600 && !state.offset && model===base) {
-            fs.mkdirSync(output,{recursive:true});fs.writeFileSync(path.join(output,'health-'+state.tab+'.png'),cv.png());
+        if(output && W===1600 && model===base) {
+            fs.mkdirSync(output,{recursive:true});fs.writeFileSync(path.join(output,'health-'+state.tab+(state.offset?'-'+state.offset:'')+'.png'),cv.png());
         }
     };
     draw();assert(strings.includes('CLUSTER RENDERER'));
@@ -111,4 +115,6 @@ exercise(1600,512,0,base);
 exercise(1690,455,136,{...base,platform:'ID7',screen:null});
 exercise(1260,410,72,{});
 exercise(1400,460,0,defaults);
+exercise(1260,410,72,{...base,readFailure:true});
+exercise(1260,410,72,{...base,memoryOnly:true});
 console.log(rows.length+' signal categories and '+renders+' health/help screens passed, including navigation, bounds and evidence checks');

@@ -86,6 +86,20 @@ function check(platform,W,H) {
     ui.state.group='Quick settings';draw();assert(has('DEVICE STATUS'));
     ui.state.group='About HEZIFIED';draw('about');assert(has('0.5.2-DEV04'));
     assert.equal(prefs.clusterTheme7,'hez_twinpro','filtering must preserve saved ID7 design');
+    let studio=0;
+    ui.openStudio=()=>{studio++;};
+    ui.state.group='Appearance';ui.state.page=0;draw();
+    const oldDesigner=taps['set.studio'];assert(oldDesigner);
+    ui.settings.readFailure=true;oldDesigner();draw('unreadable');
+    assert.equal(studio,0,'old controls must recheck storage');
+    assert(!taps['set.studio']&&has('Saved settings unreadable'));
+    ui.state.group='System';draw('locked');
+    assert(!taps['set.hezifiedActive']&&has('Saved settings unreadable'));
+    ui.state.group='Appearance';ui.settings.readFailure=false;ui.settings.memoryOnly=true;
+    oldDesigner();draw();assert(!taps['set.studio']&&has('Temporary settings'));
+    ui.settings.memoryOnly=false;edit=false;oldDesigner();draw();
+    assert(!taps['set.studio']&&has('Park before editing'));assert.equal(studio,0);
+    edit=true;draw();taps['set.studio']();assert.equal(studio,1);
 }
 for(const platform of ['ID7','ID8']) for(const [w,h] of [[1600,600],[1300,450]]) check(platform,w,h);
 console.log(frames+' Cluster settings frames passed on ID7/ID8, including hit targets, health links and stale callback checks');

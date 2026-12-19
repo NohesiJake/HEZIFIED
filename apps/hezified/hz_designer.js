@@ -1,4 +1,5 @@
 'use strict';
+const SettingsAccess=require('./hz_settings_access');
 // Draft settings live only while this page is open. Save rechecks both the current
 // session and the full schema before the existing presentation transaction runs.
 const D=require('./hz_studio');
@@ -11,7 +12,7 @@ function open(st) {
 function draw(cv,state,ui,lay,render,close,alive) {
     const [bg,tile,on,accent,ink,soft,amber]=palette;
     const st=ui.settings, id=state.id, suffix=D.suffix(id);
-    const can=()=>alive() && ui.presentationEdit()===true && !st.memoryOnly && !st.readFailure;
+    const can=()=>alive() && ui.presentationEdit()===true && !SettingsAccess.lock(st);
     const revision=++state.revision;
     const W=lay.W||1600, top=lay.top+8, H=lay.bottom-top-9;
     const part=state.slot, pos=D.positions[part];
@@ -104,7 +105,7 @@ function draw(cv,state,ui,lay,render,close,alive) {
     setting(5,'dashAccent','Accent',right+width/2,width/2);
     setting(6,'studioShift','Lights',right,width/2);
     setting(6,'studioTone','Theme',right+width/2,width/2);
-    const msg=!enabled?'Park to edit. Confirm settings are available.':state.note||
+    const msg=!enabled?SettingsAccess.lock(st)||'Park to edit.':state.note||
         (ask('save')?'Save switches the active dashboard. Save a driver profile separately to keep a copy.':
         'Preview uses available readings. Markers use % of gauge range and never change vehicle warnings.');
     label(msg,left,top+H-16,W-60,17,state.note||!enabled?amber:soft);

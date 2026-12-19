@@ -1412,7 +1412,8 @@ async function startApplication(ctx,debug) {
                     screen:gpu && gpu.ready ? gpu.screen : null, surface:cv.place || {w:W,h:H},
                     uptime:telemetry.clock()-started, initializedAt, recovery:Math.max(recoveredAt, subscriptions.lastRecovery()),
                     timers:timers.size(), status:deviceStatus(), cluster:clusterDiagnostics(), debug:debug.checkpoint(true),
-                    signals:subscriptions.snapshot(), freshness:data().freshness, settingsIssue:!!(settings.invalidSettings || settings.readFailure)};
+                    signals:subscriptions.snapshot(), freshness:data().freshness,
+                    readFailure:!!settings.readFailure, memoryOnly:!!settings.memoryOnly, settingsIssue:!!(settings.invalidSettings || settings.readFailure)};
             }
             Health.draw(cv,healthPage,Object.assign({top:G.TOP},lay),healthCache,render,()=>{healthPage=null;return render();});
         }

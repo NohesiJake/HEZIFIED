@@ -20,6 +20,12 @@ for (const width of [1600,1920,2120])for (const height of [448,540,680]) {
     const stale=targets['profile.save'];parked=false;stale();assert.equal(changes,0);draw();
     assert(!targets['profile.save']);parked=true;state.confirm=null;draw();
     targets['profile.save']();targets['profile.save']();assert.equal(changes,1);
+    for(const locked of ['readFailure','memoryOnly']){
+        const oldSave=targets['profile.save'];
+        oldSave();ui.settings[locked]=true;oldSave();draw();
+        assert(!targets['profile.save']&&!state.confirm);assert.equal(changes,1);
+        ui.settings[locked]=false;draw();
+    }
     for(const id of ['duplicate','rename','backup']){
         targets['profile.'+id]();assert.equal(state.mode,id);targets['profile.back']();assert(!state.mode);
     }

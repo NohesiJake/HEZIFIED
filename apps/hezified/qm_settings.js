@@ -1,4 +1,5 @@
 'use strict';
+const SettingsAccess=require('./hz_settings_access');
 const Units=require('./hz_units');
 
 /**
@@ -150,6 +151,10 @@ function cards(ui, groupShown, probe) {
         if (s.key==='clusterTheme7' && (platform==='ID8'||(quick&&platform!=='ID7')))return;
         if (platform==='ID7' && /^(clusterMode|clusterLayout|clusterBg)$/.test(s.key)) return;
         if (s.key === 'statsShare') return;
+        if (st.readFailure && s.key==='hezifiedActive') {
+            out.push({kind:'diag',label:s.label,value:SettingsAccess.lock(st)});
+            return;
+        }
         if (!active(ui) && s.key!=='hezifiedActive' && s.key!=='stopAll') {
             if (!expertHidden(ui,s)) out.push({kind:'inactive',s});
             return;
@@ -186,8 +191,8 @@ function cards(ui, groupShown, probe) {
     if((group==='Screen & units'||quick)&&ui.openUnits)
         out.unshift({kind:'link',key:'units',label:'Measurements · '+Units.preset(st),value:'USA, Metric, Custom and performance splits'});
     if(group==='Appearance' && ui.openStudio){
-        if(ui.presentationEdit()&&!st.memoryOnly)out.unshift({kind:'link',label:'Dashboard designer',value:'Vector and Halo · preview before saving',key:'studio'});
-        else out.unshift({kind:'diag',label:'Dashboard designer',value:'Park before editing a dashboard'});
+        if(ui.presentationEdit()&&!SettingsAccess.lock(st))out.unshift({kind:'link',label:'Dashboard designer',value:'Vector and Halo · preview before saving',key:'studio'});
+        else out.unshift({kind:'diag',label:'Dashboard designer',value:SettingsAccess.lock(st)||'Park before editing a dashboard'});
     }
     if (group==='Appearance' && ui.openProfiles)
         out.unshift({kind:'link',label:'Driver profiles',value:'Save, switch or restore your layout',key:'profiles'});
@@ -386,7 +391,7 @@ function drawSettings(cv, t, G, ui, lay) {
                 if (c.key==='clusterDetails') { S.clusterHelp=false; S.clusterDetails=true; S.clusterAction=''; }
                 else if (c.key==='factory') { S.clusterAction=ui.restoreCluster && ui.restoreCluster(); S.clusterActionUntil=Date.now()+5000; S.clusterHelp=false; S.clusterDetails=true; }
                 else if(c.key==='units')ui.openUnits();
-                else if (c.key==='studio') ui.openStudio();
+                else if (c.key==='studio') { if(ui.presentationEdit()&&!SettingsAccess.lock(st))ui.openStudio(); }
                 else if (c.key==='profiles') ui.openProfiles();
                 else ui.openHealth(c.key);
             },'set.'+c.key);

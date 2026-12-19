@@ -136,6 +136,8 @@ function system(m) {
             Number.isSafeInteger(m.timers)?quantity(m.timers,'tracked app timer'):'Timer count unavailable'],
         ['Software events',known?quantity(errors,'error')+'   /   '+quantity(counts.WARNING,'warning'):'Unknown',
             errors||counts.WARNING?'See Developer & Support':'Current session',errors>0?'error':counts.WARNING>0?'limited':'unknown'],
+        m.readFailure?['Settings','Settings locked','Unreadable file. Keep it for recovery.','error']:
+            m.memoryOnly?['Settings','Temporary settings','Changes will not be saved.','limited']:
         ['Settings',m.settingsIssue?'Review settings':m.settingsIssue===false?'No issue reported':'Unknown',
             m.settingsIssue?'Check saved choices in System':'See Help for restoration',m.settingsIssue?'limited':'unknown'],
         ['Cluster renderer',status==='Inactive'?'Inactive':d.connected?'Connected':d.phase==='incompatible'?'Incompatible':d.phase==='quarantine'?'Protection active':d.phase==='missing'?'Client missing':d.phase==='failed'?'Unavailable':

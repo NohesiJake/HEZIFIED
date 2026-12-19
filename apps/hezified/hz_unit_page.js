@@ -1,10 +1,11 @@
 'use strict';
+const SettingsAccess=require('./hz_settings_access');
 const U=require('./hz_units');
 const labels=['Speed','Temperature','Pressure','Power','Torque','Distance','Short distance','Fuel volume','Consumption','Mass','Airflow','Mixture'];
 function draw(cv,state,ui,lay,render,close,alive){
     const st=ui.settings,W=lay.W||1600,y=lay.top+14,H=lay.bottom-y-12;
     const white='#f0f6ff',muted='#afc7df',blue='#75ceff',off='#152842';
-    const ok=()=>alive()&&ui.presentationEdit()===true&&!st.memoryOnly&&!st.readFailure;
+    const ok=()=>alive()&&ui.presentationEdit()===true&&!SettingsAccess.lock(st);
     const step=++state.step;
     function label(s,x,cy,w,n,color){
         const opt={align:'center',font:'bold'};
@@ -52,6 +53,6 @@ function draw(cv,state,ui,lay,render,close,alive){
         });
         foot='Tap a unit to change it. USA and Metric reset gauge overrides. AFR shows Lambda × 14.7 for every blend.';
     }
-    label(!ok()&&!state.times?'Park to edit. Settings storage must be available.':state.note||foot,W/2,y+H-26,W-74,17,muted);
+    label(!ok()&&!state.times?SettingsAccess.lock(st)||'Park to edit.':state.note||foot,W/2,y+H-26,W-74,17,muted);
 }
 module.exports={draw};
