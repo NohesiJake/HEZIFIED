@@ -139,12 +139,26 @@ class Settings {
      * In the class: hu-stub.js and test_runtime.js run this class on its own, cut from this file.
      */
     static writeWhole(file, text) {
-        const tmp = file + '.' + process.pid + '.tmp';
+        const tmp = file + '.' + process.pid + '.' + Date.now() + '.tmp';
         // flushed to the disk before the rename (and the folder after it), so a power cut right after a save
         // leaves the old settings or the new ones, never an empty file (QM)
-        const fd = fs.openSync(tmp, 'w', 0o644);
-        try { const b = Buffer.from(String(text), 'utf8'); let o = 0; while (o < b.length) o += fs.writeSync(fd, b, o, b.length - o); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
-        fs.renameSync(tmp, file);
+        const fd = fs.openSync(tmp, 'wx', 0o644);
+        try {
+            try {
+                const bytes = Buffer.from(String(text), 'utf8');
+                let offset = 0;
+                while (offset < bytes.length) {
+                    const n = fs.writeSync(fd, bytes, offset, bytes.length - offset);
+                    if (!n) throw new Error('Incomplete settings write');
+                    offset += n;
+                }
+                fs.fsyncSync(fd);
+            } finally { fs.closeSync(fd); }
+            fs.renameSync(tmp, file);
+        } catch (e) {
+            try { fs.unlinkSync(tmp); } catch (_) { /* keep the original failure */ }
+            throw e;
+        }
         try { const d = fs.openSync(path.dirname(file), 'r'); try { fs.fsyncSync(d); } finally { fs.closeSync(d); } } catch (e) { /* the file is flushed */ }
     }
 
@@ -176,7 +190,8 @@ class Settings {
             if (!Object.prototype.hasOwnProperty.call(out, k)) { out[k] = item.default; continue; }
             if (item.aliases && typeof out[k] === 'string' && Object.prototype.hasOwnProperty.call(item.aliases, out[k])) out[k] = item.aliases[out[k]];
             if ((item.type === 'choice' && !item.options.some(x => x[0] === out[k])) ||
-                (item.type === 'number' && (!Number.isFinite(out[k]) || (item.steps && !item.steps.includes(out[k])))) ||
+                (item.type === 'number' && (!Number.isFinite(out[k]) || (item.steps && !item.steps.includes(out[k])) ||
+                    (item.min != null && out[k] < item.min) || (item.max != null && out[k] > item.max))) ||
                 (item.type === 'bool' && typeof out[k] !== 'boolean')) {
                 this.invalidSettings = true;
                 out[k] = k === 'hezifiedActive' ? false : item.default;
@@ -189,6 +204,7 @@ class Settings {
         this.readFailure = false;
         this.backupSaved = false;
         try {
+            if (fs.statSync(this.file).size > 4 * 1024 * 1024) throw new Error('Oversized settings');
             raw = fs.readFileSync(this.file);
             const text = raw.toString('utf8');
             // Replacement characters otherwise make damaged JSON look valid on reload.
@@ -260,10 +276,15 @@ class Settings {
      */
     history() {
         if (this._hist) return this._hist;
-        try { this._hist = JSON.parse(fs.readFileSync(this.histFile, 'utf8')); } catch (e) { this._hist = []; }
+        try {
+            if (fs.statSync(this.histFile).size > 16 * 1024 * 1024) throw new Error('Oversized history');
+            const bytes = fs.readFileSync(this.histFile), text = bytes.toString('utf8');
+            if (!Buffer.from(text, 'utf8').equals(bytes)) throw new Error('History encoding');
+            this._hist = JSON.parse(text.replace(/^\ufeff/, ''));
+        } catch (_) { this._hist = []; }
         if (!Array.isArray(this._hist)) this._hist = [];
         this._hist = this._hist.slice(0, 10).filter(e => {
-            if (!e || !Array.isArray(e.changes)) return false;
+            if (!e || !Array.isArray(e.changes) || (e.by !== undefined && typeof e.by !== 'string')) return false;
             try { e.before = this._clean(e.before); } catch (_) { return false; }
             e.changes = e.changes.filter(c => c && typeof c.key === 'string' && c.key !== 'demo' && c.key !== 'vehicleSession' && this._recordable(c.key));
             return e.changes.length > 0;
@@ -287,7 +308,13 @@ class Settings {
             h.unshift({ at: now, by, changes, before: JSON.parse(JSON.stringify(this.values)) });
             h.splice(10);
         }
-        try { Settings.writeWhole(this.histFile, JSON.stringify(h)); } catch (e) { log.warn('settings history: ' + e); }
+        try {
+            Settings.writeWhole(this.histFile, JSON.stringify(h));
+            this.historyFailure = false;
+        } catch (_) {
+            this.historyFailure = true;
+            log.warn('Settings history write failed.');
+        }
     }
     /** Every setting to `values` at once (a rollback, a reset), the settings before it kept in the history first. */
     _replace(values, by) {

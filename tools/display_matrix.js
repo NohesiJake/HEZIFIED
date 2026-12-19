@@ -30,6 +30,14 @@ function check(cv,name){
     return boxes;
 }
 function store(cv,name){
+    // Composite the transparent HUD onto a separate dark preview only.
+    // Preserve the raw alpha image used by the regression gallery.
+    if (name.startsWith('hud-') && scenario==='dme-clr') {
+        const preview=new Canvas(cv.w,cv.h);
+        preview.clear('#050a12');
+        preview.drawImage(cv.d,cv.w,cv.h,0,0,cv.w,cv.h);
+        fs.writeFileSync(path.join(out,'dark-'+name+'.png'),preview.png());
+    }
     const png=cv.png();
     assert(png.length>500 && png.readUInt32BE(16)===cv.w && png.readUInt32BE(20)===cv.h && cv.d.some((b,i)=>i%4!==3&&b>150),name);
     fs.writeFileSync(path.join(out,name+'.png'),png);count++;

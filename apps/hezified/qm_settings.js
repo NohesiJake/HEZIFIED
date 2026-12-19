@@ -33,6 +33,12 @@ const GROUP_OF = {
  * depends on the car), so a tap also shows the real one in the cabin.
  */
 const SWATCH = ['#ff8a1e', '#ffd21e', '#8ee03c', '#28d7a0', '#2ec9ff', '#2f6bff', '#8a52ff', '#d24bff', '#ff4fa3', '#ff2a2a', '#c8874a', '#f4f4f4'];
+// Choose high-contrast ink once, outside the drawing loop.
+const SWATCH_INK = SWATCH.map(colour => {
+    const lin = colour.slice(1, 7).match(/../g).map((c) => { const v = parseInt(c, 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+    return lum > 0.179 ? '#000000' : '#ffffff';
+});
 
 // The short menu is a view of the same settings. Never reset a hidden preference.
 const SIMPLE = {
@@ -114,6 +120,7 @@ for (const k of ["secondaryAccent", "gaugeNeedle", "gaugeOutline", "rpmBarColor"
 for (const k of PRESENTATION) NEW_OF_KEY[k]='Appearance';
 NEW_OF_KEY.logQuality='Recording';
 const ClusterPage = require('./hz_cluster_page');
+const parkNote = (ui,text) => SettingsAccess.lock(ui.settings) || (active(ui) && ui.presentationHint && ui.presentationHint()) || text;
 const canEditPresentation = (ui) => active(ui) && typeof ui.presentationEdit === 'function' && ui.presentationEdit() === true;
 const groupOf = (s) => (s.key === 'clusterWidget' || /^cluster|^popup|^boostFx$/.test(s.key) ? (NEW_OF_KEY[s.key] || 'Cluster') : NEW_OF_KEY[s.key] || NEW_OF[oldGroupOf(s)] || 'System');
 const active = ui => ui.settings.get('hezifiedActive')!==false;
@@ -218,10 +225,10 @@ function cards(ui, groupShown, probe, simple) {
         out.unshift({kind:'link',key:'units',label:'Measurements · '+Units.preset(st),value:'USA, Metric, Custom and performance splits'});
     if(group==='Appearance' && ui.openStudio){
         if(ui.presentationEdit()&&!SettingsAccess.lock(st))out.unshift({kind:'link',label:'Dashboard designer',value:'Vector and Halo · preview before saving',key:'studio'});
-        else out.unshift({kind:'diag',key:'studio',label:'Dashboard designer',value:SettingsAccess.lock(st)||'Park before editing a dashboard'});
+        else out.unshift({kind:'diag',key:'studio',label:'Dashboard designer',value:parkNote(ui,'Park before editing a dashboard')});
     }
     if (group==='Appearance' && ui.openProfiles)
-        out.unshift({kind:'link',label:'Driver profiles',value:'Save, switch or restore your layout',key:'profiles'});
+        out.unshift({kind:'link',label:'Driver profiles',value:canEditPresentation(ui)?'Save, switch or restore your layout':parkNote(ui,'Park to edit profiles'),key:'profiles'});
     if ((group==='Appearance' || quick) && ui.openHealth)
         out.unshift({kind:'link',label:'Getting started',value:'Dashboard, cluster and missing data',key:'help'});
     if (group==='System' || group==='Diagnostics') {
@@ -381,6 +388,7 @@ function drawSettings(cv, t, G, ui, lay) {
     }
     cv.text(S.group.toUpperCase(), rx + 26, top + 42, 28, CREAM, { font: 'bold', spacing: 0.1 });
     const desc=st.writeFailure?'Changes not saved. Check storage before restarting.':
+        st.historyFailure?'History not saved. Check storage before restarting.':
         S.group==='Cluster'||S.group==='HUD'?'For safety, enable output again after each restart.':
         simple?SIMPLE_DESC[S.group]:DESC[S.group];
     if (desc) cv.text(fit(cv,desc,16,rw-260,{}),rx+26,top+66,16,st.writeFailure?'#ffbe54':DIM);
@@ -517,12 +525,12 @@ function drawSettings(cv, t, G, ui, lay) {
         }
         if (c.kind === 'presentationLocked') {
             cv.text(fit(cv, c.s.label, 16, w - 36, { font: 'bold' }), x + 18, y + mid + 27, 16, DIM, { font: 'bold' });
-            cv.text('Park to edit', x + 18, y + mid + 48, 14, DIM);
+            cv.text(parkNote(ui,'Park to edit'), x + 18, y + mid + 48, 14, DIM);
             return;
         }
         if (c.kind === 'currentReset') {
             cv.text('Reset current layout',x+18,y+27,18,CREAM,{font:'bold'});
-            cv.text(canEditPresentation(ui)?'Layout gauges, scales and colors':'Park to edit',x+18,y+49,14,DIM);
+            cv.text(canEditPresentation(ui)?'Layout gauges, scales and colors':parkNote(ui,'Park to edit'),x+18,y+49,14,DIM);
             if (canEditPresentation(ui)) target(cv,x,y,w,h,()=>{
                 if (!canEditPresentation(ui)) return;
                 const suffix=st.get('playLayout');
@@ -533,7 +541,7 @@ function drawSettings(cv, t, G, ui, lay) {
         if (c.kind === 'presentationReset') {
             const confirm = ui.state.confirmResetUntil > Date.now();
             cv.text(confirm?'Confirm reset of all layouts':'Restore presentation defaults', x + 18, y + 27, 18, CREAM, { font: 'bold' });
-            cv.text(canEditPresentation(ui) ? confirm?'Press again within 5 seconds':'Both slots, colors, alerts and profiles' : 'Park to edit', x + 18, y + 49, 14, DIM);
+            cv.text(canEditPresentation(ui) ? confirm?'Press again within 5 seconds':'Both slots, colors, alerts and profiles' : parkNote(ui,'Park to edit'), x + 18, y + 49, 14, DIM);
             if (canEditPresentation(ui)) target(cv, x, y, w, h, () => {
                 if (!canEditPresentation(ui)) return;
                 if (!confirm || !(ui.state.confirmResetUntil>Date.now())) { ui.state.confirmResetUntil=Date.now()+5000; return; }
@@ -598,7 +606,7 @@ function drawSettings(cv, t, G, ui, lay) {
                 const sx = x + 18 + k * (sw + sg), sel = v === k + 1;
                 if (sel) cv.roundRect(sx - 4, sy - 4, sw + 8, sh + 8, 10, '#ffffff');
                 cv.roundRect(sx, sy, sw, sh, 7, SWATCH[k]);
-                cv.text(String(k + 1), sx + sw / 2, sy + sh / 2 + 7, 18, k === 11 || k === 1 ? '#101010' : '#ffffff', { align: 'center', font: 'bold' });
+                cv.text(String(k + 1), sx + sw / 2, sy + sh / 2 + 7, 18, SWATCH_INK[k], { align: 'center', font: 'bold' });
                 target(cv, sx - 4, sy - 4, sw + 8, sh + 8, () => { if (!active(ui)) return; st.set(s.key, String(k + 1), 'user'); if (ui.ambient && ui.ambient.preview) ui.ambient.preview(k + 1); }, 'set.col.' + s.key + '.' + k, 8, 0, null, sel);
             }
             return;

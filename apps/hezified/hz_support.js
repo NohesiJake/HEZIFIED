@@ -242,7 +242,7 @@ function developer(cv,ui,x,y,w,h,off){
         i===3 && (s.counts.CRITICAL||s.counts.ERROR)?red:j?dim:white,cw/2-10)));
     label(info.note,24,203,17,info.writable?blue:warn,cw*.48);
     const live=canEdit(), lock=!live||info.busy;
-    label(live?'Software events only. Newest events first.':'Park to manage reports.',24,230,15,live?dim:warn,cw*.48);
+    label(live?'Software events only. Newest events first.':(ui.presentationHint && ui.presentationHint())||'Park to manage reports.',24,230,15,live?dim:warn,cw*.48);
     const b=(cw-30)/4, xx=i=>24+(b+10)*i,first=foot-56;
     button('health','QUICK REPORT',xx(2),188,b,()=>{
         if(!canEdit())return;

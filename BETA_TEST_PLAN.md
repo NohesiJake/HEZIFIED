@@ -1,4 +1,4 @@
-# HEZIFIED 0.5.2-DEV04 qualification plan
+# HEZIFIED 0.5.3-DEV05 qualification plan
 
 Verify the exact source revision and release label. No installation or physical session is authorized here. Suspend DEV02 vehicle testing because its Clear All action lacks the motion interlock. Do not install the review branch. The checks below require a separately approved candidate and session.
 
@@ -11,13 +11,13 @@ Verify the exact source revision and release label. No installation or physical 
 
 ## ID7 retest requiring separate authorization
 
-- [ ] Stationary only. Confirm build 0.5.2-DEV04 and factory instruments first. Keep diagnostic controls disarmed. In a vehicle session explicitly select TWIN PRO under ID7 whole cluster design. Check that the TWIN PRO title and left gauge bars clear the native Back column on the center display. Also check the PHANTOM inset.
+- [ ] Stationary only. Confirm build 0.5.3-DEV05 and factory instruments first. Keep diagnostic controls disarmed. In a vehicle session explicitly select TWIN PRO under ID7 whole cluster design. Check that the TWIN PRO title and left gauge bars clear the native Back column on the center display. Also check the PHANTOM inset.
 - [ ] In Developer & Support open Cluster Diagnostics. Record only the sanitized software report. Compare the panel offer, all three availability flags, target owner, shown layer count and actual display. If a core signal is unavailable, leave the panel inactive.
 - [ ] Verify factory warnings remain visible and the factory display returns when selected. Stop at any loss of factory information. Test the separate compact map widget with the factory design selected only when safe. Do not force ownership or simulate vehicle faults.
 
 ## ID8 retest requiring separate authorization
 
-- [ ] Confirm build 0.5.2-DEV04 and the saved units. Check that the G80 side rail leaves the full dashboard title visible. Keep vehicle controls disarmed.
+- [ ] Confirm build 0.5.3-DEV05 and the saved units. Check that the G80 side rail leaves the full dashboard title visible. Keep vehicle controls disarmed.
 - [ ] In a stationary vehicle session, check Support with cluster output off. For a separate widget check, use Cluster & HUD and the cluster widget menu when menu mode is selected. Check target and layer acknowledgements against the visible result. ID8 has no full-panel target.
 
 ## Readouts on both platforms
@@ -57,3 +57,12 @@ Pending separate owner authorization, actual hardware identification, compatible
 Keep prior release files and settings backups separate. For source recovery, verify the bundle in an existing repository using git bundle verify followed by its path. Inspect its recorded snapshot refs and verify the candidate and all preserved tips in a separate bare repository as specified in [the release checklist](release/CHECKLIST.md). Run offline validation again. Never ship the bundle or source ZIP to the vehicle. Preserve the existing installation, subscription and last qualified settings. A customer recovery needs a separately approved higher numeric version.
 
 Before any approved live reads, verify the isolated session and absence of real application traffic. Change the next-launch session deliberately, then restart and confirm all actuator/renderer activation settings are ineffective until explicitly chosen. Keep prior app settings and recovery references.
+
+## DEV05 additions for a separately authorized stationary session
+
+- [ ] Start from the approved 0.5.2 installation. Record the existing source, version, colors, profile, units and layout. Preserve backups. Verify the exact approved package and dependencies before any update.
+- [ ] Check one tile after an in-place upgrade and after the next authorized update. Stop for duplicate tiles, lost preferences, missing dependencies or changed vehicle permissions.
+- [ ] Toggle the menu repeatedly. Restore a prior preference and verify the current menu and pause state remain unchanged. Visit Appearance with unavailable speed and again with valid zero speed.
+- [ ] Pause on Datalogger. Verify the old trace disappears. Resume and check only fresh data appears. Check all twelve faces including VECTOR and HALO. Expect unavailable oil pressure, KNOCK and KR AVG.
+- [ ] With optional outputs off first, check the selected profile and shared holds. Only with explicit permission enable one display at a time. Verify actual pixels, BMW priority, normal restoration, pause and restart. Keep Stop All available. Record symptoms without identifying data.
+- [ ] Stop for a lost warning, obscured factory content, delayed output or unexplained control behavior. Release HEZIFIED requests, verify factory restoration and keep the vehicle parked. No fault clearing or write tests.

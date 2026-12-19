@@ -2,7 +2,7 @@
 
 Windows: run Launch-HEZIFIED-Simulator.cmd. In a repository checkout first run python kit/tools/build.py --preview-only hezified. The standalone simulator package has an already-staged software runtime, so it only needs the existing Node.js installation. The launcher opens a local browser window. If it prints a URL without opening the browser, open that loopback URL.
 
-## Offline DEV04 readings
+## Offline DEV05 readings
 
 Select **Main dashboard** and choose **Synthetic DME**. The default is unqualified with no oil pressure or knock data. Try SET, CLR, positive mean, Stale and Missing on any layout. SET is a sampled condition. The signed mean is shown in degrees. A zero mean cannot rule out retard on one cylinder. These synthetic display examples never authorize a query. Both B58 and S58 profiles are disabled in production.
 

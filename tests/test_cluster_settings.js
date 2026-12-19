@@ -29,6 +29,7 @@ function check(platform,W,H) {
     const draw=(imageName)=>{
         frames++;taps={};strings=[];
         const cv=new Canvas(W,H),drawText=cv.text;
+        cv.clear('#050a12');
         cv.text=function(v,x,y,size,c,opt={}) {
             v=String(v);strings.push(v);
             const width=cv.textWidth(v,size,opt);
@@ -116,6 +117,9 @@ function check(platform,W,H) {
     ui.openStudio=()=>{studio++;};
     ui.state.group='Appearance';ui.state.page=0;draw();
     const oldDesigner=taps['set.studio'];assert(oldDesigner);
+    edit=false;ui.presentationHint=()=> 'Waiting for vehicle speed';draw();
+    assert(has('Waiting for vehicle speed') && !has('Park to edit'));
+    delete ui.presentationHint;edit=true;draw();
     ui.settings.readFailure=true;oldDesigner();draw('unreadable');
     assert.equal(studio,0,'old controls must recheck storage');
     assert(!taps['set.studio']&&has('Saved settings unreadable'));
@@ -148,6 +152,7 @@ function check(platform,W,H) {
     assert(taps['set.hud'] && taps['set.hudShift'] && !taps['set.hudLogo']);
     tap('set.hud');draw();assert(taps['set.v.0']);
     tap('set.advanced');draw('advanced');
+    tap('set.g.1');draw('styles');tap('set.g.9');draw();
     assert(!ui.state.pick && has('Simple settings') && taps['set.developer'] && taps['set.hudLogo']);
     assert.deepStrictEqual(prefs,Object.assign({},original,{advanced:true}));
     ui.state={};draw();assert(taps['set.developer'],'saved Advanced mode lost');

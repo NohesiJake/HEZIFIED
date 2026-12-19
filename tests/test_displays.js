@@ -414,6 +414,22 @@ function testDeliveryEvidence() {
         h.cr.target(name,'shown','us');h.step();
     }
     assert(h.app.health().ok);assert.equal(h.app.diagnostics().hudPhase,'shown');
+    const realTime=process.hrtime;
+    try {
+        process.hrtime=()=>[Math.floor(time/1000),(time%1000)*1000000];
+        const socket=new EventEmitter(), count=h.cr.created.length;
+        h.cr.sock=socket; h.cr.blocked=true;h.step();h.step(5000);
+        assert.equal(h.app.diagnostics().phase,'shown');
+        socket.emit('drain');h.step();h.step(12000);
+        assert.equal(h.app.diagnostics().phase,'shown','a drain resets the observation window');
+        h.step(3100);
+        const stalled=h.app.diagnostics();
+        assert.equal(stalled.phase,'stalled');assert.equal(stalled.hudPhase,'stalled');
+        assert(!stalled.shown&&!stalled.targetShown&&!h.app.health().ok);
+        assert.equal(h.cr.created.length,count);assert.equal(socket.listenerCount('drain'),1);
+        h.cr.blocked=false;socket.emit('drain');h.step();
+        assert.equal(h.app.diagnostics().phase,'shown');assert(h.app.health().ok);
+    } finally {process.hrtime=realTime;}
     h.cr.target('widget','parked','none');
     const n=h.cr.created.length;
     for(let j=0;j<5;j++)h.step(65000);

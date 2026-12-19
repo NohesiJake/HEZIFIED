@@ -32,7 +32,7 @@ New installations use USA display units and gasoline-equivalent AFR (raw Lambda 
 
 ETHANOL is engine-reported. Engine ethanol needs credible engine data. Initial zero alone is inconclusive. Fuel mix entries and simulated port injection are not sensor measurements. No direct external MOTIV/ReFlex feed, verified port-injection duty, independent oil pressure, battery voltage, per-cylinder timing correction or complete rail pressure target suite is claimed.
 
-Oil pressure, KNOCK and KR AVG have no approved production DME profile in DEV04. Signal Health distinguishes unqualified software and insufficient capacity. See [DME evidence and qualification](DME-CHANNELS.md) and [reply compatibility](REPLY-FORMATS.md).
+Oil pressure, KNOCK and KR AVG have no approved production DME profile in DEV05. Signal Health distinguishes unqualified software and insufficient capacity. See [DME evidence and qualification](DME-CHANNELS.md) and [reply compatibility](REPLY-FORMATS.md).
 
 ## Registered groups
 

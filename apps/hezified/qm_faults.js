@@ -255,7 +255,7 @@ function infoTiles(cv, x, y, w, h, title, items, foot, footColor) {
         cv.text(UI.trim(cv, it[0], 17, tw - 36, UI.FONT.label), tx + 23, ty + th / 2 - 2, 17, U.text, UI.FONT.label);
         cv.text(UI.trim(cv, it[1], 14, tw - 32), tx + 16, ty + th / 2 + 20, 14, U.dim);
     });
-    if (foot) cv.text(foot, x + w / 2, y + h - 22, 18, footColor || '#5a5e66', { align: 'center', font: 'bold', spacing: 0.3 });
+    if (foot) cv.text(foot, x + w / 2, y + h - 22, 18, footColor || '#9eb4c6', { align: 'center', font: 'bold', spacing: 0.3 });
 }
 const panel = UI.panel;
 function button(cv, x, y, w, h, text, fill, tc, run, key) {

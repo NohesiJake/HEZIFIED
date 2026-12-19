@@ -62,17 +62,18 @@ class Cabin {
         this.settings.onChange((k) => { if (/^cabin(?!Known|Fails)/.test(k)) { this.key = ''; this.boostStep = -1; this.tick(); } });
         // the Christmas easter egg's lights ready before it is needed: with no lights known yet, find them once, 30 s
         // after the start (reads only), so the red and white starts with the animation, not seconds after it
-        const pre = setTimeout(() => {
+        this.pre = setTimeout(() => {
+            if (this.stopped) return;
             const known = this.settings.get('cabinKnown');
             if (this.settings.get('cabinXmas') !== false && !(Array.isArray(known) && known.length)) this.ensure();
         }, 30000);
-        if (pre.unref) pre.unref();
+        if (this.pre.unref) this.pre.unref();
     }
     mode() { return this.settings.get('cabinMode') || 'off'; }
 
     /* the light modules: the link and the lights, made the first time a mode is picked (nothing sent before) */
     ensure() {
-        if (this.lights || this.starting) return;
+        if (this.stopped || this.lights || this.starting) return;
         // the diagnostic link opened first (its proxy: init), then the lights on it
         this.starting = true;
         const d = new Diag(this.signals, this.log);
@@ -80,22 +81,25 @@ class Cabin {
         d.init().then(() => { this.starting = false; this._lightsOn(d); }, (e) => { this.starting = false; this.log.warn('cabin: link: ' + (e && e.message || e)); });
     }
     _lightsOn(d) {
+        if (this.stopped) return;
         const known = this.settings.get('cabinKnown'), fails = Number(this.settings.get('cabinFails')) || 0;
         this.lights = new Lights({ diag: d, log: this.log, known: Array.isArray(known) ? known : null, writeFirst: fails >= 2 });
         this.lights.on('found', (l) => {
+            if (this.stopped) return;
             this.found = true;
             try { this.settings.set('cabinKnown', l.map((x) => ({ bus: x.bus, nad: x.nad, loc: x.loc, name: x.name, part: x.part, x: x.x, y: x.y, blind: !!x.blind }))); } catch (e) { /* kept for this run */ }
         });
         // lights known from an earlier start: used at once (a colour goes out straight away), read again later, as
         // the reads hold the gateway for seconds; none known yet: read now
-        const go = () => { this.finding = true; this.lights.find().then((l) => {
+        const go = () => { if (this.stopped) return; this.finding = true; this.lights.find().then((l) => {
             this.finding = false;
+            if (this.stopped) return;
             const n = (l && l.length) || 0;
             this.settings.set('cabinFails', n ? 0 : fails + 1);
             this.log.info('cabin: ' + n + ' light modules');
             this.key = ''; this.tick();
         }, (e) => { this.finding = false; this.log.warn('cabin: find: ' + (e && e.message || e)); }); };
-        if (Array.isArray(known) && known.length) setTimeout(go, 15000); else go();
+        if (Array.isArray(known) && known.length) this.later = setTimeout(go, 15000); else go();
         this.key = ''; this.tick();          // (known lights: the colour asked for goes out now)
     }
 
@@ -130,6 +134,7 @@ class Cabin {
     }
 
     tick() {
+        if (this.stopped) return;
         require('./amb_lin').setOrder(this.settings.get('cabinOrder'));     // (red showing as blue: 'bgr')
         if (this.xmasUntil) {
             if (Date.now() < this.xmasUntil) {
@@ -180,8 +185,15 @@ class Cabin {
         if (L.held) return 'Paused while the light show or the fault scan use the link';
         return n + (L.blind ? ' light groups' : ' light modules') + ' · ' + (S.moves(L.scene) ? 'moving, ' + L.rate.toFixed(1) + ' writes/s' : 'still colour (renewed every 40 s)');
     }
-    lookAgain() { if (this.lights && !this.finding) { this.finding = true; this.lights.find({ force: true }).then(() => { this.finding = false; this.key = ''; }, () => { this.finding = false; }); } }
-    stop() { clearInterval(this.timer); if (this.lights) { if (this.ours) this.lights.carColour(); this.lights.stop(); } }
+    lookAgain() { if (!this.stopped && this.lights && !this.finding) { this.finding = true; this.lights.find({ force: true }).then(() => { this.finding = false; this.key = ''; }, () => { this.finding = false; }); } }
+    stop() {
+        if (this.stopped) return;
+        this.stopped = true;
+        clearInterval(this.timer);
+        clearTimeout(this.pre);
+        clearTimeout(this.later);
+        if (this.lights) { if (this.ours) this.lights.carColour(); this.lights.stop(); }
+    }
 }
 
 module.exports = { Cabin, PALETTE, SWATCH, CABIN_WRITES, colourOf, hueRGB, hexOf };

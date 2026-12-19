@@ -261,7 +261,7 @@ Steering wheel | MHD map B (wheelMapB) | QM | "2" | [["1","Map 1"],["2","Map 2"]
 Internal | Ethanol in the tank now (mixNow) | QM | 10 | "number" | {"unit":"%"}
 Internal | Target ethanol (mixTarget) | QM | 30 | "number" | {"unit":"%"}
 Internal | Retired display preference (flipLong) | QM | false | "bool" | —
-System | Show all settings (also the rarely used ones) (advanced) | QM | false | "bool" | —
+System | Advanced settings menu (shows every option) (advanced) | QM | false | "bool" | —
 System | Speed display rate (speedRate) | QM | 10 | [3,5,10,15,30,60] | {"when":{"advanced":true},"unit":"fps","reset":1}
 System | Screen layout (layout) | QM | "full" | [["full","Full screen"],["standard","Standard"]] | —
 System | Renderer (renderer) | QM | "auto" | [["auto","GPU 60 fps (default)"],["software","Software"]] | —

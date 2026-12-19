@@ -689,6 +689,8 @@
     },
     {
       "key": "mixNow",
+      "min": 0,
+      "max": 100,
       "label": "Ethanol in the tank now",
       "type": "number",
       "unit": "%",
@@ -697,6 +699,8 @@
     },
     {
       "key": "mixTarget",
+      "min": 0,
+      "max": 100,
       "label": "Target ethanol",
       "type": "number",
       "unit": "%",

@@ -21,6 +21,14 @@ class StoreFloor(unittest.TestCase):
         with patch.object(gate, "files", return_value={gate.SPEC}), patch.object(gate, "commit", side_effect=lambda rev: rev):
             self.assertEqual(gate.baselines("stable"), ["stable", gate.DEV02, gate.DEV03, gate.DEV04])
 
+    def test_menu_routes(self):
+        import re
+        for rel in ("README.md", "INSTALL.md", "TROUBLESHOOTING.md", "docs/DEBUG.md",
+                    "docs/GALLERY.md", "apps/hezified/hz_health.js", "apps/hezified/hz_cluster_page.js"):
+            text = (ROOT / rel).read_text(encoding="utf8")
+            self.assertNotRegex(text, re.compile(r"\bSettings\s*[→>]\s*(Developer & Support|System\b|Screen & units)", re.I), rel)
+            self.assertNotRegex(text, re.compile(r"\bSystem\s*[→>]\s*HEZIFIED active", re.I), rel)
+
     def test_installed_versions(self):
         spec = json.loads((ROOT / gate.SPEC).read_text("utf-8"))
         spec = dict(spec, version="0.4.2")

@@ -53,6 +53,6 @@ function draw(cv,state,ui,lay,render,close,alive){
         });
         foot='Tap a unit to change it. USA and Metric reset gauge overrides. AFR shows Lambda × 14.7 for every blend.';
     }
-    label(!ok()&&!state.times?SettingsAccess.lock(st)||'Park to edit.':state.note||foot,W/2,y+H-26,W-74,17,muted);
+    label(!ok()&&!state.times?SettingsAccess.lock(st)||(ui.presentationHint && ui.presentationHint())||'Park to edit.':state.note||foot,W/2,y+H-26,W-74,17,muted);
 }
 module.exports={draw};

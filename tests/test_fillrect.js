@@ -18,4 +18,17 @@ for(let i=0;i<3000;i++){
     }
     assert.deepStrictEqual(a.d,b.d,'fill '+i);
 }
-console.log('3,000 rectangle sequences matched scalar rows');
+const original=Canvas.noFast;
+try {
+    for(let i=0;i<360;i++){
+        const draw=c=>{
+            c.arc(rndX,rndY,inner,outer,i%240,120+i%280,[222,87,145,i%3?255:171]);
+            c.text('RPM '+i,randX,randY,10+i%32,'#aaffff',{font:'bold'});
+        };
+        const rndX=rnd(80)-4,rndY=rnd(50)-5,inner=rnd(15),outer=inner+1+rnd(24),randX=rnd(32)-8.5,randY=rnd(55)+.25;
+        Canvas.noFast=null;draw(a);
+        Canvas.noFast={arc:true,glyph:true};draw(b);
+        assert.deepStrictEqual(a.d,b.d,'arc and glyph '+i);
+    }
+} finally { Canvas.noFast=original; }
+console.log('3,000 rectangle sequences and 360 arc/text frames matched reference paths');

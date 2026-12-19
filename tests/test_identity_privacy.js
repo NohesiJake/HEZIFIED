@@ -95,7 +95,11 @@ async function check(){
     assert(body.split('\n').filter(s=>s.includes('[identity omitted]')).length>=2*variants.length);
     const boot=new SafeBoot(dir);
     const escaped=Array.from(marker,c=>'%'+c.charCodeAt(0).toString(16)).join('');
-    for(const v of [escaped,'bad%xy '+escaped,escaped.toUpperCase()]){
+    const extra=[marker.split('').join('.'),marker.split('').join('_'),marker.slice(0,7)+'\u200b'+marker.slice(7),
+        marker.replace(/[A-Z0-9]/g,c=>String.fromCharCode(c.charCodeAt(0)+0xfee0)),
+        Buffer.from(marker).toString('base64').replace(/=$/,''),
+        Array.from(marker,c=>'&#'+c.charCodeAt(0)+';').join('')];
+    for(const v of [escaped,'bad%xy '+escaped,escaped.toUpperCase(),...extra]){
         assert.equal(Privacy.safe(v),'[identity omitted]');
         boot.begin();boot.step(v);
         assert.equal(JSON.parse(fs.readFileSync(boot.file)).starting.step,'[identity omitted]');

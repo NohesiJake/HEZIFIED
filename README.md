@@ -1,138 +1,173 @@
 <p align="center">
-  <img src="apps/hezified/icon.png" alt="HEZIFIED icon" width="96">
+  <img src="apps/hezified/icon.png" alt="HEZIFIED blue H" width="76">
 </p>
 
-# HEZIFIED
+<h1 align="center">HEZIFIED</h1>
 
-A configurable dashboard, engine monitor and logger for BMW MGU head units with iDrive 7 or iDrive 8.
+<p align="center">
+  <strong>Dashboards, engine monitoring and data logging for BMW iDrive 7 and iDrive 8</strong><br>
+  12 dashboard layouts · 6 driver profiles · BMW MGU
+</p>
 
-**0.5.2-DEV04 is a supervised testing candidate.** It is pending physical qualification. Keep existing customer sources unchanged. Testing requires separate approval. See the [integration record and qualification limits](docs/DEV04-INTEGRATION.md) and [dashboard changes](docs/DASHBOARD-TELEMETRY.md). Keep the distributed DEV03 testing build separate and keep DEV02 vehicle testing suspended.
+<p align="center">
+  <a href="docs/GALLERY.md">Explore all 12 layouts</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="INSTALL.md">Updates</a> ·
+  <a href="#report-a-problem">Get help</a> ·
+  <a href="#desktop-simulator">Desktop simulator</a>
+</p>
 
-[Customer setup and updates](INSTALL.md) · [Test checklist](BETA_TEST_PLAN.md)
+![TWIN PRO on the iDrive 8 center display with paired RPM and MPH dials, gear, boost and engine readings](docs/dev05/lead.png)
 
-[Historical R02 gates](docs/RELEASE-042.md) · [Presentation controls](docs/ALPHA-040.md)
+*TWIN PRO on iDrive 8. All previews use simulated data. The vehicle app uses real readings only, with oil pressure and knock monitoring still disabled.*
 
-Open **Settings → Quick settings → Getting started** for guidance. New users see a short menu. Select **Advanced** below the sidebar for more options, including recording, gauges and Developer & Support. Choose **Simple settings** to return. Your saved choices remain in place when hidden. Users who previously enabled Show all settings start in Advanced.
+**0.5.3-DEV05 · Local development preview**<br>
+Keep your current Store source. The first customer release on `stable` is still pending. [Update guide](INSTALL.md) · [Parked test checklist](BETA_TEST_PLAN.md)
 
-All twelve dashboards share the essential readings and keep their own instruments, colors and gauge assignments. Use **Appearance → Driver profiles** for six saved configurations. Settings and profile changes remain local.
+> **DEV02 testers:** Keep vehicle testing of 0.5.0-DEV02 suspended. Its **Clear All** action lacks a motion interlock. [Read the safety notice](docs/DEV03.md).
 
-**Oil pressure, KNOCK and KR AVG show `--` on unqualified systems.** No B58 or S58 software is currently approved for these requests. Signal Health and Help explain the limits. The [desktop simulator](tools/simulator/README.md) can show synthetic examples. Keep existing installations on their current source.
+## Choose your dashboard
 
-This build opens the selected dashboard using vehicle data only. It separates center-screen operation from cluster and HUD delivery, adds live diagnostics and lets you pause HEZIFIED without issuing a shared Stop All command. Physical display visibility, warning priority and restoration still require stationary qualification.
+TWIN PRO puts engine speed and road speed side by side. For a single large tachometer, try RACE PRO. To see how boost changes over the last few seconds, open TRACE. VECTOR and HALO let you build a four-gauge layout around the numbers you watch most.
 
-[Historical 0.3.3 review and test results](docs/REPORT-033.md) · [Changes from beta.2](docs/CHANGELOG-033.md) · [Known issues](docs/KNOWN-033.md) · [Stationary test plan](docs/HARDWARE-033.md)
+| RACE PRO · Central tachometer | CIRCUIT · Boost, power and torque |
+| :--- | :--- |
+| [![RACE PRO with shift lights above a single dial](docs/dev05/racepro.png)](docs/dev05/racepro.png) | [![CIRCUIT with three vertical bars and peak markers](docs/dev05/circuit.png)](docs/dev05/circuit.png) |
+| **VECTOR · Horizontal RPM band** | **HALO · Circular RPM scale** |
+| [![VECTOR with four blue gauge bars around digital speed](docs/dev05/vector.png)](docs/dev05/vector.png) | [![HALO with four amber gauge cards and a central arc](docs/dev05/halo.png)](docs/dev05/halo.png) |
 
-![RACE PRO dashboard with simulated data](docs/screenshots/racepro.png)
+[**Compare all 12 dashboards →**](docs/GALLERY.md) · [iDrive 7 vs 8](docs/GALLERY.md#center-screens) · [Cluster and HUD](docs/GALLERY.md#cluster-and-hud)
 
-## First launch
+## Quick start
 
-HEZIFIED is active by default. Saved dashboard choices carry over. Synthetic inputs are available only in the desktop tools. Any startup sweep is decorative. The readings stay tied to available data. Missing readings show dashes. Vehicle controls and optional display requests need fresh grants after startup.
+While parked, open **Settings → Quick settings**. If you previously enabled **Show all settings**, you’ll start in Advanced. Choose **Simple settings** at the bottom of the sidebar for the shorter menu.
 
-- Open **Settings → System Health** to check startup, subscriptions, display state and recent software issues. **Signal Health** shows data age, provider availability and expected update intervals. **Help** explains common problems.
-- Open **Settings → Cluster → Diagnostics** for offered surfaces, reasons for waiting and layer acknowledgements. The center-screen GPU indicator cannot confirm cluster output.
-- On **iDrive 7**, the optional full panel requires a compatible target, fresh speed and RPM, and a valid gear. On **iDrive 8**, select the offered widget in the BMW cluster menu when using menu mode. Start with Compact. A full-panel design is exclusive to iDrive 7.
-- To release HEZIFIED display requests, choose **Settings → Cluster → Restore factory display** and verify the BMW display. To pause the app, choose **Settings → Quick settings → HEZIFIED active → Off**. This preserves presentation preferences. **Stop All** affects cooperating apps globally. See [coexistence limits](docs/COEXISTENCE-033.md).
+![Quick settings on iDrive 8 with layout, widget, measurement and help controls on one page](docs/dev05/quick.png)
 
-Keep optional outputs off until separately qualified. The [hardware plan](docs/HARDWARE-033.md) covers the X3 and G80 M3 individually. Do not use experimental overlays on the road.
+1. **Pick a layout.** Open **Dashboard layout**. Your selection returns on the next launch.
+2. **Choose units.** Open **Measurements** for USA, Metric or Custom. Fresh installs use mph, °F, psi, lb-ft and mechanical horsepower. Existing unit preferences carry over.
+3. **Make it yours.** In **Appearance → Dashboard designer**, preview VECTOR or HALO, choose the four readings, and adjust colors, ranges and warning markers. An 80 psi boost scale changes the dial range only.
+4. **Save a profile.** Use **Appearance → Driver profiles** to keep up to six configurations. Save your current choices before trying another setup.
 
-## Report a problem from the car
+**Advanced** opens the full menu, including detailed gauge controls, recording preferences, System and Developer & Support. Switching views leaves hidden settings intact. Older tips call this option **Show all settings**. [Compare the menus](docs/GALLERY.md#settings-and-support)
 
-While parked, open **Settings → Advanced → Developer & Support → Mark software issue**. Use **Quick report** for one photo or a local text QR, **Cluster report** for display issues, or **Full software report** for the numbered software record. After a restart, **Session · Next** retrieves earlier sessions. Check the build and session number before sharing.
+## Read the dashboard
 
-Logging is local by default. Software reports exclude vehicle readings and raw diagnostic data. They are separate from telemetry CSV files. **Export debug report** saves four files locally. Optional USB export requires an active app, a writable stick and the USB service. [Capture, privacy and deletion instructions](docs/DEBUG.md)
+Every center dashboard uses available vehicle data for actual and target boost, fuel pressure, air–fuel ratio, throttle, ethanol and temperatures. DEV04 replaced the old G-force selection with transmission temperature. It also steadies fast-changing digits for up to 200 ms. Bars, warnings and missing readings still update immediately.
+
+![TRACE showing actual boost, target, recent history, peak and four temperatures](docs/dev05/trace.png)
+
+On TRACE, **3.0 psi** is current boost, **3.2 psi** is the target and **30.0 psi** is an earlier peak. The graph shows the last eight seconds, so the peak can fall outside the visible trace.
+
+| On screen | What it means |
+| --- | --- |
+| **AFR 14.70** | Lambda 1.00 on the gasoline-equivalent scale. The display uses lambda × 14.7 even on ethanol blends. Select Lambda for the raw ratio. |
+| **0 or a negative reading** | A measured zero stays visible. Negative boost indicates vacuum. |
+| **`--`** | A value is missing, stale, outside the supported range or unavailable on this setup. Open **Settings → Car & safety → Signal Health** to check the source and age. |
+| **OIL PRESS, KNOCK, KR AVG** | These channels remain disabled for both B58 and S58 in DEV05. Expect dashes. The simulator can illustrate them with synthetic data. |
+
+[Dashboard readings](docs/DASHBOARD-TELEMETRY.md) · [Signal reference](docs/SIGNALS.md) · [Engine compatibility](docs/DME-CHANNELS.md)
+
+## Monitor and record
+
+Use **Live view** to inspect current signals, **Thermals** to follow temperature trends and **Fuel & ignition** to compare supported pressure and timing readings. **Sensors** helps explain which sources the car exposes.
+
+![Datalogger with channel presets, RPM, boost and AFR traces, an event marker and saved logs](docs/dev05/log.png)
+
+In **Datalogger**, choose channels before recording. Mark an event to find it later, then review the saved log or export a CSV. **Tune Analyser** shows run observations and data coverage. Display units and AFR preferences leave the underlying recorded values unchanged.
+
+[Explore the recording screen](docs/GALLERY.md#engine-monitoring) · [Settings reference](docs/SETTINGS.md)
+
+## Cluster and HUD
+
+The main dashboard works independently of the instrument cluster and head-up display. Optional displays require a compatible `cluster-render` service and an available display target. Physical visibility, warning priority and factory display restoration still require supervised verification.
+
+![iDrive 7 full-panel preview of TWIN PRO with paired dials](docs/dev05/id7.png)
+
+*TWIN PRO on the optional iDrive 7 panel. The [iDrive 8 gallery](docs/GALLERY.md#cluster-and-hud) shows how much fits in each widget.*
+
+| iDrive 8 · Compact widget | Experimental head-up display |
+| :---: | :---: |
+| ![RACE PRO with engine data in the Compact widget](docs/dev05/compact.png) | ![TWIN PRO head-up display with speed, boost and temperatures](docs/dev05/hud.png) |
+
+- **iDrive 7** can request a full panel on a compatible target. It needs fresh speed, RPM and a valid gear.
+- **iDrive 8** uses a widget. Compact is the default. In menu mode, the widget also needs to be selected in the BMW cluster menu. Size and availability depend on the current cluster layout.
+- **HUD** is experimental. Keep optional outputs off until qualified. Do not use experimental overlays on the road.
+
+**Connected but nothing appears?** Open **Settings → Cluster → Diagnostics**. Check the requested display, ownership, last rejection and layer acknowledgements. A working center display or renderer connection cannot confirm visible output. If another app owns the target, leave its session alone.
+
+To release the display, choose **Cluster → Restore factory display** and verify the BMW instruments visually. To pause only HEZIFIED, switch off **Quick settings → HEZIFIED active**. **Stop All** also affects cooperating apps. Optional outputs and controls require fresh authorization after startup or a pause.
+
+[Display requirements](docs/CLUSTER_CAPABILITIES.md) · [Running alongside other apps](docs/COEXISTENCE-033.md) · [Troubleshooting](TROUBLESHOOTING.md)
+
+## Report a problem
+
+While parked, open **Settings → Advanced → Developer & Support**. If the full sidebar is already visible, go straight to **Developer & Support**.
+
+1. Choose **Mark software issue**. If the app restarted, use **Session → Next** to find the earlier session.
+2. Photograph **Quick report** for a single-screen summary. For a missing widget, photograph each numbered page of **Cluster report**. Keep the build and session number in frame.
+3. Include iDrive 7 or 8, the layout, what you tapped and what you expected. Crop personal information. Keep raw logs, telemetry CSV files and vehicle identifiers private.
+
+The QR code contains a local text summary. No USB stick is needed for a phone report. [Settings and support](docs/GALLERY.md#settings-and-support) · [Export and deletion instructions](docs/DEBUG.md)
 
 ## Desktop simulator
 
-Build a preview first or use the staged simulator from the local release artifacts. On Windows run `tools/simulator/Launch-HEZIFIED-Simulator.cmd`. Node.js serves the interface on loopback. Synthetic readings and peer scenarios stay on the desktop.
-
-Choose **G80 M3** or **X3** to model the reported display symptoms. Vary target ownership, menu selection, layer delivery, HUD availability and reconnects independently. Change units, layout and readings, then save a PNG or switch to fullscreen. [Simulator instructions](tools/simulator/README.md)
-
-## Choose your cockpit
-
-The dashboard logo opens Appearance when the side rail is hidden. Preview a layout and apply it or go back. Select day or night contrast, per-layout accents and gauge slots, shift style and thermal alerts. TRACE can plot RPM, boost, intake temperature, lambda, throttle or ethanol over 4, 8 or 12 seconds.
-
-Open **Settings → Quick settings → Dashboard layout**. The layout is saved with the app's other settings and restored on restart.
-
-While parked, use **Appearance → Display profile** to choose Custom, Daily, Performance, Track or Diagnostics. Gauge choices are saved per layout.
-
-| Layout | Design |
-| --- | --- |
-| [PHANTOM](docs/screenshots/phantom.png) | Balanced Phantom Blue cards and large speed and gear readouts. |
-| [APEX](docs/screenshots/apex.png) | Central sweeping tachometer and side-mounted engine information. |
-| [VELOCITY](docs/screenshots/velocity.png) | Full-width RPM band above an organized telemetry grid. |
-| [STEALTH](docs/screenshots/stealth.png) | Restrained dark surfaces, slim rev indicator and open typography. |
-| [CIRCUIT](docs/screenshots/circuit.png) | Vertical performance gauges and compact race telemetry. |
-| [DRAG](docs/screenshots/drag.png) | Tall mirrored RPM ladders around the gear, with fuel and boost at left. |
-| [TWIN](docs/screenshots/twin.png) | Paired analog speed and RPM arcs flank the gear. |
-| [TRACE](docs/screenshots/trace.png) | A scrolling telemetry graph beside speed, gear and live boost. |
-| [TWIN PRO](docs/screenshots/twinpro.png) | Analog RPM and speed, separate digital insets and central gear. |
-| [RACE PRO](docs/screenshots/racepro.png) | Central tachometer, gear and speed inset and progressive shift lights. |
-| [VECTOR](docs/screenshots/vector.png) | Four configurable positions with independent scales, colors and markers. |
-| [HALO](docs/screenshots/halo.png) | A separate four-position design with its own saved presets and ranges. |
-
-New installations use USA units. For example, coolant at 110 °C appears as 230 °F and gearbox at 115 °C appears as 239 °F. The selector stores the same physical threshold. An 80 psi boost scale changes the gauge range only. Gasoline-equivalent AFR is raw Lambda × 14.7 with two decimals. Select raw Lambda or adjust display units in Quick settings while parked. Your choice leaves recorded data and thresholds unchanged.
-
-With a Pro layout active, use **Appearance** to choose one of eight themes, assign eight side slots and adjust scales, face, needle, value, bar, accent, shift, brightness and contrast settings. Use the desktop simulator for custom RGB input. The independent red sector only paints the dial. Warning thresholds, engine behavior and diagnostic permissions remain unchanged. Compact widgets show fewer secondary readings. A missing signal shows a dash. The labeled startup cursor travels around the bezel while the actual needles stay tied to data.
-
-[Compare all twelve designs with synthetic readings](docs/screenshots/compare.png).
-
-[Cluster limits](docs/CLUSTER_CAPABILITIES.md) · [Settings](docs/SETTINGS.md) · [Gauge and signal reference](docs/SIGNALS.md)
-
-## Features
-
-- Twelve center dashboards share boost and target, mixture, fuel pressure, engine ethanol, oil pressure, throttle, four temperatures, knock and misfire fields alongside RPM, speed, gear, power and torque. Tap the right panel for xDrive. Unavailable readings show dashes.
-- Turbo and port-injection information, thermal trends, fuel pressure, ignition timing, target/actual comparisons and misfire counts. Compatible B58 fuel channels use read-only definitions. Actual availability varies by vehicle. The Sensors page shows reported availability, provenance and age.
-- Exhaust and supported tuning functions, including MHD map selection, Max Cooling and an optional cruise-cancel shortcut. Control grants must be renewed after launch or a pause.
-- Twenty original logger channels, optional source-qualified engine ethanol, CSV export, pull reports with data coverage, best-run ghost and manual upshift assessment. Stale or invalid values are excluded.
-- Fault-code reading and the original explicitly confirmed clearing workflow.
-- Optional iDrive 7 full instrument-cluster face, iDrive 8 cluster widget, HUD, shift indicators and popups.
-- Ambient and boost-reactive lighting, zone colors, parked light shows and Light Music.
-- OBD sharing, Stop all, running-apps view, fuel-mix calculator and advanced settings.
-
-The [feature parity checklist](docs/PARITY.md) and [compatibility matrix](docs/COMPATIBILITY.md) describe the inherited feature set. See the [current review](docs/REPORT-033.md) for this build’s evidence.
-
-## Build and test offline
-
-Use Python 3 and Node.js from the repository root. On Windows the Python command may be `python` or `py` instead of `python3`. The preview uses no BMW SDK and cannot be installed on a vehicle.
+Explore the dashboards without connecting to a car. From the repository root, use Python 3 and Node.js to build a desktop preview.
 
 ```sh
 python3 kit/tools/build.py --preview-only hezified
-node tests/test_displays.js dist/hezified
-node tests/test_coexistence.js dist/hezified
-node tests/test_debug_replay.js dist/hezified
+node tools/simulator/server.js
 ```
 
-To check the source contract, run the offline regression suite and render the full gallery, use the following commands.
+On Windows, use `py` in place of `python3` if needed. After building, you can also open `tools/simulator/Launch-HEZIFIED-Simulator.cmd`. Open the local address printed by the server, select iDrive 7 or 8 and try changing layout, data availability or widget ownership. The preview uses no BMW SDK and cannot be installed on a vehicle. [Simulator guide](tools/simulator/README.md)
+
+<details>
+<summary><strong>MGU Store and dependencies</strong></summary>
+
+The planned customer source is **NohesiJake/HEZIFIED** on **stable** after the first approved release. Existing users should keep their current source and avoid adding a duplicate. The designated DEV04 testing branch is `release/0.5.2-candidate`. Verify a publication announcement and separate testing authorization before use.
+
+| Component | Role |
+| --- | --- |
+| MGU Store, `mgu-python` ≥ 1.0.2 and `mgu-deploy` ≥ 0.3.2 | On-unit source build with a compatible stock SDK donor |
+| `mgu-inputgate` ≥ 1.1.0 | Input dependency declared in the application manifest |
+| `mgu-render` | Center display rendering and input services |
+| `cluster-render` | Optional cluster and HUD output |
+| `hezified-cluster-bg` | Experimental iDrive 8 backgrounds, unverified on hardware |
+| `mdev-usb` | Optional CSV and software report export |
+
+Keep SDK-linked packages private. For an authorized removal, save needed reports, stop recording, return enabled controls to factory operation, restore and verify the factory display, then pause HEZIFIED. Leave shared dependencies installed.
+
+[MGU Store](https://github.com/robertnisipeanu/mgu-store) · [Source build manifest](mgu-repo.json) · [Release checks](release/CHECKLIST.md)
+
+</details>
+
+<details>
+<summary><strong>Advanced features and safeguards</strong></summary>
+
+Depending on the vehicle, available services and explicit permissions, the full menu also covers exhaust and tune options, cooling, steering-wheel shortcuts, lighting, fuel mix, diagnostic sharing and fault codes. HEZIFIED starts active by default. This does not grant permission to operate controls. Fault clearing requires confirmation and fresh stationary, engine-off readings. A missing signal blocks the operation.
+
+[Feature checklist](docs/PARITY.md) · [Compatibility notes](docs/COMPATIBILITY.md) · [DEV05 engineering notes](docs/DEV05.md) · [DEV04 integration record](docs/DEV04-INTEGRATION.md)
+
+</details>
+
+<details>
+<summary><strong>Offline validation and build history</strong></summary>
 
 ```sh
 python3 tools/check_store_source.py
 python3 tools/validate.py --full-gallery
-python3 tools/review.py preview/review --linked
+node tools/simulator/smoke.js
+python3 tools/privacy_check.py
 ```
 
-The preview lives under `dist/hezified`. Open `preview/review/index.html` and keep the adjacent `assets` folder. Compare either platform, both together, the status sequence, cluster, HUD and support screens with synthetic readings. [Offline log tools](docs/OFFLINE_LOGS.md) cover prerecorded log analysis and overlay comparison.
+The DEV05 desktop checks cover synthetic telemetry, migration, software rendering and simulated recovery. They cannot establish on-unit performance, physical visibility or hardware compatibility.
 
-## Store and dependencies
+[DEV03](docs/DEV03.md) · [R02](docs/RELEASE-042.md) · [Earlier engineering review](docs/REPORT-033.md)
 
-The permanent customer source is `NohesiJake/HEZIFIED` on `stable`. Select it once after launch. Future approved releases use increasing numeric versions. See [installation and migration](INSTALL.md).
+</details>
 
-HEZIFIED uses the repository-tree source build in `mgu-repo.json`. Installation on an already prepared head unit requires separate authorization, a compatible stock SDK donor and a working [MGU Store](https://github.com/robertnisipeanu/mgu-store). Keep any SDK-linked builds private.
+## Credits and licenses
 
-| Component | Purpose |
-| --- | --- |
-| MGU Store, mgu-python ≥ 1.0.2 and mgu-deploy ≥ 0.3.2 | On-unit source build with a compatible donor |
-| `mgu-inputgate` ≥ 1.1.0 | Input dependency declared in the app manifest |
-| `mgu-render` | Compatible center-screen rendering and input services |
-| `cluster-render` | Optional ID7 panel or map, ID8 widget, HUD and other supported surfaces |
-| `hezified-cluster-bg` | Experimental ID8 background targets, unverified on hardware |
-| `mdev-usb` | Optional CSV and software report export |
+HEZIFIED is an independent project derived from [Queensland Motorsport](https://github.com/schnimo/qm-apps) and the MGU App Kit. BMW does not endorse this project.
 
-For a separately authorized removal, save any needed reports and logs, stop recording and return enabled controls to factory operation. Restore the factory display, verify it visually and pause HEZIFIED before removing its listing through Store. Leave shared dependencies in place for other applications.
-
-## Licensing and scope
-
-Independent software derived from [Queensland Motorsport](https://github.com/schnimo/qm-apps) and the MGU App Kit. BMW does not endorse this project. See [LICENSE](LICENSE), the [kit license](kit/LICENSE), [third-party notices](THIRD_PARTY_NOTICES.md) and the [upstream comparison](docs/UPSTREAM-033.md).
-
-See the [DEV04 integration review](docs/DEV04-INTEGRATION.md) and [stationary test plan](BETA_TEST_PLAN.md). The [DEV03 review](docs/DEV03.md) is retained as historical evidence.
-
-[Permanent customer channels and release checks](release/CHECKLIST.md)
+[License](LICENSE) · [Kit license](kit/LICENSE) · [Attribution](ATTRIBUTION.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Upstream review](docs/UPSTREAM-033.md)

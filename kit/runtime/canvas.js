@@ -46,6 +46,14 @@ function ramp(stops, f) {
 }
 const RAD = Math.PI / 180;
 
+/* per-glyph column tables for Canvas._blit (grown on demand, reused: no allocation per glyph) */
+const GLYPH_COLS = { cap: 0, ix: null, fx: null, ofx: null, c0: null, c1: null };
+function glyphCols(n) {
+    const cap = Math.max(64, n);
+    GLYPH_COLS.cap = cap; GLYPH_COLS.ix = new Int32Array(cap); GLYPH_COLS.fx = new Float64Array(cap);
+    GLYPH_COLS.ofx = new Float64Array(cap); GLYPH_COLS.c0 = new Uint8Array(cap); GLYPH_COLS.c1 = new Uint8Array(cap);
+}
+
 class Canvas {
     constructor(w, h) {
         this.w = w | 0; this.h = h | 0;
@@ -393,10 +401,24 @@ class Canvas {
         const y0 = Math.max(0, Math.floor(by0 - 1)), y1 = Math.min(this.h, Math.ceil(by1 + 1));
         const mid = ((a0 + a1) / 2) * RAD, half = ((a1 - a0) / 2) * RAD;
         const skipOf = opts && opts.skip;
+        // DEV05 perf P21: per row, the pixels that the radius test below would reject anyway (outside the outer radius, or
+        // inside the hole) are never visited. The row limits are conservative (padded), and every pixel still visited goes
+        // through the original test, so the result is identical. Canvas.noFast = { arc: true } restores the full scan.
+        const prune = !(Canvas.noFast && Canvas.noFast.arc);
+        const O2 = (r1 + 1 + 1e-6) * (r1 + 1 + 1e-6), I2 = r0 - 1 - 1e-6 > 0 ? (r0 - 1 - 1e-6) * (r0 - 1 - 1e-6) : 0;
         for (let py = y0; py < y1; py++) {
             const dy = py + 0.5 - cy, sk = skipOf ? skipOf(py) : null;
-            let si = 0;
-            for (let px = x0; px < x1; px++) {
+            let si = 0, xa = x0, xb = x1, ha = 0, hb = 0;
+            if (prune) {
+                const o2 = O2 - dy * dy;
+                if (o2 < 0) continue;
+                const L = Math.sqrt(o2);
+                xa = Math.max(x0, Math.floor(cx - 0.5 - L)); xb = Math.min(x1, Math.ceil(cx - 0.5 + L) + 1);
+                const i2 = I2 - dy * dy;
+                if (i2 > 0) { const H = Math.sqrt(i2); ha = Math.floor(cx - 0.5 - H) + 2; hb = Math.ceil(cx - 0.5 + H) - 1; }
+            }
+            for (let px = xa; px < xb; px++) {
+                if (px >= ha && px < hb) { px = hb - 1; continue; }
                 if (sk) {
                     while (si < sk.length && sk[si][1] <= px) si++;
                     if (si < sk.length && px >= sk[si][0]) { px = sk[si][1] - 1; continue; }
@@ -623,8 +645,82 @@ class Canvas {
         return f ? fonts.measure(f, s) * (size / f.size) + ((opts && opts.spacing) || 0) * Math.max(0, s.length - 1) : 0;
     }
 
-    /** Blit an alpha glyph from the atlas, scaled (bilinear) and tinted. */
+    /**
+     * Blit an alpha glyph from the atlas, scaled (bilinear) and tinted.
+     * DEV05 perf P20: the per-column source coordinates (and their weights) are worked out once per glyph instead of once
+     * per pixel, rows that read no atlas pixel are skipped, and the opaque-destination blend is inlined with the SAME
+     * floating-point expressions as _blend (so the bytes are identical). Set Canvas.noFast = { glyph: true } to use the
+     * previous implementation (_blitRef); the default is the fast path.
+     */
     _blit(f, gx, gy, gw, gh, dx, dy, scale, c) {
+        if (Canvas.noFast && Canvas.noFast.glyph) return this._blitRef(f, gx, gy, gw, gh, dx, dy, scale, c);
+        const A = f.alpha, AW = f.atlasW, d = this.d, W = this.w;
+        const tw = gw * scale, th = gh * scale;
+        const x0 = Math.floor(dx), y0 = Math.floor(dy);
+        const pxA = Math.max(0, x0), pxB = Math.min(W, Math.ceil(dx + tw));
+        const pyA = Math.max(0, y0), pyB = Math.min(this.h, Math.ceil(dy + th));
+        const n = pxB - pxA;
+        if (n <= 0 || pyB <= pyA) return;
+        if (n > GLYPH_COLS.cap) glyphCols(n);
+        const IX = GLYPH_COLS.ix, FX = GLYPH_COLS.fx, OFX = GLYPH_COLS.ofx, C0 = GLYPH_COLS.c0, C1 = GLYPH_COLS.c1;
+        const cr = c[0], cg = c[1], cb = c[2], ca = c[3] / 255;
+        if (scale === 1) {
+            for (let k = 0; k < n; k++) IX[k] = Math.round((pxA + k + 0.5 - dx) / scale - 0.5);
+            for (let py = pyA; py < pyB; py++) {
+                const sy = (py + 0.5 - dy) / scale - 0.5;
+                const ry = Math.round(sy);
+                if (!(ry >= 0 && ry < gh)) continue;                        // whole row reads outside the glyph: v = 0
+                const rb = (gy + ry) * AW + gx;
+                let di = (py * W + pxA) * 4;
+                for (let k = 0; k < n; k++, di += 4) {
+                    const rx = IX[k];
+                    if (!(rx >= 0 && rx < gw)) continue;
+                    const v = A[rb + rx];
+                    if (v > 0) {
+                        const sa = ca * (v / 255);
+                        if (sa <= 0) continue;
+                        if (d[di + 3] === 255 && sa <= 1) {
+                            const keep = 1 - sa;
+                            d[di] = cr * sa + d[di] * keep; d[di + 1] = cg * sa + d[di + 1] * keep; d[di + 2] = cb * sa + d[di + 2] * keep;
+                        } else this._blend(pxA + k, py, c, v / 255);
+                    }
+                }
+            }
+            return;
+        }
+        for (let k = 0; k < n; k++) {
+            const sx = (pxA + k + 0.5 - dx) / scale - 0.5;
+            const ix = Math.floor(sx), fx = sx - ix;
+            IX[k] = ix; FX[k] = fx; OFX[k] = 1 - fx;
+            C0[k] = ix >= 0 && ix < gw ? 1 : 0; C1[k] = ix + 1 >= 0 && ix + 1 < gw ? 1 : 0;
+        }
+        for (let py = pyA; py < pyB; py++) {
+            const sy = (py + 0.5 - dy) / scale - 0.5;
+            const iy = Math.floor(sy), fy = sy - iy, ofy = 1 - fy;
+            const r0 = iy >= 0 && iy < gh, r1 = iy + 1 >= 0 && iy + 1 < gh;
+            if (!r0 && !r1) continue;                                       // no source row: v = 0 for the whole row
+            const b0 = (gy + iy) * AW + gx, b1 = b0 + AW;
+            let di = (py * W + pxA) * 4;
+            for (let k = 0; k < n; k++, di += 4) {
+                const c0 = C0[k], c1 = C1[k];
+                if (!c0 && !c1) continue;
+                const ix = IX[k], fx = FX[k], ofx = OFX[k];
+                const v = (r0 && c0 ? A[b0 + ix] : 0) * ofx * ofy + (r0 && c1 ? A[b0 + ix + 1] : 0) * fx * ofy
+                    + (r1 && c0 ? A[b1 + ix] : 0) * ofx * fy + (r1 && c1 ? A[b1 + ix + 1] : 0) * fx * fy;
+                if (v > 0) {
+                    const sa = ca * (v / 255);
+                    if (sa <= 0) continue;
+                    if (d[di + 3] === 255 && sa <= 1) {
+                        const keep = 1 - sa;
+                        d[di] = cr * sa + d[di] * keep; d[di + 1] = cg * sa + d[di + 1] * keep; d[di + 2] = cb * sa + d[di + 2] * keep;
+                    } else this._blend(pxA + k, py, c, v / 255);
+                }
+            }
+        }
+    }
+
+    /** The previous _blit (reference for the fast path; Canvas.noFast.glyph selects it). */
+    _blitRef(f, gx, gy, gw, gh, dx, dy, scale, c) {
         // the same sums as a per-pixel lookup helper, with what only changes per row worked out once per row and no
         // function made per pixel (about a fifth of a frame; the pixels are the same)
         const A = f.alpha, AW = f.atlasW;

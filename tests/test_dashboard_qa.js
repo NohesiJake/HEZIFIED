@@ -25,6 +25,12 @@ function frame(layout,data,opts={}) {
     return {labels,rounded,rects,ops:rec.words().length};
 }
 
+for(const id of ['ID7','ID8'])for(const layout of layouts){
+    const empty={...d,rpm:null,speed:null};
+    assert(draw(id,layout,empty,o,false).labels.includes('NO DATA'),id+' '+layout+' missing');
+    assert(!draw(id,layout,d,o,false).labels.includes('NO DATA'),id+' '+layout+' live');
+}
+
 // 1. Digit hold with a deterministic clock. Production keeps the hold on.
 {
     const realTime=process.hrtime;

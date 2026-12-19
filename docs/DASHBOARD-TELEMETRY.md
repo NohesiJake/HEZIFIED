@@ -1,6 +1,6 @@
 # Shared dashboard telemetry
 
-This worktree contains 0.5.2-DEV04. The installation identity, settings paths, original logger channels and existing measurement definitions remain unchanged. See [the integration record](DEV04-INTEGRATION.md) for tightened reply rules, guarded engine channels and removal of the unused identity query.
+This worktree contains 0.5.3-DEV05. The installation identity, settings paths, original logger channels and existing measurement definitions remain unchanged. See [the integration record](DEV04-INTEGRATION.md) for tightened reply rules, guarded engine channels and removal of the unused identity query.
 
 ## What is visible
 

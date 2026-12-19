@@ -1,4 +1,15 @@
-# 0.5.2-DEV04 · Offline testing only
+# HEZIFIED release notes
+
+## 0.5.3-DEV05 · local preview
+
+- Improved Quick settings, Advanced navigation, history, storage recovery and parked editing guidance.
+- Fixed stale paused traces, missing status on two faces, contrast and deterministic Cluster sorting.
+- Report delayed renderer writes, cancel late cabin discovery, filter identifying startup text and optimize desktop canvas drawing.
+- Freeze distributed 0.5.2-DEV04, test direct migration and update the offline simulator and gallery.
+
+See [engineering notes](docs/DEV05.md) and the [stationary checklist](BETA_TEST_PLAN.md). No general release or installation is authorized.
+
+## 0.5.2-DEV04 · historical development notes
 
 All twelve full dashboards now carry the essential engine readings. The Pro dials have larger numbers. Six layouts recover numerical peak power and torque. Bars and warning states follow the current reading while continuous digits settle for up to 200 ms. USA units and gasoline-equivalent AFR remain the defaults. Saved metric settings, profiles, custom ranges and warning thresholds remain in force.
 

@@ -4,7 +4,7 @@ Before any promotion, verify frozen DEV02, DEV03 and DEV04 against release/store
 
 DEV02 at `87b23c0a347e9803afa8a7784b189601b53bea6d` was published for supervised testing on `release/0.5.0-candidate`. Treat 0.5.0 as distributed. Require a higher numeric version, preserve the DEV02 settings schema, verify its frozen ref and include it in recovery. This testing branch stays outside the five customer destinations. Never reuse the earlier 0.5.0 rehearsal for promotion.
 
-DEV03 at `a76882440c72082ba52bc139194f662a235a40f5` is also distributed on `release/0.5.1-candidate`. Keep both testing refs frozen, verify and recover both, and require a numeric version above 0.5.1 and every other distribution. DEV04 is a local development label. A successful dry run grants no publication rights.
+DEV03 at `a76882440c72082ba52bc139194f662a235a40f5` is also distributed on `release/0.5.1-candidate`. Keep all three testing refs frozen, verify and recover them, and exceed 0.5.2 and every other distribution. DEV05 is a local development label. A successful dry run grants no publication rights.
 
 **NohesiJake/HEZIFIED** uses **stable** for new customer subscriptions. Maintain these compatibility channels for existing users.
 

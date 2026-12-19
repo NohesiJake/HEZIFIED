@@ -125,8 +125,9 @@ function draw(cv,s,box) {
     rect(0,0,1,1,base);
     label('HEZIFIED',.122,.059,.19,.045,tint,'mslant');
     label(box.detail||s.playLayout.toUpperCase(),.862,.059,.21,.04,dim);
-    const status=alarm||(finite(s.coldLimit)?'COLD LIMIT '+numeric(s.coldLimit):box.coach);
-    if(status)label(status,.5,.06,.52,.05,alarm?red:warn);
+    const noData=rpm===null&&speed===null;      // same wording the other ten faces show (hezified_layout.js headerInfo)
+    const status=alarm||(finite(s.coldLimit)?'COLD LIMIT '+numeric(s.coldLimit):box.coach)||(noData?'NO DATA':'');
+    if(status)label(status,.5,.06,.52,.05,alarm?red:noData&&status==='NO DATA'?tint:warn);
     else {
         const override=pick(['outside','center','progressive'],q.studioShift,null);
         const face=override?Object.assign({},s,{appearance:Object.assign({},s.appearance,{pattern:override})}):s;

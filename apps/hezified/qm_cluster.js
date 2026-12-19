@@ -935,6 +935,20 @@ function start(ctx, src) {
         const t=targetState[name];
         return !!(t && t.state==='shown' && t.owner==='renderer' && t.rendering==='checking');
     }
+    // A connected socket may stop accepting pixels. Observe only: do not
+    // change pacing, arbitration, retries or the pinned client's write path.
+    let blockedSince=null, watchedSocket=null;
+    function observePressure() {
+        if (!cr.blocked) { blockedSince=null; return; }
+        if (blockedSince===null) blockedSince=mono();
+        const sock=cr.sock;
+        if (sock && sock!==watchedSocket && typeof sock.on==='function') {
+            watchedSocket=sock;
+            // A drain followed by immediate re-blocking between ticks is progress.
+            sock.on('drain',()=>{ if (watchedSocket===sock) blockedSince=null; });
+        }
+    }
+    const stalled=()=>connected && cr && cr.blocked && blockedSince!==null && mono()-blockedSince>=15000;
     function phaseOf(name,part,gate,panel) {
         if (held() || ended) return 'stopped';
         if (!name || name==='none') return 'off';
@@ -948,6 +962,7 @@ function start(ctx, src) {
         if (!sizes[name]) return 'unsupported';
         const denied=gate || restriction(name);
         if (denied) return CD.classify(denied);
+        if (stalled()) return 'stalled';
         if (panel) {
             if (panel.active) return subscriptionPending(name)?'waiting':'shown';
             if (panel.ids.some(ref=>layerState[ref] && layerState[ref].state==='suspended')) return 'suspended';
@@ -993,7 +1008,7 @@ function start(ctx, src) {
             design:settings.get('clusterTheme7'),widget:settings.get('clusterDesign'),core,
             panelAvailable:availableTarget('panel'),panelEligible:!gate,reason,
             created:main?panel.ids.length:other?1:0,expected:main?panel.expected:other?1:0,
-            shown:main?panel.shown:other && shown(one,output)?1:0,targetShown:targetShown(output)}));
+            shown:stalled()?0:main?panel.shown:other && shown(one,output)?1:0,targetShown:!stalled() && targetShown(output)}));
     }
     const popupAvailable = () => {
         const name=popT(), sz=sizes[name], g=popG();
@@ -1064,6 +1079,7 @@ function start(ctx, src) {
         panelRate=panelBytes=nextPanel=0;
         sizes = {}; core = CD.core({}); themeOn = false; generation = 'unknown';
         panelFault = ''; requested = ''; pendingSince = 0;
+        blockedSince=null; watchedSocket=null;
     }
     function connect() {
         if (!ClusterRender && !observed.missing) { observed.missing = true; debugEvent('unavailable'); log.warn('cluster: no cluster-render client'); }
@@ -1633,6 +1649,7 @@ function start(ctx, src) {
         connect();
         if (!connected) return;
         if (w.hud!=='off' || xmasAt) checkPeer();
+        observePressure();
         expireFirstPixels();
         recoverLayers();
         const design = settings.get('clusterTheme7');
@@ -1858,6 +1875,7 @@ function start(ctx, src) {
             if (w.guide !== 'off' && !(id7 && w.widget) && !themeOn) parts.push(part('Guide',id7?'map':'guide',out.guide));
             if (w.hud !== 'off') parts.push(part('HUD','hud',out.hud));
             if (!parts.length) return { ok: false, warn: true, state: 'id8', text: 'ID8 uses the cluster widget' };
+            if (stalled() && state!=='blocked') return {ok:false,warn:true,state:'stalled',text:'Renderer link delayed. Check displays.'};
             const ok = parts.every(p => /^(Panel|Map|Widget|Guide|HUD) shown$/.test(p));
             return { ok, warn: !ok, state: ok ? 'acknowledged' : state, text: parts.join(' · ') };
         },

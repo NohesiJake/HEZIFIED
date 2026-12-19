@@ -69,6 +69,6 @@ function draw(cv,state,profiles,ui,lay,render,back) {
     const hint=state.confirm&&Date.now()<state.until?'Tap the highlighted choice again within five seconds.':
         state.mode==='backup'?'Local file   hezified-presentation.json     ·     An import saves the previous presentation.':
         'Select a slot, then choose an action. Current layout   '+id.toUpperCase();
-    line(can()?state.note||hint:SettingsAccess.lock(ui.settings)||'Park before editing.',left,bottom-20,17,state.error||!can()?'#ffc76e':'#b8daef');
+    line(can()?state.note||hint:SettingsAccess.lock(ui.settings)||(ui.presentationHint && ui.presentationHint())||'Park before editing.',left,bottom-20,17,state.error||!can()?'#ffc76e':'#b8daef');
 }
 module.exports={draw};

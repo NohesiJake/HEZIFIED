@@ -12,7 +12,7 @@ const labels={
     registered:'Layer requested', waiting:'Waiting for renderer', menu:'Select the widget in the BMW cluster widget menu',
     submitted:'Frame sent to client, waiting for renderer', shown:'Renderer reports shown',
     suspended:'Layer suspended', failed:'Renderer error', signals:'Waiting for valid data',
-    conflict:'Display platform mismatch', unavailable:'Target temporarily unavailable', recovery:'Waiting for reconnection'
+    conflict:'Display platform mismatch', unavailable:'Target temporarily unavailable', recovery:'Waiting for reconnection', stalled:'Renderer link delayed'
 };
 const label=p=>labels[p] || 'Unknown';
 const clock=stamp=>stamp?new Date(stamp).toISOString().slice(11,19):'none';
@@ -67,6 +67,7 @@ function explain(d,phase,held,inactive,conflict,available) {
         return ['Waiting for valid data'+(missing?' / '+missing:''),d.mode==='panel'?map:'Check Signal Health for missing readings.'];
     }
     if (phase==='blocked' || !t || t.owner==='unknown') return ['Display access unconfirmed',retry];
+    if (phase==='stalled') return [label(phase),'Frames pending. Check cluster-render while parked.'];
     if (phase==='menu') return ['Waiting for BMW widget selection',menu];
     if (t.rendering==='checking') return ['Waiting for display subscription','The renderer is checking whether BMW accepts this display.'];
     if (phase==='shown') return ['Renderer reports shown','Check the instruments. Software cannot verify visible pixels.'];
@@ -95,7 +96,7 @@ function draw(cv,ui,x,y,w,h,target,fit) {
     if (s.clusterAction && !(s.clusterActionUntil>Date.now())) s.clusterAction='';
     const phase=current(d,d.requestedTarget,d.phase,held,inactive,conflict);
     const hud=current(d,'hud',d.hudPhase,held,inactive,conflict);
-    const blocked=['incompatible','quarantine','priority','occupied','blocked','disconnected','failed','suspended','recovery'].indexOf(phase)>=0;
+    const blocked=['incompatible','quarantine','priority','occupied','blocked','disconnected','failed','suspended','recovery','stalled'].indexOf(phase)>=0;
     const checking=phase==='waiting' && t && t.rendering==='checking';
     const banner=conflict?labels.conflict:held?labels.stopped:inactive?'HEZIFIED inactive':
         checking?'Waiting for the cluster to accept the display':blocked?label(phase):s.clusterAction || label(phase);

@@ -50,7 +50,7 @@ assert(busy.capacity && busy.support==='Limited' && busy.poll==='Off' && !busy.g
 assert.equal(fresh.status,'Fresh');
 assert(!JSON.stringify(rows).includes('private'));
 assert(!Health.system({}).some(r=>r[3]==='normal'));
-for(const [field,label] of [['readFailure','Settings locked'],['memoryOnly','Temporary settings']]){
+for(const [field,label] of [['readFailure','Settings locked'],['memoryOnly','Temporary settings'],['writeFailure','Changes not saved']]){
     const row=Health.system({...base,[field]:true}).find(r=>r[0]==='Settings');
     assert.equal(row[1],label);assert(['limited','error'].includes(row[3]));
 }
@@ -117,4 +117,5 @@ exercise(1260,410,72,{});
 exercise(1400,460,0,defaults);
 exercise(1260,410,72,{...base,readFailure:true});
 exercise(1260,410,72,{...base,memoryOnly:true});
+exercise(1260,410,72,{...base,writeFailure:true});
 console.log(rows.length+' signal categories and '+renders+' health/help screens passed, including navigation, bounds and evidence checks');

@@ -5,7 +5,7 @@ const names = ('panel map hud widget popup guide hzifiedart hzifiedblack1 hzifie
 const states = ('idle acquiring parked shown lingering waiting unavailable loading loaded suspended disabled refused error missing').split(' ');
 const designs = ('car hezified qm ring dials classic gauge digital race hez_phantom hez_apex hez_velocity hez_stealth hez_circuit hez_drag hez_twin hez_trace hez_twinpro hez_racepro hez_vector hez_halo m').split(' ');
 const phases = ('off stopped quarantine incompatible missing connecting disconnected discovering available unsupported invalid priority occupied blocked '+
-    'registered waiting menu submitted shown suspended failed signals conflict unavailable recovery').split(' ');
+    'registered waiting menu submitted shown suspended failed signals conflict unavailable recovery stalled').split(' ');
 const owners = ['free','renderer','factory','competing','unknown'];
 const reasons = ['off','disconnected','generation conflict','not ID7','panel absent','invalid dimensions',
     'awaiting target state','disabled','factory priority','competing owner','unknown owner','unavailable',

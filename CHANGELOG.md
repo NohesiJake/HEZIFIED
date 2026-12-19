@@ -1,6 +1,15 @@
 # Changelog
 
-## 0.5.2-DEV04 · offline integration
+## 0.5.3-DEV05 · local preview
+
+- Improved Quick settings, Advanced navigation, history, storage recovery and parked editing guidance.
+- Fixed stale paused traces, missing status on two faces, contrast and deterministic Cluster sorting.
+- Report delayed renderer writes, cancel late cabin discovery, filter identifying startup text and optimize desktop canvas drawing.
+- Freeze distributed 0.5.2-DEV04, test direct migration and update the offline simulator and gallery.
+
+See [engineering notes](docs/DEV05.md) and the [stationary checklist](BETA_TEST_PLAN.md). No general release or installation is authorized.
+
+## 0.5.2-DEV04 · published for supervised testing
 
 - Share telemetry across twelve full dashboards, restore six numeric peak displays, enlarge Pro readouts and use consistent physical thermal bars. Retain live warning updates alongside 200 ms numerical smoothing.
 - Replace acceleration selectors with transmission temperature while preserving existing saved values, log columns and xDrive. Retain passive tyre details in Sensors.

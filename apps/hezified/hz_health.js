@@ -20,6 +20,7 @@ function time(ms) {
 const dimensions=s=>s && Number.isInteger(s.w) && Number.isInteger(s.h) && s.w>0 && s.h>0 && s.w<=8192 && s.h<=8192 ?
     s.w+' × '+s.h:'Unknown';
 const phases={
+    stalled:['Renderer link delayed','Frames pending. Check cluster-render','limited'],
     shown:['Renderer reports shown','Verify on the physical display','normal'],
     menu:['Waiting for selection','Pick the widget in the BMW cluster menu','limited'],
     off:['Off','Choose a display in Settings'],

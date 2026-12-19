@@ -1363,6 +1363,7 @@ async function startApplication(ctx,debug) {
             }
         });
         const presentationEdit = () => !isActive() || data().speed === 0;
+        const presentationHint = () => !isActive() || G.isNum(data().speed) ? '' : 'Waiting for vehicle speed';
         const profiles = require('./hz_profiles').create(settings,ctx.dataDir,presentationEdit);
         const ProfilePage = require('./hz_profile_page');
         let profilePage=null,studioPage=null,unitPage=null;
@@ -1413,13 +1414,13 @@ async function startApplication(ctx,debug) {
                     uptime:telemetry.clock()-started, initializedAt, recovery:Math.max(recoveredAt, subscriptions.lastRecovery()),
                     timers:timers.size(), status:deviceStatus(), cluster:clusterDiagnostics(), debug:debug.checkpoint(true),
                     signals:subscriptions.snapshot(), freshness:data().freshness,
-                    readFailure:!!settings.readFailure, writeFailure:!!settings.writeFailure, memoryOnly:!!settings.memoryOnly, settingsIssue:!!(settings.invalidSettings || settings.readFailure)};
+                    readFailure:!!settings.readFailure, writeFailure:!!settings.writeFailure, memoryOnly:!!settings.memoryOnly, settingsIssue:!!(settings.invalidSettings || settings.readFailure || settings.historyFailure)};
             }
             Health.draw(cv,healthPage,Object.assign({top:G.TOP},lay),healthCache,render,()=>{healthPage=null;return render();});
         }
         function drawSettingsPage(cv, t) {
             const ui = { settings, state: setState, debug, support:()=>support.snapshot(supportInput()),
-                feedback:()=>support.exportLocal(supportInput()), feedbackStatus:support.status, trial:value=>{setState.trial=QM.normalizeLayout(value);}, presentationEdit, platform, deviceStatus, clusterDiagnostics, restoreCluster,
+                feedback:()=>support.exportLocal(supportInput()), feedbackStatus:support.status, trial:value=>{setState.trial=QM.normalizeLayout(value);}, presentationEdit, presentationHint, platform, deviceStatus, clusterDiagnostics, restoreCluster,
                 retryCluster:()=>isActive() && clusterOut ? clusterOut.retry() : 'HEZIFIED inactive',
                 splits,setUnits:profiles.setUnits,
                 openUnits:()=>{if(showSet){unitPage={times:false,step:0};return render();}},

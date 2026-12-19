@@ -1,3 +1,7 @@
+# HEZIFIED 0.5.3-DEV05 · local engineering
+
+Resume on local/053-dev05 from the latest verified checkpoint. The published 0.5.2-DEV04 branch at 698d4ca is frozen. Preserve all customer destinations and prior testing releases. See [current changes and backlog](docs/DEV05.md), [proposed supervised checks](BETA_TEST_PLAN.md) and [Store maintenance](release/PREFLIGHT.md). Validation evidence and private coordination remain outside the repository. Older entries are historical.
+
 # HEZIFIED 0.5.2-DEV04 • Simplified settings testing candidate
 
 The supervised testing candidate includes the simplified settings change from 2cdf721 on top of the unpublished a720e6d checkpoint. Preserve both checkpoints. Use the verified candidate SHA for the dedicated testing branch only. This candidate does not qualify a customer release.

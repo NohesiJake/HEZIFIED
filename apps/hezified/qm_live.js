@@ -112,7 +112,7 @@ function tabs(cv, st, x, y) {
     const items = [['TURBO', 'turbo'], ['PORT', 'port']], bw = 112, h = 32;
     items.forEach((it, i) => {
         const on = st.tab === it[1], xx = x + i * (bw + 12);
-        cv.roundRect(xx, y, bw, h, 6, on ? Secondary.C.blue : Secondary.C.raised);
+        cv.roundRect(xx, y, bw, h, 6, on ? '#0a64c0' : Secondary.C.raised);   // cream text on #0088ff was 3.1:1; this fill is 5:1
         cv.strokeRoundRect(xx, y, bw, h, 6, 1, on ? '#64b5ff' : Secondary.C.edge);
         cv.text(it[0], xx + bw / 2, y + 22, 15, CREAM, { align: 'center', font: 'bold', spacing: 0.25 });
         if (typeof cv.target === 'function') cv.target(xx + OFFX, y, bw, h, () => { st.tab = it[1]; }, 'live.tab.' + it[1], 6, 8, null, on);

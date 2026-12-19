@@ -59,6 +59,25 @@ try {
     assert.strictEqual(prefs.writeFailure,false);
     assert.strictEqual(load(null).s.get('playLayout'),'trace');
     clean();
+    const limited=load('{"mixNow":1e308,"mixTarget":-2}').s;
+    assert(limited.invalidSettings && limited.get('mixNow')===10 && limited.get('mixTarget')===30);
+    const goodHistory={before:{tempUnit:'f'},changes:[{key:'tempUnit'}],by:'user'};
+    fs.writeFileSync(limited.histFile,'\ufeff'+JSON.stringify([goodHistory,{...goodHistory,by:{}}]));
+    assert.equal(limited.history().length,1);
+    const original=fs.readFileSync(file);
+    for (const method of ['writeSync','fsyncSync','renameSync']) {
+        const originalMethod=fs[method];
+        try {
+            fs[method]=()=>{throw new Error('synthetic failure');};
+            assert.throws(()=>Settings.writeWhole(file,'{}'),/synthetic failure/);
+        } finally { fs[method]=originalMethod; }
+        assert(!listing().some(n=>n.endsWith('.tmp')));
+        assert.deepStrictEqual(fs.readFileSync(file),original);
+    }
+    fs.truncateSync(file,4*1024*1024+1);
+    assert(load(null).s.readFailure);
+    assert.equal(fs.statSync(file).size,4*1024*1024+1);
+    clean();
     // ---- inputs that must be kept byte-for-byte and start HEZIFIED inactive
     const hostile = {
         doubleBom: Buffer.from('\ufeff\ufeff{}'), empty: Buffer.alloc(0), nul: Buffer.alloc(64), truncated: Buffer.from('{"hud":"on","playLay'),
