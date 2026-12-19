@@ -667,6 +667,12 @@ function drawQm(cv, t, d, o) {
     palette(o);
     const selection = normalizeLayout(o.playLayout);
     scope('dash.', [selection, o.vU, o.tU, o.pU, o.powerU, o.torqueU, o.gaugeChoice, o.displayProfile]);
+    // The shared rows must keep the 200 ms digit hold every face had before the snapshot.
+    // Only the text is held. Bars, warning colors and unavailable dashes stay immediate.
+    for (const key of Object.keys(o.items)) {
+        const item = o.items[key];
+        item.text = Hold.txt(holdPrefix + 'item.' + key, item.text, undefined, item.unit);
+    }
     o.shiftIndicator = shiftStyle(o.displayProfile, o.shiftIndicator);
     const pl = cv.place;
     o.frame = dashboardFrame(pl, o.full, o.left);
