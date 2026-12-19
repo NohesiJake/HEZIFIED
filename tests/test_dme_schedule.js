@@ -4,7 +4,7 @@
 const assert=require('assert').strict, path=require('path');
 const load=k=>require(path.resolve(process.argv[2]||'dist/hezified','source/javascript',k));
 const S=load('hz_schedule'), D=load('hz_dme_channels'), {DidReader}=load('kit/dids');
-const {Freshness,TTL}=load('qm_freshness');
+const {Freshness,TTL}=load('qm_freshness'), {Diag}=load('kit/diag');
 const fixture={sgbdIndex:'fixture',hw:'test',sw:'test',calibration:'test',tuneState:'stock'};
 const payload={'4436':[19,136],'4201':[100,0],'4A36':[1],'554C':[252]};
 const groups=[['oilPressure'],['knock'],['knockRetard'],['oilPressure','knock'],
@@ -15,8 +15,10 @@ function harness(needs,latency=10){
     const state={t:0,calls:[],seen:{},values:{},id,active:true};
     for(const key of needs){row[key]=true;state.seen[key]=[];}
     const clock=()=>state.t, f=state.f=new Freshness(clock);
-    const reader=new DidReader({physical:async(ecu,sid,body,timeout,accept)=>{
-        assert.equal(ecu,18);assert.equal(sid,0x22);assert.equal(timeout,250);
+    const reader=new DidReader({physical:async(ecu,sid,body,timeout,accept,opts)=>{
+        assert.equal(ecu,18);assert.equal(sid,0x22);
+        assert.equal(timeout,body[0]===0x42?250-latency:250);
+        assert.deepEqual(opts,{maxRetries:0,callTimeoutMs:timeout,hardTimeoutMs:timeout,pendingTimeoutMs:timeout});
         const k=Buffer.from(body).toString('hex').toUpperCase();
         state.calls.push(k); state.t+=latency;
         if(state.onRead)state.onRead(k);
@@ -94,6 +96,27 @@ async function exercise(bank,pedal,ethanol,missing,needs,egs=false,phase=1){
 }
 (async()=>{
     assert.equal(S.DASH_WAIT_MS,400);
+    // Exercise the shared transport's BUSY and pending behavior with an
+    // isolated in-memory signal object. Never initialize a vehicle provider.
+    for(const mode of ['busy','pending','sleep']){
+        let sends=0,accepted=0;
+        const link=new Diag({call:async(_p,_m,_data,ms)=>{
+            assert.equal(ms,250);sends++;
+            if(mode==='busy')return 'BUSY';
+            link.emit('frame',{ecu:18,uds:[0x7F,0x22,0x78]});
+            return 'REQUEST_PENDING';
+        }},{info(){}});
+        link.p={};link.quiet=true;link.busyMs=1;
+        if(mode==='sleep')link.parkedSince=Date.now()-3600000;
+        const id={...fixture,present:true,address:18,family:'B58'};
+        const ch=D.create(new DidReader(link),()=>0,(k,v)=>{if(v!==null)accepted++;},
+            ()=>id,{B58:[{...fixture,knock:true}],S58:[]});
+        await ch.dashboard([],context(0),[],()=>true);
+        await ch.dashboard([],context(1),[],()=>true);
+        assert.equal(sends,mode==='sleep'?0:1,mode);
+        assert.equal(link.listenerCount('frame'),0);
+        assert.equal(link.busy,0);assert.equal(accepted,0);
+    }
     for(const key of D.fields)assert.equal(TTL[key],1000);
     // All 32 original pressure/ethanol/pedal cases, all seven group choices.
     // Repeat with the gearbox occupying either phase of the four-round timer.
