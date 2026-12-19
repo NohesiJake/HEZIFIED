@@ -1,6 +1,6 @@
 # HEZIFIED updates
 
-**0.5.3-DEV05 is local only.** No Store source is available for this build. The last supervised test release is 0.5.2-DEV04 at 698d4ca on release/0.5.2-candidate. Keep that source unchanged. Wait for separate owner approval and testing instructions.
+**0.5.4-DEV06 is local only.** No Store source is available for this build. The last supervised test release is 0.5.3-DEV05 at 0e13270 on release/0.5.3-candidate. Keep that source unchanged. Wait for separate owner approval and testing instructions.
 
 **Existing customers should keep their current source.** The first stable customer release is pending. Do not switch to stable or add a second source for testing.
 

@@ -1,4 +1,4 @@
-# HEZIFIED 0.5.3-DEV05 qualification plan
+# HEZIFIED 0.5.4-DEV06 qualification plan
 
 Verify the exact source revision and release label. No installation or physical session is authorized here. Suspend DEV02 vehicle testing because its Clear All action lacks the motion interlock. Do not install the review branch. The checks below require a separately approved candidate and session.
 
@@ -11,13 +11,13 @@ Verify the exact source revision and release label. No installation or physical 
 
 ## ID7 retest requiring separate authorization
 
-- [ ] Stationary only. Confirm build 0.5.3-DEV05 and factory instruments first. Keep diagnostic controls disarmed. In a vehicle session explicitly select TWIN PRO under ID7 whole cluster design. Check that the TWIN PRO title and left gauge bars clear the native Back column on the center display. Also check the PHANTOM inset.
+- [ ] Stationary only. Confirm build 0.5.4-DEV06 and factory instruments first. Keep diagnostic controls disarmed. In a vehicle session explicitly select TWIN PRO under ID7 whole cluster design. Check that the TWIN PRO title and left gauge bars clear the native Back column on the center display. Also check the PHANTOM inset.
 - [ ] In Developer & Support open Cluster Diagnostics. Record only the sanitized software report. Compare the panel offer, all three availability flags, target owner, shown layer count and actual display. If a core signal is unavailable, leave the panel inactive.
 - [ ] Verify factory warnings remain visible and the factory display returns when selected. Stop at any loss of factory information. Test the separate compact map widget with the factory design selected only when safe. Do not force ownership or simulate vehicle faults.
 
 ## ID8 retest requiring separate authorization
 
-- [ ] Confirm build 0.5.3-DEV05 and the saved units. Check that the G80 side rail leaves the full dashboard title visible. Keep vehicle controls disarmed.
+- [ ] Confirm build 0.5.4-DEV06 and the saved units. Check that the G80 side rail leaves the full dashboard title visible. Keep vehicle controls disarmed.
 - [ ] In a stationary vehicle session, check Support with cluster output off. For a separate widget check, use Cluster & HUD and the cluster widget menu when menu mode is selected. Check target and layer acknowledgements against the visible result. ID8 has no full-panel target.
 
 ## Readouts on both platforms
@@ -66,3 +66,12 @@ Before any approved live reads, verify the isolated session and absence of real 
 - [ ] Pause on Datalogger. Verify the old trace disappears. Resume and check only fresh data appears. Check all twelve faces including VECTOR and HALO. Expect unavailable oil pressure, KNOCK and KR AVG.
 - [ ] With optional outputs off first, check the selected profile and shared holds. Only with explicit permission enable one display at a time. Verify actual pixels, BMW priority, normal restoration, pause and restart. Keep Stop All available. Record symptoms without identifying data.
 - [ ] Stop for a lost warning, obscured factory content, delayed output or unexplained control behavior. Release HEZIFIED requests, verify factory restoration and keep the vehicle parked. No fault clearing or write tests.
+
+## DEV06 parked checks after separate approval
+
+- [ ] On both generations confirm identity, retained units, dashboard slots, logger groups, disarmed controls and restart consent after an in-place upgrade. Verify restoration and a second update separately.
+- [ ] Check each of the twelve layouts, return from settings and change layouts again. Compare Fuel, Thermals and the cluster for at least 15 seconds. Confirm fresh recovery and blanks on real loss.
+- [ ] Observe popup startup, menu changes, HUD parking, normal navigation and factory warning priority, owner handoff, app background and restoration. Record frame times and memory over a longer stationary session.
+- [ ] Compare the [catalog](docs/DEV06-POWERTRAIN.md) against independent readings on each supported calibration. Confirm pressure reference, requested versus actual, mixture scale, trim units, temperature source, gear, cylinder identity and unavailable channels. Verify sharing pauses optional work. Keep unqualified hardware hidden.
+- [ ] Check category navigation and logger columns after restart. Confirm historical logs are unchanged. Validate privacy on a synthetic recording and scan both QR drafts without submitting. Keep uploads off and confirm leaving the page closes review.
+- [ ] Stop for any factory disruption, unexpected communication, stale value presented as fresh, warning suppression, uncontrolled restart or loss of settings. Preserve local evidence without identifiers.

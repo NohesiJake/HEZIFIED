@@ -1,6 +1,7 @@
 'use strict';
 const SettingsAccess=require('./hz_settings_access');
 const Units=require('./hz_units');
+const Powertrain=require('./hz_powertrain');
 
 /**
  * qm_settings.js - the Queensland Motorsport settings page: the app's settings (app.json, through the kit's
@@ -276,7 +277,7 @@ function cards(ui, groupShown, probe, simple) {
         r.tools.forEach((it) => out.push({ kind: 'run', it, tool: true }));
     }
     if (group === 'Recording' && active(ui) && ui.logger) {
-        ui.logger.allChannels().forEach((c) => out.push({ kind: 'chan', key: c[0], label: 'Record ' +
+        ui.logger.allChannels().forEach((c) => out.push({ kind: 'chan', key: c[0], label: (ui.powertrain?Powertrain.group(c[0])+' / ':'Record ') +
             (c[0]==='lambda'?'O2 sensor 1 (raw ratio in CSV)':c[1]) }));
     }
     if (group === 'System' && active(ui) && ui.openKit) out.push({ kind: 'kit' });
@@ -303,6 +304,13 @@ function cards(ui, groupShown, probe, simple) {
             {kind:'diag', label:'RECENT ERROR CATEGORIES', value:d.recent.slice(-3).join(' / ') || 'None'},
             {kind:'diag', label:'INPUT GATE / SDK', value:'Required · actual dependencies unverified'},
             {kind:'feedback', label:'SAVE LOCAL BETA FEEDBACK',value:ui.feedbackStatus()});
+    }
+    if (group==='Diagnostics' && advancedView(ui) && ui.powertrain) {
+        for(const r of Powertrain.rows)if(!ui.powertrain.allows(r.id))
+            out.push({kind:'diag',label:r.label,value:'No supported sample this session'});
+        for(const label of ['Ethanol by controller','Oil pressure','Cylinder corrections / knock',
+            'Fuel pressure targets','Port injection','Auxiliary sensors','8HP clutch and slip'])
+            out.push({kind:'diag',label,value:'No qualified source or calibration'});
     }
     if (simple) {
         const rank=c=>keys.indexOf(c.s ? c.s.key : c.key || c.kind);

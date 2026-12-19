@@ -103,7 +103,11 @@ function create(options) {
         const rows=value.csv?value.csv.split('\n'):[];
         if(name){
             const keys=rows[0].split(',');
-            while(keys.length)details.push(keys.splice(0,4).join('   /   '));
+            const sample=rows[1].split(',');
+            while(keys.length){
+                details.push(keys.splice(0,4).join('   /   '));
+                details.push('First sample   '+sample.splice(0,4).map(v=>v||'--').join('   /   '));
+            }
         }
         const s=value.software;
         details.push('Renderer '+s.renderer+'   /   '+s.frames+' frames   /   p95 '+s.metrics.p95+' ms   /   max '+s.max+' ms');
@@ -124,8 +128,8 @@ function create(options) {
         screen=pending;
         const kind=s.name?'Recording':'Diagnostics';
         const done=r=>{
-            cancel=null;
             if(screen!==pending)return;
+            cancel=null;
             const result=receipt(r);
             if(!result)return message('Delivery unconfirmed. Check with support before resending.');
             const saved=remember(kind,result);
@@ -133,8 +137,10 @@ function create(options) {
                 (result.issue?'  /  GitHub #'+result.issue:s.value.publish?'  /  GitHub unconfirmed':'')+
                 (saved?'':'  /  History unavailable'));
         };
-        const abort=(options.post||post)(host,s.value,done);
-        if(screen===pending)cancel=abort;
+        try{
+            const abort=(options.post||post)(host,s.value,done);
+            if(screen===pending)cancel=abort;
+        }catch(e){done(null);}
     }
     function draw(cv,x,y,w,h,off){
         if(!screen)return false;
@@ -197,7 +203,7 @@ function create(options) {
             line('Choose one completed CSV up to 512 KiB.',0,dim);
             page(s.files,3,(f,i)=>button('file'+i,f.name+'   /   '+Math.ceil(f.size/1024)+' KiB',24,115+i*56,full,()=>review(f.name)));
         }else if(s.page==='details'){
-            line(s.review.name?'CSV columns and software events':'Software events and rendering',0,blue);
+            line(s.review.name?'CSV columns, first sample and software events':'Software events and rendering',0,blue);
             page(s.review.details,5,(v,i)=>line(v,i+1));
         }else if(s.page==='review'){
             const v=s.value,a=Data.describe(v.software);

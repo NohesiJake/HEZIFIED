@@ -1,6 +1,6 @@
-# DEV05 Store review
+# DEV06 Store review
 
-Review builds are outside customer subscriptions. Keep existing sources unchanged. The [installation guide](../INSTALL.md) lists customer destinations. The current [release procedure](../release/CHECKLIST.md) requires a higher version than all distributed builds, including frozen DEV02, DEV03 and DEV04. The published 0.5.2 test branch remains at 698d4ca. 0.5.3-DEV05 is local only. See the [trusted preflight proposal](../release/PREFLIGHT.md). The audited Store planner tests direct inputgate versions, in-place and synthetic second upgrades. Native resolution, one tile, actual installation and restoration must be qualified separately on both platforms.
+Review builds are outside customer subscriptions. Keep existing sources unchanged. The [installation guide](../INSTALL.md) lists customer destinations. The current [release procedure](../release/CHECKLIST.md) requires a higher version than all distributed builds, including frozen DEV02, DEV03, DEV04 and DEV05. The published 0.5.2 test branch remains at 698d4ca. Preserve the 0.5.3 testing tip at 0e13270. 0.5.4-DEV06 is local only. See the [trusted preflight proposal](../release/PREFLIGHT.md). The audited Store planner tests direct inputgate versions, in-place and synthetic second upgrades. Native resolution, one tile, actual installation and restoration must be qualified separately on both platforms.
 
 > Current customer source after launch: [NohesiJake/HEZIFIED on stable](../INSTALL.md). All earlier setup notes below are historical.
 

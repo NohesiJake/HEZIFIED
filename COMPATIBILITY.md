@@ -1,4 +1,4 @@
-# HEZIFIED compatibility · 0.5.3-DEV05
+# HEZIFIED compatibility · 0.5.4-DEV06
 
 Vehicle-qualified configurations **0**. Verify the actual head unit, software level, market, rendering targets, cluster layout, HUD and installed dependencies individually. Year and chassis alone are insufficient.
 

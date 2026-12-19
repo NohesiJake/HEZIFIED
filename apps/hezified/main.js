@@ -634,7 +634,12 @@ async function startApplication(ctx,debug) {
         link.quiet = true;
         const guardedSend = link.send.bind(link);
         link.send = (...args) => isActive() && !stopAllOn ? guardedSend(...args) : Promise.resolve(null);
-        const observations=Observations.create();
+        const observations=Observations.create(), monitor=Observations.create();
+        let channelPage=null, selectedOnly=false, channelGroup='All', channelSeen=0, channelVisit=0;
+        function recordObservation(key,value,status,at){
+            if(value===null)telemetry.fail(key,status,'OBD supported PIDs');
+            else put(key,value,'OBD engine',{at});
+        }
         // A rail reading relative to the manifold is not LPFP. Absolute rail pressure
         // needs measured atmospheric pressure before it can be reported as gauge.
         dme.lpfp=(dme.lpfp||[]).filter(c=>c.did!=='F422');
@@ -898,6 +903,18 @@ async function startApplication(ctx,debug) {
                     (k==='throttle' && (selectedLog.includes('pedal') || selectedLog.includes('platePct'))) ||
                     (pulling && ['iat','lambda','throttle','timing','hpfp','lpfp'].includes(k))) &&
                 allowed(k)) : [];
+            // Reuse one serialized slot. Discovery is confined to the open
+            // monitor. A recording only refreshes its own frozen selection.
+            const visit=channelVisit;
+            const monitoring=()=>channelPage!==null && visit===channelVisit && !showSet &&
+                PAGES[page]==='thermal' && Date.now()>=channelSeen && Date.now()-channelSeen<1500;
+            const monitorReady=()=>dmeReady() && !(faults && faults.busy) && !tuneBusy() &&
+                !(lights && (lights.running || lights.finding)) && !(pulls && pulls.active()) &&
+                !(xmasAt && Date.now()-xmasAt<QMXmas.MS);
+            const monitorKeys=logging ? (logger.rec?logger.channels():logger.saved()).filter(k=>Powertrain.observations.has(k)) :
+                monitoring() ? Array.from(Powertrain.observations) : [];
+            const monitorDue=monitorKeys.length && monitorReady();
+            if(logging && monitorDue)singles.unshift('monitor');
             const pair = logging && !pulling && dmeReady() && allowed('boostCtl') &&
                 (selectedLog.includes('boostActual') || selectedLog.includes('boostTarget'));
             const logKeys = logging ? engineKeys.concat(pulling ? singles :
@@ -961,6 +978,8 @@ async function startApplication(ctx,debug) {
                 if (sample.status !== 'VALID' || sample.ageMs >= 1000) fast = (fast || []).concat('lambda');
                 else if (!fast) fast = []; // idle until the next serialized round
             }
+            if (!logging && monitorDue && (fast || now < backgroundDue) && Schedule.spare(fast || []))
+                fast=(fast || []).concat('monitor');
             if (!fast) backgroundDue = now + 5000;
             // misfire counts change slowly: every 4th fast round on its page (~2 s), every slow round otherwise
             pollFuel.n = (pollFuel.n || 0) + 1;
@@ -976,6 +995,15 @@ async function startApplication(ctx,debug) {
                         if (widgetLambda && k === 'lambda' && !widgetReady()) continue;
                         if ((fuelFail[k] || 0) >= 3 && Date.now() - (fuelTry[k] || 0) < 30000) continue;
                         fuelTry[k] = Date.now();
+                        if (k === 'monitor') {
+                            const current=()=>currentRound() && monitorReady() && (logging ?
+                                (logger.rec || (!showSet && PAGES[page]==='logger' && Date.now()-loggerSeen<1500)) &&
+                                    monitorKeys.every(id=>logger.saved().includes(id)) :
+                                monitoring() && !logger.rec);
+                            await monitor.step(rd,monitorKeys,token+'/'+pressureSession,current,
+                                recordObservation,()=>telemetry.clock());
+                            continue;
+                        }
                         if (k === 'observations') {
                             const visit=sensorVisit,selectedPage=sensorState.page;
                             const current=()=>currentRound() &&
@@ -984,10 +1012,7 @@ async function startApplication(ctx,debug) {
                                 !(logger&&logger.rec) && !(pulls&&pulls.active()) && !(faults&&faults.busy) &&
                                 !(lights&&(lights.running||lights.finding)) && !tuneBusy();
                             await observations.step(rd,Sensors.visibleKeys(selectedPage),token+'/'+visit+'/'+selectedPage,current,
-                                (key,value,status,at)=>{
-                                    if(value===null)telemetry.fail(key,status,'OBD supported PIDs');
-                                    else put(key,value,'OBD engine',{at});
-                                },()=>telemetry.clock());
+                                recordObservation,()=>telemetry.clock());
                             continue;
                         }
                         if (k === 'lmv') { await readLmv(token); continue; }
@@ -1031,7 +1056,7 @@ async function startApplication(ctx,debug) {
             } catch (e) { log.warn('engine unit poll: ' + e); }
             fuelBusy = false;
             if (!isActive()) return;
-            fuelTimer = timers.later(pollFuel, sharing ? (fast ? 900 : 5000) : pulls && pulls.active() ? 20 : fast || widgetLambda ? Schedule.DASH_WAIT_MS : 5000);     // during a pull: as fast as the link goes (sharing: gently)
+            fuelTimer = timers.later(pollFuel, sharing ? (fast ? 900 : 5000) : pulls && pulls.active() ? 20 : fast || widgetLambda || monitorDue ? Schedule.DASH_WAIT_MS : 5000);     // during a pull: as fast as the link goes (sharing: gently)
         }
         /** Page opened: don't wait for the slow timer. */
         const kickFuel = () => { if (isActive() && !fuelBusy && Date.now() - fuelLast > 600) { timers.clear(fuelTimer); fuelTimer = timers.later(pollFuel, 0); } };
@@ -1779,20 +1804,26 @@ async function startApplication(ctx,debug) {
             });
         }
 
-        let channelPage = null, selectedOnly = false;
         function drawChannels(cv,t,d) {
             const on=logger.channels(), units=displayUnits();
-            const fields=powertrain.list().filter(r=>!selectedOnly || on.includes(r.id));
+            channelSeen=Date.now();
+            const available=powertrain.list().filter(r=>!selectedOnly || on.includes(r.id));
+            const groups=Powertrain.categories(available.map(r=>r.id));
+            if(!groups.includes(channelGroup))channelGroup='All';
+            const fields=available.filter(r=>channelGroup==='All'||Powertrain.group(r.id)===channelGroup);
             const pages=Math.max(1,Math.ceil(fields.length/6));
             const index=channelPage=Math.min(channelPage,pages-1);
             const nav=(x,w,key,label,fn)=>Secondary.button(cv,G,t,x,G.TOP,w,46,label,()=>{
                 if(closed || showSet || PAGES[page]!=='thermal' || channelPage!==index)return;
                 fn();return render();
             },{key:'powertrain.'+key});
-            nav(24,220,'back','Thermals',()=>{channelPage=null;});
+            nav(24,220,'back','Thermals',()=>{channelPage=null;channelVisit++;});
             nav(264,300,'filter',selectedOnly?'Show all readings':'Show log selection',()=>{selectedOnly=!selectedOnly;channelPage=0;});
             const status=powertrain.readiness(d);
-            cv.text('Powertrain   '+(index+1)+' / '+pages+'     '+status.fresh+' of '+status.observed+' fresh',840,G.TOP+32,21,t.text,{align:'center'});
+            nav(580,310,'group',channelGroup+'  >',()=>{
+                channelGroup=groups[(groups.indexOf(channelGroup)+1)%groups.length];channelPage=0;
+            });
+            cv.text((index+1)+' / '+pages+'    '+status.fresh+' of '+status.observed+' fresh',1015,G.TOP+32,18,t.text,{align:'center'});
             if(index)nav(1140,200,'prev','Previous',()=>channelPage--);
             if(index+1<pages)nav(1360,216,'next','Next',()=>channelPage++);
             if(!fields.length)cv.text('No matching readings yet',800,G.TOP+170,26,t.dim,{align:'center'});
@@ -1822,7 +1853,7 @@ async function startApplication(ctx,debug) {
                 tile('ambient', 'Ambient', [{ from: -99, to: T(3), color: 'cold' }]),
                 {draw:(c,th,x,y,w,h)=>Secondary.button(c,G,th,x,y,w,h,'Powertrain channels',()=>{
                     if(closed || showSet || PAGES[page]!=='thermal')return;
-                    selectedOnly=false;channelPage=0;return render();
+                    selectedOnly=false;channelGroup='All';channelVisit++;channelPage=0;return render();
                 },{key:'powertrain.open'})},
             ].filter(Boolean), 2);
         }
@@ -2030,6 +2061,7 @@ async function startApplication(ctx,debug) {
         }
         async function render() {
             if (closed) return;
+            if (showSet || PAGES[page] !== 'thermal') channelVisit++;
             if (showSet || PAGES[page] !== 'sensors') { sensorVisit++; sensorState.tyres = false; }
             const key = (showSet ? 'settings/'+setState.group : String(page))+'/'+settings.get('playLayout');
             if (failedView !== key) { failureCount=0; retryAt=0; failedView=key; }

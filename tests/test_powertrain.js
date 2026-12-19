@@ -3,6 +3,8 @@ const assert=require('assert').strict,fs=require('fs'),os=require('os'),path=req
 const stage=path.resolve(process.argv[2]||'dist/hezified');
 const load=k=>require(path.join(stage,'source/javascript',k));
 const P=load('hz_powertrain'),{Logger}=load('qm_logger'),{TTL}=load('qm_freshness');
+assert.deepEqual(Object.values(P.groups).flat().sort(),P.rows.map(r=>r.id).sort());
+assert.deepEqual(P.categories(['gear','ltft1']),['All','Fuel and ethanol','Transmission']);
 const {headUnit}=require('../kit/tools/hu-stub');
 const ids=P.rows.map(r=>r.id);
 const {logRound}=load('hz_schedule');

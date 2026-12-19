@@ -185,6 +185,26 @@ async function replay() {
     assert.equal(clusterSource.data(true).lambda,1.02);
     assert(trace.reads>=5 && trace.reads<=15 && !trace.blanks);
     await app.ctx.display.onTab(3);
+    await channelButton('open').run();
+    const savedReader=DidReader.prototype.read,monitorPids=[];
+    DidReader.prototype.read=async c=>{
+        if(!c.obd || c.obd==='52')return savedReader(c);
+        monitorPids.push(c.obd);
+        return ({'00':0xffffffff,'20':1,'40':0x10000000,'10':34.6,'06':2,'07':-4,'44':1})[c.obd];
+    };
+    for(let i=0;i<12;i++){await round();await app.loopFn();}
+    assert.deepEqual(monitorPids.slice(0,7),['00','20','40','10','06','07','44']);
+    assert(monitorPids.length<=12);
+    await channelButton('group').run();
+    sharing=true;
+    const prior=monitorPids.length;
+    await round();await app.loopFn();assert.equal(monitorPids.length,prior);
+    sharing=false;
+    DidReader.prototype.read=savedReader;
+    await channelButton('back').run();
+    await round();await app.loopFn();
+    await round();await app.loopFn();
+    assert.equal(clusterSource.data(true).lambda,1.02);
     link.parkedSince=Date.now();
     assert.equal((await thermal(4000)).reads,0);
     assert.equal(clusterSource.data(true).lambda,null);
@@ -208,6 +228,11 @@ async function replay() {
     fixture.lambda=1.02;
     await app.ctx.display.onTab(5);
     const logButtons=app.display.pageTargets.map(t=>t.key);
+    const logTap=async key=>{await app.display.pageTargets.find(t=>t.key===key).run();await app.loopFn();};
+    if(logButtons.includes('log.pg1')){
+        await logTap('log.pg1');
+        logButtons.push(...app.display.pageTargets.map(t=>t.key));
+    }
     for(const id of ['iat','boostTarget','boostActual','atmosphere','lambda','timing','hpfp'])assert(logButtons.includes('log.c.'+id),id);
     for(const id of ['boost','ethanol','throttle','platePct','power','chargeAir'])
         assert(!logButtons.includes('log.c.'+id),id);
@@ -215,6 +240,14 @@ async function replay() {
     await round();
     assert(calls.includes('boostActual') && calls.includes('boostTarget'));
     assert(!calls.includes('loadActual') && !calls.includes('lambda'));
+    const logPids=[];
+    DidReader.prototype.read=async c=>{logPids.push(c.obd);return 2;};
+    for(let i=0;i<8&&!app.display.pageTargets.some(t=>t.key==='log.c.stft1');i++)await logTap('log.group');
+    await logTap('log.c.stft1');
+    for(let i=0;i<6;i++){await round();await app.loopFn();}
+    assert(logPids.includes('06')&&!logPids.includes('07'));
+    await logTap('log.c.stft1');
+    DidReader.prototype.read=savedReader;
     displays(app.ctx.theme(),units);
     await app.ctx.display.onTab(8);
     const next=async()=>app.display.pageTargets.find(t=>t.key==='sensors.next').run();

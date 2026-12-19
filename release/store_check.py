@@ -8,8 +8,9 @@ import sys
 # Include the highest test version exposed outside the lab. The native
 # updater can offer a same-version branch change for a known origin.
 # A fresh number is still required across channels and older installs.
-TEST_FLOOR = (0, 5, 2)
+TEST_FLOOR = (0, 5, 3)
 DEV04 = "698d4caf1fe7fd48ebf6dea683b4c78f1dae6f72"
+DEV05 = "0e13270cf2ab8d4ea0a3d53c726ff6e0fb8e3500"
 DEV03 = "a76882440c72082ba52bc139194f662a235a40f5"
 DEV02 = "87b23c0a347e9803afa8a7784b189601b53bea6d"
 R02 = "b4d0c07e2d68fbc40d9d1d84322e743712f9f1a7"
@@ -96,11 +97,11 @@ def check(old, new, repo, paths):
 
 def baselines(base):
     if SPEC in files(base):
-        return list(dict.fromkeys([base, commit(DEV02), commit(DEV03), commit(DEV04)]))
+        return list(dict.fromkeys([base, commit(DEV02), commit(DEV03), commit(DEV04), commit(DEV05)]))
     require("mgu-repo.json" not in files(base), "Invalid stable catalog")
     # The tooling-only branch has no preferences of its own. All previously
     # exposed channels must survive the first migration. Missing history fails.
-    return [commit(BETA), commit(R02), commit(DEV02), commit(DEV03), commit(DEV04)]
+    return [commit(BETA), commit(R02), commit(DEV02), commit(DEV03), commit(DEV04), commit(DEV05)]
 
 
 def main():

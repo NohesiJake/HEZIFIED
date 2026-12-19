@@ -1,5 +1,15 @@
 # HEZIFIED release notes
 
+## 0.5.4-DEV06 local engineering preview
+
+- Added 23 source-qualified powertrain measurements with category filters, six-gauge pages, shared logger choices, held preferences and frozen CSV columns. Air mass, bank 1 trims and commanded mixture can refresh outside Sensors.
+- Kept requested and measured boost separate. Marked calculated MAP, separated pressure and temperature sources and clarified unavailable engine ethanol. Unqualified oil pressure, knock and external controller bindings remain disabled.
+- Refreshed displayed cluster mixture after center-page changes and preserved the popup retry budget during menu ownership. Separated renderer status and current versus historical settings corrections.
+- Added parked GitHub drafts, filtered diagnostic and recording previews, local copies, optional relay receipts and cancellation handling. Uploads remain disabled.
+- Raised the numeric version above the four prior testing builds. Included DEV05 in the frozen reference, migration and recovery checks.
+
+See [engineering evidence](docs/DEV06.md), [coverage](docs/DEV06-POWERTRAIN.md), [support privacy](docs/DEV06-SUPPORT.md) and [qualification](BETA_TEST_PLAN.md).
+
 ## 0.5.3-DEV05 · local preview
 
 - Improved Quick settings, Advanced navigation, history, storage recovery and parked editing guidance.

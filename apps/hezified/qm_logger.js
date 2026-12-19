@@ -292,7 +292,10 @@ function drawLogger(cv, t, L, G, lay) {
     const W = lay.W || 1600, top = G.TOP + 18, bot = (lay.bottom || G.BOTTOM) - 8, now = Date.now();
     const on = L.channels(), rec = L.rec;
     const pending=L.pending?L.pending():[];
-    const choices=L.allChannels?L.allChannels():CHANNELS;
+    const all=L.allChannels?L.allChannels():CHANNELS;
+    const groups=Powertrain.categories(all.map(c=>c[0]));
+    if(!groups.includes(L.group))L.group='All';
+    const choices=all.filter(c=>L.group==='All'||Powertrain.group(c[0])===L.group);
     // Only convert the readout and labels. Graph samples, scales and CSV stay canonical.
     const units = lay.units || {}, pressure = units.pU || 'bar';
     const display = { bar: pressure, '°C': units.tU, 'km/h': units.vU, Nm: units.tqU, kW: units.pwU };
@@ -300,8 +303,11 @@ function drawLogger(cv, t, L, G, lay) {
     /* ---- left: channels ---- */
     const lx = 24, lw = Math.min(660, Math.round(W * 0.39));
     panel(cv, lx, top, lw, bot - top);
-    label(cv, 'CHANNELS', lx + 20, top + 34);
-    cv.text(on.length + '/' + choices.length + (rec ? ' · LOCKED' : pending.length?' · '+pending.length+' held':' selected'), lx + 155, top + 34, 16, rec ? U.red : U.dim, UI.FONT.label);
+    if(L.catalog)button(cv,lx+14,top+9,184,38,L.group+'  >',U.inset,GOLD,()=>{
+        L.group=groups[(groups.indexOf(L.group)+1)%groups.length];L.chPage=0;
+    },'log.group',14);
+    else label(cv, 'CHANNELS', lx + 20, top + 34);
+    cv.text(on.length + '/' + all.length + (rec ? ' · LOCKED' : pending.length?' · '+pending.length+' held':' selected'), lx + (L.catalog?208:155), top + 34, L.catalog?13:16, rec ? U.red : U.dim, UI.FONT.label);
     // presets, then the user's own: MY 1-3 (a saved set) and SAVE (the channels now, into the next free one)
     const pb = [['PULL', 'pull'], ['TRACK', 'track'], ['TEMPS', 'temp']], bw0 = (lw - 48 - 6 * 8) / 7;
     pb.forEach((p, i) => {
@@ -340,7 +346,7 @@ function drawLogger(cv, t, L, G, lay) {
         cv.text(UI.trim(cv, title, 15, cw - 50, UI.FONT.label), x + 42, y + Math.min(18, chh * 0.42), 15, sel ? U.text : U.dim, UI.FONT.label);
         const entry=L.catalog && Powertrain.byId.get(c[0]);
         const live=entry && Powertrain.display(entry,lay.sample,units);
-        const caption=live?live.text+' '+live.unit+(Powertrain.passive.has(c[0])?' · passive':''):
+        const caption=live?live.text+' '+live.unit:
             c[0]==='lambda'?(Units.name()==='AFR'?'14.7 scale':'ratio'):display[CHANNEL_UNITS[c[0]]] || CHANNEL_UNITS[c[0]];
         cv.text(UI.trim(cv, caption, 11, cw - 50), x + 42, y + Math.min(33, chh - 4), 11, U.dim);
         if (!rec && typeof cv.target === 'function') cv.target(x + OFFX, y, cw, chh, () => L.toggle(c[0]), 'log.c.' + c[0], 4);

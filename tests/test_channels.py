@@ -38,6 +38,16 @@ class Channels(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,'Frozen DEV04'):
                     c.remote_state()
         heads.append(c.gate.DEV04+'\trefs/heads/'+c.DEV04_BRANCH)
+        self.assertNotIn(c.DEV05_BRANCH,c.CHANNELS)
+        self.assertEqual(c.DEV05_BRANCH, 'release/0.5.3-candidate')
+        self.assertEqual(c.gate.DEV05, '0e13270cf2ab8d4ea0a3d53c726ff6e0fb8e3500')
+        for tip in ('', 'f'*40):
+            extra=[c.gate.DEV02+'\trefs/heads/'+c.TESTING]
+            if tip: extra.append(tip+'\trefs/heads/'+c.DEV05_BRANCH)
+            with patch.object(c,'git',return_value='\n'.join(heads+extra).encode()):
+                with self.assertRaisesRegex(ValueError,'Frozen DEV05'):
+                    c.remote_state()
+        heads.append(c.gate.DEV05+'\trefs/heads/'+c.DEV05_BRANCH)
         for tip in ('', 'f'*40, c.gate.DEV02):
             extra = [tip+'\trefs/heads/'+c.TESTING] if tip else []
             with patch.object(c, 'git', return_value='\n'.join(heads+extra).encode()):

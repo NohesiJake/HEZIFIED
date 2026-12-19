@@ -5,7 +5,7 @@ const stage=path.resolve(process.argv[2]||'dist/hezified'),out=process.argv[3];
 const load=k=>require(path.join(stage,'source/javascript',k));
 const Reports=load('hz_reports'),Data=load('hz_report_data');
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hz-reports-'));
-const raw={build:'0.5.3-DEV05',platform:'ID8',layout:'twinpro',vin:'untrusted',
+const raw={build:'0.5.4-DEV06',platform:'ID8',layout:'twinpro',vin:'untrusted',
     clusterDetails:{phase:'shown',hudPhase:'submitted',owner:'untrusted'},
     lastError:{code:'exception',error:{type:'TypeError',message:'untrusted',stack:['untrusted']}},
     timeline:[{code:'slowFrame',ms:4000},{code:'untrusted'}]};
@@ -49,6 +49,7 @@ ui=Reports.create(Object.assign({},opts,{host:'support.example.org',post:(host,v
     return ()=>{stops++;cb(null);};
 }}));
 ui.open();draw();tap('recording');tap('file0');tap('details');
+assert(labels.join(' ').includes('704')&&!labels.join(' ').includes('untrusted'));
 assert(labels.join(' ').includes('rpm   /   gear'));tap('back');tap('publish');
 const send=buttons.send;
 parked=false;send();assert(!calls);assert(!draw());
@@ -61,6 +62,11 @@ assert(labels.join(' ').includes('GitHub #12'));
 assert(!fs.readFileSync(path.join(dir,'report-receipts.json'),'utf8').includes('704'));
 tap('back');tap('diagnostic');tap('send');finish(null);draw();assert(labels.join(' ').includes('unconfirmed'));
 tap('back');tap('diagnostic');tap('send');tap('cancel');assert.equal(stops,1);
+const late=finish;
+ui.open();draw();tap('diagnostic');tap('send');late(null);tap('cancel');assert.equal(stops,2);
+ui=Reports.create({...opts,host:'support.example.org',post(){throw Error('offline');}});
+ui.open();draw();tap('diagnostic');tap('send');assert(labels.join(' ').includes('unconfirmed'));
+ui.close();
 active=false;ui.open();draw();tap('diagnostic');assert(!buttons.send&&!buttons.save);
 ui=Reports.create(opts);ui.open();draw();tap('history');assert(labels.join(' ').includes('GitHub #12'));
 

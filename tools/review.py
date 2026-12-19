@@ -17,7 +17,7 @@ SIZES = {'center-id7':(1920,720),'center-id8':(2880,764),'dash':(1600,520),'id7'
          'id8-compact':(600,470),'id8-wide':(780,480),'id8-large':(840,480),'id8-panorama':(1140,480),'hud':(352,203)}
 FIT = {'fit-'+n:(2240,896) for n in ('compact','wide','large','panorama')}
 OLD = {'dash':'','id7':'id7-','id8-compact':'id8-','id8-wide':'id8-wide-','id8-large':'id8-big-','hud':'hud-'}
-PREFIX = 'HEZIFIED-v0.5.3-'
+PREFIX = 'HEZIFIED-v0.5.4-'
 PAGE = """<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
@@ -41,7 +41,7 @@ button,select{padding:8px 4px;font-size:13px;min-height:40px}section{min-height:
 .controls button{background:#0e2b4d}.controls label:nth-child(2){grid-column:1/-1}
 .caption{margin:16px 0 10px}.caption span{font-size:13px}}
 </style>
-<main><header><h1><b>H</b>HEZIFIED</h1><small>v0.5.3-DEV05 &nbsp; / &nbsp; __TITLE__ &nbsp; / &nbsp; Offline simulation</small></header>
+<main><header><h1><b>H</b>HEZIFIED</h1><small>v0.5.4-DEV06 &nbsp; / &nbsp; __TITLE__ &nbsp; / &nbsp; Offline simulation</small></header>
 <nav id="tabs" aria-label="Dashboard"></nav>
 <div class="controls"><label>Display<select id="surface"></select></label><label>Scenario<select id="scene"></select></label>
 <label id="otherLabel">Secondary view<select id="other"></select></label><button id="all">Compare layouts</button></div>
@@ -99,7 +99,7 @@ function render(){
         continue;
     }
     if(db.compare)frame('old/'+scene+'/'+surface+'/'+layout,db.previousVersion);
-    frame(scene+'/'+surface+'/'+layout,db.compare?'v0.5.3-DEV05':layoutName(layout)+' · '+sceneTitle(scene));
+    frame(scene+'/'+surface+'/'+layout,db.compare?'v0.5.4-DEV06':layoutName(layout)+' · '+sceneTitle(scene));
  }
  $('note').textContent=(fit?'Schematic fit on the 2240 × 896 canvas. Factory gauges, occlusion and warnings require vehicle checks. ':
  surface==='id7'?'Three native 480 × 540 layers scaled to the 1920 × 720 target. ':

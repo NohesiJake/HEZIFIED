@@ -1,6 +1,6 @@
 # DEV06 offline engineering
 
-Base `0e13270`. Source and synthetic head-unit evidence only. The manifest, dependencies, settings schema, diagnostic identifiers, limits and release channels are unchanged.
+Base `0e13270`. Source and synthetic head-unit evidence only. The manifest now identifies 0.5.4-DEV06. Dependencies, settings schema, diagnostic identifiers, limits and release channels are unchanged.
 
 ## Widget AFR
 

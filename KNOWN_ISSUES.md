@@ -1,4 +1,4 @@
-# Known limits · 0.5.3-DEV05
+# Known limits · 0.5.4-DEV06
 
 No B58 or S58 software is approved for the new DME readings. The default schedule has insufficient spare time. All three groups cannot be refreshed together in one second within the existing limits. Unknown response extensions remain rejected. See [compatibility questions](docs/REPLY-FORMATS.md) and the [integration record](docs/DEV04-INTEGRATION.md).
 

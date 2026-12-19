@@ -236,7 +236,7 @@ function draw(cv,state,lay,model,render,close) {
     }
     const bw=Math.min(185,(width-470)/4),titleWidth=width-bw*4-42;
     const version=/^\d+\.\d+\.\d+$/.test(model.version)?model.version:'';
-    const build=/^(?:0\.5\.3-DEV05|0\.5\.2-DEV04|0\.5\.1-DEV03|0\.5\.0-DEV0[12]|0\.4\.2-R02-LAB|\d{1,2}\.\d{1,2}\.\d{1,2}(?:-beta\.\d{1,4}|-R\d{2})?)$/.test(model.build)?model.build:'unknown';
+    const build=/^(?:0\.5\.4-DEV06|0\.5\.3-DEV05|0\.5\.2-DEV04|0\.5\.1-DEV03|0\.5\.0-DEV0[12]|0\.4\.2-R02-LAB|\d{1,2}\.\d{1,2}\.\d{1,2}(?:-beta\.\d{1,4}|-R\d{2})?)$/.test(model.build)?model.build:'unknown';
     text('HEZIFIED  '+version+'   /   BUILD  '+build,left,top+28,19,blue,titleWidth,true);
     tabs.forEach(([key,name],i)=>button(key,name,right-(4-i)*(bw+10)+10,top,bw,()=>{
         state.tab=key;state.offset=0;return render();

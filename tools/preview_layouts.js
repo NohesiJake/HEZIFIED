@@ -78,8 +78,8 @@ const layouts = upstream ? ['upstream'] : ['phantom', 'apex', 'velocity', 'steal
 module.exports={d,o,layouts,f,load,Canvas,scenario};
 if(require.main===module){
 const tabs = ['Dash', 'Exhaust & Tune', 'Live view', 'Thermals', 'Fuel & ignition', 'Datalogger', 'Tune Analyser', 'Fault codes'];
-if (!upstream && ['0.2.0','0.3.0','0.3.1','0.3.2','0.3.3','0.3.4','0.4.0','0.4.1','0.4.2','0.5.0','0.5.1','0.5.2','0.5.3'].includes(spec.version)) tabs.push('Sensors');
-if (!upstream && ['0.3.1','0.3.2','0.3.3','0.3.4','0.4.0','0.4.1','0.4.2','0.5.0','0.5.1','0.5.2','0.5.3'].includes(spec.version)) tabs.push('Support');
+if (!upstream && ['0.2.0','0.3.0','0.3.1','0.3.2','0.3.3','0.3.4','0.4.0','0.4.1','0.4.2','0.5.0','0.5.1','0.5.2','0.5.3','0.5.4'].includes(spec.version)) tabs.push('Sensors');
+if (!upstream && ['0.3.1','0.3.2','0.3.3','0.3.4','0.4.0','0.4.1','0.4.2','0.5.0','0.5.1','0.5.2','0.5.3','0.5.4'].includes(spec.version)) tabs.push('Support');
 fs.mkdirSync(output, { recursive: true });
 // Allow 550 px per pair, then reserve a separate caption for every sheet.
 const rows=Math.ceil(layouts.length/2), sheet = new Canvas(3240, rows*550+220);

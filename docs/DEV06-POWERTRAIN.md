@@ -37,12 +37,14 @@ Vehicle choices appear only after a valid sample with matching provenance. Neith
 | Intake and charge air temperatures | °C | Distinct sources on the existing fallback reader. Only one can supply a sample at a time. |
 | Coolant, engine oil | °C | Existing engine temperature signals and supported oil fallback. |
 | Transmission oil, TCU oil | °C | Vehicle oil signal and the specific EGS oil sensor are separate. The unconfirmed alternate EGS candidate is excluded. |
-| Air mass, short and long trim bank 1, commanded mixture | g/s, %, %, ratio | Passive observations from the existing supported-PID Sensors visit. No continuous logging guarantee. Target AFR uses the selected display convention. |
+| Air mass, short and long trim bank 1, commanded mixture | g/s, %, %, ratio | Supported-PID reads on the powertrain page, Sensors or selected recording rotation. No continuous logging guarantee. Target AFR uses the selected display convention. |
 | Fuel level | L | Numeric tank signal with age and plausibility checks. Manual fuel mix inputs are excluded. |
 
 The logger keeps its stricter freshness limits and freezes columns at recording start. Old IDs remain on disk. A held ID is omitted from new recordings until its exact source is eligible. Changing another toggle does not discard held IDs. Existing profiles, historical CSVs and saved groups remain readable. No automatic conversion of legacy mixed readings into different sources occurs. The graph in a vehicle session uses RPM, engine boost actual and pedal position. The legacy logger contract remains available for offline compatibility checks.
 
-The catalog never polls as a group. The existing loop rotates ordinary selected logging reads within three slots beyond the existing engine banks. The boost pair stays together. The separate pull path and gearbox fallback remain in place. Existing supported-PID observations remain restricted to Sensors. Recording, a slow link, a page change or a busy engine reader can leave cells empty. No extra timer, address or discovery operation was added.
+The catalog never polls as a group. The existing loop rotates ordinary selected logging reads within three slots beyond the existing engine banks. The boost pair stays together. The separate pull path and gearbox fallback remain in place. Powertrain channels and Datalogger have a category button. Advanced Diagnostics lists unobserved channels and unsupported groups. Empty groups stay out of the selectors.
+
+Opening Powertrain channels allows one spare slot for supported-PID discovery and the four measurements above. Datalogger rotates the saved subset in its existing three-slot budget. Active recordings use their frozen columns. Bitmap reads count toward the same budget. The reader checks the session again after each response. Sharing, pulls, parking, panic and busy diagnostics suppress this work. Recording, a slow link, a page change or a busy engine reader can leave cells empty. The same bitmap chain and retry policy apply. No new timer or address was added.
 
 ## Open evidence
 

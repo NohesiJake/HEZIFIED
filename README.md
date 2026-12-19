@@ -21,7 +21,7 @@
 
 *TWIN PRO on iDrive 8. All previews use simulated data. The vehicle app uses real readings only, with oil pressure and knock monitoring still disabled.*
 
-**0.5.3-DEV05 · Local development preview**<br>
+**0.5.4-DEV06 · Local development preview**<br>
 Keep your current Store source. The first customer release on `stable` is still pending. [Update guide](INSTALL.md) · [Parked test checklist](BETA_TEST_PLAN.md)
 
 > **DEV02 testers:** Keep vehicle testing of 0.5.0-DEV02 suspended. Its **Clear All** action lacks a motion interlock. [Read the safety notice](docs/DEV03.md).
@@ -64,7 +64,7 @@ On TRACE, **3.0 psi** is current boost, **3.2 psi** is the target and **30.0 psi
 | **AFR 14.70** | Lambda 1.00 on the gasoline-equivalent scale. The display uses lambda × 14.7 even on ethanol blends. Select Lambda for the raw ratio. |
 | **0 or a negative reading** | A measured zero stays visible. Negative boost indicates vacuum. |
 | **`--`** | A value is missing, stale, outside the supported range or unavailable on this setup. Open **Settings → Car & safety → Signal Health** to check the source and age. |
-| **OIL PRESS, KNOCK, KR AVG** | These channels remain disabled for both B58 and S58 in DEV05. Expect dashes. The simulator can illustrate them with synthetic data. |
+| **OIL PRESS, KNOCK, KR AVG** | These channels remain disabled for both B58 and S58 in DEV06. Expect dashes. The simulator can illustrate them with synthetic data. |
 
 [Dashboard readings](docs/DASHBOARD-TELEMETRY.md) · [Signal reference](docs/SIGNALS.md) · [Engine compatibility](docs/DME-CHANNELS.md)
 
@@ -160,7 +160,7 @@ node tools/simulator/smoke.js
 python3 tools/privacy_check.py
 ```
 
-The DEV05 desktop checks cover synthetic telemetry, migration, software rendering and simulated recovery. They cannot establish on-unit performance, physical visibility or hardware compatibility.
+The DEV06 desktop checks cover synthetic telemetry, migration, software rendering and simulated recovery. They cannot establish on-unit performance, physical visibility or hardware compatibility.
 
 [DEV03](docs/DEV03.md) · [R02](docs/RELEASE-042.md) · [Earlier engineering review](docs/REPORT-033.md)
 

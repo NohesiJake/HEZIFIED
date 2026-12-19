@@ -93,7 +93,21 @@ const other=new Set(['g','gLat','gLong','brake','tyreP','tyreT','off']);
 const gaugeKey=/^(dashGauge|dashAux|pro[LR][234]|studio[CD]|traceChannel)/;
 // Only selectors backed by a supported-PID visit on Sensors. Selecting a
 // column must never turn a passive observation into a new probe.
-const passive=new Set(['maf','stft1','ltft1','lambdaCmd']);
+const groups={
+    Engine:['rpm','speed','pedal','platePct'],
+    'Boost and air':['boostActual','boostTarget','atmosphere','maf'],
+    'Fuel and ethanol':['fuelLitres','hpfp','lambda','lambdaCmd','stft1','ltft1'],
+    'Ignition and knock':['timing'],
+    Temperatures:['ambient','iat','chargeAir','coolant','oil'],
+    Transmission:['gear','transOil','egs'],
+    'Port injection':[],
+    'Auxiliary sensors':[]
+};
+function group(id){return Object.keys(groups).find(k=>groups[k].includes(id))||'Other';}
+function categories(ids){
+    return ['All',...Object.keys(groups).filter(k=>ids.some(id=>groups[k].includes(id)))];
+}
+const observations=new Set(['maf','stft1','ltft1','lambdaCmd']);
 function value(id,d) {
     const r=byId.get(id);
     if(!r || !d || !d.freshness)return null;
@@ -142,4 +156,4 @@ function create() {
     }
     return {observe,reset,allows,list,options,readiness};
 }
-module.exports={rows,byId,create,value,display,diagnosticId,decodedSource,passive,candidates};
+module.exports={rows,byId,create,value,display,diagnosticId,decodedSource,observations,candidates,group,categories,groups};
