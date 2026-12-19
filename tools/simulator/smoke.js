@@ -16,8 +16,8 @@ async function smoke(){
         const html=await(await fetch(url)).text();assert(html.includes('Interactive simulator'));
         const dims={dashboard:[1600,520],id7:[1920,720],compact:[600,470],wide:[780,480],big:[840,480],panorama:[1140,480],hud:[352,203]};
         const unique=new Set();
-        async function frame(prefs,telemetry,transport,expected){
-            const res=await fetch(url+'/render',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({preferences:prefs,telemetry,transport})});
+        async function frame(prefs,telemetry,transport,expected,reset=false){
+            const res=await fetch(url+'/render',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({preferences:prefs,telemetry,transport,reset})});
             assert.equal(res.status,200);
             if(transport){
                 const result=JSON.parse(res.headers.get('X-HEZIFIED-Simulation'));
@@ -65,9 +65,14 @@ async function smoke(){
             await frame(hud,schema.scenarios.reference,{...platform,hud:'disabled'},{shown:0,reason:'HUD disabled'});
             await frame(hud,schema.scenarios.reference,platform,{shown:1,output:'hud'});
         }
-        const dashActive=await frame(p,schema.scenarios.g80,ready,{shown:1});
-        const dashOffline=await frame(p,schema.scenarios.g80,{...ready,link:'disconnected'},{shown:0});
+        // TRACE can take a new history sample between requests (125 ms).
+        // Start each comparison with identical history so only the link changes.
+        const offline={...ready,link:'disconnected'};
+        const dashActive=await frame(p,schema.scenarios.g80,ready,{shown:1},true);
+        const dashOffline=await frame(p,schema.scenarios.g80,offline,{shown:0},true);
         assert(dashActive.equals(dashOffline),'Renderer loss must not hide the dashboard');
+        const changed=await frame(p,{...schema.scenarios.g80,rpm:2400},offline,{shown:0},true);
+        assert(!dashOffline.equals(changed),'Dashboard must still respond to telemetry during renderer loss');
         console.log('Simulator: G80 and X3 symptoms, renderer gates and recovery, both HUD profiles and synthetic coexistence passed');
         const pathOut=path.resolve('preview/simulator-reference.png');fs.mkdirSync(path.dirname(pathOut),{recursive:true});fs.writeFileSync(pathOut,one);
         console.log('Simulator: 84 distinct native surfaces, metric/day/accent/slot and all static scenario routes passed');
