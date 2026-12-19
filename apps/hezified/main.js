@@ -665,9 +665,10 @@ async function startApplication(ctx,debug) {
             if (await rd.monitor(own, 0xA2, true)) { misEcu = own; misMode = true; return true; }
             const reps = await link.functional(0x06, [0xA0], { idleMs: 800, maxMs: 3000 });
             for (const [e, u] of reps) {
-                if (u[0] !== 0x46 || u[1] !== 0xA0 || u.length < 6 || !(u[2] & 0x40)) continue;     // 0x40 = A2, cylinder 1
+                const mids = DidReader.bitmap06(u, 0xA0, false);
+                if (!mids || !mids.includes(0xA2)) continue;
                 let n = 0;
-                while (n < 12 && u[2 + ((n + 1) >> 3)] & (0x80 >> ((n + 1) & 7))) n++;
+                while (n < 12 && mids.includes(0xA2 + n)) n++;
                 misEcu = e; misMode = 'all'; misCyl = n;
                 log.info('misfire counter: ' + n + ' cylinders at 0x' + hx(e) + ' (OBD to all units)');
                 return true;
@@ -993,12 +994,13 @@ async function startApplication(ctx,debug) {
             const candidates = dme[PAIR[k] ? PAIR[k][0] : k];
             const replies = Array.isArray(candidates) ? candidates.map((c) => rd.raws[rd.key(c)]).filter(Boolean) : [];
             if (replies.length && replies.every((r) => /NRC 31|NRC 11|NRC 12/.test(r.why))) return 'UNSUPPORTED';
-            if (replies.some((r) => /out of range|reply too short/.test(r.why))) return 'INVALID';
+            if (replies.some((r) => /out of range|reply too short|unexpected reply length|invalid byte|invalid reply|wrong reply|invalid field/.test(r.why))) return 'INVALID';
             return 'UNAVAILABLE';
         }
         function fuelWhy(k) {
             const state = telemetry.state(k === 'boost' ? 'boostDme' : PAIR[k] ? PAIR[k][0] : k);
             if (state.status === 'STALE') return 'Reading expired';
+            if (state.status === 'INVALID') return 'Reading failed validation';
             if (k === 'ethanol' && state.status === 'UNAVAILABLE' && Array.isArray(dme.ethanol) && dme.ethanol.some((c) => { const r = rd.raws[rd.key(c)]; return r && r.ok && r.value === 0; })) return 'Zero unconfirmed by tune';
             if (!link.p) return 'no diagnostic link';
             if (!link.available) return 'diagnostic link down';

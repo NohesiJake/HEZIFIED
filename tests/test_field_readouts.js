@@ -72,6 +72,7 @@ function displays(theme,units) {
 async function replay() {
     measurements();
     const timers=load('hz_timers'), {Diag}=load('kit/diag'), {DidReader}=load('kit/dids');
+    const realValue=DidReader.prototype.value,realRead=DidReader.prototype.read;
     const freshness=load('qm_freshness'), {Freshness}=freshness;
     freshness.Freshness=class extends Freshness { constructor(){ super(Date.now); } };
     let pending, snapshot, units, sharing=false, ethanol=40, attempts=0;
@@ -183,6 +184,27 @@ async function replay() {
     await next();calls.length=0;
     for(let i=0;i<5;i++){await round();await app.loopFn();}
     assert(calls.includes('iat') && calls.includes('loadActual') && !calls.includes('lpfp'));
+    // Replay all three real intake candidates through the staged decoder.
+    // Extra bytes invalidate the signal. The first valid fallback restores it.
+    const savedValue=DidReader.prototype.value;
+    let validFallback=false;
+    DidReader.prototype.value=async function(key,candidates){
+        if(key!=='iat')return savedValue.call(this,key,candidates);
+        const test=Object.create(this);
+        test.read=realRead;
+        test.diag={physical:async(_,sid,id)=>{
+            if(sid===1)return validFallback?[65,15,64]:[65,15,64,0];
+            return [98,...id,...(id[1]===119?[1,64,0,0,0,0]:[64,0])];
+        }};
+        return realValue.call(test,key,candidates);
+    };
+    for(let i=0;i<4 && snapshot.freshness.iat.status!=='INVALID';i++){await round();await app.loopFn();}
+    assert.equal(snapshot.freshness.iat.status,'INVALID');
+    assert.equal(snapshot.iat,null);
+    validFallback=true;
+    for(let i=0;i<4 && snapshot.iat===null;i++){await round();await app.loopFn();}
+    assert.equal(snapshot.iat,24);assert.equal(snapshot.freshness.iat.status,'VALID');
+    DidReader.prototype.value=savedValue;
     const pids=[];
     DidReader.prototype.read=async function(c){
         pids.push(c.obd);clock.advance(15);

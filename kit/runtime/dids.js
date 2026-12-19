@@ -22,16 +22,39 @@
  */
 const { hex, NRC } = require('./diag');
 
-// Scalar reads must consume the complete payload. These existing compound
-// records select just one field, so validate the record, not its first field.
+// Validate a complete wire record independently of the selected field.
+// See docs/REPLY-FORMATS.md for evidence and unqualified BMW lengths.
+const PID_BYTES = Object.freeze({
+    0x00:4, 0x20:4, 0x40:4,  // supported PIDs
+    0x06:1, 0x07:1, 0x08:1, 0x09:1, 0x0A:1, 0x0B:1, 0x0E:1, 0x0F:1, 0x10:2, 0x11:1,
+    0x22:2, 0x23:2, 0x24:4, 0x33:1, 0x34:4, 0x44:2, 0x49:1, 0x52:1, 0x59:2, 0x5C:1,
+    0x70:10, 0x77:5, 0x87:5
+});
+const DID_BYTES = Object.freeze({
+    0xDB32:8, // transfer case, actual and target with qualifiers
+    0x58F3:2, 0x5463:2, 0x4AB0:2, 0x5813:1, 0x550D:1,
+    0x580B:2, 0x480C:2, 0x6000:1, 0xDA12:1, // unconfirmed full size, no extension assumed
+    0x4436:2, 0x4201:2, 0x4A36:1, 0x554C:1 // separate, disabled profiles
+});
 function payloadSize(did, obd, width) {
     const pid = obd !== null ? obd : (did >> 8) === 0xF4 ? did & 255 : null;
-    if (pid === 0x24 || pid === 0x34) return 4;
-    if (pid === 0x70) return 10;
-    if (pid === 0x77 || pid === 0x87) return 5;
-    if (did === 0xDB32) return 8; // LMV actual and target, each with a qualifier
-    return width;
+    // An unlisted scalar must still consume its entire declared field.
+    return (pid === null ? DID_BYTES[did] : PID_BYTES[pid]) || width;
 }
+
+function bytesOnly(u) {
+    if (!Array.isArray(u) && !(u instanceof Uint8Array)) return false;
+    for (let i = 0; i < u.length; i++) {
+        if (!Number.isInteger(u[i]) || u[i] < 0 || u[i] > 255) return false;
+    }
+    return true;
+}
+function monitorHeader(u, mid, did) {
+    return !!u && (did ? u[0] === 0x62 && u[1] === 0xF6 && u[2] === mid : u[0] === 0x46 && u[1] === mid);
+}
+function validMid(mid) { return Number.isInteger(mid) && mid >= 0 && mid <= 255; }
+// Local memory ceiling for a single monitor's list of one-byte test IDs.
+const MAX_TESTS = 256;
 
 class DidReader {
     constructor(diag, defaults) {
@@ -48,26 +71,40 @@ class DidReader {
 
     /** Read one candidate; returns the value or null (reason in raws). */
     async read(c) {
-        const ecu = c.ecu == null ? this.ecu : c.ecu, obd = c.obd ? parseInt(c.obd, 16) : null, did = obd === null ? parseInt(c.did, 16) : null;
+        if (!c || typeof c !== 'object') return null;
+        const isObd = c.obd != null;
+        if (isObd === (c.did != null) || (isObd
+            ? typeof c.obd !== 'string' || !/^[0-9a-f]{2}$/i.test(c.obd)
+            : typeof c.did !== 'string' || !/^[0-9a-f]{4}$/i.test(c.did))) return null;
+        const ecu = c.ecu == null ? this.ecu : c.ecu;
+        const obd = isObd ? parseInt(c.obd, 16) : null, did = isObd ? null : parseInt(c.did, 16);
         const r = { t: Date.now(), ok: false, value: null, bytes: '', why: '' };
         this.raws[this.key(c)] = r;
-        // ours: the positive reply for this DID / PID, or a refusal of the same service
-        const sid = obd === null ? 0x22 : 0x01;
-        const accept = (u) => (obd === null ? u[0] === 0x62 && ((u[1] << 8) | u[2]) === did : u[0] === 0x41 && u[1] === obd) || (u[0] === 0x7F && u[1] === sid);
+        const offset = c.at == null ? 0 : c.at, n = c.bytes == null ? 1 : c.bytes;
+        if (!Number.isInteger(offset) || offset < 0 || offset > 255 ||
+            !Number.isInteger(n) || n < 1 || n > 6 ||
+            (c.bit != null && (!Number.isInteger(c.bit) || c.bit < 0 || c.bit >= Math.min(32, n * 8))) ||
+            [c.factor, c.offset, c.min, c.max].some(x => x != null && !Number.isFinite(x))) {
+            r.why = 'invalid field'; return null;
+        }
+        const width = payloadSize(did, obd, offset + n);
+        if (offset + n > width) { r.why = 'invalid field'; return null; }
+        const header = isObd ? 2 : 3, at = header + offset;
+        const sid = isObd ? 0x01 : 0x22;
+        const accept = u => !!u && ((isObd ? u[0] === 0x41 && u[1] === obd :
+            u[0] === 0x62 && u[1] === (did >> 8) && u[2] === (did & 255)) ||
+            (u[0] === 0x7F && u[1] === sid));
         let uds;
-        try { uds = await this.diag.physical(ecu, sid, obd === null ? [did >> 8, did & 0xFF] : [obd], c.timeoutMs || 4000, accept, c.diagOpts); } catch (e) { r.why = String(e.message || e); return null; }
+        try { uds = await this.diag.physical(ecu, sid, obd === null ? [did >> 8, did & 0xFF] : [obd], c.timeoutMs || 4000, accept, c.diagOpts); } catch (e) { r.why = 'transport error'; return null; }
         if (!uds) { r.why = 'no reply'; return null; }
         if (!Array.isArray(uds) && !(uds instanceof Uint8Array)) { r.why = 'invalid reply'; return null; }
-        const header = obd === null ? 3 : 2, at = header + (c.at || 0), n = c.bytes || 1;
         const negative = uds[0] === 0x7F;
-        const expected = negative ? 3 : header + payloadSize(did, obd, at + n - header);
-        if (uds.length !== expected || (!negative && uds.length < at + n)) {
+        const expected = negative ? 3 : header + width;
+        if (uds.length !== expected) {
             r.why = uds.length < expected ? 'reply too short' : 'unexpected reply length';
             return null;
         }
-        for (let i = 0; i < uds.length; i++) {
-            if (!Number.isInteger(uds[i]) || uds[i] < 0 || uds[i] > 255) { r.why = 'invalid byte'; return null; }
-        }
+        if (!bytesOnly(uds)) { r.why = 'invalid byte'; return null; }
         if (!accept(uds)) { r.why = 'wrong reply'; return null; }
         r.bytes = Array.from(uds, x => hex(x)).join(' ');
         if (negative) { r.why = 'NRC ' + hex(uds[2]) + (NRC[uds[2]] ? ' ' + NRC[uds[2]] : ''); return null; }
@@ -75,7 +112,14 @@ class DidReader {
         for (let i = 0; i < n; i++) raw = raw * 256 + uds[at + i];
         if (c.signed && raw >= Math.pow(2, 8 * n - 1)) raw -= Math.pow(2, 8 * n);      // two's complement
         if (c.bit != null) raw = (raw >> c.bit) & 1;                                    // one flag of the value
-        const v = raw * (c.factor == null ? 1 : c.factor) + (c.offset || 0);
+        let v = raw * (c.factor == null ? 1 : c.factor) + (c.offset || 0);
+        // The frozen throttle config rounds 100/255 to six decimals, so
+        // its full-scale byte otherwise becomes 100.000035 and disappears.
+        // Repair this exact endpoint only. Never clamp a bad sensor value.
+        if ((obd === 0x49 || obd === 0x11 || did === 0xF449 || did === 0xF411) &&
+            raw === 255 && n === 1 && c.factor === 0.392157 && c.offset === 0 &&
+            c.min === 0 && c.max === 100) v = 100;
+        if (!Number.isFinite(v)) { r.why = 'out of range'; return null; }
         r.value = v;
         if ((c.min != null && v < c.min) || (c.max != null && v > c.max)) { r.why = 'out of range'; return null; }
         r.ok = true;
@@ -105,17 +149,20 @@ class DidReader {
         const uds = await this.ask06(ecu, mid, did), r = this.raws[this.monitorKey(ecu, mid, did)];
         if (!uds) return null;
         const out = DidReader.records06(uds, mid, did);
-        if (!out) { r.why = 'no test results'; return null; }
+        if (!out) { r.why = 'invalid monitor reply'; return null; }
+        r.bytes = Array.from(uds, x => hex(x)).join(' ');
         r.ok = true;
         return out;
     }
 
     /** The test results in a positive service 06 (or 22 F6xx) reply, as monitor() returns them, or null. */
     static records06(uds, mid, did) {
-        const out = [], size = did ? 8 : 9;
-        for (let i = did ? 3 : 1; i + size <= uds.length; i += size) {
+        const out = [], size = did ? 8 : 9, start = did ? 3 : 1;
+        if (!validMid(mid) || !monitorHeader(uds, mid, did) || uds.length <= start ||
+            uds.length > start + size * MAX_TESTS || (uds.length - start) % size || !bytesOnly(uds)) return null;
+        for (let i = start; i < uds.length; i += size) {
             const o = did ? i : i + 1;                      // skip the repeated MID in service 06 records
-            if (!did && uds[i] !== mid) break;
+            if (!did && uds[i] !== mid) return null;
             out.push({ tid: uds[o], unit: uds[o + 1], value: (uds[o + 2] << 8) | uds[o + 3], min: (uds[o + 4] << 8) | uds[o + 5], max: (uds[o + 6] << 8) | uds[o + 7] });
         }
         return out.length ? out : null;
@@ -127,30 +174,45 @@ class DidReader {
      */
     async supported(ecu, mid, did) {
         const uds = await this.ask06(ecu, mid, did), r = this.raws[this.monitorKey(ecu, mid, did)];
-        const at = did ? 3 : 2;
         if (!uds) return null;
-        if (uds.length < at + 4) { r.why = 'reply too short'; return null; }
-        const out = [];
-        for (let i = 0; i < 32; i++) if (uds[at + (i >> 3)] & (0x80 >> (i & 7))) out.push(mid + 1 + i);
+        const out = DidReader.bitmap06(uds, mid, did);
+        if (!out) { r.why = 'invalid monitor reply'; return null; }
+        r.bytes = Array.from(uds, x => hex(x)).join(' ');
         r.ok = true;
         return out;
     }
 
+    static bitmap06(uds, mid, did) {
+        const at = did ? 3 : 2;
+        if (!validMid(mid) || !monitorHeader(uds, mid, did) || uds.length !== at + 4 || !bytesOnly(uds)) return null;
+        const out = [];
+        for (let i = 0; i < 32; i++) if (uds[at + (i >> 3)] & (0x80 >> (i & 7))) out.push(mid + 1 + i);
+        return out;
+    }
+
     /** raws key of a monitor id: '18:MID A2', or '18:F6A2' for the UDS form. */
-    monitorKey(ecu, mid, did) { return (ecu == null ? this.ecu : ecu) + ':' + (did ? 'F6' : 'MID ') + hex(mid); }
+    monitorKey(ecu, mid, did) { return (ecu == null ? this.ecu : ecu) + ':' + (did ? 'F6' : 'MID ') + (validMid(mid) ? hex(mid) : '?'); }
 
     /** Ask for one monitor id (service 06, or UDS 22 F6xx): the positive reply, or null (reason in raws). */
     async ask06(ecu, mid, did) {
         ecu = ecu == null ? this.ecu : ecu;
         const r = { t: Date.now(), ok: false, value: null, bytes: '', why: '' };
         this.raws[this.monitorKey(ecu, mid, did)] = r;
+        if (!validMid(mid)) { r.why = 'invalid field'; return null; }
         const sid = did ? 0x22 : 0x06;
-        const accept = (u) => (did ? u[0] === 0x62 && u[1] === 0xF6 && u[2] === mid : u[0] === 0x46 && u[1] === mid) || (u[0] === 0x7F && u[1] === sid);
+        const accept = u => monitorHeader(u, mid, did) || (!!u && u[0] === 0x7F && u[1] === sid);
         let uds;
-        try { uds = await this.diag.physical(ecu, sid, did ? [0xF6, mid] : [mid], 4000, accept); } catch (e) { r.why = String(e.message || e); return null; }
+        try { uds = await this.diag.physical(ecu, sid, did ? [0xF6, mid] : [mid], 4000, accept); } catch (e) { r.why = 'transport error'; return null; }
         if (!uds) { r.why = 'no reply'; return null; }
-        r.bytes = uds.map((x) => hex(x)).join(' ');
-        if (uds[0] === 0x7F) { r.why = 'NRC ' + hex(uds[2]) + (NRC[uds[2]] ? ' ' + NRC[uds[2]] : ''); return null; }
+        if (!accept(uds) || uds.length > 1 + 9 * MAX_TESTS || !bytesOnly(uds)) {
+            r.why = 'invalid monitor reply'; return null;
+        }
+        if (uds[0] === 0x7F) {
+            if (uds.length !== 3) { r.why = 'invalid monitor reply'; return null; }
+            r.bytes = Array.from(uds, x => hex(x)).join(' ');
+            r.why = 'NRC ' + hex(uds[2]) + (NRC[uds[2]] ? ' ' + NRC[uds[2]] : '');
+            return null;
+        }
         return uds;
     }
 }
