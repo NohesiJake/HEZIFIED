@@ -2,19 +2,12 @@
 const Units=require('./hz_units');
 
 /**
- * Queensland Motorsport - live race dash for iDrive 8 (MGU), in the QM Gold theme.
+ * HEZIFIED for iDrive 7 and 8, based on Queensland Motorsport and M Vitals
+ * from the MGU App Kit (cauliflowermossgrape/idrive7-apps, MIT).
  *
- * Based on M Vitals from the MGU App Kit (cauliflowermossgrape/idrive7-apps, MIT); the QM Dash page
- * and theme are in qm_dash.js.
- *
- * Pages (button "Next page"):
- *   engine  - RPM + boost dials, power/torque bars, speed
- *   thermal - coolant / engine oil / gearbox / ambient with 5-minute traces
- *   fuel    - "Fuel & ignition": intake air temperature, high / low pressure fuel, ignition
- *             timing, misfires per cylinder (read from the DME over UDS / OBD, see
- *             config.dme), intake air above outside temperature
- *   (thermal also: gearbox temperature from the EGS when config.dme.egs has a source)
- *   chassis - friction circle (g-g diagram), tyre pressures + temperatures, xDrive split
+ * The dashboard includes an optional xDrive card. Sensors lists passive
+ * tyre readings and their targets. Its tyre card uses the same snapshot.
+ * Thermals, Fuel & ignition and Live view use the shared signal paths.
  *
  * Signals come straight from the car over SOME/IP (see app.json "signals").
  * Readings are accepted only from the live transport.
@@ -157,7 +150,6 @@ const GROUP = { gearbox: 'gearbox', boostFes: 'boost', boostDme: 'boost', tFL: '
 const SHOW = { boost: 'showBoost', gearbox: 'showGearbox', tyres: 'showTyres', tyreTemp: 'showTyreTemp',
     iat: 'showIat', hpfp: 'showHpfp', lpfp: 'showLpfp', timing: 'showTiming', misfire: 'showMisfire', egs: 'showEgs',
     boostCtl: 'showBoostCtl', load: 'showLoad' };
-const TYRES = ['FL', 'FR', 'RL', 'RR'];
 // gearbox enum: names or wire numbers (G1 = 3 ... G10 = 12, R = 1, N_OR_P = 2), as in kit/car.js
 const GEARS = { G1: 1, G2: 2, G3: 3, G4: 4, G5: 5, G6: 6, G7: 7, G8: 8, G9: 9, G10: 10, R: -1, N_OR_P: 0 };
 const gearOf = (x) => (typeof x === 'number' ? (x >= 3 && x <= 12 ? x - 2 : x === 1 ? -1 : x === 2 ? 0 : undefined) : GEARS[x]);
@@ -627,7 +619,7 @@ async function startApplication(ctx,debug) {
         const twin = new TwinDme(link, { dataDir: ctx.dataDir, log, vin: false });
         // a V8's own Auto redline for the tach (6500 an N63, 7200 an M car's S63 / S68), once its engine units are known
         engine.setAuto(twin.redline);
-        // xDrive front axle torque from the transfer case unit (config.xdrive), read while the Chassis page is on screen
+        // xDrive front axle torque from the transfer case unit (config.xdrive), while the dashboard xDrive card is on screen
         const xcfg = Object.assign({ front: [], gearRatios: [] }, (ctx.spec.config && ctx.spec.config.xdrive) || {});
         let chassisSeen = 0, lmvAt = 0;
         let logger = null, loggerSeen = 0, ambient = null, pulls = null, faults = null, lights = null;
@@ -862,7 +854,7 @@ async function startApplication(ctx,debug) {
                 if (k === 'throttle' && now - pedalAt < 2000) return false;
                 return want(k) && (!PAIR[k] || (dme[PAIR[k][1]] || []).length > 0);
             };
-            // transfer case: only on the Chassis page with the xDrive card shown, and only while the car's own split is missing
+            // transfer case: only with the dashboard xDrive card shown, and only while the car's own split is missing
             const onChassis = now - chassisSeen < 1500 && xcfg.front.length > 0 && settings.get('xdrive') !== 'off'
                 && !telemetry.fresh('splitRear');
             // bank 2 is compared with bank 1 from the same identifier, so the master's is read too
@@ -1026,7 +1018,6 @@ async function startApplication(ctx,debug) {
         const tU = () => Units.unit('tempUnit',settings);
         const pressU = () => PRESS[Units.get('pressUnit',settings)] || PRESS.psi;
         const P = (b) => (b == null ? null : b * pressU()[0]);
-        const Pt = P;
         const pU = () => pressU()[1];
         const V = (k) => (k == null ? null : Units.convert(k,'speedUnit'));
 
@@ -1061,8 +1052,6 @@ async function startApplication(ctx,debug) {
         // (the Engine page made way for Live view: a page saved as engine opens Live view)
         const pageIdx = (v) => Math.max(0, PAGES.indexOf(v === 'engine' ? 'live' : v));
         let page = pageIdx(settings.get('page'));
-
-        const GO = '#2fd27a';
 
         /** G20-style frame: tab bar with the page names along the top. */
         const TAB_NAMES = () => ['Dash', 'Exhaust & Tune', 'Live view', 'Thermals', 'Fuel & ignition', 'Datalogger', 'Tune Analyser', 'Fault codes', 'Sensors'].concat(mixOn() ? ['Fuel mix'] : []).concat(['Support']);
@@ -1487,6 +1476,7 @@ async function startApplication(ctx,debug) {
             if (side) { cv.xf(side.s, side.w * side.s, side.oy); QMGlass.frame(cv, L.W, G.TOP, side.bottom); }
             const visit = sensorVisit;
             Sensors.draw(cv, t, G, d, sensorState, L, Object.assign(displayUnits(), {
+                drawTyres: shown('tyres') ? drawTyres : null,
                 channels: logger.channels(), loggingChannels: QMLog.CHANNELS.map((row) => row[0]), render,
                 current: () => !closed && !showSet && PAGES[page] === 'sensors' && sensorVisit === visit
             }));
@@ -1884,44 +1874,13 @@ async function startApplication(ctx,debug) {
             Secondary.fit(cv, 'Updates current blend to ' + Math.round(r.result) + '%', right + 365, top + 415, 18, C.muted, 402);
         }
 
-        function drawChassis(cv, t, d) {
-            chassisSeen = Date.now();
-            kickFuel();
-            const xd = settings.get('xdrive');
-            const showAwd = xd === 'on' || (xd !== 'off' && (awdSeen));
-            const showTyres = shown('tyres'), right = showAwd ? 1196 : 1576;
-            const gw = showTyres ? 480 : right - 24;
-            const room = G.pageBottom(cv) - G.BOTTOM, dx = G.toMargin(room, 28);
-            const trans = G.isNum(d.gearbox) ? d.gearbox : d.egs;
-            G.panel(cv, t, 24, G.TOP, gw, G.BOTTOM - G.TOP, 'Transmission temperature');
-            const alert = G.isNum(trans) && trans >= (Number(settings.get('gearboxAlert')) || 115);
-            Secondary.value(cv, G.isNum(trans) ? G.fmt(T(trans)) : '--', tU(), 48, 256, gw-48, 64, alert?t.crit:t.text);
-            if (showTyres) drawTyres(cv, t, 528, G.TOP, right - 528, G.BOTTOM - G.TOP, d);
-            if (showAwd) {
-                const ax = 1220, aw = 356;
-                G.panel(cv, t, ax, G.TOP, aw, G.BOTTOM - G.TOP, 'xDrive');
-                const AWD = { _4WD_STANDARD: '4WD', _4WD_ALTERNATIV: '4WD SPORT', _2WD: '2WD', AWDSAND: 'SAND' };      // (as the cluster writes it)
-                const mode = AWD[d.awd] || '--';
-                const hot = d.awdQual === 'FUNKTION_NICHT_VERFUEGBAR_FEHLER';
-                cv.text(mode, ax + 24, 160, Math.min(52, Math.floor(52 * (aw - 48) / Math.max(1, cv.textWidth(mode, 52, { font: 'mslant' })))), hot ? t.crit : t.text, { font: 'mslant' });
-                if (hot) cv.text('Derated / off', ax + 24, 196, 22, t.crit, { font: 'bold', spacing: 0.3 });
-                const sp = xdriveSplit(d), rear = sp.rear;
-                G.bar(cv, t, ax + 24, 262 + Math.round(dx / 2), aw - 48, 80, { label: 'Front', value: G.isNum(rear) ? 100 - rear : null, unit: '%', ramp: 'hot' });
-                G.bar(cv, t, ax + 24, 392 + dx, aw - 48, 80, { label: 'Rear', value: rear, unit: '%', ramp: 'hot' });
-                // where the split came from when it isn't the car's own torque split
-                // under the mode: front axle torque and where the split came from, when it isn't the car's own
-                const note = G.isNum(sp.nm) ? 'front ' + G.fmt(TQ(sp.nm), 0) + ' ' + tqU() + ' (transfer case)'
-                    : sp.from ? 'from ' + sp.from : !G.isNum(rear) ? 'car sends no torque split' : '';
-                if (note) cv.text(note, ax + 24, 232, 20, t.dim);
-            }
-        }
-
         /** Top-down car with each tyre's pressure (against the car's target) and temperature (when shown). */
         function drawTyres(cv, t, x, y, w, h, d) {
             const temps = shown('tyreTemp');
-            const p = G.panel(cv, t, x, y, w, h, 'Tyres');
+            Secondary.panel(cv,x,y,w,h);
+            Secondary.heading(cv,'Tyres',x+20,y+36,w-40);
             const unitP = pU(), dec = pressU()[4];
-            const cx = x + w / 2, top = y + 70, bh = h - 100 + G.toMargin(p.h - h, 26), bw = 150;     // rear tyres: G.MARGIN over the panel's real bottom
+            const cx = x + w / 2, top = y + 60, bh = h - 100, bw = 150;
             // body: rounded shell, windscreen + rear window, FRONT marker
             cv.roundRect(cx - bw / 2, top, bw, bh, 52, withAlpha(t.track, 0.9));
             cv.strokeRoundRect(cx - bw / 2, top, bw, bh, 52, 3, t.tick);
@@ -1931,17 +1890,17 @@ async function startApplication(ctx,debug) {
             const tyw = 34, tyh = 84, big = w > 900;
             const corners = [['FL', -1, top + 30], ['FR', 1, top + 30], ['RL', -1, top + bh - 30 - tyh], ['RR', 1, top + bh - 30 - tyh]];
             for (const [k, side, ty] of corners) {
-                const temp = d['t' + k], pr = Pt(d['p' + k]), tgt = Pt(d['pt' + k]);
+                const temp = d['t' + k], pr = P(d['p' + k]), tgt = P(d['pt' + k]);
                 // pressure: big, coloured against the target
                 let pc = G.isNum(pr) ? t.text : t.dim;
-                if (G.isNum(pr) && G.isNum(tgt) && tgt > 0) { const r = pr / tgt; pc = r < 0.85 ? t.crit : r < 0.93 || r > 1.15 ? t.warn : GO; }
+                if (G.isNum(pr) && G.isNum(tgt) && tgt > 0) { const r = pr / tgt; pc = r < 0.85 ? t.crit : r < 0.93 || r > 1.15 ? t.warn : '#2fd27a'; }
                 // tyre colour: temperature, or the pressure state when temperatures are hidden
                 const tc = !temps ? (G.isNum(pr) ? pc : t.tick) : !G.isNum(temp) ? t.tick : temp < 20 ? t.cold : temp > 105 ? t.crit : temp > 90 ? t.warn : t.accent;
                 const tx0 = side < 0 ? cx - bw / 2 - tyw - 8 : cx + bw / 2 + 8;
                 cv.roundRect(tx0, ty, tyw, tyh, 10, tc);
                 for (let i = 1; i < 4; i++) cv.fillRect(tx0 + 6, ty + i * tyh / 4, tyw - 12, 2, withAlpha(t.bg, 0.35));
                 const al = side < 0 ? 'right' : 'left', lx = side < 0 ? tx0 - 26 : tx0 + tyw + 26;
-                const ps = Hold.txt('main.tyre.' + side + '.' + Math.round(ty), G.fmt(pr, dec), undefined, unitP), size = (big ? 72 : 56) + (temps ? 0 : 16), py = ty + (temps ? 52 : 62);
+                const ps = Hold.txt('main.tyre.' + side + '.' + Math.round(ty), G.isNum(pr) ? G.fmt(pr, dec) : '--', undefined, unitP + pc + (pr === 0 ? '0' : '')), size = (big ? 72 : 56) + (temps ? 0 : 16), py = ty + (temps ? 52 : 62);
                 const pw = cv.text(ps, lx + (side < 0 ? -cv.textWidth(' ' + unitP, 24) : 0), py, size, pc, { align: al, font: 'num' });
                 cv.text(' ' + unitP, side < 0 ? lx : lx + pw, py, 24, t.dim, { align: al });
                 cv.text(G.isNum(tgt) ? 'target ' + G.fmt(tgt, dec) : 'no target', lx, py + 30, 22, t.dim, { align: al });
@@ -1965,7 +1924,7 @@ async function startApplication(ctx,debug) {
         }
         async function render() {
             if (closed) return;
-            if (showSet || PAGES[page] !== 'sensors') sensorVisit++;
+            if (showSet || PAGES[page] !== 'sensors') { sensorVisit++; sensorState.tyres = false; }
             const key = (showSet ? 'settings/'+setState.group : String(page))+'/'+settings.get('playLayout');
             if (failedView !== key) { failureCount=0; retryAt=0; failedView=key; }
             const frameStarted = telemetry.clock();

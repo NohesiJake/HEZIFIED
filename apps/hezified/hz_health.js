@@ -2,6 +2,7 @@
 // Presentation only. Consume existing application snapshots without opening
 // providers, adding timers, reading vehicle measurements or persisting data.
 const Cluster = require('./hz_cluster_diag');
+const Dme = require('./hz_dme_channels');
 const colour = {normal:'#4ade9d', limited:'#ffbd71', error:'#ff7078', unknown:'#a0afc3'};
 const blue='#71c9ff', white='#f4f8ff', dim='#bed1e6', card='#102341';
 const tabs = [['system','System Health'],['signal','Signal Health'],['help','Help']];
@@ -88,6 +89,9 @@ function signals(m) {
         const meta=fresh[key] || {}, row=byField[field];
         const age=meta.ageMs, seen=Number.isFinite(age) && age>=0;
         const status=m.status==='Inactive'?'Inactive':lookup(stateNames,meta.status);
+        // A missing approval is not a renderer fault or a slow provider.
+        if(Dme.fields.includes(key) && status==='Unsupported')
+            return {label,support:'Unqualified',status,age:'--',subscription:'DME checks off',poll:'Off',tone:'limited',gated:true};
         // A provider can be online without supplying this specific field.
         const support=status==='Unsupported'?'Unsupported':status==='Estimated'?'Calculated':
             (seen && (status==='Fresh'||status==='Stale'))?'Observed':'Unknown';
@@ -185,6 +189,20 @@ const help=[
         'It only highlights the reading. Factory warnings still have priority.'],
     ['Dependencies','In Store check MGU Inputgate 1.1.0 or later for controls.',
         'Only a renderer response confirms a link. Check the display separately.'],
+    ['Signal Health','Stale means a reading expired. Invalid means it failed a check.',
+        'Unavailable means there is no current sample. Never read -- as zero.'],
+    ['Oil pressure and knock','These need verified engine computer (DME) software.',
+        'Unqualified means checks are off. No setting enables them.'],
+    ['Oil pressure','The gauge needs fresh oil and ambient pressure together.',
+        'After one second without a valid reading it shows --.'],
+    ['Knock status','SET and CLR describe a sampled flag. Brief events can be missed.',
+        'A dash means unknown. CLR cannot rule out knock.'],
+    ['Mean knock retard','KR AVG shows the signed average in degrees when available.',
+        'It cannot tell you which cylinder was affected.'],
+    ['Units and alerts','Choose USA, Metric or custom units in Screen & Units.',
+        'Unit changes keep the same physical warning thresholds.'],
+    ['Air and fuel','AFR is the gasoline-equivalent ratio, lambda × 14.7.',
+        'ETHANOL is the engine reading. External sensors are separate.'],
 ];
 function draw(cv,state,lay,model,render,close) {
     const W=lay.W||1600, top=(lay.top==null?44:lay.top)+10, end=(lay.bottom||512)-8;
@@ -260,7 +278,9 @@ function draw(cv,state,lay,model,render,close) {
                 cell(s,j,y+rh*.65,18,j===2?c:j===0?white:dim,j===0 || j===2));
         });
     }
-    text(isHelp?'Read while parked.':'Poll intervals are configured checks. Event delivery and actual sample rates vary.',
+    const hint=slice.some(row=>row.gated)?'Unqualified engine software keeps these checks off. See Help for oil pressure and knock.':
+        'Poll intervals are configured checks. Event delivery and actual sample rates vary.';
+    text(isHelp?'Read while parked.':hint,
         left,foot+27,16,dim,width-450);
     text((page+1)+' / '+pages,right-393,foot+27,17,white,80,true);
     const move=n=>()=>{state.offset=page+n;return render();};

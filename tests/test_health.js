@@ -38,6 +38,14 @@ assert.equal(row('Throttle').tone,'error');
 assert.equal(row('Ethanol').support,'Unsupported');
 assert.equal(row('Calculated power').support,'Calculated');
 assert.equal(row('Oil pressure').support,'Unknown');
+const defaults=new freshness.Freshness().snapshot({});
+const gated=Health.signals(defaults).filter(r=>r.gated);
+assert.deepEqual(gated.map(r=>r.label),['Oil pressure','Knock status','Mean knock retard']);
+assert(gated.every(r=>r.support==='Unqualified'&&r.status==='Unsupported'&&r.poll==='Off'&&r.subscription==='DME checks off'));
+assert(!Health.signals({...defaults,status:'Inactive'}).some(r=>r.gated));
+const fresh=Health.signals({freshness:{knock:{status:'VALID',ageMs:30}}}).find(r=>r.label==='Knock status');
+assert.equal(fresh.support,'Observed');
+assert.equal(fresh.status,'Fresh');
 assert(!JSON.stringify(rows).includes('private'));
 assert(!Health.system({}).some(r=>r[3]==='normal'));
 assert(!Health.signals({}).some(r=>r.tone==='normal'));
@@ -85,11 +93,18 @@ function exercise(W,bottom,offX,model) {
     tap('prev');tap('help');assert.equal(state.offset,0);
     assert(strings.includes('Getting started'));assert(strings.some(v=>v.includes('cluster-render 0.9.11')));tap('next');assert(strings.includes('iDrive 8'));
     tap('next');assert(strings.includes('Restore settings'));tap('next');
-    assert(strings.includes('Dashboard designer')&&strings.includes('Dependencies'));assert(!hits['health.next']);
+    assert(strings.includes('Dashboard designer')&&strings.includes('Dependencies'));
+    const guide=new Set(strings);
+    while(hits['health.next']){tap('next');strings.forEach(s=>guide.add(s));assert(state.offset<10);}
+    for(const name of ['Oil pressure and knock','Oil pressure','Knock status','Mean knock retard','Units and alerts','Air and fuel'])
+        assert(guide.has(name),name);
+    assert(!hits['health.next']);
+    if(model===defaults)assert([...signalLabels].some(s=>s.includes('Unqualified engine software')));
     tap('system');assert.equal(state.offset,0);assert(called>6);
     hits['health.back']();assert.equal(closed,1);
 }
 exercise(1600,512,0,base);
 exercise(1690,455,136,{...base,platform:'ID7',screen:null});
 exercise(1260,410,72,{});
+exercise(1400,460,0,defaults);
 console.log(rows.length+' signal categories and '+renders+' health/help screens passed, including navigation, bounds and evidence checks');

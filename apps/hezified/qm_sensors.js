@@ -52,6 +52,25 @@ function draw(cv, t, G, data, st, layout, o) {
     const W = layout ? layout.W : 1600, bottom = layout ? layout.bottom : G.BOTTOM;
     const x = 28, y = G.TOP + 14, w = W - 56, pages = Math.ceil(rows.length / PAGE_ROWS);
     st.page = Math.max(0, Math.min(pages - 1, st.page || 0));
+    // Offer the existing card only on the passive pressure rows. Neither
+    // pagination nor the set of diagnostic fields changes when it opens.
+    const origin=st.page;
+    const card=visibleKeys(origin).includes('pFL') && typeof o.drawTyres==='function';
+    if(!card)st.tyres=false;
+    const showing=!!st.tyres;
+    function toggle(){
+        if ((o.current && !o.current()) || st.page!==origin || !!st.tyres!==showing) return;
+        st.tyres=!showing;
+        return o.render();
+    }
+    if(showing){
+        const wheels={};
+        for(const k of ['FL','FR','RL','RR'])for(const key of ['p'+k,'pt'+k,'t'+k])
+            wheels[key]=reading(data,key).value;
+        o.drawTyres(cv,t,x,y,w,bottom-y-70,wheels);
+        Secondary.button(cv,G,t,x+18,bottom-59,220,39,'Back to sensors',toggle,{key:'sensors.back'});
+        return;
+    }
     Secondary.panel(cv, x, y, w, bottom - y - 12);
     const actual=reading(data,'lambda');
     const title=visibleKeys(st.page).includes('lambdaCmd')?'Actual '+Units.name()+'   '+(actual.valid?Units.ratio(actual.value):'--'):'Sensor availability';
@@ -88,9 +107,11 @@ function draw(cv, t, G, data, st, layout, o) {
         });
     });
     cv.text((st.page + 1) + ' / ' + pages, x + w / 2, bottom - 33, 20, C.muted, { align: 'center' });
-    const origin = st.page;
+    if(visibleKeys(origin).some(k=>Dme.fields.includes(k) && reading(data,k).status==='UNSUPPORTED'))
+        fit(cv,'DME checks off. See Signal Health and Help.',x+204,bottom-33,17,C.muted,w*.5-260);
+    if(card)Secondary.button(cv,G,t,x+202,bottom-59,198,39,'Tyre card',toggle,{key:'sensors.tyres'});
     function turn(delta) {
-        if ((o.current && !o.current()) || st.page !== origin) return;
+        if ((o.current && !o.current()) || st.page !== origin || st.tyres) return;
         st.page = origin + delta;
         return o.render();
     }
