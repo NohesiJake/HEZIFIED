@@ -64,6 +64,7 @@ async function gates(){
     e.replies['4A36']=[0];
     await e.step();
     assert.equal(e.display().knock.text,'CLR');
+    assert(!e.display().knock.active && !e.display().knock.hot);
     assert.equal(e.sample().oilPressure,null);
     assert.equal(e.sample().knockRetard,null);
     assert.deepEqual(e.calls.map(x=>x[0]),['4A36']);
@@ -83,7 +84,7 @@ async function readings(){
     assert.equal(e.sample().knock,1);
     assert.equal(e.sample().knockRetard,-1.5);
     assert.equal(e.display().knock.text,'SET');
-    assert(e.display().knock.hot && !e.display().knockRetard.hot);
+    assert(e.display().knock.active && !e.display().knock.hot && !e.display().knockRetard.hot);
     e.time=999;
     for(const k of D.fields)assert(e.display()[k].valid);
     e.time=1000;

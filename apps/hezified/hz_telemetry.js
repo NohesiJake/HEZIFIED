@@ -79,7 +79,9 @@ function snapshot(input,o) {
     temp('coolant','COOLANT',110);
     temp('iat','INTAKE',60);
     temp('gearbox','TRANS TEMP',115);
-    add('knock','KNOCK',d.knock,'',0,d.knock===1);
+    // A sampled condition is informational. It does not establish severity.
+    add('knock','KNOCK',d.knock,'',0);
+    items.knock.active=d.knock===1;
     items.knock.text=Dme.flagText(d.knock);
     add('knockRetard','KR AVG',d.knockRetard,'°',1);
     const total=misfires(d.misfire);

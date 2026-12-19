@@ -45,6 +45,8 @@ assert(gated.every(r=>r.support==='Unqualified'&&r.status==='Unsupported'&&r.pol
 assert(!Health.signals({...defaults,status:'Inactive'}).some(r=>r.gated));
 const fresh=Health.signals({freshness:{knock:{status:'VALID',ageMs:30}}}).find(r=>r.label==='Knock status');
 assert.equal(fresh.support,'Observed');
+const busy=Health.signals({freshness:{knock:{status:'UNAVAILABLE',source:'DME capacity'}}}).find(r=>r.label==='Knock status');
+assert(busy.capacity && busy.support==='Limited' && busy.poll==='Off' && !busy.gated);
 assert.equal(fresh.status,'Fresh');
 assert(!JSON.stringify(rows).includes('private'));
 assert(!Health.system({}).some(r=>r[3]==='normal'));
@@ -98,6 +100,8 @@ function exercise(W,bottom,offX,model) {
     while(hits['health.next']){tap('next');strings.forEach(s=>guide.add(s));assert(state.offset<10);}
     for(const name of ['Oil pressure and knock','Oil pressure','Knock status','Mean knock retard','Units and alerts','Air and fuel'])
         assert(guide.has(name),name);
+    for(const copy of ['does not rate severity','CLR can miss','0.0° cannot rule out','Follow factory warnings'])
+        assert([...guide].some(s=>s.includes(copy)),copy);
     assert(!hits['health.next']);
     if(model===defaults)assert([...signalLabels].some(s=>s.includes('Unqualified engine software')));
     tap('system');assert.equal(state.offset,0);assert(called>6);

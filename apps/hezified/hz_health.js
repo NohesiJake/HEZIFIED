@@ -92,6 +92,8 @@ function signals(m) {
         // A missing approval is not a renderer fault or a slow provider.
         if(Dme.fields.includes(key) && status==='Unsupported')
             return {label,support:'Unqualified',status,age:'--',subscription:'DME checks off',poll:'Off',tone:'limited',gated:true};
+        if(Dme.fields.includes(key) && status==='Unavailable' && meta.source==='DME capacity')
+            return {label,support:'Limited',status,age:'--',subscription:'No spare time',poll:'Off',tone:'limited',capacity:true};
         // A provider can be online without supplying this specific field.
         const support=status==='Unsupported'?'Unsupported':status==='Estimated'?'Calculated':
             (seen && (status==='Fresh'||status==='Stale'))?'Observed':'Unknown';
@@ -193,12 +195,12 @@ const help=[
         'Unavailable means there is no current sample. Never read -- as zero.'],
     ['Oil pressure and knock','These need verified engine computer (DME) software.',
         'Unqualified means checks are off. No setting enables them.'],
-    ['Oil pressure','The gauge needs fresh oil and ambient pressure together.',
-        'After one second without a valid reading it shows --.'],
-    ['Knock status','SET and CLR describe a sampled flag. Brief events can be missed.',
-        'A dash means unknown. CLR cannot rule out knock.'],
-    ['Mean knock retard','KR AVG shows the signed average in degrees when available.',
-        'It cannot tell you which cylinder was affected.'],
+    ['Oil pressure','Needs paired oil and air pressure less than a second old.',
+        'No low-pressure alarm here. Follow factory warnings.'],
+    ['Knock status','SET is a sampled flag. It does not rate severity.',
+        'CLR can miss brief events. -- means unavailable.'],
+    ['Mean knock retard','KR AVG is the signed mean across cylinders in degrees.',
+        '0.0° cannot rule out retard on one cylinder.'],
     ['Units and alerts','Choose USA, Metric or custom units in Screen & Units.',
         'Unit changes keep the same physical warning thresholds.'],
     ['Air and fuel','AFR is the gasoline-equivalent ratio, lambda × 14.7.',
@@ -278,7 +280,8 @@ function draw(cv,state,lay,model,render,close) {
                 cell(s,j,y+rh*.65,18,j===2?c:j===0?white:dim,j===0 || j===2));
         });
     }
-    const hint=slice.some(row=>row.gated)?'Unqualified engine software keeps these checks off. See Help for oil pressure and knock.':
+    const hint=slice.some(row=>row.capacity)?'Other readings take priority. No time for a fresh DME sample.':
+        slice.some(row=>row.gated)?'Unqualified engine software keeps these checks off. See Help for oil pressure and knock.':
         'Poll intervals are configured checks. Event delivery and actual sample rates vary.';
     text(isHelp?'Read while parked.':hint,
         left,foot+27,16,dim,width-450);

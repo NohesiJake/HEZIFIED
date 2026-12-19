@@ -231,6 +231,8 @@ function hitRight(x, y) {
 // Fixed information groups share a snapshot, but each face chooses its own geometry.
 function ink(item) {
     if (!item.valid) return P.dim;
+    // Keep sampled SET distinct from alarms even with a custom red accent.
+    if (item.key==='knock' && item.active) return '#71c9ff';
     if (item.key==='misfire' && item.hot && !item.critical) return P.amber;
     return item.hot ? P.red : P.text;
 }

@@ -31,6 +31,8 @@ try {
             has(frame,'42.3'); // shared row is still smoothed
         }
         assert.notEqual(text(a,'KNOCK').color,text(b,'KNOCK').color,name);
+        assert.equal(text(b,'KNOCK').color,'#71c9ff',name+' informational flag');
+        assert.equal(text(c,'MISFIRE').color,'#ff354d',name+' critical alarm');
         assert.equal(text(a,'KNOCK').color,text(c,'KNOCK').color,name);
         assert.equal(text(b,'MISFIRE').str,'101');assert.equal(text(c,'MISFIRE').str,'500');
         assert.notEqual(text(b,'MISFIRE').color,text(c,'MISFIRE').color,name+' critical');
