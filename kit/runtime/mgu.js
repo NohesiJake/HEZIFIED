@@ -114,6 +114,10 @@ function fileLog(level, msg) {
         return original.call(sdkLog, message);
     };
 }
+if (typeof sdkLog.debug === 'function') {
+    const original = sdkLog.debug;
+    sdkLog.debug = (...args) => original.call(sdkLog, LogPrivacy.message(args));
+}
 const log = {};
 ['error', 'warn', 'info', 'debug'].forEach((lvl) => {
     log[lvl] = (...a) => {

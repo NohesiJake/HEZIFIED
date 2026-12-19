@@ -44,6 +44,13 @@ async function check(){
         'DME ident: '+privateTag,'vehicleIdentificationNumber='+privateTag,'62 F1 90 30 31 '+privateTag]){
         reject(Privacy.message([value]));
     }
+    // Legacy SDK reports may use hex strings, buffers, decimal arrays,
+    // short identity keys or prefixed hex. Check encoded payloads as well.
+    const encoded=Buffer.concat([Buffer.from([0x62,0xf1,0x90]),Buffer.from(marker)]);
+    for(const item of [encoded,Array.from(encoded),encoded.toString('hex'),
+        'DID 0x62 0xf1 0x90 0x30 0x31',{vinLast7:marker.slice(-7)},{shortVin:marker.slice(-7)}]){
+        assert.equal(Privacy.message([item]),'[identity omitted]');
+    }
     const circular={};circular.c=circular;
     assert.equal(Privacy.message([circular]),'[message unavailable]');
     assert.equal(Privacy.message(['Renderer waiting',4]),'Renderer waiting 4');
@@ -56,7 +63,7 @@ async function check(){
     const sinks=new Function('fs','LOG_FILE','SPEC','sdkLog','LogPrivacy',block+'\nreturn {log,fileLog};')(fs,file,spec,sdk,Privacy);
     sinks.log.info('harmless message');
     sinks.log.warn(secret);sinks.log.error(fault);sinks.fileLog('FATAL',marker);
-    sdk.warn(fault);sdk.error(JSON.stringify(secret));sdk.info('conditionalLoading '+marker);
+    sdk.warn(fault);sdk.error(JSON.stringify(secret));sdk.info('conditionalLoading '+marker);sdk.debug(fault);
     reject(lines);const body=fs.readFileSync(file,'utf8');reject(body);assert(body.includes('harmless message'));
     const boot=new SafeBoot(dir);
     boot.begin();boot.fail(fault);reject(fs.readFileSync(boot.file,'utf8'));
