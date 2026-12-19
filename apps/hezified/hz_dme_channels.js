@@ -2,6 +2,7 @@
 // See docs/DME-CHANNELS.md. Only reviewed software-specific profiles belong
 // here. Neither a family name, a successful reply nor an SGBD alone qualifies.
 const {TTL,DME_FIELDS:fields}=require('./qm_freshness');
+const Schedule=require('./hz_schedule');
 const qualified=Object.freeze({B58:Object.freeze([]), S58:Object.freeze([])});
 const specs={
     absolute:{did:'4436',bytes:2,min:1,max:32000},
@@ -14,13 +15,17 @@ const source='DME measured';
 function match(id,profiles=qualified) {
     if(!id || id.present!==true || id.address!==0x12 || id.twin) return null;
     if(!profiles.B58.length && !profiles.S58.length)return null;
-    const keys=['sgbdIndex','hw','sw'];
+    // The existing identification path cannot attest the calibration or
+    // family. Missing evidence and tuned or ambiguous software stay closed.
+    if(!['B58','S58'].includes(id.family) || id.tuneState!=='stock' ||
+        (id.mhd && id.mhd.flashed!==false) || (id.bm3 && id.bm3.flashed!==false))return null;
+    const keys=['sgbdIndex','hw','sw','calibration'];
     if(!keys.every(k=>typeof id[k]==='string' && id[k].trim()))return null;
     let found=null;
     for(const family of ['B58','S58']){
         for(const row of profiles[family]){
             if(!keys.every(k=>row[k]===id[k]))continue;
-            if(found || (id.family && id.family!==family))return null;
+            if(found || id.family!==family || row.tuneState!=='stock')return null;
             found=row;
         }
     }
@@ -61,13 +66,23 @@ function create(reader,clock,record,identify,profiles=qualified){
         }
         return !!profile;
     }
-    async function step(slots,current){
+    async function dashboard(base,ctx,actual,current){
+        if(pending || !current() || !refresh())return;
+        const needs=fields.filter(key=>profile[key]===true);
+        const key=Schedule.dashboardSlot(base,ctx,needs,actual);
+        if(key===null){
+            for(const k of needs)record(k,null,'UNAVAILABLE','DME capacity');
+            return;
+        }
+        if(key)await step(Schedule.spare(actual),current,key);
+    }
+    async function step(slots,current,selected){
         if(pending || !Number.isInteger(slots) || slots<1 || slots>3 || !current() || !refresh())return;
         const epoch=generation, start=clock(), row=profile;
         const active=()=>epoch===generation && current() && refresh() && epoch===generation;
         const read=k=>reader.read({...specs[k],ecu:0x12,timeoutMs:PAIR_MS});
-        for(let i=0;i<fields.length;i++){
-            const key=fields[cursor++%fields.length];
+        for(let i=0;i<(selected?1:fields.length);i++){
+            const key=selected || fields[cursor++%fields.length];
             if(row[key]!==true || (key==='oilPressure' && slots<2) || start<retry[key])continue;
             pending=true;
             try {
@@ -84,7 +99,13 @@ function create(reader,clock,record,identify,profiles=qualified){
                     value=await read(key);
                     // The catalog labels zero "----". Only a separately
                     // verified clear condition may be shown as CLR.
-                    if(key==='knock' && value===0 && row.zeroIsClear!==true)value=null;
+                    if(key==='knock' && value===0 && row.zeroIsClear!==true){
+                        // A syntactically valid, ambiguous zero is unknown.
+                        // It must neither claim CLR nor suppress a subsequent
+                        // SET for the transport error backoff period.
+                        if(active())record(key,null,'UNAVAILABLE',source);
+                        return;
+                    }
                 }
                 if(!active())return;
                 const age=clock()-start;
@@ -106,6 +127,6 @@ function create(reader,clock,record,identify,profiles=qualified){
             return;
         }
     }
-    return {step,reset,refresh};
+    return {step,dashboard,reset,refresh};
 }
 module.exports={create,match,valid,flagText,fields};

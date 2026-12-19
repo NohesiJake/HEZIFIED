@@ -5,10 +5,11 @@ const stage=path.resolve(process.argv[2]||'dist/hezified','source/javascript');
 const load=k=>require(path.join(stage,k));
 const D=load('hz_dme_channels'), {Freshness,TTL}=load('qm_freshness');
 const {DidReader}=load('kit/dids'), schedule=load('hz_schedule'), T=load('hz_telemetry');
-const b={sgbdIndex:'fixture',hw:'B-test',sw:'B-1',oilPressure:true,knock:true,knockRetard:true};
-const s={sgbdIndex:'fixture',hw:'S-test',sw:'S-1',knock:true,zeroIsClear:true};
+const b={calibration:'fixture-b',tuneState:'stock',sgbdIndex:'fixture',hw:'B-test',sw:'B-1',oilPressure:true,knock:true,knockRetard:true};
+const s={calibration:'fixture-s',tuneState:'stock',sgbdIndex:'fixture',hw:'S-test',sw:'S-1',knock:true,zeroIsClear:true};
 const profiles={B58:[b],S58:[s]};
-const id=(row=b)=>({present:true,address:18,sgbdIndex:row.sgbdIndex,sw:row.sw,hw:row.hw});
+const id=(row=b)=>({present:true,address:18,sgbdIndex:row.sgbdIndex,sw:row.sw,hw:row.hw,
+    family:row.hw==='S-test'?'S58':'B58',calibration:row.calibration,tuneState:row.tuneState});
 const options={P:x=>x,pU:'bar',pDec:2};
 function rig(row=b,approved=profiles){
     const env={time:0,active:true,id:id(row),calls:[],values:{},replies:{
@@ -42,7 +43,9 @@ async function gates(){
         assert.equal(D.match(identity),null);
         assert.equal(D.match(identity,profiles),row);
         for(const patch of [{family:'B46'},{family:family==='B58'?'S58':'B58'},{twin:true},{address:19},
-            {present:false},{sw:'other'},{hw:null},{sgbdIndex:''},{sw:null}])
+            {present:false},{sw:'other'},{hw:null},{sgbdIndex:''},{sw:null},{family:null},{calibration:null},
+            {calibration:'other'},{tuneState:undefined},{tuneState:'unknown'},{tuneState:'modified'},
+            {mhd:{flashed:true}},{bm3:{flashed:true}},{mhd:{}},{bm3:{flashed:'unknown'}}])
             assert.equal(D.match({...identity,...patch},profiles),null);
         let calls=0;
         const prod=D.create({read:async()=>{calls++;return null;}},()=>0,()=>{},()=>identity);
@@ -51,6 +54,12 @@ async function gates(){
         assert.equal(calls,0);
     }
     assert.equal(D.match(id(),{B58:[b],S58:[b]}),null);
+    const unknown=rig({...b},{B58:[{...b,oilPressure:false,knockRetard:false}],S58:[]});
+    unknown.replies['4A36']=[0];await unknown.step();
+    assert.equal(unknown.display().knock.text,'--');
+    unknown.time+=400;unknown.replies['4A36']=[1];await unknown.step();
+    assert.equal(unknown.display().knock.text,'SET');
+    assert.equal(unknown.calls.length,2);
     const e=rig(s);
     e.replies['4A36']=[0];
     await e.step();

@@ -78,12 +78,14 @@ async function replay() {
     // Inject an offline qualification record at the module boundary only.
     // No settings, file or command-line switch in the app can do this.
     const D=load('hz_dme_channels'), create=D.create;
-    const row={sgbdIndex:'fixture',hw:'fixture',sw:'fixture',oilPressure:true,knock:true,knockRetard:true};
+    const row={sgbdIndex:'fixture',hw:'fixture',sw:'fixture',calibration:'fixture',tuneState:'stock',oilPressure:true};
+    const flags={...row,sw:'flags',oilPressure:false,knock:true,knockRetard:true};
+    const crowded={...flags,sw:'all',oilPressure:true};
     let identity,link,latest;
-    const identify=()=>{identity={present:true,address:18,...row};};
+    const identify=(profile=row)=>{identity={present:true,address:18,family:'B58',...profile};};
     D.create=(reader,clock,record)=>{
         link=reader.diag;
-        return create(reader,clock,record,()=>identity,{B58:[row],S58:[]});
+        return create(reader,clock,record,()=>identity,{B58:[row,flags,crowded],S58:[]});
     };
     const snapshotOf=Freshness.prototype.snapshot;
     Freshness.prototype.snapshot=function(...args){
@@ -258,23 +260,44 @@ async function replay() {
     assert(sensorDraws>initial,'new sensor interaction should work');
     const onExit=button();
     await app.ctx.display.onTab(0);
-    // Supply spare slots deterministically for the app lifecycle replay.
+    // Real app timer and real Schedule.select/slot admission. Replace only
+    // the offline identity and response providers, never the scheduler.
     const requests=[];
-    schedule.select=()=>['lambda'];
     DidReader.prototype.read=async spec=>{
+        const values={'4436':5000,'4201':1000,'4A36':1,'554C':-1.5};
+        if(!Object.prototype.hasOwnProperty.call(values,spec.did))return null;
         requests.push(spec.did);
-        return ({'4436':5000,'4201':1000,'4A36':1,'554C':-1.5})[spec.did];
+        return values[spec.did];
     };
     await frames(6);
     assert.deepEqual(requests,[]);
+    // On the default busy dashboard none of these can be scheduled reliably.
+    for(const profile of [row,flags,crowded]){
+        identify(profile);
+        await frames(8);
+        for(const k of D.fields)assert.equal(latest[k],null);
+        assert.deepEqual(requests,[]);
+    }
+    // Synthetic sparse candidate set. Source manifests and polling budgets
+    // stay unchanged. The single remaining lambda slot leaves two spare.
+    for(const k of ['showIat','showBoostCtl','showHpfp','showLpfp','showEgs'])app.settings.set(k,'off','user');
+    app.spec.config.dme.throttle.length=0;
+    app.spec.config.dme.ethanol.length=0;
+    await frames(8);
+    assert.deepEqual(requests,[],'three groups cannot refresh even here');
     identify();
     await frames(1);
     assert.equal(latest.oilPressure,4);
-    await frames(1);
+    identify(flags);
+    await frames(2);
+    assert.equal(latest.oilPressure,null,'no pressure from previous identity');
     assert.equal(latest.knock,1);
-    await frames(1);
     assert.equal(latest.knockRetard,-1.5);
-    assert.deepEqual(requests,['4436','4201','4A36','554C']);
+    assert.deepEqual(requests.slice(0,2),['4436','4201']);
+    assert.deepEqual(requests.slice(2).sort(),['4A36','554C']);
+    identify();
+    await frames(1);
+    assert.equal(latest.oilPressure,4);
     for(const mode of ['power','parked','share','link','panic']){
         const before=requests.length;
         if(mode==='power')link.offSince=Date.now();
@@ -291,7 +314,7 @@ async function replay() {
         await frames(3);
         assert.equal(requests.length,before,'old identity after '+mode);
         identify();
-        // An EGS round can leave only one spare slot. Wait for the next pair.
+        // Wait for a scheduled pair after obtaining a fresh fixture identity.
         for(let i=0;i<4 && latest.oilPressure==null;i++)await frames(1);
         assert.equal(latest.oilPressure,4,mode);
     }

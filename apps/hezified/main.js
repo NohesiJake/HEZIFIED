@@ -906,15 +906,18 @@ async function startApplication(ctx,debug) {
                 }
                 if (keys.length) fast = engineKeys.concat(keys);
             }
+            let dashBase, dashSchedule;
             if (qmKeys && !sharing && !pulling && !onFuelPage && !liveKeys) {
                 // All full faces need the same rails. Keep the existing bounded rotation,
                 // sharing gate, recording priorities and per-channel opt-outs.
-                fast = Schedule.select(fast || [], {
+                dashBase=fast || [];
+                dashSchedule={
                     round: pollFuel.dashRound || 0, dashboard:true, recording:!!logKeys,
                     shared:sharing, pulling, stopped:stopAllOn, available:link.available,
-                    ethanol:true, pressure:true,
-                    allowed
-                });
+                    ethanol:true, pressure:true, allowed,
+                    fuelRound:(pollFuel.n || 0)+1, egs:want('egs')
+                };
+                fast = Schedule.select(dashBase,dashSchedule);
                 pollFuel.dashRound = (pollFuel.dashRound || 0) + 1;
             }
             // misfire counts change slowly: every 4th fast round on its page (~2 s), every slow round otherwise
@@ -975,13 +978,13 @@ async function startApplication(ctx,debug) {
                             !(logger && logger.rec) && !(pulls && pulls.active()) &&
                             !(faults && faults.busy) && !(lights && (lights.running || lights.finding)) &&
                             !tuneBusy() && !(xmasAt && Date.now()-xmasAt<QMXmas.MS);
-                        await channels.step(Schedule.spare(keys),current);
+                        await channels.dashboard(dashBase,dashSchedule,keys,current);
                     }
                 }
             } catch (e) { log.warn('engine unit poll: ' + e); }
             fuelBusy = false;
             if (!isActive()) return;
-            fuelTimer = timers.later(pollFuel, sharing ? (fast ? 900 : 5000) : pulls && pulls.active() ? 20 : fast ? 400 : 5000);     // during a pull: as fast as the link goes (sharing: gently)
+            fuelTimer = timers.later(pollFuel, sharing ? (fast ? 900 : 5000) : pulls && pulls.active() ? 20 : fast ? Schedule.DASH_WAIT_MS : 5000);     // during a pull: as fast as the link goes (sharing: gently)
         }
         /** Page opened: don't wait for the slow timer. */
         const kickFuel = () => { if (isActive() && !fuelBusy && Date.now() - fuelLast > 600) { timers.clear(fuelTimer); fuelTimer = timers.later(pollFuel, 0); } };

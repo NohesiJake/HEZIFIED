@@ -50,4 +50,38 @@ function spare(keys){
     const used=cost(keys.filter(k=>k!=='boost' && k!=='boost2'));
     return Math.max(0,3-used);
 }
-module.exports = { select, sensors, spare };
+// The existing dashboard timer waits this long *after* all replies. At
+// most one extra group may use a round. With 1 s expiry, even zero-latency
+// reads cannot revisit three groups in time. Never displace the existing
+// rotation, assume a skipped request will free capacity, or split the pair.
+const DASH_WAIT_MS=400;
+function dashboardSlot(base,ctx,needs,actual){
+    if(!ctx || !ctx.dashboard || !ctx.available || ctx.stopped || ctx.recording || ctx.shared || ctx.pulling ||
+        !Array.isArray(base) || !Array.isArray(actual) || typeof ctx.allowed!=='function' ||
+        !Number.isSafeInteger(ctx.round) || ctx.round<0 || !Number.isSafeInteger(ctx.fuelRound) || ctx.fuelRound<0 ||
+        !Array.isArray(needs) || !needs.length || needs.length>2 || new Set(needs).size!==needs.length ||
+        needs.some(k=>!['oilPressure','knock','knockRetard'].includes(k)))return null;
+    // Evaluate the full eight-round production rotation. Reserve the EGS
+    // fallback even when a current signal might let that read be skipped.
+    const free=[3,3];
+    for(let i=0;i<8;i++){
+        const round=ctx.round+i, parity=round%2;
+        const keys=select(base,Object.assign({},ctx,{round}));
+        const egs=ctx.egs && (ctx.fuelRound+i)%4===0 && !keys.includes('egs');
+        free[parity]=Math.min(free[parity],Math.max(0,spare(keys)-(egs?1:0)));
+    }
+    const costOf=k=>k==='oilPressure'?2:k?1:0;
+    // Fixed phases give the two groups equal service even after a timeout.
+    // A single group may also use the opposite phase when every round fits.
+    const first=needs[0], second=needs[1]||null;
+    let plan;
+    if(free[0]>=costOf(first) && free[1]>=costOf(second))plan=[first,second];
+    else if(free[1]>=costOf(first) && free[0]>=costOf(second))plan=[second,first];
+    else return null;
+    const phase=ctx.round%2;
+    const key=plan[phase] || (free[phase]>=costOf(first)?first:'');
+    // Check the actual scheduled reads as well. '' means a planned idle
+    // phase, null means the requested configuration has no safe assignment.
+    return spare(actual)>=costOf(key)?key:null;
+}
+module.exports = { select, sensors, spare, dashboardSlot, DASH_WAIT_MS };
