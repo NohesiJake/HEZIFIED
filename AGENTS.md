@@ -1,3 +1,5 @@
+DEV04 at 698d4caf1fe7fd48ebf6dea683b4c78f1dae6f72 on release/0.5.2-candidate and DEV03 at a76882440c72082ba52bc139194f662a235a40f5 on release/0.5.1-candidate are distributed. Freeze both, verify direct migration, retain them in recovery and exceed 0.5.2. Neither is a customer destination.
+
 # HEZIFIED project rules
 
 DEV02 at `87b23c0a347e9803afa8a7784b189601b53bea6d` was published for supervised testing on `release/0.5.0-candidate`. Treat 0.5.0 as distributed. Require a higher numeric version, preserve the DEV02 settings schema, verify its frozen ref and include it in recovery. This testing branch stays outside the five customer destinations. Never reuse the earlier 0.5.0 rehearsal for promotion.

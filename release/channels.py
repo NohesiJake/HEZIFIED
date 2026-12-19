@@ -12,7 +12,7 @@ import uuid
 import zipfile
 from pathlib import Path
 
-from channel_history import (CHANNELS, TESTING, DEV03_BRANCH, REPO, REMOTE, STORE, SPEC, R02, git, full,
+from channel_history import (CHANNELS, TESTING, DEV03_BRANCH, DEV04_BRANCH, REPO, REMOTE, STORE, SPEC, R02, git, full,
                              resolve, history, validate, need)
 import store_check as gate
 
@@ -60,6 +60,7 @@ def remote_state():
     lines=git('ls-remote','--symref',REMOTE,'HEAD','refs/heads/*','refs/tags/*').decode().splitlines()
     need(gate.DEV02+'\trefs/heads/'+TESTING in lines,'Frozen DEV02 reference missing or changed')
     need(gate.DEV03+'\trefs/heads/'+DEV03_BRANCH in lines,'Frozen DEV03 reference missing or changed')
+    need(gate.DEV04+'\trefs/heads/'+DEV04_BRANCH in lines,'Frozen DEV04 reference missing or changed')
     refs={}
     default=None
     for line in lines:
@@ -75,6 +76,7 @@ def remote_state():
 def local_state(pins):
     need(resolve('refs/remotes/origin/'+TESTING)==gate.DEV02,'Frozen DEV02 reference changed')
     need(resolve('refs/remotes/origin/'+DEV03_BRANCH)==gate.DEV03,'Frozen DEV03 reference changed')
+    need(resolve('refs/remotes/origin/'+DEV04_BRANCH)==gate.DEV04,'Frozen DEV04 reference changed')
     return dict(pins,refs={b:resolve('refs/remotes/origin/'+b) for b in CHANNELS})
 
 
@@ -125,8 +127,6 @@ def contract(candidate, pins, rows):
     for branch,parent in pins['refs'].items():
         for baseline in gate.baselines(parent):
             old=gate.read(baseline,SPEC)
-            # Only these two removed settings have a tested production migration.
-            old['settings']=[s for s in old['settings'] if s['key'] not in ('demo','vehicleSession')]
             gate.check(old,spec,repo,paths)
         need(branch=='stable' or SPEC in gate.files(parent),'Unexpected empty legacy branch')
     return spec['version']
@@ -166,6 +166,7 @@ def recover(plan, out, sha):
     refs[base+'R02']=R02
     refs[base+'DEV02']=gate.DEV02
     refs[base+'DEV03']=gate.DEV03
+    refs[base+'DEV04']=gate.DEV04
     refs[base+'candidate-input']=sha
     refs.update({base+'proposal/'+b:v for b,v in plan['targets'].items()})
     snapshot_refs(refs)
@@ -270,7 +271,7 @@ def prepare(args):
     need(not out.is_relative_to(ROOT) and not out.is_relative_to(store),'Use independent output directory')
     out.mkdir(parents=True,exist_ok=False)
     comparisons=[resolve(r) for r in args.comparison]
-    rows=history({**pins['refs'], TESTING:gate.DEV02, DEV03_BRANCH:gate.DEV03},comparisons)
+    rows=history({**pins['refs'], TESTING:gate.DEV02, DEV03_BRANCH:gate.DEV03, DEV04_BRANCH:gate.DEV04},comparisons)
     version=contract(sha,pins,rows)
     tree=git('rev-parse',sha+'^{tree}').decode().strip()
     plan={'sha':sha,'tree':tree,'pins':pins,'version':version,'store':STORE,
@@ -316,7 +317,7 @@ def publish(args):
     need(sha==resolve('HEAD') and plan['store']==STORE,'Unexpected candidate or Store')
     verify_shape(plan)
     need(scan(plan['tree'])==plan['scan'],'Scan mismatch')
-    need(contract(sha,pins,history({**pins['refs'], TESTING:gate.DEV02, DEV03_BRANCH:gate.DEV03},plan['comparison']))==plan['version'],'Release changed')
+    need(contract(sha,pins,history({**pins['refs'], TESTING:gate.DEV02, DEV03_BRANCH:gate.DEV03, DEV04_BRANCH:gate.DEV04},plan['comparison']))==plan['version'],'Release changed')
     for name,expected in plan['artifacts'].items():
         need(Path(name).name==name and checksum(out/name)==expected,'Evidence changed '+name)
     need({'stable.log','suite.log','planner.json','migration.json','simulator.log','package.log',

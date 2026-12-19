@@ -1,0 +1,7 @@
+# Store preflight maintenance proposal
+
+The frozen stable tip 2c69ce1 contains tooling only. Its pull_request workflow reads the gate from the trusted base revision. Changing a candidate's gate alone cannot repair that base. The old gate insists on the retired demo key and retired acceleration choices. It also predates the three distributed tests.
+
+For separate maintainer review only, the proposed tooling diff replaces release/store_check.py on that base. Keep the workflow unchanged, read-only, with credentials disabled and no candidate code execution. Review the diff against the exact frozen tip, inspect the extracted checker and exercise it offline against the full histories. Recheck the real base if it changes. A tooling-only change cannot pass the existing application preflight. Repository owners must resolve that bootstrap under their protections before promotion. No bypass, automatic retry, branch move or customer update is part of this proposal.
+
+The proposed gate pins DEV02, DEV03 and DEV04, requires a higher numeric version, and checks the historical catalog and settings. Only demo and vehicleSession are retired. Only the specified Pro selectors may translate gLat and gLong to gearbox. Missing history, a changed app identity or any other dropped setting must fail. Run the full release checklist separately. A passing local rehearsal does not establish a hosted PR result.

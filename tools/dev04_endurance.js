@@ -2,7 +2,7 @@
 // Real elapsed time, offline software app loop and isolated renderer recovery.
 // Run inside a clean git archive with an adjacent <directory>.sha file.
 // node --expose-gc tools/dev04_endurance.js dist/hezified ID7 new-output-dir
-// The default is a nine-minute check. Only an explicit --extended run
+// The default is a ten-minute check. Only an explicit --extended run
 // computes the four-hour trend. --smoke is a 36 s harness check only.
 const fs=require('fs'), path=require('path'), assert=require('assert').strict;
 const {createHash}=require('crypto');
@@ -21,8 +21,8 @@ const root=path.resolve(__dirname,'..'),stage=path.resolve(stageArg),out=path.re
 assert.equal(stage,path.join(root,'dist','hezified'));
 const sha=smoke?'smoke':fs.readFileSync(root+'.sha','utf8').trim();
 assert(smoke||/^[a-f0-9]{40}$/.test(sha));
-const duration=smoke?36000:extended?4*3600*1000:540000;
-const period=smoke?3000:extended?60000:22500,trialEvery=extended?15:6;
+const duration=smoke?36000:extended?4*3600*1000:600000;
+const period=smoke?3000:extended?60000:25000,trialEvery=extended?15:6;
 const framePeriod=100, pagePeriod=smoke?1150:extended?15000:5500;
 fs.mkdirSync(out); // An earlier run can never be overwritten.
 const save=(base,data)=>fs.writeFileSync(path.join(out,base+'.json'),JSON.stringify(data,null,2)+'\n',{flag:'wx'});

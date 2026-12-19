@@ -1,8 +1,8 @@
 {
   "id": "hezified",
   "title": "HEZIFIED",
-  "description": "HEZIFIED v0.5.2 local development preview with twelve dashboards and a parked dashboard designer for iDrive 7 and 8.",
-  "version": "0.5.2",
+  "description": "HEZIFIED v0.5.3 local development preview with twelve dashboards and a parked dashboard designer for iDrive 7 and 8.",
+  "version": "0.5.3",
   "requires": {
     "mgu-inputgate": "1.1.0"
   },
@@ -10510,6 +10510,6 @@
   },
   "author": "HEZIFIED",
   "internet": true,
-  "releaseVersion": "0.5.2",
-  "buildRevision": "0.5.2"
+  "releaseVersion": "0.5.3",
+  "buildRevision": "0.5.3"
 }
