@@ -8,16 +8,37 @@ const fields = /\b(?:vin[0-9]*|vin[_ -]?(?:number|last[_ -]?7|short)|short[_ -]?
 // Drop the message from its header alone, even for a partial payload.
 const reply = /(?:^|[^a-f\d])(?:0x)?62[ :,-]*(?:0x)?f1[ :,-]*(?:0x)?90|(?:^|[\s[,])98\s*,\s*241\s*,\s*144(?:[\s,\]]|$)/i;
 const identifier = /(?:^|[^a-z\d])[a-hj-npr-z\d]{17}(?=$|[^a-z\d])/i;
+// Some SDK errors omit both label and service header. Match only fixed
+// shapes. Never try to decode an arbitrary dump, or truncate before checking.
+// A false positive on a 17-digit token is preferable to emitting an identity.
+const joined = /[a-hj-npr-z\d]{16}\d/i;
+const grouped = /(?:^|[^a-z\d])(?:[a-hj-npr-z\d][\r\n-]*){16}\d(?=$|[^a-z\d])/i;
+const spaced = /(?:^|[^a-z\d])(?:[a-hj-npr-z\d]\s+){16}\d(?=$|[^a-z\d])/i;
+const hexBytes = /(?:^|[^a-f\d])(?:[34567][a-f\d][\s,:-]*){16}[34567][a-f\d](?=$|[^a-f\d])/i;
+const decimalBytes = /(?:^|\D)(?:(?:4[89]|5[0-7]|6[5-9]|[78]\d|90|9[7-9]|1[01]\d|12[0-2])[\s,]+){16}(?:4[89]|5[0-7])(?=$|\D)/;
+function encoded(s) {
+    if (s.length < 17) return false;
+    if (joined.test(s) || grouped.test(s) || spaced.test(s) || hexBytes.test(s) || decimalBytes.test(s)) return true;
+    // A 17-byte field has exactly 23 base64 characters and one padding byte.
+    if (s.indexOf('=') < 0) return false;
+    const token = /(?:^|[^a-z\d+/])([a-z\d+/]{23}=)/ig;
+    let match;
+    while ((match = token.exec(s))) {
+        if (identifier.test(Buffer.from(match[1], 'base64').toString('latin1'))) return true;
+    }
+    return false;
+}
 const omitted = '[identity omitted]';
 function safe(value) {
     try {
         const s = String(value);
-        return fields.test(s) || reply.test(s) || identifier.test(s) ? omitted : s;
+        return fields.test(s) || reply.test(s) || identifier.test(s) || encoded(s) ? omitted : s;
     } catch (_) { return '[message unavailable]'; }
 }
 function message(args) {
     try {
         const parts = args.map(x => (x && x.stack) ? x.stack : typeof x === 'object' ? JSON.stringify(x) : String(x));
+        if (parts.length > 1 && identifier.test(parts.join(''))) return omitted;
         return safe(parts.join(' '));
     } catch (_) { return '[message unavailable]'; }
 }

@@ -51,6 +51,23 @@ async function check(){
         'DID 0x62 0xf1 0x90 0x30 0x31',{vinLast7:marker.slice(-7)},{shortVin:marker.slice(-7)}]){
         assert.equal(Privacy.message([item]),'[identity omitted]');
     }
+    // No header, label or word boundary can be assumed in a thrown SDK
+    // error. Exercise the same strings in the log, SDK, safe boot and QR.
+    const raw=Buffer.from(marker),bytes=Array.from(raw);
+    const variants=[raw,bytes,JSON.stringify(raw),bytes.join(' '),raw.toString('hex'),
+        raw.toString('hex').match(/../g).join(' '),raw.toString('base64'),[...marker].join(' '),
+        marker.match(/.{1,4}/g).join('-'),'id'+marker+'end','vin'+marker,
+        marker.slice(0,9)+'\n'+marker.slice(9)];
+    for(const item of variants){
+        assert.equal(Privacy.message([item]),'[identity omitted]');
+        assert.equal(Privacy.message([new Error('read '+String(item))]),'[identity omitted]');
+    }
+    assert.equal(Privacy.message([marker.slice(0,9),marker.slice(9)]),'[identity omitted]');
+    for(const s of ['Renderer waiting 4 acknowledgement','frame count 987654321',
+        'renderer status 200','Renderer started 24','Renderer frame 1234',
+        'sha 0123456789abcdef','HEZIFIED-Debug-Report.txt','2026-12-18T10:20:30.123Z loop 5',
+        'took 1734512345678901 us',lines[0]])assert.equal(Privacy.safe(s),s);
+    assert.equal(Privacy.safe('a'.repeat(131072)+' '+marker),'[identity omitted]');
     const circular={};circular.c=circular;
     assert.equal(Privacy.message([circular]),'[message unavailable]');
     assert.equal(Privacy.message(['Renderer waiting',4]),'Renderer waiting 4');
@@ -64,9 +81,20 @@ async function check(){
     sinks.log.info('harmless message');
     sinks.log.warn(secret);sinks.log.error(fault);sinks.fileLog('FATAL',marker);
     sdk.warn(fault);sdk.error(JSON.stringify(secret));sdk.info('conditionalLoading '+marker);sdk.debug(fault);
+    for(const v of variants){
+        const first=lines.length;
+        sinks.log.warn(v);sdk.debug(v);sdk.error(v);
+        assert.equal(lines.length-first,3);
+        assert(lines.slice(first).every(l=>l.endsWith('[identity omitted]')));
+    }
     reject(lines);const body=fs.readFileSync(file,'utf8');reject(body);assert(body.includes('harmless message'));
+    assert(body.split('\n').filter(s=>s.includes('[identity omitted]')).length>=2*variants.length);
     const boot=new SafeBoot(dir);
     boot.begin();boot.fail(fault);reject(fs.readFileSync(boot.file,'utf8'));
+    for(const item of variants){
+        boot.fail(new Error('read '+String(item)));
+        assert(fs.readFileSync(boot.file,'utf8').includes('[identity omitted]'));
+    }
     fs.writeFileSync(boot.file,JSON.stringify({starting:{step:'main',error:marker}}));
     reject(boot.begin());reject(fs.readFileSync(boot.file,'utf8'));
     const support=load('hz_support').create(spec,dir);
@@ -86,6 +114,11 @@ async function check(){
         prefix+'SDK_ERROR '+'.'.repeat(150)+marker].join('\n'));
     const qr=load('kit/qrlog').logText(file);
     assert(qr.includes('normal')&&!qr.includes(marker.slice(0,4)));reject(qr);
+    for(const item of variants){
+        fs.writeFileSync(file,prefix+'INFO normal\n'+prefix+'SDK_ERROR read '+String(item)+'\n');
+        const shown=load('kit/qrlog').logText(file);
+        assert(shown.includes('normal')&&shown.includes('[identity omitted]')&&!shown.includes('read '));
+    }
     console.log('Synthetic DME privacy passed identity omission, diagnostic exceptions, SDK/file sinks, crash history, feedback, support and legacy QR logs');
 }
 check().finally(()=>fs.rmSync(dir,{recursive:true,force:true})).catch(e=>{console.error(e.stack);process.exitCode=1;});

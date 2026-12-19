@@ -54,13 +54,15 @@ function logText(file) {
     } catch (e) { return ''; }
     let day = '', last = null;
     const out = [];
-    raw.split('\n').forEach((l) => {
-        const m = /^(\d{4}-\d\d-\d\d)T(\d\d:\d\d:\d\d)\.\d+Z (\w+) (.*)$/.exec(l);
+    // Check the entire entry, including wrapped SDK data, before taking
+    // only its first line. A newline may fall inside an identity.
+    raw.split(/\r?\n(?=\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d+Z \w+ )/).forEach((l) => {
+        const m = /^(\d{4}-\d\d-\d\d)T(\d\d:\d\d:\d\d)\.\d+Z (\w+) ([\s\S]*)$/.exec(l);
         if (!m) return;                                    // stack lines and wrapped SDK dumps
         if (/^(loop MAIN|display: \d)/.test(m[4])) return; // frame-rate lines
         // BMW's SDK: its errors only, cut short (they run to whole stack dumps); its warnings and info left out
         if (/^SDK_/.test(m[3]) && m[3] !== 'SDK_ERROR') return;
-        const msg = LogPrivacy.safe(m[4]).slice(0, m[3] === 'SDK_ERROR' ? SDK_MAX : LINE_MAX);
+        const msg = LogPrivacy.safe(m[4]).split(/\r?\n/, 1)[0].slice(0, m[3] === 'SDK_ERROR' ? SDK_MAX : LINE_MAX);
         if (msg === last) return;                          // the same line again
         last = msg;
         if (m[1] !== day) { day = m[1]; out.push('-- ' + day + ' (UTC)'); }
