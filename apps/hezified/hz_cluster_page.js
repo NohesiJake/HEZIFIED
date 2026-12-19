@@ -130,7 +130,11 @@ function draw(cv,ui,x,y,w,h,target,fit) {
     }
     text('CLUSTER DIAGNOSTICS',l,y+31,22,title,col,true);
     text('HEZIFIED '+(support?(support.build || support.version):'')+'    /    '+generation,r,y+30,17,conflict?amber:blue,col,true);
-    const message=!blocked && !held && !inactive && !conflict && s.clusterAction ? banner : answer[0];
+    // Preserve priority, pause, subscription and guard notices even while
+    // the parked user is waiting for feedback from an earlier action.
+    const message=conflict || held || inactive || checking || blocked ? banner :
+        (t && (t.disabled || t.owner==='factory' || t.owner==='competing')) ? answer[0] :
+        s.clusterAction || answer[0];
     text(message,l,y+60,19,phase==='shown'?blue:amber,col,true);
     text(answer[1],r,y+60,15,dim,col);
     const names=Object.keys(d.targets), rows=Math.max(9,names.length+5);

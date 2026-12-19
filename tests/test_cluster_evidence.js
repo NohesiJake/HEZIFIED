@@ -32,6 +32,12 @@ for(const p of ['ID7','ID8']){
     assert(!fixture(p,{phase:'submitted'}).lines.some(v=>p==='ID7' && v.includes('widget menu')));
     const denied=fixture(p,{phase:'priority'},{clusterAction:'Retry requested',clusterActionUntil:Date.now()+5000});
     assert.equal(denied.banner,'Factory display has priority');
+    assert(denied.lines[3].includes('Wait for BMW'));
+    const stalled=fixture(p,{phase:'stalled',hudPhase:'stalled',shown:0,targetShown:false},
+        {clusterAction:'Retry requested',clusterActionUntil:Date.now()+5000});
+    assert.equal(stalled.banner,'Renderer link delayed');
+    assert(stalled.lines[3].includes('Frames pending'));
+    assert(!stalled.lines.some(v=>v.includes('Renderer reports shown')));
     const opposite=p==='ID7'?'ID8':'ID7';
     for(const generation of ['conflict',opposite]){
         const mismatch=fixture(p,{generation},{clusterAction:'Retry requested',clusterActionUntil:Date.now()+5000});
