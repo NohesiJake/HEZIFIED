@@ -38,7 +38,9 @@ let relativeCount = 0;
 const imports = new Set();
 for (const file of walk(root)) {
     const source = fs.readFileSync(file, 'utf8');
-    const tree = acorn.parse(source, {ecmaVersion: 2017, allowHashBang: true, locations: true});
+    let tree;
+    try { tree = acorn.parse(source, {ecmaVersion: 2017, allowHashBang: true, locations: true}); }
+    catch (e) { throw new Error(path.relative(root,file)+' violates the Store ES2017 syntax gate. '+e.message); }
     count++;
     visit(tree, node => {
         if (node.type === 'CallExpression' && node.callee.type === 'Identifier' &&

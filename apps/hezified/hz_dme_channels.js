@@ -82,8 +82,8 @@ function create(reader,clock,record,identify,profiles=qualified){
         const active=()=>epoch===generation && current() && refresh() && epoch===generation;
         // The shared transport normally retries BUSY and extends pending
         // requests. These optional reads must never retry or hold that lane.
-        const read=(k,timeoutMs=PAIR_MS)=>reader.read({...specs[k],ecu:0x12,timeoutMs,
-            diagOpts:{maxRetries:0,callTimeoutMs:timeoutMs,hardTimeoutMs:timeoutMs,pendingTimeoutMs:timeoutMs}});
+        const read=(k,timeoutMs=PAIR_MS)=>reader.read(Object.assign({},specs[k],{ecu:0x12,timeoutMs,
+            diagOpts:{maxRetries:0,callTimeoutMs:timeoutMs,hardTimeoutMs:timeoutMs,pendingTimeoutMs:timeoutMs}}));
         for(let i=0;i<(selected?1:fields.length);i++){
             const key=selected || fields[cursor++%fields.length];
             if(row[key]!==true || (key==='oilPressure' && slots<2) || start<retry[key])continue;

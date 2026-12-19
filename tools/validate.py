@@ -163,6 +163,8 @@ def validate_build(package, full_gallery=False):
     run(sys.executable, 'kit/tools/build.py', '--preview-only', APP_ID)
     staged = load(STAGE / 'source' / 'javascript' / 'kit' / 'app-spec.json')
     require(staged['id'] == APP_ID and staged['version'] == VERSION, 'staged identity does not match release')
+    # Host Node can execute syntax that is outside the Store runtime contract.
+    run('node', '--expose-internals', 'tools/check_store_runtime.js', STAGE / 'source/javascript')
     run('node', 'kit/tools/test_diag_sleep_guard.js')
     run('node', 'tools/preview_layouts.js', STAGE, 'preview/layouts')
     run('node', 'tools/preview_cluster.js', STAGE, 'preview/clusters')

@@ -27,7 +27,7 @@ const labels={oil:'OIL',gearbox:'GEARBOX',coolant:'COOLANT',iat:'INTAKE',boost:'
 const pressure=['boost','boostTarget','lpfp','hpfp'];
 const thermal=['oil','gearbox','coolant','iat'];
 const suffix=id=>id[0].toUpperCase()+id.slice(1);
-const cap={...require('./hz_telemetry').thermalMax,lpfp:10,hpfp:400,lambda:1.6,ethanol:100,throttle:100};
+const cap=Object.assign({},require('./hz_telemetry').thermalMax,{lpfp:10,hpfp:400,lambda:1.6,ethanol:100,throttle:100});
 // Native upper bounds. Boost choices are fixed physical limits in psi.
 const scales={
     oil:[110,130,150,170,200],coolant:[90,100,120,140,160],gearbox:[90,110,130,150,180],
