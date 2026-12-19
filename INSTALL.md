@@ -26,10 +26,10 @@ Open **Settings → Getting started** while parked. Choose **Appearance** for la
 
 ## If an update fails
 
-Leave HEZIFIED installed. Check that the Store is online, that your selected source is listed above, and that the announced version and dependencies are available. If the previous version still opens, keep it and preserve its settings. Save the Store error text and build number without including personal details. Use **Settings → Developer & Support → Quick Report** when the app opens. Stop if a second tile appears, a dependency is missing or saved preferences disappear. Contact support before retrying. A source change does not restore an older version. Do not downgrade, reset settings or uninstall as a shortcut.
+Leave HEZIFIED installed. Check that the Store is online, that your selected source is listed above, and that the announced version and dependencies are available. If the previous version still opens, keep it and preserve its settings. Save the Store error text and build number without including personal details. Use **Settings → Advanced → Developer & Support → Quick Report** when the app opens. Stop if a second tile appears, a dependency is missing or saved preferences disappear. Contact support before retrying. A source change does not restore an older version. Do not downgrade, reset settings or uninstall as a shortcut.
 
 ## Stationary qualification
 
 Confirm a compatible MGU Store, stock SDK donor, dependencies and recovery route first. Record the previously installed version and treat any missing settings or duplicate tile as a failed upgrade. Verify the original BMW display and warning priority before enabling optional outputs. See the [display checklist](BETA_TEST_PLAN.md) for separate ID7 and ID8 tests.
 
-Stop if a warning is obscured, the display freezes or factory content fails to return. Use **Settings → Cluster → Restore factory display** and **Settings → System → HEZIFIED active → Off**. Confirm the physical result. Do not drive with an impaired display.
+Stop if a warning is obscured, the display freezes or factory content fails to return. Use **Settings → Cluster → Restore factory display** and **Settings → Quick settings → HEZIFIED active → Off**. Confirm the physical result. Do not drive with an impaired display.

@@ -1,6 +1,6 @@
 # HEZIFIED software reports
 
-Open **HEZIFIED → Settings → Developer & Support** while parked. HEZIFIED logs software events locally by default. If **Enable debug logging** appears, select it before reproducing the problem.
+Open **HEZIFIED → Settings → Advanced → Developer & Support** while parked. HEZIFIED logs software events locally by default. If **Enable debug logging** appears, select it before reproducing the problem.
 
 The Support page separates **Center display GPU** from **Cluster / HUD**. The first reports center-screen acceleration. The second summarizes requested persistent display outputs. Off, missing renderer, waiting for a widget selection, blocked ownership and missing signals have separate states. Acknowledgement means the renderer reported the requested target and layers shown. Confirm physical visibility separately. Use **Settings → Cluster → Diagnostics** for live targets and reasons.
 

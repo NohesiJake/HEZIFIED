@@ -32,11 +32,38 @@ function fullDisk(keep) {
     };
 }
 try {
+    clean();
+    const bom=Buffer.from('\ufeff{"hud":"on"}'), recovered=load(bom);
+    assert(!recovered.s.readFailure && recovered.s.values.hud==='on' && recovered.s.get('hud')==='off');
+    assert.deepStrictEqual(fs.readFileSync(file),bom);
+    clean();
+    const {s: prefs}=load('\ufeff{"tempUnit":"c","playLayout":"apex","advanced":true}');
+    assert(!prefs.readFailure && prefs.get('tempUnit')==='c' && prefs.get('playLayout')==='apex');
+    prefs.set('tempUnit','f','user');
+    for(let i=0;i<13;i++)prefs.set('advanced',i%2===1,'user');
+    prefs.set('hezifiedActive',false,'user');
+    assert.deepStrictEqual(prefs.history().map(e=>e.changes.map(c=>c.key)),[['tempUnit']]);
+    prefs.restore(0);
+    assert.equal(prefs.get('tempUnit'),'c');
+    assert.strictEqual(prefs.get('advanced'),false);
+    assert.strictEqual(prefs.get('hezifiedActive'),false);
+    assert.strictEqual(load(null).s.get('advanced'),false);
+    const before=fs.readFileSync(file), write=Settings.writeWhole;
+    try {
+        Settings.writeWhole=(dest,data)=>{if(dest===file)throw Error('synthetic full disk');return write(dest,data);};
+        prefs.set('advanced',true,'user');
+        assert.strictEqual(prefs.writeFailure,true);
+        assert.deepStrictEqual(fs.readFileSync(file),before);
+    } finally { Settings.writeWhole=write; }
+    prefs.set('playLayout','trace','user');
+    assert.strictEqual(prefs.writeFailure,false);
+    assert.strictEqual(load(null).s.get('playLayout'),'trace');
+    clean();
     // ---- inputs that must be kept byte-for-byte and start HEZIFIED inactive
     const hostile = {
-        empty: Buffer.alloc(0), nul: Buffer.alloc(64), truncated: Buffer.from('{"hud":"on","playLay'),
+        doubleBom: Buffer.from('\ufeff\ufeff{}'), empty: Buffer.alloc(0), nul: Buffer.alloc(64), truncated: Buffer.from('{"hud":"on","playLay'),
         array: Buffer.from('[]'), number: Buffer.from('5'), string: Buffer.from('"x"'), literalNull: Buffer.from('null'),
-        bom: Buffer.concat([Buffer.from([0xEF, 0xBB, 0xBF]), Buffer.from('{"hud":"on"}')]),
+        malformedBom: Buffer.from('\ufeff{"hud":'),
         latin1: Buffer.concat([Buffer.from('{"note":"'), Buffer.from([0xE9]), Buffer.from('"}')]),
     };
     for (const [name, bytes] of Object.entries(hostile)) {

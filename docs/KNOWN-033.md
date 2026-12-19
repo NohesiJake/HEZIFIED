@@ -2,7 +2,7 @@
 
 **HEZIFIED 0.3.3-beta.3 · iDrive 7 and iDrive 8**
 
-Keep the factory display arrangement until qualified. The following items remain open after offline tests. If a warning is obscured, information freezes, data appears invented or factory content fails to return, stop the test. Use **Settings → Cluster → Restore factory display**, then **Settings → System → HEZIFIED active → Off**. Confirm the physical result and leave shared holds intact.
+Keep the factory display arrangement until qualified. The following items remain open after offline tests. If a warning is obscured, information freezes, data appears invented or factory content fails to return, stop the test. Use **Settings → Cluster → Restore factory display**, then **Settings → Quick settings → HEZIFIED active → Off**. Confirm the physical result and leave shared holds intact.
 
 ## Display and data
 
@@ -17,7 +17,7 @@ Keep the factory display arrangement until qualified. The following items remain
 
 ## Delayed software exception
 
-The earlier Sensors-session failure did not recur naturally in the offline replay. An injected delayed rejection verified attribution and privacy. It gives no evidence that the injected error was the original cause. If the symptom recurs, park and use **Settings → Developer & Support → Mark software issue**. After a restart, select the affected session and capture the **Quick report** and numbered **Full software report** pages. Add the **Cluster report** if display output was involved. History is bounded and can disappear when storage is unavailable.
+The earlier Sensors-session failure did not recur naturally in the offline replay. An injected delayed rejection verified attribution and privacy. It gives no evidence that the injected error was the original cause. If the symptom recurs, park and use **Settings → Advanced → Developer & Support → Mark software issue**. After a restart, select the affected session and capture the **Quick report** and numbered **Full software report** pages. Add the **Cluster report** if display output was involved. History is bounded and can disappear when storage is unavailable.
 
 ## Queensland and shared services
 

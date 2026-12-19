@@ -1352,9 +1352,10 @@
     },
     {
       "key": "advanced",
-      "label": "Show all settings (also the rarely used ones)",
+      "label": "Advanced settings menu (shows every option)",
       "type": "bool",
-      "default": false
+      "default": false,
+      "history": false
     },
     {
       "key": "dashFull",
@@ -2647,6 +2648,7 @@
     {
       "key": "hezifiedActive",
       "label": "HEZIFIED active",
+      "history": false,
       "type": "bool",
       "default": true,
       "group": "System"

@@ -33,10 +33,16 @@ function encoded(s) {
     return false;
 }
 const omitted = '[identity omitted]';
+function flagged(s) { return fields.test(s) || reply.test(s) || identifier.test(s) || encoded(s); }
+// URL-encoded text (%5A%5A...) is checked again after one decoding pass; a malformed escape falls back to a manual pass.
+function decoded(s) {
+    if (!/%[0-9a-f]{2}/i.test(s)) return null;
+    try { return decodeURIComponent(s); } catch (_) { return s.replace(/%([0-9a-f]{2})/gi, (m, h) => String.fromCharCode(parseInt(h, 16))); }
+}
 function safe(value) {
     try {
-        const s = String(value);
-        return fields.test(s) || reply.test(s) || identifier.test(s) || encoded(s) ? omitted : s;
+        const s = String(value), d = decoded(s);
+        return flagged(s) || (d !== null && flagged(d)) ? omitted : s;
     } catch (_) { return '[message unavailable]'; }
 }
 function message(args) {

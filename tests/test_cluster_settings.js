@@ -48,10 +48,36 @@ function check(platform,W,H) {
         assert(!strings.some(t=>/demo|simulat|taken by none/i.test(t)));
     };
     const has=s=>strings.some(t=>t.includes(s));
-    ui.state.group='Quick settings';draw('shortcuts');
+    ui.state.group='Quick settings';
+    prefs.hezifiedActive=false;draw();taps['set.advanced']();draw();
+    assert.strictEqual(ui.state.localMenu,true);
+    assert.strictEqual(prefs.advanced,false);
+    prefs.hezifiedActive=true;draw();
+    assert.strictEqual(ui.state.localMenu,undefined);
+    ui.settings.writeFailure=true;draw();assert(has('Changes not saved'));
+    ui.settings.writeFailure=false;draw('shortcuts');
     assert.equal(!!taps['set.clusterTheme7'],platform==='ID7');
     ui.state.group='Cluster';
+    const originalSort=Array.prototype.sort;
+    prefs.advanced=true;
+    draw();const ordered=Object.keys(taps);
+    let exercised=false;
+    try {
+        Array.prototype.sort=function(cmp){
+            const card=x=>Array.isArray(x)?x[0]:x;
+            if(this.length>10 && cmp && this.every(x=>card(x)&&card(x).kind)){
+                exercised=true;
+                const copy=this.slice();
+                return originalSort.call(this,(a,b)=>cmp(a,b)||copy.indexOf(b)-copy.indexOf(a));
+            }
+            return originalSort.call(this,cmp);
+        };
+        draw();assert.deepStrictEqual(Object.keys(taps),ordered);
+    } finally {Array.prototype.sort=originalSort;}
+    if(platform==='ID8')assert(exercised,'Must exercise a long Cluster list');
+    prefs.advanced=false;
     draw('cluster-menu'); assert(taps['set.clusterDetails'] && taps['set.factory']);
+    assert(has('enable output again'));
     assert(taps['set.clusterWidget']);assert.equal(!!taps['set.clusterMode'],platform==='ID8');
     assert.equal(!!taps['set.clusterTheme7'],platform==='ID7');
     assert(!taps['set.statsShare']);

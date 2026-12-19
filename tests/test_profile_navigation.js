@@ -36,6 +36,8 @@ async function test() {
         assert(app.ctx.session.isolated && app.display.isolated && !app.display.gpu);
         await app.loopFn();
         await tap('dash.settings');
+        assert(target('set.hezifiedActive'),'Dashboard shortcut opens Quick settings');
+        await tap('set.g.1');
         assert(target('set.help'),'Setup should be on the first Appearance page');
         await tap('set.help');
         assert(target('health.next'));
@@ -80,6 +82,8 @@ async function test() {
         await tap('profile.preview');
         assert(target('dash.settings')&&!target('profile.save'),'Preview must return to the dashboard');
         await tap('dash.settings');
+        assert(target('set.hezifiedActive'),'Dashboard shortcut opens Quick settings');
+        await tap('set.g.1');
         assert(target('set.profiles')&&!target('profile.back'),'Profile page survived a dashboard visit');
         await tap('set.studio');
         const stale=target('design.halo');

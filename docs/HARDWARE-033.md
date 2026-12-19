@@ -4,11 +4,11 @@
 
 Paths start at **HEZIFIED → Settings** unless they name a different app. Photograph only the relevant display. Keep identifiers and private notifications out of frame.
 
-**Return to BMW** with **Cluster → Restore factory display**. This switches off HEZIFIED cluster, HUD and popup requests. Check the BMW display visually. If anything remains wrong, select **System → HEZIFIED active → Off**, stop and record the screen. Leave other apps and global Stop All alone.
+**Return to BMW** with **Cluster → Restore factory display**. This switches off HEZIFIED cluster, HUD and popup requests. Check the BMW display visually. If anything remains wrong, select **Quick settings → HEZIFIED active → Off**, stop and record the screen. Leave other apps and global Stop All alone.
 
 ## A · HEZIFIED alone
 
-Select **System → HEZIFIED active → On** with no competing display request. Start from **Cluster → Restore factory display**. Open **System Health**. Expect a dashboard and a data status. Check that missing signals show dashes and stale readings are not presented as current. Photograph System Health if data appears invented, screens go blank or errors accumulate. Return to BMW.
+Select **Quick settings → HEZIFIED active → On** with no competing display request. Start from **Cluster → Restore factory display**. Open **System Health**. Expect a dashboard and a data status. Check that missing signals show dashes and stale readings are not presented as current. Photograph System Health if data appears invented, screens go blank or errors accumulate. Return to BMW.
 
 ## B · Queensland installed and inactive
 
@@ -16,11 +16,11 @@ Only run this comparison if Queensland is already inactive. Closing a screen doe
 
 ## C · Queensland alone
 
-Return to BMW, then select **System → HEZIFIED active → Off**. Open **BMW Apps → Queensland Motorsport → Dash** if available. Observe its existing setup only. Photograph startup errors or a display still occupied by HEZIFIED. Return to BMW Home. Leave Queensland settings unchanged.
+Return to BMW, then select **Quick settings → HEZIFIED active → Off**. Open **BMW Apps → Queensland Motorsport → Dash** if available. Observe its existing setup only. Photograph startup errors or a display still occupied by HEZIFIED. Return to BMW Home. Leave Queensland settings unchanged.
 
 ## D · Controlled coexistence
 
-Only if separately approved and both apps can remain open without competing requests, leave Queensland on its existing dashboard. Open **HEZIFIED → Settings → System → HEZIFIED active → On** with all HEZIFIED display outputs off. Photograph **System Health** and any warning. A disconnect or unexpected display change ends the comparison. Return to BMW and switch HEZIFIED off. Defer E through G until other apps are inactive.
+Only if separately approved and both apps can remain open without competing requests, leave Queensland on its existing dashboard. Open **HEZIFIED → Settings → Quick settings → HEZIFIED active → On** with all HEZIFIED display outputs off. Photograph **System Health** and any warning. A disconnect or unexpected display change ends the comparison. Return to BMW and switch HEZIFIED off. Defer E through G until other apps are inactive.
 
 ## E · X3, iDrive 7
 
@@ -40,7 +40,7 @@ Select **Cluster → Diagnostics → Restore factory display**. Check the panel,
 
 ## I · Capture software evidence
 
-After an issue, open **Developer & Support → Mark software issue**, then **Quick report**. Photograph one screen or scan the plain-text QR. Add **Cluster report** for display problems. If a failure recurs, photograph **Full software report** pages with numbers and checksums. After a restart choose **Session → Next** for the prior session. Record missing history or a blank viewer. Return to BMW.
+After an issue, open **Advanced → Developer & Support → Mark software issue**, then **Quick report**. Photograph one screen or scan the plain-text QR. Add **Cluster report** for display problems. If a failure recurs, photograph **Full software report** pages with numbers and checksums. After a restart choose **Session → Next** for the prior session. Record missing history or a blank viewer. Return to BMW.
 
 ## J · Saved settings and restart
 

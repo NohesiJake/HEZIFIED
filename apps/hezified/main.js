@@ -1413,7 +1413,7 @@ async function startApplication(ctx,debug) {
                     uptime:telemetry.clock()-started, initializedAt, recovery:Math.max(recoveredAt, subscriptions.lastRecovery()),
                     timers:timers.size(), status:deviceStatus(), cluster:clusterDiagnostics(), debug:debug.checkpoint(true),
                     signals:subscriptions.snapshot(), freshness:data().freshness,
-                    readFailure:!!settings.readFailure, memoryOnly:!!settings.memoryOnly, settingsIssue:!!(settings.invalidSettings || settings.readFailure)};
+                    readFailure:!!settings.readFailure, writeFailure:!!settings.writeFailure, memoryOnly:!!settings.memoryOnly, settingsIssue:!!(settings.invalidSettings || settings.readFailure)};
             }
             Health.draw(cv,healthPage,Object.assign({top:G.TOP},lay),healthCache,render,()=>{healthPage=null;return render();});
         }
@@ -1710,7 +1710,7 @@ async function startApplication(ctx,debug) {
                 const p = G.panel(cv, t, 24, G.TOP, 1552, G.BOTTOM - G.TOP, null), dy = Math.round((p.h - (G.BOTTOM - G.TOP)) / 2);
                 const paused = !isActive() || stopAllOn;
                 cv.text(paused ? 'Live readings paused' : 'No visible readings yet', 800, 260 + dy, 32, t.dim, { align: 'center', font: 'bold' });
-                cv.text(paused ? 'Check HEZIFIED and Stop all in Settings.' : 'Check Signal Health and your Page Tiles settings.', 800, 304 + dy, 24, t.dim, { align: 'center' });
+                cv.text(paused ? 'Check HEZIFIED active and Stop All in Car & safety.' : 'Check Signal Health and your Page Tiles settings.', 800, 304 + dy, 24, t.dim, { align: 'center' });
                 return;
             }
             grid(tiles.length, primary).forEach((b, i) => {
@@ -2022,7 +2022,7 @@ async function startApplication(ctx,debug) {
             if (!side && !showSet && page===0 && typeof cv.target==='function') {
                 const frame=QM.dashboardFrame(cv.place,settings.get('dashFull'),0);
                 const x=frame.touchX,y=G.TOP+frame.touchY;
-                cv.target(x+18,y,205,37,()=>{showSet=true;setState.group='Appearance';setState.page=0;setState.pick=null;return render();},'dash.settings',5);
+                cv.target(x+18,y,205,37,()=>{showSet=true;setState.group='Quick settings';setState.page=0;setState.pick=null;return render();},'dash.settings',5);
             }
             if (!startup.done())
                 startup.draw(cv,{dashboard:!setState.trial && page===0 && !showSet && !xmasAt,active:isActive(),held:stopAllOn,speed:d.speed,top:G.TOP,
@@ -2180,6 +2180,7 @@ async function startApplication(ctx,debug) {
                 fesSub = null; driveNow = null;
                 if (clusterOut) clusterOut.suspend();
                 if (logger.rec) logger.stop();
+                logger.hist.length = 0; logger.lastRow = 0;     // no numbers or trace from before the pause
                 if (lights && (lights.running || lights.finding)) lights.stop();
                 if (cabin) cabin.hold('inactive',true);
                 for (const group of [live, peak, first, moved, bad, fuelT, fuelFail, fuelTry]) {

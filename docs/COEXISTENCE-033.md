@@ -4,7 +4,7 @@
 
 HEZIFIED and Queensland have different app identities. They still use the same display services, diagnostic gateway and global Stop All mechanism. A second app can be running after its screen closes. Concurrent display ownership, diagnostic work and actuator control have **no hardware qualification** in this build.
 
-To give up HEZIFIED output, use **Cluster → Restore factory display**, then **System → HEZIFIED active → Off**. Check the physical displays. This releases HEZIFIED requests only. A peer may still be drawing or a BMW function may have priority. Leave any shared hold intact. **Stop All** and its resume control affect participating apps globally.
+To give up HEZIFIED output, use **Cluster → Restore factory display**, then **Quick settings → HEZIFIED active → Off**. Check the physical displays. This releases HEZIFIED requests only. A peer may still be drawing or a BMW function may have priority. Leave any shared hold intact. **Stop All** and its resume control affect participating apps globally.
 
 With an occupied display or **OBD shared**, leave the competing feature off and check **System Health** or **Cluster → Diagnostics**. Allow the current operation to finish. Avoid repeated ownership requests. A screenshot alone cannot identify the responsible process. See [the parked hardware checklist](HARDWARE-033.md) for separate tests.
 

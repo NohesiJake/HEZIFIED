@@ -53,6 +53,7 @@ class SafeBoot {
             s.last = { step: s.starting.step || 'start', error: s.starting.error, at: s.starting.at };
         }
         if (s.last && s.last.error) s.last.error = LogPrivacy.safe(s.last.error);
+        if (s.last && typeof s.last === 'object') s.last.step = typeof s.last.step === 'string' ? LogPrivacy.safe(s.last.step) : 'start';
         s.starting = { at: this.now(), step: 'start', error: null };
         this.state = s;
         this.safe = s.fails >= FAILS;
@@ -61,7 +62,7 @@ class SafeBoot {
     }
     step(name) {
         if (!this.state.starting) return;
-        this.state.starting.step = name;
+        this.state.starting.step = typeof name === 'string' ? LogPrivacy.safe(name) : 'start';
         this._write();
     }
     /** An error at start: kept with the marker (the start does not count as through). */

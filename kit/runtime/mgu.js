@@ -193,7 +193,7 @@ class Settings {
             const text = raw.toString('utf8');
             // Replacement characters otherwise make damaged JSON look valid on reload.
             if (!Buffer.from(text, 'utf8').equals(raw)) throw new Error('Settings encoding');
-            const saved = JSON.parse(text);
+            const saved = JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text);
             this.values = this._clean(saved);
             if (Object.prototype.hasOwnProperty.call(saved,'demo') || Object.prototype.hasOwnProperty.call(saved,'vehicleSession')) this._save();
         } catch (e) {
@@ -245,7 +245,13 @@ class Settings {
     }
     _save() {
         if (this.memoryOnly || this.readFailure) return;
-        try { Settings.writeWhole(this.file, JSON.stringify(this.values, null, 1)); } catch (e) { log.warn('settings save: ' + e); }
+        try {
+            Settings.writeWhole(this.file, JSON.stringify(this.values, null, 1));
+            this.writeFailure = false;
+        } catch (_) {
+            this.writeFailure = true;
+            log.warn('Settings write failed. Changes are temporary.');
+        }
     }
     /**
      * The settings before each change, newest first, at most 10: { at, by, changes: [{ key, from, to }], before }.
@@ -259,13 +265,19 @@ class Settings {
         this._hist = this._hist.slice(0, 10).filter(e => {
             if (!e || !Array.isArray(e.changes)) return false;
             try { e.before = this._clean(e.before); } catch (_) { return false; }
-            e.changes = e.changes.filter(c => c && typeof c.key === 'string' && c.key !== 'demo' && c.key !== 'vehicleSession');
+            e.changes = e.changes.filter(c => c && typeof c.key === 'string' && c.key !== 'demo' && c.key !== 'vehicleSession' && this._recordable(c.key));
             return e.changes.length > 0;
         });
         return this._hist;
     }
+    _recordable(key) {
+        const item = this.item(key);
+        return !item || item.history !== false;
+    }
     _remember(changes, by) {
         if (this.memoryOnly) return;
+        changes = changes.filter(c => this._recordable(c.key));
+        if (!changes.length) return;
         const h = this.history(), now = Date.now(), last = h[0];
         const one = changes.length === 1 && changes[0].key;
         if (by === 'app' && one && last && last.by === 'app' && last.changes.length === 1 && last.changes[0].key === one && now - last.at < 600000) {
@@ -295,7 +307,10 @@ class Settings {
     /** Back to the settings as they were before history entry i (itself kept, so it can be undone). */
     restore(i) {
         const e = this.history()[i];
-        return e ? this._replace(e.before, 'rollback') : [];
+        if (!e) return [];
+        const before = Object.assign({}, e.before);
+        this.schema.forEach((s) => { if (s.history === false) before[s.key] = this.values[s.key]; });
+        return this._replace(before, 'rollback');
     }
     /** Every setting to its default (the kit's own marks kept). */
     resetDefaults(by) {

@@ -31,13 +31,13 @@ HEZIFIED is active by default. Saved dashboard choices carry over. Synthetic inp
 - Open **Settings → System Health** to check startup, subscriptions, display state and recent software issues. **Signal Health** shows data age, provider availability and expected update intervals. **Help** explains common problems.
 - Open **Settings → Cluster → Diagnostics** for offered surfaces, reasons for waiting and layer acknowledgements. The center-screen GPU indicator cannot confirm cluster output.
 - On **iDrive 7**, the optional full panel requires a compatible target, fresh speed and RPM, and a valid gear. On **iDrive 8**, select the offered widget in the BMW cluster menu when using menu mode. Start with Compact. A full-panel design is exclusive to iDrive 7.
-- To release HEZIFIED display requests, choose **Settings → Cluster → Restore factory display** and verify the BMW display. To pause the app, choose **Settings → System → HEZIFIED active → Off**. This preserves presentation preferences. **Stop All** affects cooperating apps globally. See [coexistence limits](docs/COEXISTENCE-033.md).
+- To release HEZIFIED display requests, choose **Settings → Cluster → Restore factory display** and verify the BMW display. To pause the app, choose **Settings → Quick settings → HEZIFIED active → Off**. This preserves presentation preferences. **Stop All** affects cooperating apps globally. See [coexistence limits](docs/COEXISTENCE-033.md).
 
 Keep optional outputs off until separately qualified. The [hardware plan](docs/HARDWARE-033.md) covers the X3 and G80 M3 individually. Do not use experimental overlays on the road.
 
 ## Report a problem from the car
 
-While parked, open **Settings → Developer & Support → Mark software issue**. Use **Quick report** for one photo or a local text QR, **Cluster report** for display issues, or **Full software report** for the numbered software record. After a restart, **Session · Next** retrieves earlier sessions. Check the build and session number before sharing.
+While parked, open **Settings → Advanced → Developer & Support → Mark software issue**. Use **Quick report** for one photo or a local text QR, **Cluster report** for display issues, or **Full software report** for the numbered software record. After a restart, **Session · Next** retrieves earlier sessions. Check the build and session number before sharing.
 
 Logging is local by default. Software reports exclude vehicle readings and raw diagnostic data. They are separate from telemetry CSV files. **Export debug report** saves four files locally. Optional USB export requires an active app, a writable stick and the USB service. [Capture, privacy and deletion instructions](docs/DEBUG.md)
 

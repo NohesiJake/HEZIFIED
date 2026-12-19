@@ -236,7 +236,10 @@ function cards(ui, groupShown, probe, simple) {
     if (group==='Cluster') {
         const order=['clusterWidget','clusterMode','clusterDesign','clusterSize','clusterTheme7','clusterGuide','boostFx'];
         const rank=c=>{const n=c.s?order.indexOf(c.s.key):-1; return n<0?order.length:n;};
-        out.sort((a,b)=>rank(a)-rank(b));
+        {   // Node 8 / V8 6.2 sorts more than 10 entries unstably: tie-break on the original index
+            const dec=out.map((c,i)=>[c,i]).sort((p,q)=>rank(p[0])-rank(q[0])||p[1]-q[1]);
+            dec.forEach((p,i)=>{out[i]=p[0];});
+        }
         out.unshift({kind:'link',label:'Diagnostics',value:'Check the display and try again',key:'clusterDetails'},
             {kind:'link',label:'Restore factory display',value:'Return the cluster and HUD to BMW',key:'factory'});
     }
@@ -312,6 +315,10 @@ function selectGroup(S, group) {
 // In that case change only the menu, never write to the settings store.
 function advancedView(ui) {
     const saved=ui.settings.get('advanced')===true;
+    if (typeof ui.state.localMenu==='boolean' && active(ui) && !SettingsAccess.lock(ui.settings)) {
+        delete ui.state.localMenu;
+        if (!saved && !SIMPLE[ui.state.group]) selectGroup(ui.state,'Quick settings');
+    }
     return typeof ui.state.localMenu==='boolean' ? ui.state.localMenu : saved;
 }
 
@@ -342,6 +349,7 @@ function drawSettings(cv, t, G, ui, lay) {
         while(labelSize>12&&cv.textWidth(g.toUpperCase(),labelSize,{font:'bold',spacing:.2})>gw-26)--labelSize;
         cv.text(fit(cv,g.toUpperCase(),labelSize,gw-26,{font:'bold',spacing:0.2}), gx + 14, y + gh / 2 + labelSize*0.36, labelSize, on ? '#ffffff' : '#9fb0cc', { font: 'bold', spacing: 0.2 });
         target(cv, gx + 4, y, gw - 16, gh, () => {
+            if (simple !== (!advancedView(ui) && !!SIMPLE[S.group])) return;
             if (g==='System Health') return ui.openHealth('system');
             selectGroup(S,g);
         }, g==='System Health'?'set.health':g==='Developer & Support'?'set.developer':'set.g.' + SHOWN.indexOf(g), 6, 0, null, on);
@@ -372,8 +380,10 @@ function drawSettings(cv, t, G, ui, lay) {
         return;
     }
     cv.text(S.group.toUpperCase(), rx + 26, top + 42, 28, CREAM, { font: 'bold', spacing: 0.1 });
-    const desc=simple?SIMPLE_DESC[S.group]:DESC[S.group];
-    if (desc) cv.text(fit(cv,desc,16,rw-260,{}),rx+26,top+66,16,DIM);
+    const desc=st.writeFailure?'Changes not saved. Check storage before restarting.':
+        S.group==='Cluster'||S.group==='HUD'?'For safety, enable output again after each restart.':
+        simple?SIMPLE_DESC[S.group]:DESC[S.group];
+    if (desc) cv.text(fit(cv,desc,16,rw-260,{}),rx+26,top+66,16,st.writeFailure?'#ffbe54':DIM);
     if (simple && S.group==='Quick settings' && ui.deviceStatus) {
         cv.text('DEVICE STATUS',rx+rw-26,top+29,14,DIM,{align:'right',font:'bold'});
         cv.text(fit(cv,ui.deviceStatus(),18,rw/3,{}),rx+rw-26,top+54,18,CREAM,{align:'right'});
@@ -502,7 +512,7 @@ function drawSettings(cv, t, G, ui, lay) {
         }
         if (c.kind === 'inactive') {
             cv.text(fit(cv,c.s.label,16,w-36,{font:'bold'}),x+18,y+mid+27,16,DIM,{font:'bold'});
-            cv.text('Turn on HEZIFIED in Quick settings',x+18,y+mid+49,14,DIM);
+            cv.text(SettingsAccess.lock(st) || (S.group==='Quick settings'?'Turn on HEZIFIED active above':'Turn on HEZIFIED in Quick settings'),x+18,y+mid+49,14,DIM);
             return;
         }
         if (c.kind === 'presentationLocked') {

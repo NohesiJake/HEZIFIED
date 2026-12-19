@@ -13,6 +13,9 @@ async function test(){
     let attempts=0, writes=0, duplicate=0, latest=null, frames=0, starts=0, suspensions=0;
     const connect=net.Socket.prototype.connect;
     net.Socket.prototype.connect=function(){attempts++;throw Error('No network in lifecycle replay');};
+    const logger=load('qm_logger'), Original=logger.Logger;
+    let observed;
+    logger.Logger=class extends Original { constructor(opts){super(opts);observed=this;} };
     const app=headUnit(stage,{dataDir,production:true,fresh:true,
         sets:{playLayout:'twinpro',tempUnit:'f',speedUnit:'mph',arm:'on',statsShare:'on',hud:'on',
             clusterWidget:'on',clusterTheme7:'hez_twinpro',logAuto:true},
@@ -136,6 +139,7 @@ async function test(){
             }
             const activeTimers=lifecycle.timers();
             app.ctx.panic.on=i%2===0;
+            observed.hist.push({rpm:5587});observed.lastRow=Date.now();
             app.settings.set('hezifiedActive',false,'user');
             await tick();
             assert(!app.ctx.session.active());
@@ -143,6 +147,8 @@ async function test(){
             assert.equal(live.size,0);
             assert.deepStrictEqual(Array.from(guards),guardHandles,'Sleep guards changed during pause');
             assert(lifecycle.timers()<activeTimers,'Optional timers remained active');
+            assert.equal(observed.hist.length,0);
+            assert.equal(observed.lastRow,0);
             assert.equal(suspensions,i+1);
             // Vehicle callbacks arriving after unsubscription cannot restore data.
             rpm({actualValueRPMEngineCrankshaft:12000});

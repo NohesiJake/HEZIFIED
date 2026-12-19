@@ -45,7 +45,7 @@ function explain(d,phase,held,inactive,conflict,available) {
     const menu='Select HEZIFIED in the BMW cluster widget menu.';
     const map='Try the compact map widget with the panel off.';
     if (held) return ['Display stopped','Check Stop All before changing display settings.'];
-    if (inactive) return ['HEZIFIED is off','Check HEZIFIED active in Settings > System.'];
+    if (inactive) return ['HEZIFIED is off','Turn on HEZIFIED in Quick settings.'];
     if (!available) return ['Display status unavailable','Check Cluster settings and reopen Diagnostics.'];
     if (conflict) return ['iDrive versions disagree','Check the renderer for your iDrive version.'];
     if (phase==='stopped') return ['Display stopped','Check Cluster settings before retrying.'];
@@ -106,8 +106,8 @@ function draw(cv,ui,x,y,w,h,target,fit) {
         text(name,bx+14,bottom+28,16,title,bw-26,true);
         target(cv,bx,bottom,bw,44,action,'set.cluster.'+key);
     }
+    const answer=explain(d,phase,held,inactive,conflict,!!raw);
     if (s.clusterHelp) {
-        const answer=explain(d,phase,held,inactive,conflict,!!raw);
         const owner=t && t.owner==='free'?'no owner reported':t?t.owner:'unknown';
         const link=d.connected?'connected':!raw?'unknown':!d.client?'client unavailable':'no link confirmed';
         const rows=[
@@ -129,7 +129,9 @@ function draw(cv,ui,x,y,w,h,target,fit) {
     }
     text('CLUSTER DIAGNOSTICS',l,y+31,22,title,col,true);
     text('HEZIFIED '+(support?(support.build || support.version):'')+'    /    '+generation,r,y+30,17,conflict?amber:blue,col,true);
-    text(banner,l,y+60,19,banner===labels.shown?blue:amber,w-44,true);
+    const message=!blocked && !held && !inactive && !conflict && s.clusterAction ? banner : answer[0];
+    text(message,l,y+60,19,phase==='shown'?blue:amber,col,true);
+    text(answer[1],r,y+60,15,dim,col);
     const names=Object.keys(d.targets), rows=Math.max(9,names.length+5);
     const step=Math.min(37,(bottom-y-79)/rows), size=Math.max(12,Math.min(17,Math.floor(step*0.74)));
     const line=(v,X,i,c)=>text(v,X,y+69+(i+0.8)*step,size,c||title,col-2);

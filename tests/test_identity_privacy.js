@@ -94,6 +94,15 @@ async function check(){
     reject(lines);const body=fs.readFileSync(file,'utf8');reject(body);assert(body.includes('harmless message'));
     assert(body.split('\n').filter(s=>s.includes('[identity omitted]')).length>=2*variants.length);
     const boot=new SafeBoot(dir);
+    const escaped=Array.from(marker,c=>'%'+c.charCodeAt(0).toString(16)).join('');
+    for(const v of [escaped,'bad%xy '+escaped,escaped.toUpperCase()]){
+        assert.equal(Privacy.safe(v),'[identity omitted]');
+        boot.begin();boot.step(v);
+        assert.equal(JSON.parse(fs.readFileSync(boot.file)).starting.step,'[identity omitted]');
+        fs.writeFileSync(boot.file,JSON.stringify({starting:{step:v,error:'fixture'}}));
+        assert.equal(boot.begin().last.step,'[identity omitted]');
+        assert(!fs.readFileSync(boot.file,'utf8').includes(v));
+    }
     boot.begin();boot.fail(fault);reject(fs.readFileSync(boot.file,'utf8'));
     for(const item of variants){
         boot.fail(new Error('read '+String(item)));

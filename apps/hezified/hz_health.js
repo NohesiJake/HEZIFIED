@@ -118,7 +118,7 @@ function system(m) {
     const errors=counts.ERROR+counts.CRITICAL;
     const known=Number.isSafeInteger(errors) && Number.isSafeInteger(counts.WARNING);
     const samples=metrics.samples>0 && Number.isFinite(metrics.median) && Number.isFinite(metrics.p95);
-    const phasesFor=p=>status==='Inactive'?['Inactive','Enable HEZIFIED in System']:
+    const phasesFor=p=>status==='Inactive'?['Inactive','Turn on HEZIFIED in Quick settings']:
         p==='shown' && !d.connected?unknown:phases[p]||unknown;
     const targets=Object.keys(d.targets);
     const conflict=d.phase==='occupied' || d.hudPhase==='occupied' || targets.some(k=>d.targets[k].owner==='competing');
@@ -135,11 +135,12 @@ function system(m) {
         ['App resources',dbg.heap>0?dbg.heap+' MiB heap':'Heap unknown',
             Number.isSafeInteger(m.timers)?quantity(m.timers,'tracked app timer'):'Timer count unavailable'],
         ['Software events',known?quantity(errors,'error')+'   /   '+quantity(counts.WARNING,'warning'):'Unknown',
-            errors||counts.WARNING?'See Developer & Support':'Current session',errors>0?'error':counts.WARNING>0?'limited':'unknown'],
+            errors||counts.WARNING?'Advanced > Developer & Support':'Current session',errors>0?'error':counts.WARNING>0?'limited':'unknown'],
         m.readFailure?['Settings','Settings locked','Unreadable file. Keep it for recovery.','error']:
             m.memoryOnly?['Settings','Temporary settings','Changes will not be saved.','limited']:
+            m.writeFailure?['Settings','Changes not saved','Check storage before restarting.','error']:
         ['Settings',m.settingsIssue?'Review settings':m.settingsIssue===false?'No issue reported':'Unknown',
-            m.settingsIssue?'Check saved choices in System':'See Help for restoration',m.settingsIssue?'limited':'unknown'],
+            m.settingsIssue?'Check Advanced > System > Kit settings':'See Help for restoration',m.settingsIssue?'limited':'unknown'],
         ['Cluster renderer',status==='Inactive'?'Inactive':d.connected?'Connected':d.phase==='incompatible'?'Incompatible':d.phase==='quarantine'?'Protection active':d.phase==='missing'?'Client missing':d.phase==='failed'?'Unavailable':
             d.phase==='off'?'Off':d.client?'No connection':'Unknown',
             d.phase==='quarantine'?'Wait for the next normal ignition cycle':!d.connected && status!=='Inactive' && d.phase!=='off'?'Check cluster-render 0.9.11 or 0.9.12 in Store':
@@ -203,7 +204,7 @@ const help=[
         'CLR can miss brief events. -- means unavailable.'],
     ['Mean knock retard','KR AVG is the signed mean across cylinders in degrees.',
         '0.0° cannot rule out retard on one cylinder.'],
-    ['Units and alerts','Choose USA, Metric or custom units in Screen & Units.',
+    ['Units and alerts','Choose USA, Metric or custom units in Quick settings > Measurements.',
         'Unit changes keep the same physical warning thresholds.'],
     ['Air and fuel','AFR is the gasoline-equivalent ratio, lambda × 14.7.',
         'ETHANOL is the engine reading. External sensors are separate.'],
