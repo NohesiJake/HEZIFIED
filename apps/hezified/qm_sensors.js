@@ -101,7 +101,9 @@ function draw(cv, t, G, data, st, layout, o) {
         const channel = logKey || Powertrain.diagnosticId(key,meta.source);
         const log = Array.isArray(o.channels) && o.channels.includes(channel) ? 'Selected' : Array.isArray(o.loggingChannels) && o.loggingChannels.includes(channel) ? 'Not selected' : '--';
         const name=channel==='pedal'?'Accelerator pedal':channel==='chargeAir'?'Charge air temperature':title;
-        const values = [key==='lambda'?(Units.name()==='AFR'?'Lambda (AFR)':'Lambda'):key==='lambdaCmd'?'Commanded '+Units.name():name, mixture&&meta.valid?Units.ratio(value):text, meta.source || '--', meta.status, age, log];
+        const status=meta.status!=='UNSUPPORTED'?meta.status:Dme.fields.includes(key)?'UNQUALIFIED':
+            meta.source==='No reader'?'NO READER':key==='ethanol' && meta.source==='DME / OBD candidates'?'REFUSED':meta.status;
+        const values = [key==='lambda'?(Units.name()==='AFR'?'Lambda (AFR)':'Lambda'):key==='lambdaCmd'?'Commanded '+Units.name():name, mixture&&meta.valid?Units.ratio(value):text, meta.source || '--', status, age, log];
         const col = meta.status === 'VALID' ? C.green : meta.status === 'ESTIMATED' ? C.sky : meta.status === 'INVALID' || meta.status === 'STALE' ? C.amber : C.muted;
         values.forEach((str, j) => {
             if (j === 3) { Secondary.badge(cv, str, columns[j], yy + (h - 24) / 2, widths[j] - 5, col); return; }

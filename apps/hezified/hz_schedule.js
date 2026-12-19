@@ -46,9 +46,10 @@ function sensors(visible, round, allowed) {
     if (thermal.length) groups.push(thermal);
     return groups.length ? groups[round % groups.length] : [];
 }
-function spare(keys){
+function spare(keys, dashboardRecording=false){
+    // Same combined envelope as select() after its existing dashboard extras.
     const used=cost(keys.filter(k=>k!=='boost' && k!=='boost2'));
-    return Math.max(0,3-used);
+    return Math.max(0,(dashboardRecording?8:3)-used);
 }
 // Pack selected single reads around the indivisible boost pair. A full
 // selection must not starve the pair. Engine banks remain in the caller.

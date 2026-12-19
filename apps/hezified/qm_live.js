@@ -305,7 +305,7 @@ function drawTurbo(cv, t, d, st, o, box, cols) {
         const u = F.k / 0.6;
         const L = (key, dx, dy, lab, val, c) => { const p = P(key); leader(cv, p[0], p[1], dx * u, dy * u, lab, val, c, box, true); };
         L('boost', -150, -78, 'BOOST', fmt(o.P(d.boost), o.pDec) + ' ' + o.pU, [245, 184, 20]);
-        L('mouth', -200, -24, 'CHARGE AIR · IAT', fmt(o.T(d.iat), 0) + o.tU, [34, 211, 238]);
+        L('mouth', -200, -24, Measurements.chargeAir(d)?'CHARGE AIR':'INTAKE AIR', fmt(o.T(d.iat), 0) + o.tU, [34, 211, 238]);
         L('inlet', -300, 40, 'AIR IN', fmt(o.T(d.ambient), 0) + o.tU + (isNum(pr) ? '  ·  ' + pr.toFixed(2) + ' : 1' : ''), [147, 197, 253]);
         L('wg', 34, -40, 'WASTEGATE · EST', isNum(st.wg) ? Math.round(st.wg) + ' % open' : '--', [255, 122, 26]);
         L('exhaust', 285, 52, 'EXHAUST · '+Units.name(), Units.ratio(d.lambda), [229, 23, 47]);
@@ -317,7 +317,7 @@ function drawTurbo(cv, t, d, st, o, box, cols) {
     card(cv, c1.x, Y(0), c1.w, ch, { label: 'BOOST', value: fmt(o.P(d.boost), o.pDec), unit: o.pU, color: GOLD, sub: isNum(tg) ? 'target ' + fmt(o.P(tg), o.pDec) : '', bar: isNum(d.boost) ? d.boost / 2 : null });
     card(cv, c1.x, Y(1), c1.w, ch, { label: o.baroEstimated||!isNum(o.baro)?'PRESSURE RATIO · EST':'PRESSURE RATIO', value: isNum(pr) ? pr.toFixed(2) : '--', unit: ': 1', sub: o.baroEstimated || !isNum(o.baro) ? 'Barometer unavailable' : 'Baro ' + fmt(o.P(o.baro/100),o.pDec)+' '+o.pU+' abs', bar: isNum(pr) ? (pr - 1) / 2.5 : null, barColor: CYAN });
     const iatHot = isNum(d.iat) && d.iat > 55;
-    card(cv, c1.x, Y(2), c1.w, ch, { label: 'INTAKE AIR (IAT)', value: fmt(o.T(d.iat), 0), unit: o.tU, color: iatHot ? ORANGE : CREAM, sub: iatHot ? 'heat soak' : Measurements.intakeCaption(d.iat, d.ambient, o.tU), bar: isNum(d.iat) ? (d.iat + 10) / 80 : null, barColor: iatHot ? ORANGE : CYAN });
+    card(cv, c1.x, Y(2), c1.w, ch, { label: Measurements.chargeAir(d)?'CHARGE AIR COOLER':'INTAKE AIR (IAT)', value: fmt(o.T(d.iat), 0), unit: o.tU, color: iatHot ? ORANGE : CREAM, sub: iatHot ? 'heat soak' : Measurements.intakeCaption(d.iat, d.ambient, o.tU), bar: isNum(d.iat) ? (d.iat + 10) / 80 : null, barColor: iatHot ? ORANGE : CYAN });
     const oilCold = isNum(d.oil) && d.oil < 70;
     card(cv, c1.x, Y(3), c1.w, ch, { label: 'TURBO OIL', value: fmt(o.T(d.oil), 0), unit: o.tU, color: oilCold ? CYAN : isNum(d.oil) && d.oil > 125 ? RED : CREAM, sub: oilCold ? 'cold: go easy' : 'engine oil feed', bar: isNum(d.oil) ? d.oil / 150 : null, barColor: oilCold ? CYAN : GOLD });
     // right: the turbo and the exhaust side (shaft speed worked out, wastegate estimated, boost against target, lambda)
@@ -368,9 +368,9 @@ function sensors(cv, d, o, box, F) {
     // the MAP sensor on the plenum
     if (F) {
         const art = artOf(), at = art && art.manifold.map;
-        // a TMAP sensor: pressure and the charge air's temperature in the manifold (the engine unit's intake air)
+        // The pressure is calculated and the air temperature has its own provider.
         const val = (isNum(absBar) ? fmt(o.P(absBar), o.pU === 'bar' ? 2 : 0) + ' ' + unit : '--') + '  ·  ' + fmt(o.T(d.iat), 0) + o.tU;
-        if (at) leader(cv, F.x + at[0] * F.k, F.y + at[1] * F.k, -470 * F.k / 0.9, -125 * F.k / 0.9, 'MAP SENSOR · PRESSURE + TEMP', val, [245, 184, 20], box, true);
+        if (at) leader(cv, F.x + at[0] * F.k, F.y + at[1] * F.k, -470 * F.k / 0.9, -125 * F.k / 0.9, 'MAP CALCULATED · AIR TEMP', val, [245, 184, 20], box, true);
     }
 }
 
@@ -413,7 +413,7 @@ function drawPort(cv, t, d, st, o, box, cols) {
     const pd = o.port && o.port.status === 'VALID' ? o.port : null;
     const none = !pd && !o.portFitted;
     const portState = o.port && o.port.status;
-    const portWhy = portState === 'STALE' ? 'Port readings expired' : portState === 'UNAVAILABLE' || portState === 'INVALID' ? 'Port data unavailable' : portState === 'WAITING' ? 'Waiting for port data' : 'Port controller unsupported';
+    const portWhy = portState === 'STALE' ? 'Port readings expired' : portState === 'UNAVAILABLE' || portState === 'INVALID' ? 'Port data unavailable' : portState === 'WAITING' ? 'Waiting for port data' : 'No port data reader';
     if (!pd) st.lastFire = null;      // no port injection on this car (Settings: Port injection)
     const dt = clamp(t - (st.pT || t), 0, 0.2); st.pT = t;
     const rpm = isNum(d.rpm) ? d.rpm : 0, duty = pd && isNum(pd.duty) && pd.duty >= 0 && pd.duty <= 100 ? pd.duty : null, faults = pd && Array.isArray(pd.faults) ? pd.faults : [];
@@ -488,7 +488,7 @@ function drawPort(cv, t, d, st, o, box, cols) {
         Secondary.fit(cv, detail, c2.x + 20, c2.y + hk - 18, 18, reported ? CYAN : CREAM, c2.w - 40);
         const lam = d.lambda;
         card(cv, c2.x, c2.y + hk + gap, c2.w, rh, { label: Units.name(), value: Units.ratio(lam), bar: isNum(lam) ? (1.2 - lam) / 0.5 : null, barColor: GREEN });
-        card(cv, c2.x, c2.y + hk + rh + 2 * gap, c2.w, rh, { label: 'INTAKE AIR (IAT)', value: fmt(o.T(d.iat), 0), unit: o.tU, bar: isNum(d.iat) ? (d.iat + 10) / 80 : null, barColor: CYAN });
+        card(cv, c2.x, c2.y + hk + rh + 2 * gap, c2.w, rh, { label: Measurements.chargeAir(d)?'CHARGE AIR COOLER':'INTAKE AIR (IAT)', value: fmt(o.T(d.iat), 0), unit: o.tU, bar: isNum(d.iat) ? (d.iat + 10) / 80 : null, barColor: CYAN });
         return;
     }
     panel(cv, c2.x, c2.y, c2.w, hk);

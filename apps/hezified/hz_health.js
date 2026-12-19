@@ -87,10 +87,18 @@ function signals(m) {
         if(sub && Array.isArray(sub.fields)) for(const name of sub.fields) byField[name]=sub;
     }
     return fieldMap.map(([key,label,field])=>{
-        const meta=fresh[key] || {}, row=byField[field];
+        const meta=fresh[key] || {};
+        const engineInput=key==='throttle' && ['Engine pedal','Throttle plate sensor'].includes(meta.source);
+        const row=engineInput?null:byField[field];
+        if(key==='throttle' && (engineInput || meta.source==='Accelerator pedal'))label=meta.source;
+        if(key==='iat' && meta.source==='Charge air cooler')label=meta.source;
         const age=meta.ageMs, seen=Number.isFinite(age) && age>=0;
         const status=m.status==='Inactive'?'Inactive':lookup(stateNames,meta.status);
         // A missing approval is not a renderer fault or a slow provider.
+        if(key==='ethanol' && status==='Unsupported' && meta.source==='DME / OBD candidates')
+            return {label,support:'Engine only',status:'Refused',age:'--',subscription:'Tuner unknown',poll:'--',tone:'limited'};
+        if(meta.source==='No reader' && status==='Unsupported')
+            return {label,support:'No reader',status:'Unavailable',age:'--',subscription:'Not implemented',poll:'Off',tone:'limited'};
         if(Dme.fields.includes(key) && status==='Unsupported')
             return {label,support:'Unqualified',status,age:'--',subscription:'DME checks off',poll:'Off',tone:'limited',gated:true};
         if(Dme.fields.includes(key) && status==='Unavailable' && meta.source==='DME capacity')

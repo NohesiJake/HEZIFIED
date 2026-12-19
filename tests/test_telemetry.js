@@ -7,6 +7,13 @@ const state={status:'VALID',ageMs:0};
 const sample={...d,oilPressure:4.75,knock:1,knockRetard:-1.5,misfire:[0,0,0,2,0,0],freshness:{...d.freshness,
     oilPressure:state,knock:state,knockRetard:state,misfire:state}};
 assert.equal(layouts.length,12);
+for(const [source,label] of [['Throttle plate sensor','PLATE'],['Accelerator pedal','PEDAL'],['Engine pedal','PEDAL']]){
+    const view=T.snapshot({...sample,boost:1,boostTarget:1.25,freshness:{...sample.freshness,boost:state,boostTarget:state,
+        throttle:{...state,source},iat:{...state,source:'Charge air cooler'}}},o);
+    assert.equal(view.items.throttle.label,label);
+    assert.equal(view.items.iat.label,'CHARGE');
+    assert.equal(view.items.boostTarget.text,'--','unqualified overlay');
+}
 assert.equal(T.misfires([0,0,0,0]),0);
 for(const list of [[],new Array(4),null,[null],[0,0,null],[65535],[1,-1],[1.5],['0']])
     assert.equal(T.misfires(list),null);

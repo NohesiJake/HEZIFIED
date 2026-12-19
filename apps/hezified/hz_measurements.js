@@ -29,4 +29,13 @@ function comparison(g) {
     const direction = gap > 0 ? ' above ' : ' below ';
     return { gap, text: magnitude.toFixed(g.decimals) + ' ' + unit + direction + (g.unit === '%' ? 'request' : 'target') };
 }
-module.exports = { temperatureDelta, intakeCaption, enginePause, comparison };
+function chargeAir(d) {
+    return !!(d.freshness && d.freshness.iat && d.freshness.iat.source==='Charge air cooler');
+}
+function inputLabel(d) {
+    const meta=d.freshness && d.freshness.throttle;
+    const source=meta && meta.source;
+    return source==='Accelerator pedal'||source==='Engine pedal'?'PEDAL':
+        source==='Throttle plate sensor'?'PLATE':'THROTTLE';
+}
+module.exports = { chargeAir, inputLabel, temperatureDelta, intakeCaption, enginePause, comparison };

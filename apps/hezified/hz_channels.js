@@ -10,20 +10,14 @@ const platforms = [
     ['ReFlex+', 'ReFlex+', '#bda5ff'], ['8HP', '8HP', C.sky]
 ];
 const fields = { All: P.rows };
-const titles = {};
-for (const name of ['MHD', 'BM3']) {
-    fields[name] = P.candidates([name]);
-    titles[name] = new Map();
-    for (const [label, id] of labels[name].Standard) {
-        if (!id || titles[name].has(id)) continue;
-        // Strip only the reference units. Never render percent as an angle.
-        titles[name].set(id, id === 'platePct' ? 'Throttle plate' :
-            label.replace(/ \((%|PSI|\*F|l|-|AFR|g\/s|rpm|mph|C)\)$/, ''));
-    }
-}
+for(const name of ['MHD','BM3'])fields[name]=P.candidates([name]);
+// Reference names and units belong only to the reference lists. Live cards
+// describe the application's actual source, including for tentative matches.
 function create() {
     let platform = 'All', section = 'Live', group = 'All', index = 0;
+    let monitored=[];
     function choose(name, tab) {
+        monitored=[];
         platform = name;
         section = tab;
         group = 'All';
@@ -36,7 +30,7 @@ function create() {
     }
     const live = () => section === 'Live' || section === 'Selected';
     function monitorKeys() {
-        return live() ? fields[platform].filter(r => P.observations.has(r.id)).map(r => r.id) : [];
+        return monitored.slice();
     }
     function draw(cv, t, G, d, ui) {
         const { catalog, logger, units } = ui;
@@ -94,6 +88,11 @@ function create() {
         fit(cv, (index + 1) + ' / ' + pages, 1413, y + 30, 19, t.text, 98, {align:'center'});
         if (index + 1 < pages) tab(1472, y, 104, 'next', 'Next', false, () => index++);
         const visible = rows.slice(index * size, (index + 1) * size);
+        // Discovery is possible only on unfiltered Live. Once observed,
+        // refresh a channel only while its gauge is on this page.
+        monitored=live() ? fields[platform].filter(r=>P.observations.has(r.id) &&
+            (visible.includes(r) || (section==='Live' && group==='All' && !catalog.allows(r.id) &&
+                (!d.freshness[r.key] || d.freshness[r.key].status!=='UNSUPPORTED')))).map(r=>r.id) : [];
         const space = G.BOTTOM - body - 32;
         let hint;
         if (live()) {
@@ -101,6 +100,7 @@ function create() {
             hint = logger.rec ? 'Recording in progress   /   Log selection locked' :
                 edit ? 'Tap a fresh gauge to add or remove it from your shared log selection.' :
                 'Log selection is available when stationary in a vehicle session.';
+            if(platform!=='All')hint='Vehicle readings only / vendor equivalence unverified.  '+hint;
             if (!rows.length) fit(cv, section === 'Selected' ? 'No matching log picks. Choose Live to see readings.' :
                 'Waiting for matching vehicle readings', 800, body + space / 2, 26, C.muted, 1400, {align:'center'});
             visible.forEach((r, i) => {
@@ -108,10 +108,10 @@ function create() {
                 const h = (space - 10) / 2, x = 24 + i % 3 * 522, yy = body + Math.floor(i / 3) * (h + 10);
                 const picked = on.includes(r.id);
                 S.stat(cv, t, G, {x, y:yy, w:508, h}, {
-                    label: titles[platform] && titles[platform].get(r.id) || r.label, value,
-                    text:reading.text, unit:reading.unit,
+                    label: r.label, value,
+                    text:reading.text, unit:reading.unit==='AFR'?'AFR (14.7)':reading.unit,
                     status:value !== null ? 'VALID' : meta && meta.status === 'STALE' ? 'STALE' : 'UNAVAILABLE',
-                    sub:(picked ? 'Selected for log' : 'Not selected') + (value === null ? '' : '  ·  ' + meta.source)
+                    sub:(picked ? 'Selected for log' : 'Not selected') + (value === null ? '' : '  ·  ' + meta.source+(meta.pressure?' / '+meta.ageMs+' ms':''))
                 });
                 if (picked) cv.roundRect(x + 1, yy + 14, 4, h - 28, 2, accent);
                 if (edit && value !== null) target(x, yy, 508, h, 'log.' + r.id, () => {
@@ -122,12 +122,12 @@ function create() {
             });
         } else {
             hint = hardware ? 'Reference only   /   No verified ' + section + ' data source. These capabilities cannot be logged.' :
-                'Reference labels and units   /   Live uses HEZIFIED vehicle readings. Unmapped channels cannot be logged.';
+                'Reference units only / A fresh vehicle reading does not verify a tuner connection or an equivalent channel.';
             visible.forEach(([label, id], i) => {
                 const x = 24 + Math.floor(i / 5) * 782, h = space / 5 - 5, yy = body + i % 5 * (h + 5);
                 const seen = id && catalog.allows(id), valid = seen && P.value(id, d) !== null;
                 const status = hardware ? 'Reference only' : !id ? 'Unmapped' : valid ?
-                    (id === 'platePct' ? 'Plate % only' : 'Vehicle match') : seen ? 'No fresh data' : 'Awaiting data';
+                    'Vehicle only' : seen ? 'No fresh data' : 'Awaiting data';
                 const color = valid ? C.green : id ? C.amber : C.muted;
                 cv.roundRect(x, yy, 770, h, 6, i % 2 ? C.surface : C.raised);
                 cv.roundRect(x + 10, yy + 13, 4, h - 26, 2, valid ? C.green : id ? C.amber : C.edge);

@@ -2,6 +2,7 @@
 const Units=require('./hz_units');
 
 const Telemetry = require('./hz_telemetry');
+const Measurements = require('./hz_measurements');
 const Hold = require('./qm_hold');
 const Pro = require('./hz_pro');
 const Appearance = require('./hz_appearance');
@@ -87,13 +88,13 @@ function extraGauge(d, o) {
         gearbox: ['GEARBOX', isNum(d.gearbox) ? d.gearbox : d.egs, o.T, o.tU, 0, o.gearboxWarn || 115],
         oil: ['OIL', d.oil, o.T, o.tU, 0, o.oilWarn || 120],
         coolant: ['COOLANT', d.coolant, o.T, o.tU, 0, o.coolantWarn || 110],
-        iat: ['INTAKE', d.iat, o.T, o.tU, 0, o.iatWarn || 60],
+        iat: [Measurements.chargeAir(d)?'CHARGE':'INTAKE', d.iat, o.T, o.tU, 0, o.iatWarn || 60],
         lambda: [Units.name(), d.lambda, Units.mix, '', 2],
         ethanol: ['ETHANOL', d.ethanol, (v) => v, '%', 1],
         boostTarget: ['BOOST TARGET', d.boostTarget, o.P, o.pU, o.pDec],
         lpfp: ['LP FUEL',d.lpfp,o.P,o.pU,o.pDec],
         hpfp: ['HP FUEL',d.hpfp,o.P,o.pU,0],
-        throttle: ['THROTTLE', d.throttle, (v) => v, '%', 0],
+        throttle: [Measurements.inputLabel(d), d.throttle, (v) => v, '%', 0],
     };
     if (choice === 'off') return null;
     if (!owns(readings, choice)) choice = 'gearbox';
@@ -351,7 +352,7 @@ function footer(cv,W,bottom,d,o) {
     const apex=o.playLayout==='apex';
     const expanded=o.playLayout==='circuit'||(apex && !isNum(o.peakPower) && !isNum(o.peakTorque));
     const left=w*(expanded ? .84 : .31);
-    pedal(cv,x,y,left,'THROTTLE',d.throttle,100,o.items.throttle.text+'%',P.bar);
+    pedal(cv,x,y,left,Measurements.inputLabel(d),d.throttle,100,o.items.throttle.text+'%',P.bar);
     const brake=d.brakeOn===true?'BRAKE ACTIVE':d.brakeOn===false?'BRAKE OFF':'BRAKE --';
     fit(cv,brake,x+left+w*.078,y+24,17,w*.135,d.brakeOn?P.red:P.dim,{font:'bold',align:'center'});
     if(expanded)return;
@@ -814,7 +815,7 @@ function drawWidget(cv, s) {
         widgetGear(cv, s, x + (split - x) * .795, large ? 183 : 202, (split - x) * .27, wide ? 110 : 96);
         cv.fillRect(x+(split-x)*.63,96,2,147,P.line);
         if (large) {
-            label(cv, 'THROTTLE INPUT', x + 14, bottom - 38);
+            label(cv, Measurements.inputLabel(s)+' INPUT', x + 14, bottom - 38);
             meter(cv, x + 14, bottom - 29, split - x - 37, 8, s.throttle, 100, P.blue);
         }
         widgetRpm(cv, s, right, 79, W - pad - right, 23, true);
@@ -847,7 +848,7 @@ function drawWidget(cv, s) {
         shiftLights(cv, x, 154, W * .22,s);
         boostBox(cv, s, x, 200, W * .35, bottom - 203);
         const tx = W * .44;
-        label(cv, 'THROTTLE INPUT', tx, 287);
+        label(cv, Measurements.inputLabel(s)+' INPUT', tx, 287);
         meter(cv, tx, 300, W - pad - tx, 5, s.throttle, 100, P.blue);
     } else {
         if(layout==='drag'){
@@ -932,7 +933,7 @@ function drawPanel7(cv, s, part) {
             label(cv, 'SPEED', cx, layout === 'stealth' ? 199 : 153, 'center');
             widgetSpeed(cv, s, cx, 311, inner, layout === 'stealth' ? 162 : 136);
         }
-        pedal(cv, pad, H - 120, inner, 'THROTTLE', s.throttle, 100, held('throttle', s.throttle) + (isNum(s.throttle) ? '%' : ''), P.blue);
+        pedal(cv, pad, H - 120, inner, Measurements.inputLabel(s), s.throttle, 100, held('throttle', s.throttle) + (isNum(s.throttle) ? '%' : ''), P.blue);
     } else if (part === 'centre') {
         if (isNum(s.coldLimit)) text(cv, 'COLD LIMIT ' + fmt(s.coldLimit), cx, 58, 15, P.amber, { font: 'bold', align: 'center' });
         if (layout === 'apex') {

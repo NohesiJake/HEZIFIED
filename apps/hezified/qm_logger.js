@@ -94,7 +94,15 @@ class Logger {
         if(!this.catalog.allows(k))return null;
         const key=Powertrain.byId.get(k).key;
         const v=Powertrain.value(k,d);
-        return Quality.readingStatus(key,v,d.freshness)==='fresh'?v:null;
+        if(Quality.readingStatus(key,v,d.freshness)!=='fresh')return null;
+        // A fallback may be observed live, but cannot silently replace a
+        // pressure provider in a frozen CSV column.
+        if(this.rec && this.rec.ch.includes(k) && (k==='boostActual'||k==='boostTarget')){
+            const provider=d.freshness[key].pressure.provider;
+            if(!this.rec.providers[k])this.rec.providers[k]=provider;
+            if(this.rec.providers[k]!==provider)return null;
+        }
+        return v;
     }
     /** My logs: three saved channel sets of the user's own (setting logMine1..3, empty = none yet) */
     mine(i) { const v = this.settings.get('logMine' + i); return typeof v === 'string' && v ? v.split(',') : null; }
@@ -131,7 +139,7 @@ class Logger {
             if (fd == null) throw new Error('Recording name unavailable');
             fs.writeSync(fd, cols.join(',') + '\n');
             this.markNext = false;
-            this.rec = { fd, file, ch, quality, t0: Date.now(), rows: 0, buf: [], auto: !!auto, marks: 0 };
+            this.rec = { fd, file, ch, quality, providers:{}, t0: Date.now(), rows: 0, buf: [], auto: !!auto, marks: 0 };
             this.log.info('logger: recording ' + path.basename(file) + (auto ? ' (auto)' : ''));
         } catch (e) { if (fd != null) { try { fs.closeSync(fd); } catch (_) {} } this.log.warn('logger: recording unavailable'); this.usb.note = 'Recording unavailable. Check storage.'; }
     }

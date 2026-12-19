@@ -9,6 +9,7 @@
  * 500 ms or invalid/duplicate/reversed timestamp interrupts the window.
  * Unversioned rows can still yield observations, but cannot verify freshness.
  */
+const Pressure = require('./hz_pressure');
 const NUM = (v) => typeof v === 'number' && isFinite(v);
 const INDEX = { rpm: 1, boost: 2, lambda: 3, iat: 4, timing: 5, boostTarget: 6,
     hpfp: 7, lpfp: 8, throttle: 9, speed: 10, oil: 11, coolant: 12, loadTarget: 13, loadActual: 14 };
@@ -110,7 +111,11 @@ function assess(input, kind) {
         if (continuous) observedDurationMs += dt; else breaks++;
         const line = [r[0]], state = {};
         Object.keys(INDEX).forEach((key) => {
-            const v = r[INDEX[key]], s = readingStatus(key, v, r[FRESH]);
+            // Keep the original target in storage. Old rows without a
+            // compatible measurement site cannot support a comparison.
+            const meta=r[FRESH] || {};
+            const blocked=key==='boostTarget' && !Pressure.compatible(meta.boost,meta.boostTarget);
+            const v = blocked ? null : r[INDEX[key]], s = readingStatus(key, v, r[FRESH]);
             state[key] = s;
             line[INDEX[key]] = s === 'fresh' || s === 'unverified' ? v : null;
         });

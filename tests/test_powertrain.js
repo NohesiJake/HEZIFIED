@@ -25,15 +25,17 @@ assert.equal(P.diagnosticId('throttle','Engine unit'),null);
 assert.equal(P.diagnosticId('egs','EGS oil sensor'),'egs');
 assert.equal(P.diagnosticId('gearbox','Vehicle signal'),'transOil');
 assert.equal(new Set(ids).size,23);
-assert.equal(P.candidates(['MHD']).length,19);
-assert.equal(P.candidates(['BM3']).length,13);
-assert.deepEqual(P.candidates(['BM3','MHD','MHD','BM3']).map(r=>r.id),ids);
+assert.equal(P.candidates(['MHD']).length,18);
+assert.equal(P.candidates(['BM3']).length,12);
+assert.deepEqual(P.candidates(['BM3','MHD','MHD','BM3']).map(r=>r.id),ids.filter(k=>!['boostActual','platePct'].includes(k)));
 const extensions=['MHD+','PI+','ReFlex legacy','ReFlex+','REV2'];
 assert.deepEqual(P.candidates(extensions),[]);
 assert.equal(new Set(P.rows.map(r=>r.column)).size,P.rows.length);
-const sample=(r,v,source)=>({[r.key]:v,freshness:{[r.key]:{
-    status:'VALID',source:source || (Array.isArray(r.source)?r.source[0]:r.source),ageMs:0
-}}});
+const sample=(r,v,source)=>{
+    const pressure=load('hz_pressure').describe(r.key,{did:r.key==='boostActual'?'580B':'4AB0'},0,true);
+    return {[r.key]:v,freshness:{[r.key]:{status:'VALID',pressure,
+        source:source || (pressure?pressure.source:Array.isArray(r.source)?r.source[0]:r.source),ageMs:0}}};
+};
 // Source selection uses the existing reader result, never identity hints.
 for(const config of [
     {family:'S58',tune:'MHD',sensor:'BM3',flex:true},
@@ -122,6 +124,14 @@ assert.equal(P.value('boostActual',sample(P.byId.get('boostActual'),1,'Engine un
 assert.equal(P.value('transOil',sample(P.byId.get('egs'),60)),null);
 assert.equal(P.display(P.byId.get('oil'),sample(P.byId.get('oil'),0),{T:v=>v*1.8+32,tU:'°F'}).text,'32.0');
 assert.equal(P.display(P.byId.get('speed'),sample(P.byId.get('speed'),100),{V:v=>v/1.609344,vU:'mph'}).text,'62.1');
+const units=load('hz_units'), prefs={get:k=>({volumeUnit:'gal',flowUnit:'lbmin'})[k]};
+units.bind(prefs);
+for(const [id,raw,text,unit] of [['fuelLitres',units.GAL,'1.0','US gal'],['maf',453.59237/60,'1.00','lb/min']]){
+    const r=P.byId.get(id);
+    assert.deepEqual(P.display(r,sample(r,raw),{}),{text,unit});
+    assert.equal(P.display(r,{},{}).text,'--');
+}
+units.unbind(prefs);
 assert.equal(P.display(P.byId.get('boostActual'),sample(P.byId.get('boostActual'),1),{P:v=>v*14.5038,pDec:1,pU:'psi'}).text,'14.5');
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hz-channel-fixture-'));
 try{
@@ -162,6 +172,12 @@ try{
         const d=sample(r,Math.max(0,r.min));
         logger.feed(d,{num:8},rec.t0+i*100);
     }
+    const alt=sample(P.byId.get('boostActual'),1);
+    const pressure=load('hz_pressure').describe('boostActual',{did:'F470'},1234,true);
+    Object.assign(alt.freshness.boostActual,{pressure,source:pressure.source});
+    assert.equal(P.value('boostActual',alt),1);
+    assert.equal(logger.measured('boostActual',alt),null,'do not splice providers into one column');
+    assert.equal(logger.measured('boostActual',sample(P.byId.get('boostActual'),1)),1);
     catalog.reset();
     logger.feed(sample(P.byId.get('rpm'),850),null,rec.t0+ids.length*100);
     logger.stop();

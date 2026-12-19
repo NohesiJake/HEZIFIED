@@ -12,7 +12,7 @@ module.exports = {
             ["Antilag Active (-)"],
             ["Battery volt. (V)"],
             ["Boost (mani) (PSI)"],
-            ["Boost (PSI)","boostActual"],
+            ["Boost (PSI)"],
             ["Boost deviation (PSI)"],
             ["Boost deviation gradient (D factor) (PSI)"],
             ["Boost deviation RAM (PSI)"],
@@ -189,7 +189,7 @@ module.exports = {
             ["LTFT"],
             ["MAF","maf"],
             ["STFT"],
-            ["Throttle Angle","platePct"],
+            ["Throttle Angle"],
             ["Transmission temperature","transOil"],
             ["Vehicle Speed","speed"],
             ["WGDC"]

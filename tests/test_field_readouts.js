@@ -63,6 +63,9 @@ function displays(theme,units) {
             Object.assign({},units,{baro:101,portFitted:false,demo:false})),width);
         const turbo = page('turbo');
         assert(turbo.includes('+47°F over outside') && !turbo.includes('under target'));
+        assert(!page('port').some(t=>t.includes('MAP SENSOR')));
+        d.freshness={iat:{source:'Charge air cooler'}};
+        assert(page('turbo').includes('CHARGE AIR COOLER'));
         assert(page('port').includes('MAP · CALCULATED'));
         assert(page('port').some(t=>t.includes('38.4%') && t.includes('Engine-reported')));
     }
@@ -116,7 +119,8 @@ async function replay() {
     Diag.prototype.functional=async()=>[];
     const fixture={boost:120,baro:100,boostTarget:150,boostActual:145,loadTarget:130,loadActual:125,
         hpfp:140,lpfp:5,lambda:1.02,timing:4,throttle:10,iat:25,oil:91,egs:78};
-    DidReader.prototype.value=async function(k){
+    DidReader.prototype.value=async function(k,list){
+        if(k==='egs')assert.deepEqual(list.map(x=>[x.ecu,x.did,x.bytes]),[[24,'6000',1]]);
         calls.push(k);clock.advance(25);
         if(fixture[k]!=null)this.pick[k]=0;
         return fixture[k] ?? null;
@@ -207,7 +211,8 @@ async function replay() {
         return ({'00':0xffffffff,'20':1,'40':0x10000000,'10':34.6,'06':2,'07':-4,'44':1})[c.obd];
     };
     for(let i=0;i<12;i++){await round();await app.loopFn();}
-    assert.deepEqual(monitorPids.slice(0,7),['00','20','40','10','06','07','44']);
+    assert.deepEqual(monitorPids.slice(0,3),['00','20','40']);
+    assert.deepEqual(monitorPids.slice(3).sort(),['06','07','10','44'],'only discover hidden gauges once');
     assert(monitorPids.length<=12);
     await channelButton('group').run();
     sharing=true;
@@ -263,7 +268,20 @@ async function replay() {
     await logTap('log.c.stft1');
     DidReader.prototype.read=savedReader;
     displays(app.ctx.theme(),units);
-    await app.ctx.display.onTab(8);
+    visibleWidget=true;
+    await thermal(4000);
+    // No pedal source here, so the pair and IAT occupy all three slots.
+    assert.equal(calls.includes('lambda'),false);
+    const savedChannels=app.settings.get('logChannels');
+    app.settings.set('logChannels','boostActual,boostTarget');
+    await thermal(4000);
+    for(const page of [5,8]){
+        await app.ctx.display.onTab(page);
+        const run=await thermal(8000);
+        assert(run.reads>0 && run.blanks===0,'widget on page '+page+' '+JSON.stringify(run));
+    }
+    visibleWidget=false;
+    app.settings.set('logChannels',savedChannels);
     const next=async()=>app.display.pageTargets.find(t=>t.key==='sensors.next').run();
     await next();
     const start=Date.now();
@@ -296,6 +314,7 @@ async function replay() {
     assert.equal(snapshot.freshness.lambda.status,'STALE');
     for(let i=0;i<3;i++){await round();await app.loopFn();}
     assert.strictEqual(snapshot.ethanol,null,'unconfirmed zero after interruption');
+    assert.equal(snapshot.freshness.ethanol.source,'Zero unconfirmed');
     clock.advance(31000);ethanol=35;
     await app.loopFn();
     for(let i=0;i<4;i++){await round();await app.loopFn();}
@@ -341,7 +360,29 @@ async function replay() {
     sharing=false;clock.advance(1700);await next();await app.loopFn();
     for(let i=0;i<12;i++){await round();await app.loopFn();}
     assert.equal(snapshot.lambdaCmd,1);assert.equal(snapshot.lambda,1.02);
-    assert(Math.abs(snapshot.boostDelta+.05)<1e-6);
+    assert.equal(snapshot.boostDelta,null);
+    assert.equal(snapshot.freshness.boostActual.pressure.provider,'DME 580B');
+    assert.equal(snapshot.freshness.boostTarget.pressure.provider,'DME 4AB0');
+    for(const [actual,target] of [[1,0],[1,1],[2,2]]){
+        DidReader.prototype.value=async function(key,list){
+            const value=await savedValue.call(this,key,list);
+            if(key==='boostActual')this.pick[key]=actual;
+            if(key==='boostTarget')this.pick[key]=target;
+            return value;
+        };
+        for(let i=0;i<4;i++){await round();await app.loopFn();}
+        const a=snapshot.freshness.boostActual.pressure,t=snapshot.freshness.boostTarget.pressure;
+        assert.equal(a.provider,actual===1?'DME F470':'OBD 70');
+        assert.equal(t.provider,['DME 4AB0','DME F470','OBD 70'][target]);
+        assert.equal(a.at-t.at,25);
+        assert.equal(snapshot.boostDelta,null);
+    }
+    fixture.baro=null;clock.advance(121000);
+    for(let i=0;i<5;i++){await round();await app.loopFn();}
+    assert.equal(snapshot.boostActual,null);
+    assert.equal(snapshot.boostTarget,null);
+    fixture.baro=100;
+    DidReader.prototype.value=savedValue;
     const end=pids.length;await app.ctx.display.onTab(0);
     await round();assert.equal(pids.length,end);
     // Replay the absolute rail path. A barometer sample belongs to one active session.
@@ -350,7 +391,7 @@ async function replay() {
     DidReader.prototype.value=async function(k,list){
         clock.advance(25);
         if(k==='lpfp'){
-            assert(Array.isArray(list)&&list.length&&!list.some(x=>x.did==='F422'));
+            assert(Array.isArray(list)&&list.length&&!list.some(x=>x.did==='F422'||x.obd==='22'));
             sawLow=true;
         }
         if(k==='hpfp'){

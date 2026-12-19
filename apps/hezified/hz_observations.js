@@ -2,7 +2,7 @@
 // Standard current-data fields only. Each step uses the caller's guarded
 // DidReader once, including for the three supported-PID bitmaps. No retries
 // through another transport, service, bank, identifier or engine address.
-const {coherent,TTL}=require('./qm_freshness');
+const Pressure=require('./hz_pressure');
 const specs={
     maf:['10',2,.01,0,0,655.35],
     mapAbs:['0B',1,.01,0,.01,2.55],
@@ -64,11 +64,7 @@ function create(){
     return {step};
 }
 function deviation(d){
-    const keys=['boostActual','boostTarget'];
-    const fresh=d.freshness&&keys.every(k=>{
-        const f=d.freshness[k];
-        return f && f.status==='VALID' && f.ageMs<TTL[k];
-    }) && coherent(d,keys,500);
+    const fresh=Pressure.comparable(d);
     d.boostDelta=fresh?d.boostActual-d.boostTarget:null;
     d.freshness.boostDelta={status:fresh?'VALID':'UNAVAILABLE',source:'Actual minus target',
         ageMs:fresh?Math.max(d.freshness.boostActual.ageMs,d.freshness.boostTarget.ageMs):null};

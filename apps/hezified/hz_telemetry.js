@@ -4,7 +4,9 @@
 // No read requests here. The SDK-free replay tools also pass prefiltered samples.
 const Units = require('./hz_units');
 const Dme = require('./hz_dme_channels');
-const {TTL, coherent} = require('./qm_freshness');
+const {TTL} = require('./qm_freshness');
+const Pressure = require('./hz_pressure');
+const Measurements = require('./hz_measurements');
 const finite = Number.isFinite;
 const MIS_WARN=100, MIS_CRIT=500;
 const limits = {
@@ -44,7 +46,7 @@ function snapshot(input,o) {
         const v=input[key], range=limits[key];
         if (!current(input,key) || (range && (!finite(v) || v<range[0] || v>range[1]))) d[key]=null;
     }
-    if (d.boost!==null && !coherent(d,['boost','boostTarget'])) d.boostTarget=null;
+    d.boostTarget=Pressure.overlay(d);
     if (d.gearbox===null && d.egs!==null) {
         d.gearbox=d.egs;
         if (d.freshness) d.freshness=Object.assign({},d.freshness,{gearbox:d.freshness.egs});
@@ -73,11 +75,11 @@ function snapshot(input,o) {
     add('lambda',Units.name(),Units.mix(d.lambda),'',2,d.lambda>1.05 && d.boost>.5);
     items.lambda.text=Units.ratio(d.lambda);
     add('ethanol','ETHANOL',d.ethanol,'%',1);
-    add('throttle','THROTTLE',d.throttle,'%',0);
+    add('throttle',Measurements.inputLabel(d),d.throttle,'%',0);
     const temp=(key,label,limit)=>add(key,label,finite(d[key])?o.T(d[key]):null,o.tU,0,d[key]>=(o[key+'Warn']||limit));
     temp('oil','OIL TEMP',120);
     temp('coolant','COOLANT',110);
-    temp('iat','INTAKE',60);
+    temp('iat',Measurements.chargeAir(d)?'CHARGE':'INTAKE',60);
     temp('gearbox','TRANS TEMP',115);
     // A sampled condition is informational. It does not establish severity.
     add('knock','KNOCK',d.knock,'',0);

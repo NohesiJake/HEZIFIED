@@ -1,10 +1,10 @@
 # HEZIFIED DEV06 local engineering
 
-The offline follow-up on `local/054-platform-pages` starts at `2ad8e93a`. [Platform pages](docs/DEV06-POWERTRAIN.md) are under Thermals → Powertrain channels. The channel lists and log selection have simulator coverage. Direct vendor feeds and hardware measurements remain unverified. The original DEV06 candidate is unchanged.
+Continue offline on `local/054-dev06-integration` from the preserved platform pages at `36014fa`. Keep the original DEV06 at `2ad8e93a` and the platform branch frozen. See [integration checks and limits](docs/DEV06.md#platform-integration). [Platform pages](docs/DEV06-POWERTRAIN.md) are under Thermals → Powertrain channels. The channel lists and log selection have simulator coverage. Direct vendor feeds and hardware measurements remain unverified. The original DEV06 candidate is unchanged.
 
 The [support menu and optional relay](docs/DEV06-SUPPORT.md) include GitHub QR drafts, private report review, local saving and receipt history. Keep the relay disabled until deployment and verification. Offline tests use simulated providers.
 
-Continue on `local/054-dev06` from DEV05 `0e13270`. See [offline evidence and open checks](docs/DEV06.md) and [powertrain coverage](docs/DEV06-POWERTRAIN.md). Local preview 0.5.4-DEV06 reserves a higher numeric version. Keep DEV02 through DEV05 frozen. See the [parked checks](BETA_TEST_PLAN.md) before requesting supervised qualification.
+The original `local/054-dev06` starts from DEV05 `0e13270`. See [offline evidence and open checks](docs/DEV06.md) and [powertrain coverage](docs/DEV06-POWERTRAIN.md). Local preview 0.5.4-DEV06 reserves a higher numeric version. Keep DEV02 through DEV05 frozen. See the [parked checks](BETA_TEST_PLAN.md) before requesting supervised qualification.
 
 # HEZIFIED 0.5.3-DEV05 · local engineering
 

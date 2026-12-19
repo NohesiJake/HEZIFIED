@@ -22,6 +22,8 @@ function fixture(values) {
         m[key] = { status: data[key] == null ? 'UNAVAILABLE' : 'VALID', ageMs: 0, source: 'fixture' };
         return m;
     }, {});
+    // Matched, synthetic comparison site for the positive-control analyses.
+    for(const key of ['boost','boostTarget'])data.freshness[key].pressure={location:'fixture',reference:'gauge'};
     return data;
 }
 function rows(change) {
@@ -151,6 +153,11 @@ try {
     assert.strictEqual(check.verdict, 'CHECK');
     assert(!analyse(rows((d) => { d.lambda = 0.82; remove(d, 'boost'); })).findings.some((f) => f.sev === 'ok' && /LAMBDA|AFR/.test(f.title)));
 
+    const mixed=rows(d=>{d.boost=0.5;d.freshness.boostTarget.pressure.location='unknown';});
+    const unqualified=analyse(mixed);
+    assert.equal(unqualified.stats.boostErr,undefined);
+    assert(unqualified.rows.every(row=>row[6]===null));
+    assert(mixed.every(row=>row[6]===1.2));
     const old = coach();
     const oldRows = rows().map((r) => r.slice(0, 15));
     fs.writeFileSync(path.join(old.dir, 'pulls.json'), JSON.stringify({

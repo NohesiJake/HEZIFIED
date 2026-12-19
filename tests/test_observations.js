@@ -41,8 +41,19 @@ async function test(){
     replies.set(68,[0,0]);await step(6);assert.equal(records.lambdaCmd[0],null);
     mock.read=async()=>{enabled=false;return 1;};
     await step(6);assert.equal(records.lambdaCmd[0],null);
+    const pressureView=load('hz_pressure');
+    assert.equal(pressureView.overlay({boost:1,boostTarget:2}),null,'missing metadata');
+    const simulated={status:'SIMULATED'};
+    assert.equal(pressureView.overlay({boost:1,boostTarget:2,freshness:{boost:simulated,boostTarget:simulated}}),2);
     const d={boostTarget:1.6,boostActual:1.5,freshness:{boostTarget:{status:'VALID',ageMs:12},boostActual:{status:'VALID',ageMs:42}}};
-    O.deviation(d);assert.equal(U.pressure(d.boostDelta),'-1.5 psi');
+    O.deviation(d);assert.equal(d.boostDelta,null,'unknown pressure locations');
+    for(const [key,id] of [['boostActual','580B'],['boostTarget','4AB0']]){
+        const pressure=load('hz_pressure').describe(key,{did:id},1000-d.freshness[key].ageMs,true);
+        Object.assign(d.freshness[key],{pressure,source:pressure.source});
+    }
+    O.deviation(d);assert.equal(d.boostDelta,null);
+    for(const f of Object.values(d.freshness))if(f.pressure)f.pressure.location='synthetic';
+    O.deviation(d);assert(Math.abs(d.boostDelta+.1)<1e-6);
     for(const latency of [550,3000,-1,NaN]){
         d.freshness.boostActual.ageMs=latency;O.deviation(d);assert.equal(d.boostDelta,null);
     }

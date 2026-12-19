@@ -2,6 +2,11 @@
 
 ## 0.5.4-DEV06 local engineering preview
 
+- Integrated the platform pages with separate reference and vehicle labels. Withheld generic boost and throttle-angle associations and honored the volume and airflow units on gauges.
+- Used spare serialized reads for visible AFR on Sensors and during logging. Kept the three-second expiry and the recording selection.
+- Separated engine pressure providers and suppressed unverified comparisons, including in historical analysis. Removed relative rail pressure from low-side selection and restricted gearbox diagnostics to the existing qualified path.
+- Distinguished generic engine ethanol refusals, absent replies, malformed data and unconfirmed zero. Separated missing readers from disabled qualification.
+
 - Added 23 source-qualified powertrain measurements with category filters, six-gauge pages, shared logger choices, held preferences and frozen CSV columns. Air mass, bank 1 trims and commanded mixture can refresh outside Sensors.
 - Kept requested and measured boost separate. Marked calculated MAP, separated pressure and temperature sources and clarified unavailable engine ethanol. Unqualified oil pressure, knock and external controller bindings remain disabled.
 - Refreshed displayed cluster mixture after center-page changes and preserved the popup retry budget during menu ownership. Separated renderer status and current versus historical settings corrections.

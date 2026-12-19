@@ -1,6 +1,7 @@
 'use strict';
 // Supported measurements, not an ECU definition file. No reader or timers.
 // Units here are native CSV units. The display uses the owner's unit choices.
+const Pressure=require('./hz_pressure');
 const {TTL}=require('./qm_freshness');
 const Units=require('./hz_units');
 const vehicle='Vehicle signal', engine='Engine unit', obd='OBD engine';
@@ -36,9 +37,9 @@ const byId=new Map(rows.map(r=>[r.id,r]));
 // Comparison groups describe reference quantities, never the origin of a
 // vehicle sample. A tune, sensor brand or CAN preference grants no readings.
 const references=Object.freeze({
-    MHD:['rpm','speed','gear','pedal','boostActual','boostTarget','atmosphere','ambient',
+    MHD:['rpm','speed','gear','pedal','boostTarget','atmosphere','ambient',
         'iat','chargeAir','coolant','oil','transOil','egs','maf','stft1','ltft1','lambdaCmd','fuelLitres'],
-    BM3:['rpm','speed','gear','pedal','platePct','boostTarget','iat','coolant','transOil',
+    BM3:['rpm','speed','gear','pedal','boostTarget','iat','coolant','transOil',
         'maf','hpfp','timing','lambda'],
     'MHD+':[], 'PI+':[], 'ReFlex legacy':[], 'ReFlex+':[], REV2:[]
 });
@@ -91,8 +92,6 @@ function diagnosticId(key,source){
 }
 const other=new Set(['g','gLat','gLong','brake','tyreP','tyreT','off']);
 const gaugeKey=/^(dashGauge|dashAux|pro[LR][234]|studio[CD]|traceChannel)/;
-// Only selectors backed by a supported-PID visit on Sensors. Selecting a
-// column must never turn a passive observation into a new probe.
 const groups={
     Engine:['rpm','speed','pedal','platePct'],
     'Boost and air':['boostActual','boostTarget','atmosphere','maf'],
@@ -114,13 +113,19 @@ function value(id,d) {
     const f=d.freshness[r.key], v=d[r.key];
     if(!f || f.status!=='VALID' || !Number.isFinite(f.ageMs) || f.ageMs<0 ||
         f.ageMs>=(id==='fuelLitres'?120000:TTL[r.key]) || !Number.isFinite(v) || v<r.min || v>r.max)return null;
+    if(id==='boostActual'||id==='boostTarget')return Pressure.trusted(id,f)?v:null;
     if(id==='gear' && !Number.isInteger(v))return null;
     return (Array.isArray(r.source)?r.source.includes(f.source):r.source===f.source)?v:null;
 }
 function display(r,d,u) {
     let n=value(r.id,d),unit=r.unit,precision=r.digits;
     if(unit==='ratio')return {text:Units.ratio(n),unit:Units.name()};
-    if(unit==='bar' && u.P){unit=u.pU;precision=u.pDec;if(n!==null)n=u.P(n);}
+    if(unit==='g/s' || unit==='L'){
+        const key=unit==='L'?'volumeUnit':'flowUnit';
+        n=Units.convert(n,key);
+        unit=Units.unit(key);
+    }
+    else if(unit==='bar' && u.P){unit=u.pU;precision=u.pDec;if(n!==null)n=u.P(n);}
     else if(unit==='°C' && u.T){unit=u.tU;if(n!==null)n=u.T(n);}
     else if(unit==='km/h' && u.V){unit=u.vU;if(n!==null)n=u.V(n);}
     return {text:Number.isFinite(n)?n.toFixed(precision):'--',unit};

@@ -2,15 +2,15 @@
 
 ## Scope
 
-The two inventories contain 215 publisher-specific entries across configurations. They provide a lower bound. Of these, 33 have offline measurement candidates and 182 lack a qualified mapping. Two punctuation variants of ambient pressure share one mapping. Nine measurements occur in both comparison sets, leaving 23 distinct catalog entries. No channel was verified against a vehicle or an external publisher in this pass.
+The two inventories contain 215 publisher-specific entries across configurations. They provide a lower bound. Of these, 31 have related vehicle measurement candidates and 184 lack a qualified mapping. Two punctuation variants of ambient pressure share one mapping. Nine measurements occur in both comparison sets, leaving 21 distinct candidates. All readings retains 23 native measurements, including engine boost actual and throttle plate percent. No channel was verified against a vehicle or an external publisher in this pass.
 
 | Reference group | Entries | Candidate labels | Still open |
 | --- | ---: | ---: | ---: |
-| MHD standard | 102 | 20 | 82 |
+| MHD standard | 102 | 19 | 83 |
 | MHD+ | 13 | 0 | 13 |
 | PI+ | 20 | 0 | 20 |
 | ReFlex labels in MHD | 12 | 0 | 12 |
-| BM3 standard | 31 | 13 | 18 |
+| BM3 standard | 31 | 12 | 19 |
 | BM3 RAM | 35 | 0 | 35 |
 | BM3 specific | 2 | 0 | 2 |
 
@@ -24,13 +24,13 @@ Open **Thermals → Powertrain channels**. Choose **MHD**, **bootmod3** or **All
 
 | Tab | What you can browse | Live measurement candidates |
 | --- | --- | ---: |
-| MHD | Standard, MHD+, PI+ and ReFlex | 19 |
-| bootmod3 | Standard, RAM and Flex & maps | 13 |
+| MHD | Standard, MHD+, PI+ and ReFlex | 18 |
+| bootmod3 | Standard, RAM and Flex & maps | 12 |
 | REV2 | 15 hardware capabilities | 0 |
 | ReFlex+ | 6 hardware capabilities | 0 |
 | 8HP | 4 transmission capabilities | 0 |
 
-**Live** shows up to six gauges per page and counts fresh readings among observed channels. The source is printed below each fresh value. Use the category button to narrow the list. With no observed readings the platform opens its reference list first. Choose **Live** to monitor for data. Reference names retain their original units. Gauges use your display units. **Vehicle match** indicates a fresh HEZIFIED measurement for comparison. It does not confirm a direct feed from a vendor. Throttle plate position is available only as a percentage.
+**Live** shows up to six gauges per page and counts fresh readings among observed channels. The source is printed below each fresh value. Use the category button to narrow the list. With no observed readings the platform opens its reference list first. Choose **Live** to monitor for data. Unfiltered Live can discover previously unseen observation channels. Once observed, these refresh only on their visible page or under a separate logger or Sensors request. Log picks and category filters do not start discovery. Reference names retain their original units. Gauges use your display units. **Vehicle only** indicates a fresh HEZIFIED measurement for comparison. It does not confirm a direct feed from a vendor. Throttle plate position is available only as a percentage.
 
 While stationary in a vehicle session, tap a fresh gauge to toggle it in the shared Datalogger selection. **Log picks** shows selected readings for the current tab. Recording locks the selection. A shared reading such as RPM has one log column across both platforms. Unmapped labels and hardware references are read-only. An MHD flex fuel tune with a bootmod3 sensor still needs a verified ethanol source.
 
@@ -46,7 +46,7 @@ Vehicle choices appear only after a valid sample with matching provenance. Neith
 | Rail gauge pressure | bar gauge | Direct gauge source or absolute rail pressure converted using a measured barometer. Excludes low pressure, target and rail mean. |
 | Cylinder 1 advance | degrees BTDC | Timing advance for cylinder 1 only. Does not supply correction, adaptation or other cylinders. |
 | Wideband sensor 1 | ratio | Actual mixture, with AFR displayed using the existing 14.7 convention. The sensor index does not establish a bank. |
-| Actual boost, target boost | bar gauge | Separate engine pair with measured barometer. Exclude estimated atmospheric pressure, sport display and manifold fallback. |
+| Actual boost, target boost | bar gauge | Separate engine pair with measured barometer. Both fields retain the selected engine provider and sample time. A gauge reference does not establish the pressure location. Exclude estimated atmospheric pressure and sport display. |
 | Ambient pressure, ambient temperature | bar absolute, °C | Measured barometer and exterior signal. |
 | Intake and charge air temperatures | °C | Distinct sources on the existing fallback reader. Only one can supply a sample at a time. |
 | Coolant, engine oil | °C | Existing engine temperature signals and supported oil fallback. |
@@ -54,7 +54,9 @@ Vehicle choices appear only after a valid sample with matching provenance. Neith
 | Air mass, short and long trim bank 1, commanded mixture | g/s, %, %, ratio | Supported-PID reads on the powertrain page, Sensors or selected recording rotation. No continuous logging guarantee. Target AFR uses the selected display convention. |
 | Fuel level | L | Numeric tank signal with age and plausibility checks. Manual fuel mix inputs are excluded. |
 
-The logger keeps its stricter freshness limits and freezes columns at recording start. Old IDs remain on disk. A held ID is omitted from new recordings until its exact source is eligible. Changing another toggle does not discard held IDs. Existing profiles, historical CSVs and saved groups remain readable. No automatic conversion of legacy mixed readings into different sources occurs. The graph in a vehicle session uses RPM, engine boost actual and pedal position. The legacy logger contract remains available for offline compatibility checks.
+MHD Boost and BM3 Throttle Angle have no live association. A generic pressure site is unknown and percent open cannot establish an angle. Charge air (cooler channel), fuel level (tank signal), air mass (measured flow on both lists) and transmission temperature (vehicle oil on both lists) are related quantities only. Their gauges use native labels and the chosen units. The reference labels never rename a sample. The transmission controller oil reading remains independent.
+
+The logger keeps its stricter freshness limits and freezes columns at recording start. The first valid actual and target pressure providers are held independently during recording. A change leaves that field blank until its provider returns. The CSV does not contain pressure locations or provider IDs. Old IDs remain on disk. A held ID is omitted from new recordings until its exact source is eligible. Changing another toggle does not discard held IDs. Existing profiles, historical CSVs and saved groups remain readable. No automatic conversion of legacy mixed readings into different sources occurs. The graph in a vehicle session uses RPM, engine boost actual and pedal position. The legacy logger contract remains available for offline compatibility checks.
 
 The catalog never polls as a group. The existing loop rotates ordinary selected logging reads within three slots beyond the existing engine banks. The boost pair stays together. The separate pull path and gearbox fallback remain in place. Powertrain channels and Datalogger have a category button. Advanced Diagnostics lists unobserved channels and unsupported groups. Empty groups stay out of the selectors.
 

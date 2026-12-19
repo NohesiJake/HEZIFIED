@@ -66,7 +66,11 @@ for(const id of ['ID7','ID8'])for(const layout of layouts){
         freshness:{...d.freshness,oil:valid,coolant:valid,iat:valid,gearbox:valid,boost:valid,boostTarget:valid}};
     for(const metric of [false,true]) {
         const opts=metric?{pU:'bar',pDec:2,P:x=>x,T:x=>x,V:x=>x,tU:'°C',vU:'km/h',boostMax:2.55}:{};
-        const {rounded,rects}=frame('phantom',reading,opts);
+        const unknown=frame('phantom',reading,opts);
+        assert(!unknown.rects.some(r=>r.w===2&&r.h===12),'unknown site must hide target');
+        const qualified={...valid,pressure:{location:'synthetic',reference:'gauge'}};
+        const {rounded,rects}=frame('phantom',{...reading,freshness:{...reading.freshness,
+            boost:qualified,boostTarget:qualified}},opts);
         const bars=h=>{
             const out=[];
             for(let i=0;i<rounded.length-1;i++){

@@ -2,6 +2,16 @@
 
 Base `0e13270`. Source and synthetic head-unit evidence only. The manifest now identifies 0.5.4-DEV06. Dependencies, settings schema, diagnostic identifiers, limits and release channels are unchanged.
 
+## Platform integration
+
+The follow-up to the platform pages keeps 0.5.4-DEV06 local. The results under Widget AFR below describe the original candidate. The follow-up also treats an acknowledged mixture widget as a consumer on Sensors and Datalogger, including during recordings without lambda. It first reuses scheduled reads. An optional read uses only a free slot, checks age at execution, and skips a valid sample younger than one second. Selected channels, sharing, ownership, Stop All, backoff and expiry still apply. In a full three-slot rotation no spare refresh is possible. A pressure pair plus intake temperature alone can fill a round.
+
+Check all seven Sensors pages and the 12 layouts on both display generations. Record with and without lambda and test replies lasting 25, 100 and 250 ms. Look for blanks, stale values, changes to CSV columns and missing recovery after release. A simulated pass cannot predict bus latency.
+
+Actual and requested engine pressures require a measured atmospheric reference. Each retains its own provider and sample age. Physical locations remain unverified, including when the identifiers match. Withhold differences, overlays and tuning conclusions on these sources and historical rows of unknown origin. Inspect standalone values in All readings, Sensors and Fuel. Keep the original CSV columns and stored values. Never use rail pressure relative to the manifold as low-side pressure.
+
+Only the existing one-byte EGS oil path is eligible. The alternate definition remains dormant for compatibility. A generic engine ethanol refusal cannot identify a tuner or attached sensor. Check current replies separately from silence, malformed values and unconfirmed zero. Zero requires a recent positive sample from the same reader. No new vendor bindings, diagnostic identifiers or qualification profiles are authorized by these changes.
+
 ## Widget AFR
 
 The fake-clock replay opens Fuel & Ignition, spends 15 seconds on Thermals and returns to Fuel. With a simulated reader taking 25 ms per value, the original scheduler made zero lambda requests during Thermals. The cluster source returned 29 blank samples before recovering on Fuel. Its redraw key already included mixture. A separate renderer replay checks redraw on loss and recovery for ID7 map and ID8 menu widgets.

@@ -14,11 +14,16 @@ const t = load('kit/themes').theme('qm_msport');
 const labels = load('hz_channel_labels'), P = load('hz_powertrain');
 const view = load('hz_channels').create(), catalog = P.create();
 const units = { P:n=>n*14.50377, pU:'psi', pDec:1, V:n=>n*.621371, vU:'mph', T:n=>n*1.8+32, tU:'°F' };
-const d = {rpm:3240, speed:84, gear:4, throttle:36, boostActual:.81, boostTarget:.83, iat:31,
+const d = {rpm:3240, speed:84, gear:4, throttle:36, boostActual:.81, boostTarget:.83, iat:31,maf:16.5,
     coolant:91, oil:96, hpfp:220, timing:11, lambda:1, gearbox:64, freshness:{}};
 for (const r of P.rows) {
     if (d[r.key] === undefined || d.freshness[r.key]) continue;
     d.freshness[r.key] = {source:Array.isArray(r.source) ? r.source[0] : r.source, status:'VALID', ageMs:0};
+}
+const pressure=load('hz_pressure');
+for(const id of ['boostActual','boostTarget']){
+    const info=pressure.describe(id,{did:id==='boostActual'?'580B':'4AB0'},0,true);
+    Object.assign(d.freshness[id],{pressure:info,source:info.source});
 }
 let cv, lines, visit=0, editable=false;
 const picked = new Set(['boostActual','boostTarget']);
@@ -77,12 +82,19 @@ for (const name of Object.keys(counts)) {
 }
 catalog.observe(d,{present:true,family:'S58'});
 click('platform.MHD');
-assert(lines.includes('ACCEL PED. POS.') && lines.includes('BOOST') && lines.includes('psi'));
+assert(lines.includes('ACCELERATOR PEDAL') && lines.includes('BOOST TARGET') && lines.includes('psi'));
+assert(!lines.includes('BOOST ACTUAL') && !lines.includes('BOOST'));
+assert(lines.some(l=>l.includes('vendor equivalence unverified')));
+assert(!labels.MHD.Standard.find(r=>r[0]==='Boost (PSI)')[1]);
+assert(!labels.BM3.Standard.find(r=>r[0]==='Throttle Angle')[1]);
 assert(!target('log.rpm'));
 save('MHD');
 click('platform.BM3');
+assert.deepStrictEqual(view.monitorKeys(),[],'no hidden MAF refresh');
+click('next');
 assert.deepStrictEqual(view.monitorKeys(),['maf']);
-assert(lines.includes('ENGINE SPEED') && !lines.includes('BOOST'));
+click('prev');
+assert(lines.includes('RPM') && !lines.includes('BOOST'));
 save('bootmod3');
 editable=true; d.speed=0; render();
 const delayed = target('log.rpm');
@@ -105,6 +117,7 @@ click('log.rpm');
 click('platform.MHD');
 click('filter');
 assert(lines.includes('RPM') && !lines.includes('SPEED'));
+assert.deepStrictEqual(view.monitorKeys(),[],'log picks do not poll hidden observations');
 click('log.rpm');
 assert(!picked.has('rpm') && !target('log.rpm'));
 catalog.reset();render();
