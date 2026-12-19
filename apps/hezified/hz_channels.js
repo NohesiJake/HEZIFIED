@@ -1,0 +1,142 @@
+'use strict';
+// A platform is a display filter. It never identifies the tune or grants a source.
+const P = require('./hz_powertrain');
+const S = require('./qm_secondary');
+const labels = require('./hz_channel_labels');
+const { C, fit } = S;
+const platforms = [
+    ['All', 'All readings', C.sky], ['MHD', 'MHD', '#ffad57'],
+    ['BM3', 'bootmod3', '#51cdff'], ['REV2', 'REV2', '#54dfc1'],
+    ['ReFlex+', 'ReFlex+', '#bda5ff'], ['8HP', '8HP', C.sky]
+];
+const fields = { All: P.rows };
+const titles = {};
+for (const name of ['MHD', 'BM3']) {
+    fields[name] = P.candidates([name]);
+    titles[name] = new Map();
+    for (const [label, id] of labels[name].Standard) {
+        if (!id || titles[name].has(id)) continue;
+        // Strip only the reference units. Never render percent as an angle.
+        titles[name].set(id, id === 'platePct' ? 'Throttle plate' :
+            label.replace(/ \((%|PSI|\*F|l|-|AFR|g\/s|rpm|mph|C)\)$/, ''));
+    }
+}
+function create() {
+    let platform = 'All', section = 'Live', group = 'All', index = 0;
+    function choose(name, tab) {
+        platform = name;
+        section = tab;
+        group = 'All';
+        index = 0;
+    }
+    function open(catalog, name = platform) {
+        const first = Object.keys(labels[name] || {})[0];
+        const hasReadings = fields[name] && fields[name].some(r => catalog.allows(r.id));
+        choose(name, name === 'All' || hasReadings ? 'Live' : first);
+    }
+    const live = () => section === 'Live' || section === 'Selected';
+    function monitorKeys() {
+        return live() ? fields[platform].filter(r => P.observations.has(r.id)).map(r => r.id) : [];
+    }
+    function draw(cv, t, G, d, ui) {
+        const { catalog, logger, units } = ui;
+        const theme = platforms.find(p => p[0] === platform);
+        const accent = theme[2], top = G.TOP, body = top + 110;
+        const on = logger.channels();
+        const families = labels[platform] || {};
+        const hardware = !fields[platform];
+        const available = (fields[platform] || []).filter(r => catalog.allows(r.id));
+        const fresh = available.filter(r => P.value(r.id, d) !== null).length;
+        const filtered = available.filter(r => section !== 'Selected' || on.includes(r.id));
+        const groups = P.categories(filtered.map(r => r.id));
+        if (!groups.includes(group)) group = 'All';
+        const rows = live() ? filtered.filter(r => group === 'All' || P.group(r.id) === group) : families[section];
+        const size = live() ? 6 : 10;
+        const pages = Math.max(1, Math.ceil(rows.length / size));
+        index = Math.min(index, pages - 1);
+        const page = index;
+        function target(x, y, w, h, key, fn) {
+            if (!cv.target) return;
+            cv.target(x, y, w, h, () => {
+                if (!ui.current() || page !== index) return;
+                fn();
+                return ui.refresh();
+            }, 'powertrain.' + key, 6);
+        }
+        function tab(x, y, w, key, label, active, fn, color = accent) {
+            cv.roundRect(x, y, w, 46, 6, active ? '#223953' : C.raised);
+            if (active) cv.roundRect(x + 10, y + 42, w - 20, 4, 2, color);
+            fit(cv, label, x + w / 2, y + 30, y === top ? 23 : 20,
+                active ? color : t.text, w - 14, {font:'bold', align:'center'});
+            target(x, y, w, 46, key, fn);
+        }
+        tab(24, top, 176, 'back', '< Thermals', false, ui.back);
+        platforms.forEach(([key, title, color], i) => {
+            tab(212 + 229 * i, top, 219, 'platform.' + key, title, key === platform, () => open(catalog, key), color);
+        });
+        const y = top + 54;
+        if (hardware) {
+            fit(cv, section + '   /   ' + rows.length + ' capabilities', 30, y + 31, 24, accent, 700, S.LABEL);
+        } else {
+            tab(24, y, 143, 'live', 'Live  ' + fresh + '/' + available.length, section === 'Live', () => choose(platform, 'Live'));
+            tab(175, y, 145, 'filter', 'Log picks', section === 'Selected', () => choose(platform, section === 'Selected' ? 'Live' : 'Selected'));
+            const names = Object.keys(families);
+            names.forEach((name, i) => tab(328 + i * 177, y, 169, 'family.' + name,
+                name + '  ' + families[name].length, section === name, () => choose(platform, name)));
+            if (live()) {
+                tab(1040, y, 196, 'group', group + '  >', group !== 'All', () => {
+                    group = groups[(groups.indexOf(group) + 1) % groups.length];
+                    index = 0;
+                });
+            }
+        }
+        if (index) tab(1250, y, 104, 'prev', 'Prev', false, () => index--);
+        fit(cv, (index + 1) + ' / ' + pages, 1413, y + 30, 19, t.text, 98, {align:'center'});
+        if (index + 1 < pages) tab(1472, y, 104, 'next', 'Next', false, () => index++);
+        const visible = rows.slice(index * size, (index + 1) * size);
+        const space = G.BOTTOM - body - 32;
+        let hint;
+        if (live()) {
+            const edit = ui.canEdit() && !logger.rec;
+            hint = logger.rec ? 'Recording in progress   /   Log selection locked' :
+                edit ? 'Tap a fresh gauge to add or remove it from your shared log selection.' :
+                'Log selection is available when stationary in a vehicle session.';
+            if (!rows.length) fit(cv, section === 'Selected' ? 'No matching log picks. Choose Live to see readings.' :
+                'Waiting for matching vehicle readings', 800, body + space / 2, 26, C.muted, 1400, {align:'center'});
+            visible.forEach((r, i) => {
+                const value = P.value(r.id, d), reading = P.display(r, d, units), meta = d.freshness[r.key];
+                const h = (space - 10) / 2, x = 24 + i % 3 * 522, yy = body + Math.floor(i / 3) * (h + 10);
+                const picked = on.includes(r.id);
+                S.stat(cv, t, G, {x, y:yy, w:508, h}, {
+                    label: titles[platform] && titles[platform].get(r.id) || r.label, value,
+                    text:reading.text, unit:reading.unit,
+                    status:value !== null ? 'VALID' : meta && meta.status === 'STALE' ? 'STALE' : 'UNAVAILABLE',
+                    sub:(picked ? 'Selected for log' : 'Not selected') + (value === null ? '' : '  ·  ' + meta.source)
+                });
+                if (picked) cv.roundRect(x + 1, yy + 14, 4, h - 28, 2, accent);
+                if (edit && value !== null) target(x, yy, 508, h, 'log.' + r.id, () => {
+                    if (!ui.canEdit() || logger.rec || P.value(r.id, ui.snapshot()) === null ||
+                        !catalog.allows(r.id) || logger.channels().includes(r.id) !== picked) return;
+                    logger.toggle(r.id);
+                });
+            });
+        } else {
+            hint = hardware ? 'Reference only   /   No verified ' + section + ' data source. These capabilities cannot be logged.' :
+                'Reference labels and units   /   Live uses HEZIFIED vehicle readings. Unmapped channels cannot be logged.';
+            visible.forEach(([label, id], i) => {
+                const x = 24 + Math.floor(i / 5) * 782, h = space / 5 - 5, yy = body + i % 5 * (h + 5);
+                const seen = id && catalog.allows(id), valid = seen && P.value(id, d) !== null;
+                const status = hardware ? 'Reference only' : !id ? 'Unmapped' : valid ?
+                    (id === 'platePct' ? 'Plate % only' : 'Vehicle match') : seen ? 'No fresh data' : 'Awaiting data';
+                const color = valid ? C.green : id ? C.amber : C.muted;
+                cv.roundRect(x, yy, 770, h, 6, i % 2 ? C.surface : C.raised);
+                cv.roundRect(x + 10, yy + 13, 4, h - 26, 2, valid ? C.green : id ? C.amber : C.edge);
+                fit(cv, label, x + 28, yy + h / 2 + 7, 21, t.text, 548, {literal:true});
+                fit(cv, status, x + 750, yy + h / 2 + 7, 18, color, 160, {align:'right', font:'bold'});
+            });
+        }
+        fit(cv, hint, 28, G.BOTTOM - 6, 18, C.muted, 1540);
+    }
+    return {draw, open, monitorKeys, live, reset:() => choose('All', 'Live')};
+}
+module.exports = { create };

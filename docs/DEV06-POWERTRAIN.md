@@ -20,7 +20,21 @@ The source registry describes quantities already available from existing subscri
 
 ## Using the catalog
 
-Open **Thermals → Powertrain channels** for six digital gauges per page. The header counts fresh readings among observed channels. **Show log selection** narrows the list to the channels selected in Datalogger. The same measured sources drive Datalogger, Recording settings and compatible dashboard, trace and designer choices. The new digital view supports all 23 entries. Existing layouts support subsets according to their original slot types. The fixed Fuel & Ignition tiles, Sensors, Signal Health, safety functions and historical layouts retain their own source diagnostics.
+Open **Thermals → Powertrain channels**. Choose **MHD**, **bootmod3** or **All readings**. HEZIFIED remembers the tab within the session. The choice filters the display without changing your tune, connecting to another app or editing your log.
+
+| Tab | What you can browse | Live measurement candidates |
+| --- | --- | ---: |
+| MHD | Standard, MHD+, PI+ and ReFlex | 19 |
+| bootmod3 | Standard, RAM and Flex & maps | 13 |
+| REV2 | 15 hardware capabilities | 0 |
+| ReFlex+ | 6 hardware capabilities | 0 |
+| 8HP | 4 transmission capabilities | 0 |
+
+**Live** shows up to six gauges per page and counts fresh readings among observed channels. The source is printed below each fresh value. Use the category button to narrow the list. With no observed readings the platform opens its reference list first. Choose **Live** to monitor for data. Reference names retain their original units. Gauges use your display units. **Vehicle match** indicates a fresh HEZIFIED measurement for comparison. It does not confirm a direct feed from a vendor. Throttle plate position is available only as a percentage.
+
+While stationary in a vehicle session, tap a fresh gauge to toggle it in the shared Datalogger selection. **Log picks** shows selected readings for the current tab. Recording locks the selection. A shared reading such as RPM has one log column across both platforms. Unmapped labels and hardware references are read-only. An MHD flex fuel tune with a bootmod3 sensor still needs a verified ethanol source.
+
+The same measured sources drive Datalogger, Recording settings and compatible dashboard, trace and designer choices. The digital view supports all 23 entries. Existing layouts support subsets according to their original slot types. The fixed Fuel & Ignition tiles, Sensors, Signal Health, safety functions and historical layouts retain their own source diagnostics.
 
 Vehicle choices appear only after a valid sample with matching provenance. Neither the screen generation nor a tune preference enables a source. B58 and S58 use the same evidence rule. A known different family is excluded. Without family identification an observed standard reading can still appear. No family-specific feature is inferred. A stale or invalid sample leaves the selection in place with a blank. Explicit unsupported status withdraws the option. Pausing the app clears session evidence. The isolated design editor retains legacy templates.
 
@@ -44,7 +58,7 @@ The logger keeps its stricter freshness limits and freezes columns at recording 
 
 The catalog never polls as a group. The existing loop rotates ordinary selected logging reads within three slots beyond the existing engine banks. The boost pair stays together. The separate pull path and gearbox fallback remain in place. Powertrain channels and Datalogger have a category button. Advanced Diagnostics lists unobserved channels and unsupported groups. Empty groups stay out of the selectors.
 
-Opening Powertrain channels allows one spare slot for supported-PID discovery and the four measurements above. Datalogger rotates the saved subset in its existing three-slot budget. Active recordings use their frozen columns. Bitmap reads count toward the same budget. The reader checks the session again after each response. Sharing, pulls, parking, panic and busy diagnostics suppress this work. Recording, a slow link, a page change or a busy engine reader can leave cells empty. The same bitmap chain and retry policy apply. No new timer or address was added.
+The Live and Log picks views allow one spare slot for supported-PID discovery and the applicable subset of the four measurements above. Browsing reference lists adds no reads. Datalogger rotates the saved subset in its existing three-slot budget. Active recordings use their frozen columns. Bitmap reads count toward the same budget. The reader checks the session again after each response. Sharing, pulls, parking, panic and busy diagnostics suppress this work. Recording, a slow link, a page change or a busy engine reader can leave cells empty. The same bitmap chain and retry policy apply. No new timer or address was added.
 
 ## Open evidence
 
@@ -58,5 +72,7 @@ Confirm source identity, units and sampling against an independent reference for
 For applicable 8HP configurations, clutch state by clutch, solenoid current by clutch, converter slip and clutch slip each need separate evidence. No current-to-pressure conversion is assumed. No gearbox capability follows from an engine family alone.
 
 ## Offline checks
+
+Run `node tests/test_platform_pages.js dist/hezified preview/tests/test_platform_pages` after building the preview. This walks all 215 reference labels and 25 capability rows, checks candidate sets, verifies tap bounds and rejects delayed or locked selection changes. The PNGs use simulated data. The head-unit fixture also navigates the platform tabs and checks session retention on return from Thermals.
 
 After `python3 kit/tools/build.py --preview-only hezified`, run `node tests/test_powertrain.js`, `node tests/test_field_readouts.js`, `node tests/test_paused_actions.js` and `python3 tools/validate.py`. These passed offline. The powertrain fixture covers 128 scheduling combinations, four mixed configurations, all 23 CSV columns, freshness, display, unsupported and stale states, zeroes, restart, mixed-source rejection and held preferences. The head-unit replay checks gauge navigation, the logger target list, pressure pair selection and continued AFR recovery. These tests do not qualify a vehicle or release.

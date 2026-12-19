@@ -635,7 +635,8 @@ async function startApplication(ctx,debug) {
         const guardedSend = link.send.bind(link);
         link.send = (...args) => isActive() && !stopAllOn ? guardedSend(...args) : Promise.resolve(null);
         const observations=Observations.create(), monitor=Observations.create();
-        let channelPage=null, selectedOnly=false, channelGroup='All', channelSeen=0, channelVisit=0;
+        const channelView = require('./hz_channels').create();
+        let channelsOpen=false, channelSeen=0, channelVisit=0;
         function recordObservation(key,value,status,at){
             if(value===null)telemetry.fail(key,status,'OBD supported PIDs');
             else put(key,value,'OBD engine',{at});
@@ -906,13 +907,13 @@ async function startApplication(ctx,debug) {
             // Reuse one serialized slot. Discovery is confined to the open
             // monitor. A recording only refreshes its own frozen selection.
             const visit=channelVisit;
-            const monitoring=()=>channelPage!==null && visit===channelVisit && !showSet &&
+            const monitoring=()=>channelsOpen && channelView.live() && visit===channelVisit && !showSet &&
                 PAGES[page]==='thermal' && Date.now()>=channelSeen && Date.now()-channelSeen<1500;
             const monitorReady=()=>dmeReady() && !(faults && faults.busy) && !tuneBusy() &&
                 !(lights && (lights.running || lights.finding)) && !(pulls && pulls.active()) &&
                 !(xmasAt && Date.now()-xmasAt<QMXmas.MS);
             const monitorKeys=logging ? (logger.rec?logger.channels():logger.saved()).filter(k=>Powertrain.observations.has(k)) :
-                monitoring() ? Array.from(Powertrain.observations) : [];
+                monitoring() ? channelView.monitorKeys() : [];
             const monitorDue=monitorKeys.length && monitorReady();
             if(logging && monitorDue)singles.unshift('monitor');
             const pair = logging && !pulling && dmeReady() && allowed('boostCtl') &&
@@ -1805,41 +1806,19 @@ async function startApplication(ctx,debug) {
         }
 
         function drawChannels(cv,t,d) {
-            const on=logger.channels(), units=displayUnits();
-            channelSeen=Date.now();
-            const available=powertrain.list().filter(r=>!selectedOnly || on.includes(r.id));
-            const groups=Powertrain.categories(available.map(r=>r.id));
-            if(!groups.includes(channelGroup))channelGroup='All';
-            const fields=available.filter(r=>channelGroup==='All'||Powertrain.group(r.id)===channelGroup);
-            const pages=Math.max(1,Math.ceil(fields.length/6));
-            const index=channelPage=Math.min(channelPage,pages-1);
-            const nav=(x,w,key,label,fn)=>Secondary.button(cv,G,t,x,G.TOP,w,46,label,()=>{
-                if(closed || showSet || PAGES[page]!=='thermal' || channelPage!==index)return;
-                fn();return render();
-            },{key:'powertrain.'+key});
-            nav(24,220,'back','Thermals',()=>{channelPage=null;channelVisit++;});
-            nav(264,300,'filter',selectedOnly?'Show all readings':'Show log selection',()=>{selectedOnly=!selectedOnly;channelPage=0;});
-            const status=powertrain.readiness(d);
-            nav(580,310,'group',channelGroup+'  >',()=>{
-                channelGroup=groups[(groups.indexOf(channelGroup)+1)%groups.length];channelPage=0;
-            });
-            cv.text((index+1)+' / '+pages+'    '+status.fresh+' of '+status.observed+' fresh',1015,G.TOP+32,18,t.text,{align:'center'});
-            if(index)nav(1140,200,'prev','Previous',()=>channelPage--);
-            if(index+1<pages)nav(1360,216,'next','Next',()=>channelPage++);
-            if(!fields.length)cv.text('No matching readings yet',800,G.TOP+170,26,t.dim,{align:'center'});
-            const h=(G.BOTTOM-G.TOP-76)/2;
-            fields.slice(index*6,index*6+6).forEach((r,i)=>{
-                const reading=Powertrain.display(r,d,units), value=Powertrain.value(r.id,d);
-                const meta=d.freshness[r.key];
-                Secondary.stat(cv,t,G,{x:24+i%3*522,y:G.TOP+60+Math.floor(i/3)*(h+14),w:508,h},{
-                    label:r.label,value,text:reading.text,unit:reading.unit,
-                    status:value!==null?'VALID':meta && meta.status==='STALE'?'STALE':'UNAVAILABLE',
-                    sub:(on.includes(r.id)?'Selected for log':'Not selected')+(value===null?'':' · '+meta.source)
-                });
+            const visit = channelVisit;
+            channelSeen = Date.now();
+            channelView.draw(cv,t,G,d,{
+                catalog:powertrain, logger, units:displayUnits(), snapshot:data,
+                current:()=>!closed && !showSet && channelsOpen && visit===channelVisit && PAGES[page]==='thermal',
+                canEdit:()=>isActive() && !(ctx.session && ctx.session.isolated) && !stopAllOn &&
+                    !(ctx.panic && ctx.panic.on) && standing() && live.speed===0 && bad.speed===undefined,
+                back:()=>{channelsOpen=false;},
+                refresh:()=>{channelVisit++;return render();}
             });
         }
         function drawThermal(cv, t, d) {
-            if(channelPage!==null)return drawChannels(cv,t,d);
+            if(channelsOpen)return drawChannels(cv,t,d);
             const oilWarn = settings.get('oilWarn'), unit = tU();
             const tile = (k, label, zones, color, valueColor) => ({
                 label, value: T(d[k]), unit, zones, color, valueColor, status: d.freshness[k].status, history: hist[k].map(T),
@@ -1852,8 +1831,8 @@ async function startApplication(ctx,debug) {
                 shown('egs') && tile('egs', 'Gearbox (EGS)', [{ from: T(120), to: 999, color: 'warn' }, { from: -99, to: T(50), color: 'cold' }]),
                 tile('ambient', 'Ambient', [{ from: -99, to: T(3), color: 'cold' }]),
                 {draw:(c,th,x,y,w,h)=>Secondary.button(c,G,th,x,y,w,h,'Powertrain channels',()=>{
-                    if(closed || showSet || PAGES[page]!=='thermal')return;
-                    selectedOnly=false;channelGroup='All';channelVisit++;channelPage=0;return render();
+                    if(closed || showSet || channelsOpen || PAGES[page]!=='thermal')return;
+                    channelView.open(powertrain);channelVisit++;channelsOpen=true;return render();
                 },{key:'powertrain.open'})},
             ].filter(Boolean), 2);
         }
@@ -2315,6 +2294,7 @@ async function startApplication(ctx,debug) {
                 Object.keys(hist).forEach(k=>{ if (Array.isArray(hist[k])) hist[k].length=0; });
                 telemetry.entries = Object.create(null);
                 powertrain.reset(); fuelSample=null;
+                channelVisit++;channelsOpen=false;channelView.reset();
                 ethanolConfirmed.clear(); guess = new GearGuess();
                 stillSince = oilCarT = lastCar = 0;
                 forgetPressureReference();
