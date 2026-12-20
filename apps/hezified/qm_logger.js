@@ -205,19 +205,32 @@ class Logger {
         if (this.settings.get('logAuto') === true || (this.rec && this.rec.auto)) {
             const lim = Number(this.settings.get('logAutoRpm')) || 4000;
             const rpm = value('rpm'), throttle = Quality.driverPedal(d);
-            // A normal pedal lift keeps the existing five-second tail. Loss
-            // of a qualified driver input cannot sustain automatic recording.
-            if (this.rec && this.rec.auto && (this.settings.get('logAuto')!==true ||
-                throttle===null || this.rec.autoSource!==d.freshness.throttle.source)) {
-                this.stop();
-                return;
+            // Only keep an existing file open for a brief timing gap. Never
+            // reuse the last pedal value, extend its freshness or renew a trigger.
+            const meta = d.freshness && d.freshness.throttle;
+            const rec = this.rec;
+            if (rec && rec.auto) {
+                const expired = now < rec.lastPedalAt || now - rec.lastPedalAt >= 2000;
+                const ageGap = meta && meta.status === 'VALID' &&
+                    Number.isFinite(meta.ageMs) && meta.ageMs > Quality.FAST_SAMPLE_MS && meta.ageMs < 2000 &&
+                    Quality.validValue('throttle', d.throttle);
+                if (this.settings.get('logAuto') !== true || !meta || rec.autoSource !== meta.source ||
+                    !Number.isFinite(rec.lastPedalAt) || expired ||
+                    (throttle === null && !ageGap)) {
+                    this.stop();
+                    return;
+                }
+                if (throttle !== null) rec.lastPedalAt = now - meta.ageMs;
             }
             const over = typeof rpm === 'number' && rpm >= lim && typeof throttle === 'number' && throttle >= 90;
             if (over) {
                 this.overAt = now;
                 if (!this.rec) {
                     this.start(true);
-                    if(this.rec)this.rec.autoSource=d.freshness.throttle.source;
+                    if (this.rec) {
+                        this.rec.autoSource = meta.source;
+                        this.rec.lastPedalAt = now - meta.ageMs;
+                    }
                 }
             }
             else if (this.rec && this.rec.auto && now - this.overAt > AUTO_STOP_MS) this.stop();

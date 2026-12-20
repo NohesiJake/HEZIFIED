@@ -41,7 +41,10 @@ function behavior(){
             send(valid,100);
             assert(P.active() && L.rec.auto);
             send(invalid,200);
-            assert(!P.active() && !L.rec,'loss must terminate both');
+            assert(!P.active(), 'any loss ends a pull');
+            const ageOnly = invalid.freshness && invalid.freshness.throttle.source===source &&
+                invalid.freshness.throttle.ageMs===751;
+            assert.equal(!!L.rec, !!ageOnly, 'only same-source age gap preserves the file');
             send(valid,300);
             assert(P.active() && L.rec.auto,'recovery');
             send(sample(source===engine?vehicle:engine),400);
