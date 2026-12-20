@@ -57,7 +57,7 @@ function check(platform,W,H) {
     assert.strictEqual(ui.state.localMenu,undefined);
     ui.settings.writeFailure=true;draw();assert(has('Changes not saved'));
     ui.settings.writeFailure=false;draw('shortcuts');
-    assert.equal(!!taps['set.clusterTheme7'],platform==='ID7');
+    assert(!taps['set.clusterTheme7'] && taps['set.playLayout']);
     ui.state.group='Cluster';
     const originalSort=Array.prototype.sort;
     prefs.advanced=true;
@@ -139,7 +139,7 @@ function check(platform,W,H) {
     const original=Object.assign({},prefs);
     ui.state={};draw('simple');
     const tap=k=>{assert(taps[k],k+' missing in '+ui.state.group);taps[k]();};
-    assert(has('Advanced') && !has('STEERING WHEEL') && !taps['set.arm']);
+    assert(has('Advanced') && has('STEERING WHEEL') && has('CLUSTER & HUD') && has('LIGHTING') && has('RECORDING') && !taps['set.arm']);
     assert(!taps['set.next'] && !taps['set.developer'] && taps['set.health']);
     tap('set.units');assert.equal(opened,'units');
     tap('set.g.1');draw('simple-appearance');
@@ -147,7 +147,7 @@ function check(platform,W,H) {
     tap('set.profiles');assert.equal(opened,'profiles');
     tap('set.layoutPreview');assert.equal(opened,'preview');
     tap('set.g.8');draw('simple-cluster');
-    assert(taps['set.factory'] && taps['set.clusterDetails'] && !taps['set.next']);
+    assert(taps['set.factory'] && taps['set.clusterDetails'] && taps['set.g.9']);
     tap('set.g.9');draw('simple-hud');
     assert(taps['set.hud'] && taps['set.hudShift'] && !taps['set.hudLogo']);
     tap('set.hud');draw();assert(taps['set.v.0']);
@@ -163,7 +163,7 @@ function check(platform,W,H) {
     tap('set.advanced');draw();assert.deepStrictEqual(prefs,original);
     tap('set.g.15');draw('simple-safety');assert(taps['set.stopAll'] && taps['set.hezifiedActive']);
     prefs.hud='off';prefs.clusterWidget='off';
-    tap('set.g.9');draw('hud-off');assert(taps['set.hud']&&!taps['set.hudShift']);
+    tap('set.g.8');draw();tap('set.g.9');draw('hud-off');assert(taps['set.hud']&&!taps['set.hudShift']);
     tap('set.g.8');draw('cluster-off');assert(taps['set.factory']&&!taps['set.clusterDesign']);
     tap('set.g.0');draw('widget-off');assert(taps['set.units']&&!taps['set.next']);
     ui.settings.readFailure=true;prefs.hezifiedActive=false;

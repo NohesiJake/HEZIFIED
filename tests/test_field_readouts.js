@@ -204,14 +204,14 @@ async function replay() {
     await channelButton('family.MHD+').run();
     await oldFilter.run();
     assert(!channelButton('group'));
-    await channelButton('platform.REV2').run();
-    assert(!channelButton('live') && channelButton('next'));
+    assert(!channelButton('platform.REV2')&&!channelButton('platform.8HP')&&!channelButton('platform.ReFlex+'));
+    assert(channelButton('topic') && channelButton('next'));
     await channelButton('back').run();
     await channelButton('open').run();
-    assert(!channelButton('live'));
+    assert(channelButton('topic'));
     await channelButton('platform.BM3').run();
     assert(channelButton('family.RAM') && !channelButton('family.MHD+'));
-    await channelButton('platform.All').run();
+    await channelButton('native').run();
     await channelButton('filter').run();
     await channelButton('back').run();
     const trace=await thermal(15000);

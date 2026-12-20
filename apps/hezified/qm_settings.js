@@ -44,10 +44,13 @@ const SWATCH_INK = SWATCH.map(colour => {
 
 // The short menu is a view of the same settings. Never reset a hidden preference.
 const SIMPLE = {
-    'Quick settings': ['hezifiedActive','playLayout','clusterWidget','clusterTheme7','clusterDesign','units','help'],
+    'Quick settings': ['hezifiedActive','playLayout','units','portInjection','flexBlend','help'],
     'Appearance': ['playLayout','appearanceAccent','profiles','studio','layoutPreview','help'],
     'Cluster': ['cluster','clusterWidget','clusterTheme7','clusterDesign','clusterMode','clusterSize','clusterDetails','factory'],
     'HUD': ['cluster','hud','hudShift','hudBoost','hudTemps','help'],
+    'Lighting':['ambientBoost','cabinMode','lightsEnable'],
+    'Steering wheel':['wheelHold','wheelAction','wheelHoldMs','wheelMapA','wheelMapB'],
+    'Recording':['logAuto','pullCoach','pullPopup','logQuality'],
     'Car & safety': ['hezifiedActive','stopAll','signal','help']
 };
 const SHORT_LABEL = {
@@ -56,7 +59,10 @@ const SHORT_LABEL = {
     hudShift:'Shift light', hudBoost:'Boost', hudTemps:'Temperatures'
 };
 const SIMPLE_DESC = {
-    'Quick settings':'Choose your dashboard, display and units',
+    'Quick settings':'Dashboard, units and fitted equipment',
+    'Steering wheel':'Choose a shortcut for the Cancel key',
+    'Lighting':'Light show is for private property only',
+    'Recording':'Capture settings and observed channels',
     'Appearance':'Customize your dashboard or load a driver profile',
     'Cluster':'Choose what appears behind the steering wheel',
     'HUD':'Choose what appears on the windshield',
@@ -250,6 +256,7 @@ function cards(ui, groupShown, probe, simple) {
         if(active(ui)&&ui.cabin)out.unshift({kind:'cabin'});
     }
     if ((group === 'Cluster' || group === 'HUD') && ui.cluster) out.unshift({ kind: 'cluster' });
+
     if (simple && group==='HUD' && st.get('hud')!=='on' && ui.openHealth)
         out.push({kind:'link',key:'help',label:'Display help',value:'Setup and troubleshooting'});
     // the steering-wheel shortcut's line just before its settings, once it is on
@@ -337,10 +344,10 @@ function drawSettings(cv, t, G, ui, lay) {
     lay = lay || {};
     OFFX = lay.offX || 0;
     const st = ui.settings, S = ui.state, W = lay.W || 1600, top = G.TOP + 18, bot = (lay.bottom || G.BOTTOM) - 8;
-    if (SHOWN.indexOf(S.group) < 0) S.group = SHOWN[0];
+    if (SHOWN.indexOf(S.group) < 0 && !(S.group==='Lighting'&&!advancedView(ui))) S.group = SHOWN[0];
     // Recovery can open System directly, even when the saved menu is simple.
     const simple = !advancedView(ui) && !!SIMPLE[S.group];
-    const groups = simple ? Object.keys(SIMPLE) :
+    const groups = simple ? Object.keys(SIMPLE).filter(g=>g!=='HUD') :
         SHOWN.filter((g) => g==='Developer & Support' ? !!(ui.debug && ui.debug.info) : cards(ui, g, true).length > 0);
     if (ui.openHealth) groups.push('System Health');
 
@@ -354,11 +361,12 @@ function drawSettings(cv, t, G, ui, lay) {
     panel(cv,startX,top,rail,bot-top);
     groups.forEach((g, i) => {
         const gx=startX+Math.floor(i/rows)*gw;
-        const y=top+10+(i%rows)*gh, on=g===S.group;
+        const y=top+10+(i%rows)*gh, on=g===S.group||(simple&&g==='Cluster'&&S.group==='HUD');
+        const title=simple&&g==='Cluster'?'CLUSTER & HUD':g.toUpperCase();
         if (on) { cv.fillRect(gx, y + 4, 4, gh - 8, '#2f74ff'); cv.fillRect(gx + 4, y + 4, gw - 22, gh - 8, [47, 116, 255, 46]); }
         let labelSize=simple?20:16;
-        while(labelSize>12&&cv.textWidth(g.toUpperCase(),labelSize,{font:'bold',spacing:.2})>gw-26)--labelSize;
-        cv.text(fit(cv,g.toUpperCase(),labelSize,gw-26,{font:'bold',spacing:0.2}), gx + 14, y + gh / 2 + labelSize*0.36, labelSize, on ? '#ffffff' : '#9fb0cc', { font: 'bold', spacing: 0.2 });
+        while(labelSize>12&&cv.textWidth(title,labelSize,{font:'bold',spacing:.2})>gw-26)--labelSize;
+        cv.text(fit(cv,title,labelSize,gw-26,{font:'bold',spacing:0.2}), gx + 14, y + gh / 2 + labelSize*0.36, labelSize, on ? '#ffffff' : '#9fb0cc', { font: 'bold', spacing: 0.2 });
         target(cv, gx + 4, y, gw - 16, gh, () => {
             if (simple !== (!advancedView(ui) && !!SIMPLE[S.group])) return;
             if (g==='System Health') return ui.openHealth('system');
@@ -399,6 +407,12 @@ function drawSettings(cv, t, G, ui, lay) {
     if (simple && S.group==='Quick settings' && ui.deviceStatus) {
         cv.text('DEVICE STATUS',rx+rw-26,top+29,14,DIM,{align:'right',font:'bold'});
         cv.text(fit(cv,ui.deviceStatus(),18,rw/3,{}),rx+rw-26,top+54,18,CREAM,{align:'right'});
+    }
+    if(simple && (S.group==='Cluster'||S.group==='HUD')){
+        const x=rx+rw-364, next=S.group==='Cluster'?'HUD':'Cluster';
+        cv.roundRect(x,top+8,176,42,7,'#193654');
+        cv.text(next+'  >',x+20,top+36,18,GOLD,{font:'bold'});
+        target(cv,x,top+8,176,42,()=>selectGroup(S,next),'set.'+(next==='HUD'?'g.9':'toCluster'));
     }
     const list = cards(ui, S.group, false, simple);
     const cx0 = rx + 24, cy0 = top + (simple?84:80), cw = (rw - 48 - 14) / 2, gap = simple?14:10;

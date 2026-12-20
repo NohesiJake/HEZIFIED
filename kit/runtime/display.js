@@ -302,7 +302,7 @@ class Display {
         const base = this.tabInfo || { tabs: [], sel: -1, badges: [] };
         if (this.noHead()) return { tabs: [], sel: -1, badges: base.badges || [], settings: -1 };
         const tabs = (base.tabs || []).slice();
-        const settings = this.own() && this.hasSettings() ? tabs.push('Settings') - 1 : -1;
+        const settings = !this.tabRoutes && this.own() && this.hasSettings() ? tabs.push('Settings') - 1 : -1;
         const sel = this.sheet && this.sheet.settings ? settings : this.sheet ? -1 : base.sel;
         return { tabs, sel, badges: base.badges || [], settings };
     }
@@ -312,7 +312,7 @@ class Display {
         if (i === tl.settings) { if (!(this.sheet && this.sheet.settings)) this._click('BTN_SETTINGS'); return; }
         const closed = !!this.sheet;
         this.closeSheet();
-        if (this.onTab) try { Promise.resolve(this.onTab(i, closed)).catch((e) => this.log.error('tab', e)); } catch (e) { this.log.error('tab', e); }
+        if (this.onTab) try { Promise.resolve(this.onTab(this.tabRoutes ? this.tabRoutes[i] : i, closed)).catch((e) => this.log.error('tab', e)); } catch (e) { this.log.error('tab', e); }
     }
     /**
      * What the controller's knob goes through, in order: the header's tabs, the page's targets, the bar. A
@@ -599,7 +599,7 @@ class Display {
         else if (phase === 3) {
             const i = this.tabDown;
             this.tabDown = -1;
-            if (at && at.i === i && this.onTab) Promise.resolve().then(() => this.onTab(i)).catch((e) => this.log.error('tab', e));
+            if (at && at.i === i && this.onTab) Promise.resolve().then(() => this.onTab(this.tabRoutes ? this.tabRoutes[i] : i)).catch((e) => this.log.error('tab', e));
         }
     }
 

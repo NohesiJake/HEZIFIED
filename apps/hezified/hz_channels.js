@@ -4,11 +4,29 @@ const P = require('./hz_powertrain');
 const S = require('./qm_secondary');
 const labels = require('./hz_channel_labels');
 const { C, fit } = S;
-const platforms = [
-    ['All', 'All readings', C.sky], ['MHD', 'MHD', '#ffad57'],
-    ['BM3', 'bootmod3', '#51cdff'], ['REV2', 'REV2', '#54dfc1'],
-    ['ReFlex+', 'ReFlex+', '#bda5ff'], ['8HP', '8HP', C.sky]
-];
+const platforms=[['MHD','MHD', '#ffad57'],['BM3','BM3','#51cdff']];
+// Group reference text for browsing only. The original rows, units and
+// manually reviewed associations remain intact, including platform overlap.
+function topic(label){
+    if(/knock|ignition|timing|misfir|cyl|spark/i.test(label))return 'Ignition';
+    if(/ethan|fuel|lambda|afr|inject|trim|rail|hpfp|lpfp|mixt|stft|ltft/i.test(label))return 'Fuel';
+    if(/temp|coolant|oil|egt/i.test(label))return 'Temperatures';
+    if(/boost|turbo|waste|wgdc|air|maf|compressor|throttle|mani/i.test(label))return 'Boost & air';
+    if(/gear|trans|clutch|shift/i.test(label))return 'Transmission';
+    return 'Engine & other';
+}
+const references={};
+for(const [id] of platforms){
+    const rows=[];
+    for(const family of Object.keys(labels[id]))for(const row of labels[id][family])rows.push(row);
+    const groups={};
+    for(const row of rows){
+        const key=topic(row[0]);
+        if(!groups[key])groups[key]=[];
+        groups[key].push(row);
+    }
+    references[id]={count:rows.length,groups};
+}
 const fields = { All: P.rows };
 for(const name of ['MHD','BM3'])fields[name]=P.candidates([name]);
 // Reference names and units belong only to the reference lists. Live cards
@@ -25,10 +43,23 @@ function create() {
         group = 'All';
         index = 0;
     }
-    function open(catalog, name = platform) {
-        const first = Object.keys(labels[name] || {})[0];
-        const hasReadings = fields[name] && fields[name].some(r => catalog.allows(r.id));
-        choose(name, name === 'All' || hasReadings ? 'Live' : first);
+    let last='MHD';
+    const positions={};
+    function remember(){
+        if(platform!=='All'&&!live()){
+            last=platform;positions[last]={section,index};
+        }
+    }
+    function openReference(name=last){
+        remember();
+        if(name!=='MHD'&&name!=='BM3')name='MHD';
+        last=name;
+        choose(name,positions[name]?positions[name].section:'Standard');
+        if(positions[name])index=positions[name].index;
+    }
+    function open(catalog,name){
+        if(name==='All'||(!name&&platform==='All')){remember();choose('All','Live');}
+        else if(name)openReference(name);
     }
     const live = () => section === 'Live' || section === 'Selected';
     function monitorKeys() {
@@ -36,17 +67,18 @@ function create() {
     }
     function draw(cv, t, G, d, ui) {
         const { catalog, logger, units } = ui;
-        const theme = platforms.find(p => p[0] === platform);
+        const theme = platforms.find(p => p[0] === platform)||['','',C.sky];
         const accent = theme[2], top = G.TOP, body = top + 110;
         const on = logger.channels();
         const families = labels[platform] || {};
-        const hardware = !fields[platform];
+        const ref=references[platform];
+        const topics=ref?Object.keys(ref.groups):[];
         const available = (fields[platform] || []).filter(r => catalog.allows(r.id));
         const fresh = available.filter(r => P.value(r.id, d) !== null).length;
         const filtered = available.filter(r => section !== 'Selected' || on.includes(r.id));
         const groups = P.categories(filtered.map(r => r.id));
         if (!groups.includes(group)) group = 'All';
-        const rows = live() ? filtered.filter(r => group === 'All' || P.group(r.id) === group) : families[section];
+        const rows = live() ? filtered.filter(r => group === 'All' || P.group(r.id) === group) : families[section] || ref.groups[section];
         const size = live() ? 6 : 10;
         const pages = Math.max(1, Math.ceil(rows.length / size));
         index = Math.min(index, pages - 1);
@@ -67,18 +99,23 @@ function create() {
             target(x, y, w, 46, key, fn);
         }
         tab(24, top, 176, 'back', '< Thermals', false, ui.back);
-        platforms.forEach(([key, title, color], i) => {
-            tab(212 + 229 * i, top, 219, 'platform.' + key, title, key === platform, () => open(catalog, key), color);
+        tab(212,top,364,'native','HEZIFIED readings',platform==='All',()=>open(catalog,'All'),C.sky);
+        platforms.forEach(([key,title,color],i)=>{
+            tab(590+498*i,top,486,'platform.'+key,title+'   /   '+references[key].count+' channels',
+                key===platform&&!live(),()=>openReference(key),color);
         });
-        const y = top + 54;
-        if (hardware) {
-            fit(cv, section + '   /   ' + rows.length + ' capabilities', 30, y + 31, 24, accent, 700, S.LABEL);
-        } else {
-            tab(24, y, 143, 'live', 'Live  ' + fresh + '/' + available.length, section === 'Live', () => choose(platform, 'Live'));
-            tab(175, y, 145, 'filter', 'Log picks', section === 'Selected', () => choose(platform, section === 'Selected' ? 'Live' : 'Selected'));
-            const names = Object.keys(families);
-            names.forEach((name, i) => tab(328 + i * 177, y, 169, 'family.' + name,
-                name + '  ' + families[name].length, section === name, () => choose(platform, name)));
+        const y=top+54;
+        {
+            tab(24,y,143,'live',platform==='All'?'Live  '+fresh+'/'+available.length:'Related',section==='Live',
+                ()=>{remember();choose(platform,'Live');});
+            tab(175,y,145,'filter','Log picks',section==='Selected',()=>{
+                remember();choose(platform,section==='Selected'?'Live':'Selected');
+            });
+            const names=Object.keys(families);
+            names.forEach((name,i)=>tab(328+i*177,y,169,'family.'+name,
+                name+'  '+families[name].length,section===name,()=>choose(platform,name)));
+            if(!live())tab(1040,y,196,'topic',topics.includes(section)?section+'  >':'By function  >',
+                topics.includes(section),()=>choose(platform,topics[(topics.indexOf(section)+1)%topics.length]));
             if (live()) {
                 tab(1040, y, 196, 'group', group + '  >', group !== 'All', () => {
                     group = groups[(groups.indexOf(group) + 1) % groups.length];
@@ -124,13 +161,12 @@ function create() {
                 });
             });
         } else {
-            hint = hardware ? 'Reference only   /   No verified ' + section + ' data source. These capabilities cannot be logged.' :
-                'Reference units only / A fresh vehicle reading does not verify a tuner connection or an equivalent channel.';
+            hint = platform+' references only. Related shows HEZIFIED readings. A similar name does not verify a tuner connection.';
             visible.forEach(([label, id], i) => {
                 const x = 24 + Math.floor(i / 5) * 782, h = space / 5 - 5, yy = body + i % 5 * (h + 5);
                 // Keep the reference inventory intact without promising a
                 // reading for a retired or hardware-only association.
-                const referenceOnly=hardware || (id && !P.byId.has(id));
+                const referenceOnly=id && !P.byId.has(id);
                 const seen = id && !referenceOnly && catalog.allows(id), valid = seen && P.value(id, d) !== null;
                 const status = referenceOnly ? 'Reference only' : !id ? 'Unmapped' : valid ?
                     (related.has(id) ? 'Related only' : 'Vehicle only') : seen ? 'No fresh data' : 'Awaiting data';
@@ -143,6 +179,7 @@ function create() {
         }
         fit(cv, hint, 28, G.BOTTOM - 6, 18, C.muted, 1540);
     }
-    return {draw, open, monitorKeys, live, needsLambda:()=>mixtureVisible, reset:() => choose('All', 'Live')};
+    return {draw, open, openReference, monitorKeys, live, needsLambda:()=>mixtureVisible,
+        reset:()=>{last='MHD';delete positions.MHD;delete positions.BM3;choose('All','Live');}};
 }
 module.exports = { create };

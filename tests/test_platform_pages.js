@@ -57,7 +57,9 @@ const target = key=>cv.targets.find(x=>x.key==='powertrain.'+key);
 function click(key) {assert(target(key),key);target(key).run();}
 render();
 assert.deepStrictEqual(view.monitorKeys(),Array.from(P.observations));
-const counts = {MHD:[102,13,20,12],BM3:[31,35,2],REV2:[15],'ReFlex+':[6],'8HP':[4]};
+const counts = {MHD:[102,13,20,12],BM3:[31,35,2]};
+assert.deepStrictEqual(cv.targets.filter(x=>x.key.includes('platform.')).map(x=>x.key),['powertrain.platform.MHD','powertrain.platform.BM3']);
+assert.equal(['REV2','ReFlex+','8HP'].reduce((n,k)=>n+Object.values(labels[k])[0].length,0),25);
 for (const name of Object.keys(counts)) {
     click('platform.'+name);
     assert(!view.live());
@@ -66,7 +68,7 @@ for (const name of Object.keys(counts)) {
     const ids = new Set();
     for (const g of groups) {
         if (groups.length>1) click('family.'+g);
-        if (name==='REV2' || g==='MHD+' || g==='RAM') save(g);
+        if (g==='MHD+' || g==='RAM') save(g);
         for (let i=0;i<labels[name][g].length;i+=10) {
             if (i) click('next');
             assert.deepStrictEqual(view.monitorKeys(),[]);
@@ -85,8 +87,13 @@ for (const name of Object.keys(counts)) {
         assert.deepStrictEqual(ids,new Set([...P.candidates([name]).map(r=>r.id),...(withheld[name]||[])]));
         for(const key of withheld[name]||[])assert(!P.byId.has(key));
 }
+click('platform.MHD');click('family.Standard');click('next');
+click('platform.BM3');click('family.RAM');click('next');click('next');
+click('platform.MHD');assert(lines.includes(labels.MHD.Standard[10][0]));
+click('platform.BM3');assert(lines.includes(labels.BM3.RAM[20][0]));
+click('topic');assert(!view.live()&&view.monitorKeys().length===0);
 catalog.observe(d,{present:true,family:'S58'});
-click('platform.MHD');
+click('platform.MHD');click('live');
 assert(lines.includes('ACCELERATOR PEDAL') && lines.includes('BOOST TARGET') && lines.includes('psi'));
 assert(!lines.includes('BOOST ACTUAL') && !lines.includes('BOOST'));
 assert(lines.some(l=>l.includes('vendor equivalence unverified')));
@@ -98,7 +105,7 @@ save('MHD');
 click('family.Standard');
 assert(lines.includes('Related only') && !lines.includes('Vehicle match'));
 click('live');
-click('platform.BM3');
+click('platform.BM3');click('live');
 assert.deepStrictEqual(view.monitorKeys(),[],'no hidden MAF refresh');
 click('next');
 assert.deepStrictEqual(view.monitorKeys(),['maf']);

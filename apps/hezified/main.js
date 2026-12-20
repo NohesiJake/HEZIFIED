@@ -836,7 +836,7 @@ async function startApplication(ctx,debug) {
             const savedEgs=savedPreview && savedPreview.includes('egs');
             const selectedEgs=singles.includes('egs') || savedEgs;
             const egsDemand=want('egs') && (selectedEgs || (!sharing && !pulling &&
-                (qmKeys || (onFuelPage && railEgsSeen!==null && now>=railEgsSeen && now-railEgsSeen<1500) || (!showSet && PAGES[page]==='thermal') ||
+                (qmKeys || (onFuelPage && railEgsSeen!==null && now>=railEgsSeen && now-railEgsSeen<1500) || (!showSet && PAGES[page]==='thermal' && !channelsOpen) ||
                  (onSensors && Sensors.visibleKeys(sensorState.page).includes('egs')) || external('egs'))));
             let dashBase, dashSchedule;
             if (qmKeys && !sharing && !pulling && !onFuelPage && !liveKeys) {
@@ -1124,9 +1124,61 @@ async function startApplication(ctx,debug) {
         let page = pageIdx(settings.get('page'));
 
         /** G20-style frame: tab bar with the page names along the top. */
-        const TAB_NAMES = () => ['Dash', 'Exhaust & Tune', 'Live view', 'Thermals', 'Fuel & ignition', 'Datalogger', 'Tune Analyser', 'Fault codes', 'Sensors'].concat(mixOn() ? ['Fuel mix'] : []).concat(['Support']);
-        const SIDE_ITEMS = () => [['DASH', 'dash'], ['EXHAUST', 'exhaust'], ['LIVE', 'turbo'], ['THERMALS', 'thermal'], ['FUEL', 'fuel'], ['LOGGER', 'logger'], ['TUNE', 'tune'], ['FAULTS', 'faults'], ['SENSORS', 'engine']]
-            .concat(mixOn() ? [['MIX', 'mix']] : []).concat([['SUPPORT', 'support'],['SETTINGS', 'settings']]).map((a) => ({ name: a[0], icon: a[1] }));
+        // Keep persisted start pages and direct page IDs independent of the
+        // six touch/controller destinations. Hubs never own a sensor page.
+        const names=['Dash','Live','Record','Exhaust','Diagnostics','Settings'];
+        const icons=['dash','turbo','logger','exhaust','faults','settings'];
+        const TAB_NAMES=()=>names;
+        const SIDE_ITEMS=()=>names.map((name,i)=>({name,icon:icons[i]}));
+        if(ctx.display)ctx.display.tabRoutes=names;
+        let hub=null;
+        function destination(){
+            return showSet?5:hub?names.indexOf(hub):page===0?0:page===1?3:
+                page===5||page===6?2:page===7||page===8||page===supportIndex()?4:1;
+        }
+        function navigate(route){
+            reports.close();
+            channelVisit++;sensorVisit++;
+            hub=null;showSet=false;channelsOpen=false;
+            setState.trial=null;setState.pick=null;setState.clusterDetails=false;
+            healthPage=null;profilePage=null;studioPage=null;unitPage=null;
+            if(route==='Settings'){showSet=true;setState.group='Quick settings';setState.page=0;}
+            else if(route==='Dash')page=0;
+            else if(route==='Exhaust')page=1;
+            else if(['Live','Record','Diagnostics'].includes(route)){hub=route;page=-1;}
+            else if(route==='Channels'){
+                page=3;channelsOpen=true;channelView.openReference();
+            }else if(route==='Health'){
+                showSet=true;page=0;healthPage={tab:'system',offset:0};
+            }else if(route==='Report'){
+                page=supportIndex();reports.open();
+            }else page=Number.isInteger(route)?route:0;
+            return render();
+        }
+        function drawHub(cv,t){
+            const current=hub;
+            const choices=hub==='Live'?[
+                [2,'Boost & air','Live view and port injection'],[4,'Fuel & ignition','Pressure, mixture and timing'],
+                [3,'Temperatures','Thermals and live readings'],['Channels','Channels','MHD and BM3 reference catalogs']
+            ].concat(mixOn()?[[9,'Fuel mix','Blend calculator']]:[]):hub==='Record'?[
+                [5,'Recording','Choose channels, record and export'],[6,'Pull reports & tune analysis','Review captured pulls']
+            ]:[
+                [7,'Faults','Scan results and guarded actions'],[8,'Sensors','Inspect available measurements'],
+                ['Health','System health','Signal status and troubleshooting'],['Report','Report a problem','Review a draft or a saved recording'],
+                [supportIndex(),'Support','Software status and local feedback']
+            ];
+            const y=G.TOP+62,h=(G.BOTTOM-y-36)/3;
+            cv.text(current.toUpperCase(),36,G.TOP+39,26,t.text,{font:'bold'});
+            choices.forEach(([route,label,detail],i)=>{
+                const x=32+774*(i%2),top=y+Math.floor(i/2)*(h+12);
+                cv.roundRect(x,top,756,h,10,'#11273d');
+                cv.roundRect(x,top+15,5,h-30,2,'#0088ff');
+                cv.text(label,x+28,top+h*.45,26,'#f3f8ff',{font:'bold'});
+                cv.text(detail,x+28,top+h*.74,19,'#b1c9df');
+                cv.text('>',x+710,top+h*.6,26,'#59b1ff',{font:'bold'});
+                cv.target(x,top,756,h,()=>{if(!closed&&!showSet&&hub===current)return navigate(route);},'nav.'+route,8);
+            });
+        }
         /*
          * The design's page rail on the left (qm_side.js), in the room iDrive 8 leaves left of the centred page;
          * null where there is no such room (or setting sideNav off): the tabs along the top then.
@@ -1146,18 +1198,17 @@ async function startApplication(ctx,debug) {
         function drawSidePage(cv) {
             if (!side) return;
             cv.xf(side.s, 0, side.oy);
-            QMSide.drawSide(cv, G, { w: side.w, top: G.TOP, bottom: side.bottom, items: SIDE_ITEMS(), sel: showSet ? pageCount() : page, logoTap: xmasTap, focus: (function () { const m = /^tgt:side\.(\d+)$/.exec(ctx.display && ctx.display.focusKey || ''); return m ? +m[1] : -1; })(),   // the icon the controller is on (the kit's display keeps it)
+            QMSide.drawSide(cv, G, { w: side.w, top: G.TOP, bottom: side.bottom, items: SIDE_ITEMS(), sel: destination(), logoTap: xmasTap, focus: (function () { const m = /^tgt:side\.(\d+)$/.exec(ctx.display && ctx.display.focusKey || ''); return m ? +m[1] : -1; })(),   // the icon the controller is on (the kit's display keeps it)
                 offX: -side.mL, glow: settings.get('logoSweep') !== false, chip: !isActive() ? 'INACTIVE' : shareState().shared ? 'OBD SHARED' : '',
                 pick: (i) => {
                     QMMotion.pulse('rail.' + i);     // the press answers on the icon (qm_side.js)
-                    if (i >= pageCount()) { showSet = true; return render(); }   // SETTINGS: the QM settings page
-                    showSet = false; page = i; return render();
+                    return navigate(names[i]);
                 } });
             cv.xf();
         }
         function header(cv, t) {
             // with the rail the kit shows no header (app.json "header": false); its tabs come back over the settings
-            G.frame(cv, t, TAB_NAMES(), page, [!isActive() && { text: 'INACTIVE' }, shareState().shared && { text: 'OBD SHARED' }]);
+            G.frame(cv, t, TAB_NAMES(), destination(), [!isActive() && { text: 'INACTIVE' }, shareState().shared && { text: 'OBD SHARED' }]);
             const tabCount = TAB_NAMES().length, compact = !side && tabCount > 6, sh = shareState().shared;
             // Nine standard pages (ten with Fuel mix) fill the compact header.
             // Keep every tab and badge legible; the dashboard itself has its
@@ -1907,7 +1958,8 @@ async function startApplication(ctx,debug) {
             const t = ctx.theme(), d = data();
             const cv = ctx.canvas(W, H).clear(t.bg);
             if (!showSet) { healthPage = null; profilePage = null; studioPage=null;unitPage=null; }
-            if (!(page >= 0 && page < pageCount())) page = 0;
+            if (page!==-1 || showSet)hub=null;
+            if (!hub && !(page >= 0 && page < pageCount())) page = 0;
             const surface=cv.place||{};
             const debugPage=showSet?(setState.group==='Developer & Support'?'developer':'settings'):
                 page===supportIndex()?'support':page===0?'dash':PAGES[page]||'mix';
@@ -1920,7 +1972,7 @@ async function startApplication(ctx,debug) {
             if (ctx.display && ctx.display.setHeader) ctx.display.setHeader(!side);
             // With top tabs, the dashboard header opens the same cockpit editor.
             // a new page eases in (qm_motion.js): a short slide from the menu's side and a fade, on its colours
-            const viewKey = showSet ? 'set:' + setState.group + ':' + setState.page : page + (page === 1 ? ':' + exTab.tab : page === 2 ? ':' + liveSt.tab : '');
+            const viewKey = hub || (showSet ? 'set:' + setState.group + ':' + setState.page : page + (page === 1 ? ':' + exTab.tab : page === 2 ? ':' + liveSt.tab : ''));
             const activeView=viewKey+'|'+settings.get('playLayout');
             cost.page=debugPage;
             cost.kind=!lastFrameView?'startup':activeView!==lastFrameView?'transition':'steady';
@@ -1949,7 +2001,8 @@ async function startApplication(ctx,debug) {
                     }
                 } else if (showSet) drawSettingsPage(cv, t);
                 else {
-                    if(page===supportIndex()){
+                    if(hub)drawHub(cv,t);
+                    else if(page===supportIndex()){
                         const width=side?Math.max(1600,side.W-side.w):1600;
                         if(side)cv.xf(side.s,side.w*side.s,side.oy);
                         Support.draw(cv,support.snapshot(supportInput()),{reports,width,top:G.TOP+10,bottom:side?side.bottom:G.BOTTOM,
@@ -2014,9 +2067,9 @@ async function startApplication(ctx,debug) {
             return !blank;
         }
 
-        ui.onClick('BTN_PAGE', () => { showSet=false; page = (page + 1) % pageCount(); return render(); });
-        ui.onClick('BTN_PREV', () => { showSet=false; page = (page + pageCount() - 1) % pageCount(); return render(); });
-        ctx.onTab((i) => { reports.close(); showSet = false; page = i; return render(); });
+        ui.onClick('BTN_PAGE',()=>navigate(names[(destination()+1)%names.length]));
+        ui.onClick('BTN_PREV',()=>navigate(names[(destination()+names.length-1)%names.length]));
+        ctx.onTab(navigate);
         // every screen refresh (60 fps) with the GPU renderer; 10 fps in software (PNG frames)
         ctx.loop('MAIN', 10, render, { gpuFps: 30 });     // (30 fps on the GPU renderer: smooth, half the work of 60)
         onSetting((k) => {
