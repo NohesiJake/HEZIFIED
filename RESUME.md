@@ -1,12 +1,14 @@
 # HEZIFIED DEV06 local engineering
 
+Resume on the integration branch. The cleanup is frozen at 7e9c993, the automatic recording correction at 6aaf782, reviewed support exports at 8ea3e92 and the six destinations at a3dbd15. See [gauge setup and parked checks](docs/DEV06.md#independent-gauge-layouts) and [support privacy](docs/DEV06-SUPPORT.md). The supervised candidate remains offline. Retain all earlier checkpoints, deliberate display enablement and the release gates.
+
 The recording and performance work is checkpointed at `34355a6`. The separate [channel cleanup](docs/DEV06-CHANNELS.md) retains 38 features and retires 29 outputs. Verify the [source and recording limits](docs/DEV06-POWERTRAIN.md) before comparing captures. Check the independent pressure fields, shared fallback replies and recording cadence on both software head units. Open the logger from a cold start and from different pages. Let held fields qualify before recording and verify that each file keeps its original columns. Keep 0.5.4-DEV06 on the integration branch, with uploads and distribution disabled.
 
 The [performance and recording pass](docs/DEV06.md#recording-first-scheduling) starts at `5fa3e17`. Compare the selected log with display-only demand disabled and with each display visible. Optional mixture refreshes can pause under contention. Preserve the frozen recording columns and [pedal identity](docs/DEV06-POWERTRAIN.md#pedal-and-throttle-plate) when moving files. This is an offline engineering candidate. Supervised verification and release approval are outstanding.
 
 The follow-up to 23f6689 pins pedal sources, validates multi-field fallback support and shares the dashboard mixture refresh. See [follow-up checks](docs/DEV06.md#follow-up-to-23f6689).
 
-Continue offline on `local/054-dev06-integration` from the preserved platform pages at `36014fa`. Keep the original DEV06 at `2ad8e93a` and the platform branch frozen. See [integration checks and limits](docs/DEV06.md#platform-integration). [Platform pages](docs/DEV06-POWERTRAIN.md) are under Thermals → Powertrain channels. The channel lists and log selection have simulator coverage. Direct vendor feeds and hardware measurements remain unverified. The original DEV06 candidate is unchanged.
+Continue offline on `local/054-dev06-integration` from the preserved platform pages at `36014fa`. Keep the original DEV06 at `2ad8e93a` and the platform branch frozen. See [integration checks and limits](docs/DEV06.md#platform-integration). [Platform pages](docs/DEV06-POWERTRAIN.md) are under Live → Channels. The channel lists and log selection have simulator coverage. Direct vendor feeds and hardware measurements remain unverified. The original DEV06 candidate is unchanged.
 
 The [support menu and optional relay](docs/DEV06-SUPPORT.md) include GitHub QR drafts, private report review, local saving and receipt history. Keep the relay disabled until deployment and verification. Offline tests use simulated providers.
 

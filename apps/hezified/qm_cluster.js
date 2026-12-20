@@ -33,6 +33,7 @@ const {temperatureDelta,inputLabel}=require('./hz_measurements');
  */
 const fs = require('fs');
 const { Canvas } = require('./kit/canvas');
+const Slots = require('./hz_slots');
 const { HudClaim } = require('./kit/hud_claim');
 const ART = require('./qm_art');
 const HEZIFIED = require('./hezified_layout');
@@ -704,7 +705,7 @@ function start(ctx, src) {
     const SPORT = /^(sport|boost)/i;
     const sportLayout = (s) => { const L = settings.get('clusterLayout') || 'auto'; if (L !== 'auto') return L === 'sport'; const m = s && s.driveName; return !!(m && SPORT.test(m)); };
     let lastS = null;
-    const geo = () => { const z = settings.get('clusterSize'); return z === 'panorama' ? (id7 ? WIDE7 : panoramaFor(lastS)) : z === 'big' ? (id7 ? WIDE7 : sportLayout(lastS) ? BIG_M : BIG_N) : z === 'wide' ? (id7 ? WIDE7 : WIDE) : (id7 ? W7 : WIDGET); };
+    const geo = () => { const z = lastS && lastS.compactWidget ? 'compact' : settings.get('clusterSize'); return z === 'panorama' ? (id7 ? WIDE7 : panoramaFor(lastS)) : z === 'big' ? (id7 ? WIDE7 : sportLayout(lastS) ? BIG_M : BIG_N) : z === 'wide' ? (id7 ? WIDE7 : WIDE) : (id7 ? W7 : WIDGET); };
     // (the QM cluster theme on iDrive 7, qm_theme7.js: on the panel, over the middle column)
     let themeOn = false, known8 = !!(ctx.ui && ctx.ui.id8 === true);
     const popT = () => (themeOn ? 'panel' : id7 ? 'map' : 'popup');
@@ -737,6 +738,7 @@ function start(ctx, src) {
     const widgetFields = new Set(), hudFields = new Set(), panelFields = new Set();
     function paintWidget(cv,s,fx) {
         widgetFields.clear();
+        if(s.compactWidget)return Slots.compact(cv,s.compactWidget,false,widgetFields);
         drawWidget(cv, Object.assign({},s,{widgetFields}), fx);
     }
     const layerState = {}, targetState = {}, faults = {};
@@ -1721,7 +1723,7 @@ function start(ctx, src) {
         cover();
 
         // boost effects
-        const fxOn = settings.get('boostFx') !== false;
+        const fxOn = !s.compactWidget && settings.get('boostFx') !== false;
         if (isNum(s.boostActual)) {
             if (s.boostActual > (s.boostMax || 37) * 0.45) { fxs.peak = s.boostActual; fxs.peakAt = now; }
             if (fxOn && fxs.peak && now - fxs.peakAt < 600 && s.boostActual < fxs.peak * 0.4) { fxs.psstUntil = now + 900; fxs.peak = 0; }
@@ -1786,7 +1788,7 @@ function start(ctx, src) {
             s.design = settings.get('clusterDesign') || 'hezified';
             if (s.accentFor && /^hez_/.test(s.design)) s.appearanceAccent=s.accentFor(s.design.slice(4));
             o.holdPrefix = s.design === 'hezified' || /^hez_/.test(s.design) ? 'cluster.widget.' : 'cluster.legacy.';
-            const key = [telemetryKey(s), s.design, s.playLayout, s.design === 'race' || s.design === 'hezified' || /^hez_/.test(s.design) ? s.gear : '', s.ghost ? [isNum(s.ghost.delta) ? Math.round(s.ghost.delta * 50) : 'g', fmt(s.ghost.boost, 1)].join(',') : '', fmt(s.boostActual, 1), isNum(s.rpm) ? Math.round(s.rpm / 50) : '', fmt(s.peak, 1), isNum(s.throttle) ? Math.round(s.throttle / 4) : '', Units.get('mixtureUnit')+Units.ratio(s.lambda,s), isNum(s.rpm) && s.rpm >= (s.red || 7000) ? Math.floor(now / 120) % 2 : '', fmt(s.oil, 0), fmt(s.coolant, 0), fmt(s.egs, 0), fmt(s.iat, 0), fmt(s.speed, 0), s.vUnit, rush > 0 ? Math.floor(now / FRAME_MS) : 0, Math.round(rush * 10), psst, s.pUnit, s.tUnit].join('|');
+            const key = s.compactWidget?'compact|'+JSON.stringify(s.compactWidget):[telemetryKey(s), s.design, s.playLayout, s.design === 'race' || s.design === 'hezified' || /^hez_/.test(s.design) ? s.gear : '', s.ghost ? [isNum(s.ghost.delta) ? Math.round(s.ghost.delta * 50) : 'g', fmt(s.ghost.boost, 1)].join(',') : '', fmt(s.boostActual, 1), isNum(s.rpm) ? Math.round(s.rpm / 50) : '', fmt(s.peak, 1), isNum(s.throttle) ? Math.round(s.throttle / 4) : '', Units.get('mixtureUnit')+Units.ratio(s.lambda,s), isNum(s.rpm) && s.rpm >= (s.red || 7000) ? Math.floor(now / 120) % 2 : '', fmt(s.oil, 0), fmt(s.coolant, 0), fmt(s.egs, 0), fmt(s.iat, 0), fmt(s.speed, 0), s.vUnit, rush > 0 ? Math.floor(now / FRAME_MS) : 0, Math.round(rush * 10), psst, s.pUnit, s.tUnit].join('|');
             const wide = geoNow.w >= WIDE.w, big = false;
             const hh = geoNow.h, rows = [];
             for (let y = 0; y < hh; y += 48) rows.push([y, Math.min(hh, y + 48)]);      // (the other looks: even bands)
@@ -1813,9 +1815,10 @@ function start(ctx, src) {
             const flash = Math.floor(now / 100) % 2 === 0;
             if (w.hud === 'test') push(o, 'hud', drawHudTest, 'test', [[0, sz.h]], hg.place);
             else {
-                const key = [telemetryKey(s), s.playLayout, s.ghost && isNum(s.ghost.delta) ? Math.round(s.ghost.delta * 50) : '', opts.logoSize, opts.splash, s.gear, isNum(s.speed) ? Math.round(s.speed) : '', isNum(s.rpm) ? Math.round(s.rpm / 10) : '', fmt(s.boostActual, 1), fmt(s.oil, 0), fmt(s.coolant, 0), fmt(s.egs, 0), isNum(s.rpm) && s.rpm >= s.red ? flash : '', JSON.stringify(opts)].join('|');
+                const key = s.compactHud?'compact|'+JSON.stringify(s.compactHud):[telemetryKey(s), s.playLayout, s.ghost && isNum(s.ghost.delta) ? Math.round(s.ghost.delta * 50) : '', opts.logoSize, opts.splash, s.gear, isNum(s.speed) ? Math.round(s.speed) : '', isNum(s.rpm) ? Math.round(s.rpm / 10) : '', fmt(s.boostActual, 1), fmt(s.oil, 0), fmt(s.coolant, 0), fmt(s.egs, 0), isNum(s.rpm) && s.rpm >= s.red ? flash : '', JSON.stringify(opts)].join('|');
                 push(o, 'hud', (cv) => {
                     hudFields.clear();
+                    if(s.compactHud)return Slots.compact(cv,s.compactHud,true,hudFields);
                     drawHud(cv, Object.assign({},s,{hudFields}), opts, flash);
                 }, key, [[0, 30], [30, sz.h - 30], [sz.h - 30, sz.h]], hg.place);
             }
@@ -1845,7 +1848,7 @@ function start(ctx, src) {
     if (ctx.debug && ctx.debug.attachCluster) ctx.debug.attachCluster(diagnostics);
     timer = setInterval(tick, FRAME_MS);
     if (timer.unref) timer.unref();
-    settings.onChange(safe('settings', (k) => { if (/^hud|^cluster|^boostFx/.test(k)) { out.hud.key = out.widget.key = out.guide.key = ''; } }));
+    settings.onChange(safe('settings', (k) => { if (/^hud|^cluster|^boostFx|^gaugeSlots_/.test(k)) { out.hud.key = out.widget.key = out.guide.key = ''; } }));
     function needs(key) {
         if (!Policy.includes(key) || ended || held() || stalled()) return false;
         const requested=want();
@@ -1855,7 +1858,7 @@ function start(ctx, src) {
         if(requested.widget && targetNow===wTarget() && visible(out.widget,targetNow) && widgetFields.has(key))return true;
         if(requested.guide==='full' && key==='boostActual' && visible(out.guide,id7?'map':'guide'))return true;
         return requested.hud==='on' && out.hud.mode==='on' && visible(out.hud,'hud') &&
-            settings.get(key==='egs'?'hudTemps':'hudBoost')!==false && hudFields.has(key);
+            ((lastS && lastS.compactHud) || settings.get(key==='egs'?'hudTemps':'hudBoost')!==false) && hudFields.has(key);
     }
     return {
         needs, needsLambda:()=>needs('lambda'),

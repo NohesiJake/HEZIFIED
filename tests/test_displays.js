@@ -369,6 +369,11 @@ function testRestoreOpacity() {
         assert(h.app.needsLambda(),name+' visible AFR');
         for(const k of ['boostActual','egs','lpfp'])assert(h.app.needs(k),name+' visible '+k);
         assert(!h.app.needs('hpfp'));
+        h.data.compactWidget=[{id:'egs',label:'Trans oil',text:'--',unit:'',reason:'Waiting'},null,null,null];
+        h.step();assert(h.app.needs('egs')&&!h.app.needs('lpfp')&&!h.app.needsLambda());
+        h.cr.target(name,'parked','stock');h.step();assert(!h.app.needs('egs'));
+        h.cr.target(name,'shown','us');h.step();assert(h.app.needs('egs'));
+        h.data.compactWidget=null;
         h.data.pro={dashAux:'hpfp'};h.step();
         assert(!h.app.needs('lpfp') && h.app.needs('hpfp'));
         h.data.pro={dashAux:'gearbox'};h.step();
@@ -1019,6 +1024,16 @@ function testSubscriptionEvidence() {
     }
 }
 function testLifecycle() {
+    for(const targets of ['map:1088x480 hud:800x480','widget:2240x896 hud:353x203']){
+        const h=harness({hud:'on'},targets);
+        h.data.compactHud=[{id:'lambda',label:'AFR EQ',text:'14.70',unit:''},null];
+        h.step();assert(!h.app.needsLambda());
+        h.cr.target('hud','parked','stock');h.step();assert(!h.app.needsLambda());
+        h.cr.target('hud','shown','us');h.step();assert(h.app.needsLambda());
+        h.cr.emit('target','hud','suspended','stock','priority');h.step();
+        assert(!h.app.needsLambda()&&!claims[claims.length-1]);
+        h.stop();
+    }
     assert.equal(cluster.panoramaFor({driveName:'Sport'}).w,840);
     assert.equal(cluster.panoramaFor({driveName:'Comfort'}).w,1140);
     assert.equal(cluster.panoramaFor({}).w,840);

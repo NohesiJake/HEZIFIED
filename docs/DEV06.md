@@ -2,6 +2,20 @@
 
 Base `0e13270`. Source and synthetic head-unit evidence only. The manifest now identifies 0.5.4-DEV06. Dependencies, setting keys, diagnostic identifiers, request limits and release channels are unchanged. The [channel cleanup](DEV06-CHANNELS.md) after `34355a6` appends qualified gauge choices and updates the defaults for new installations and resets. It preserves saved choices.
 
+## Independent gauge layouts
+
+The six destinations are Dash, Live, Record, Exhaust, Diagnostics and Settings. Reopen Live, Record or Diagnostics to choose another tool. Live contains the two reference catalogs. Recording and pull analysis are under Record. Faults, Sensors, System health and Report a problem are under Diagnostics. The seven everyday settings groups share existing preferences with Advanced. Health and Advanced are shortcuts.
+
+When parked, open **Settings → Gauge layouts**. Select Head unit, Cluster or HUD, choose a position and then a reading. Use Move / swap followed by the destination, or Clear for an empty position. The head unit offers seven pages of six positions. The cluster offers four positions and a temperature preset. HUD allows one or two scalar readings. Switching surfaces or cancelling drops the draft. Save writes only the selected surface. Choose Use original design and save to return to its original layout. The original head-unit designs and their profiles remain available. Layout choices are stored per device separately from those profiles.
+
+A saved slot reserves a position even if its input is unavailable. The editor explains missing inputs. The six unqualified fields stay blank. Turbo speed and wastegate position remain labeled models. HEZIFIED does not infer ethanol from the fuel mix calculator, hardware selection or a tune. AFR EQ uses the existing gasoline-equivalent scale. The displayed slot set shares the existing diagnostic timer, three-slot rotation, background checks and recording priorities. A saturated recording can interrupt optional gauges.
+
+Saving a layout never enables a display. Under **Settings → Cluster & HUD**, enable the desired output separately for the session. For a compact ID7 map widget use the normal BMW panel. A deliberately selected full-panel design takes priority. On ID8 check the BMW widget menu. Use the HUD settings to turn it off. Factory priorities, parked states, release, retry and restart consent remain in force.
+
+### Offline and parked limits
+
+The software fixtures cover selection, cancellation, provider expiry, the compact rectangles and priority transitions. Confirm real visibility, warning space, restoration and Standard / Reduced HUD behavior while parked on each head unit. Confirm actual boost with a measured ambient reference and the EGS oil source. Long provider interruptions can still end auto capture at two seconds. Do not raise engine speed to test auto recording while parked. The original guarded fault scanner does not distinguish a successful empty engine OBD reply from an engine timeout in saved results. The display therefore marks that coverage unconfirmed. Treat silent and refused units as unknown.
+
 ## Recording-first scheduling
 
 This pass supersedes the earlier dashboard age policy below. A recording uses the selected columns fixed at start. To record mixture, choose **+ LAMBDA** before starting when a qualified source is available. There is no automatic selection. A ratio is stored as lambda. The AFR display uses a gasoline-equivalent scale of 14.7.

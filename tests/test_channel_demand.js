@@ -129,6 +129,21 @@ async function check(platform){
         speed(50);assert(!allowed());dwell();speed(null);assert(!allowed());dwell();
         stop(true);assert(!allowed());stop(false);assert(!allowed());dwell();
 
+        // Only an explicitly saved, visible page spends layout slots. No
+        // pressure, fuel or mixture read belongs to an empty position.
+        {
+            const custom=Array(42).fill('');
+            custom[0]='lambda';custom[6]='hpfp';custom[7]='timing';
+            app.settings.set('gaugeSlots_head','v1:'+custom.join(','));
+            await tab(0);
+            const first=await many(4);
+            assert(first.includes('lambda')&&!first.includes('hpfp')&&!first.includes('timing'),first.join());
+            await click('slots.right');
+            const second=await many(6);
+            assert(second.includes('hpfp')&&second.includes('timing')&&!second.includes('lambda'),second.join());
+            assert(!second.includes('boostTarget')&&!second.includes('ethanol'));
+            app.settings.set('gaugeSlots_head','');await view();
+        }
         // No reactivation of the retired transmission signal. Only EGS
         // responses can drive temperature, even when an old payload exists.
         assert(!handlers.basicDataSet);

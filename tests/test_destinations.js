@@ -58,6 +58,26 @@ async function test(){
         await tap('powertrain.back');assert(find('powertrain.open'));
         display._openTab(2);await frame();await tap('nav.5');
         display._openTab(5);await frame('settings');assert(find('set.advanced'));
+        const prefs=app.settings,prior=['playLayout','hud','clusterWidget','logChannels'].map(k=>prefs.get(k));
+        await tap('set.slots','editor');await tap('slots.cluster');await tap('slots.temperatures','preset');
+        await tap('slots.save');assert.equal(prefs.get('gaugeSlots_cluster'),'v1:oil,coolant,oilPressure,egs');
+        await tap('set.slots');await tap('slots.hud');await tap('slots.pick.rpm');await tap('slots.cancel');
+        assert(!prefs.get('gaugeSlots_hud'));
+        await tap('set.slots');await tap('slots.hud');await tap('slots.pick.rpm');await tap('slots.pos1');
+        await tap('slots.pick.boostActual');await tap('slots.move');await tap('slots.pos0');await tap('slots.save');
+        assert.equal(prefs.get('gaugeSlots_hud'),'v1:boostActual,rpm');
+        await tap('set.slots');await tap('slots.pick.rpm');await tap('slots.pos1');await tap('slots.pick.speed');
+        await tap('slots.clear');await tap('slots.next');await tap('slots.pick.pedal');await tap('slots.save','custom');
+        assert(find('slots.right'));await tap('slots.right');assert(find('slots.left'));await tap('slots.original');
+        assert(!find('slots.left'));
+        assert.deepEqual(['playLayout','hud','clusterWidget','logChannels'].map(k=>prefs.get(k)),prior);
+        assert.equal(prefs.get('gaugeSlots_cluster'),'v1:oil,coolant,oilPressure,egs');
+        assert.equal(prefs.get('gaugeSlots_hud'),'v1:boostActual,rpm');
+        const restored=new prefs.constructor(app.spec.settings);
+        for(const place of ['cluster','head','hud']){
+            const key='gaugeSlots_'+place;
+            assert.equal(restored.get(key),prefs.get(key),'persist '+place);
+        }
         assert.equal(app.settings.get('page'),'thermal');
         assert.equal(attempts,0);
         console.log(platform+' destinations, controller, touch, settings, paused faults, catalog and consent cancellation passed.');

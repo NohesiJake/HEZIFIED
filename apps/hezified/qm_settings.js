@@ -307,9 +307,12 @@ function cards(ui, groupShown, probe, simple) {
     if (group==='Diagnostics' && advancedView(ui) && ui.powertrain) {
         for(const r of Powertrain.rows)if(!ui.powertrain.allows(r.id))
             out.push({kind:'diag',label:r.label,value:'No supported sample this session'});
-        for(const label of ['Ethanol by controller','Oil pressure','Cylinder corrections / knock',
-            'Fuel pressure targets','Port injection','Auxiliary sensors','8HP clutch and slip'])
-            out.push({kind:'diag',label,value:'No qualified source or calibration'});
+        const slots=require('./hz_slots');
+        for(const id of ['ethanol','oilPressure','knock','batteryVoltage','portDuty','cylinderCorrections','boostDelta']){
+            if(id==='ethanol'&&ui.powertrain.options('dashGauge',['ethanol']).includes(id))continue;
+            out.push({kind:'diag',label:slots.titles[id],value:slots.reasons[id]});
+        }
+        out.push({kind:'diag',label:'Pull report',value:'Needs fresh driver pedal at or below 40%. Plate excluded.'});
     }
     if (simple) {
         const rank=c=>keys.indexOf(c.s ? c.s.key : c.key || c.kind);
@@ -349,7 +352,7 @@ function drawSettings(cv, t, G, ui, lay) {
     const simple = !advancedView(ui) && !!SIMPLE[S.group];
     const groups = simple ? Object.keys(SIMPLE).filter(g=>g!=='HUD') :
         SHOWN.filter((g) => g==='Developer & Support' ? !!(ui.debug && ui.debug.info) : cards(ui, g, true).length > 0);
-    if (ui.openHealth) groups.push('System Health');
+    if (ui.openHealth&&!simple) groups.push('System Health');
 
     /* ---- groups ---- */
     // Keep the original controller order. Split long lists into two columns
@@ -374,11 +377,15 @@ function drawSettings(cv, t, G, ui, lay) {
         }, g==='System Health'?'set.health':g==='Developer & Support'?'set.developer':'set.g.' + SHOWN.indexOf(g), 6, 0, null, on);
     });
     const switchLabel=simple?'Advanced':'Simple settings';
-    cv.roundRect(startX+10,modeY,rail-20,46,7,'#193654');
-    cv.text(switchLabel,startX+26,modeY+30,19,GOLD,{font:'bold'});
-    const tip=startX+rail-35;
-    cv.polyline([[tip,modeY+15],[tip+7,modeY+23],[tip,modeY+31]],2,GOLD);
-    target(cv,startX+10,modeY,rail-20,46,()=>{
+    const toggleWidth=simple&&ui.openHealth?126:rail-20;
+    cv.roundRect(startX+10,modeY,toggleWidth,46,7,'#193654');
+    cv.text(switchLabel,startX+22,modeY+30,19,GOLD,{font:'bold'});
+    if(simple&&ui.openHealth){
+        cv.roundRect(startX+144,modeY,96,46,7,'#193654');
+        cv.text('Health',startX+192,modeY+30,18,CREAM,{align:'center',font:'bold'});
+        target(cv,startX+144,modeY,96,46,()=>ui.openHealth('system'),'set.health');
+    }
+    target(cv,startX+10,modeY,toggleWidth,46,()=>{
         if (active(ui) && !SettingsAccess.lock(st)) {
             st.set('advanced',simple,'user');
             delete S.localMenu;
@@ -399,6 +406,12 @@ function drawSettings(cv, t, G, ui, lay) {
         return;
     }
     cv.text(S.group.toUpperCase(), rx + 26, top + 42, 28, CREAM, { font: 'bold', spacing: 0.1 });
+    if(ui.openSlots&&!S.pick&&['Quick settings','Appearance','Cluster','HUD'].includes(S.group)){
+        const x=rx+rw-596;
+        cv.roundRect(x,top+8,218,42,7,'#005da9');
+        cv.text('Gauge layouts',x+109,top+36,19,'#ffffff',{align:'center',font:'bold'});
+        target(cv,x,top+8,218,42,()=>ui.openSlots(S.group==='Cluster'?'cluster':S.group==='HUD'?'hud':'head'),'set.slots');
+    }
     const desc=st.writeFailure?'Changes not saved. Check storage before restarting.':
         st.historyFailure?'History not saved. Check storage before restarting.':
         S.group==='Cluster'||S.group==='HUD'?'For safety, enable output again after each restart.':

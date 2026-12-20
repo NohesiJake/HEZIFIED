@@ -32,6 +32,7 @@ const Timers = require('./hz_timers');
 const Schedule = require('./hz_schedule');
 const { FAST_SAMPLE_MS, driverPedal } = require('./qm_coverage');
 const Powertrain = require('./hz_powertrain');
+const Slots=require('./hz_slots'), SlotEditor=require('./hz_slot_editor');
 const Pressure = require('./hz_pressure');
 const DmeChannels = require('./hz_dme_channels');
 const { Freshness, TTL, readReportedEthanol, failureStatus } = require('./qm_freshness');
@@ -469,6 +470,27 @@ async function startApplication(ctx,debug) {
         link.send = (...args) => isActive() && !stopAllOn ? guardedSend(...args) : Promise.resolve(null);
         const observations=Observations.create(), monitor=Observations.create();
         const channelView = require('./hz_channels').create();
+        let slotEditor=null,headPage=0,originalDash=false;
+        const layouts={};
+        function loadSlots(){
+            for(const place of ['head','cluster','hud'])layouts[place]=Slots.read(settings,place);
+            headPage=0;originalDash=false;
+        }
+        loadSlots();
+        onSetting(key=>{
+            if(typeof key==='string'&&key.indexOf('gaugeSlots_')===0){
+                const place=key.slice(11);
+                if(['head','cluster','hud'].includes(place))layouts[place]=Slots.read(settings,place);
+                if(place==='head'){headPage=0;originalDash=false;}
+            }
+            if(key==='playLayout')originalDash=true;
+        });
+        const headSlots=()=>!originalDash && layouts.head && layouts.head.slice(headPage*6,headPage*6+6);
+        function slotValues(ids,d){
+            const model=ids.some(id=>id==='turboSpeed'||id==='wastegate')?
+                QMLive.estimates(d,{baro:baroEstimated()?null:baro,estimateInput:effectInput(d)}):null;
+            return Slots.snapshot(ids,d,displayUnits(),model);
+        }
         let channelsOpen=false, channelSeen=0, channelVisit=0;
         function recordObservation(key,value,status,at){
             if(value===null)telemetry.fail(key,status,'OBD supported PIDs');
@@ -718,14 +740,26 @@ async function startApplication(ctx,debug) {
             const onLive=visible('live',liveSeen), port=onLive && liveSt.tab==='port';
             const external=key=>Date.now()>=engineSeen && Date.now()-engineSeen<1500 &&
                 clusterOut && clusterOut.needs && clusterOut.needs(key);
+            // Only active, acknowledged compact surfaces participate. The
+            // editor and the reference catalogs have no acquisition authority.
+            const customHead=visible('qm',qmSeen)&&headSlots();
+            const compactIds=()=>[...(layouts.cluster||[]),...(layouts.hud||[])].filter(id=>id&&external(id));
+            const requested=()=>[...new Set([...(customHead||[]),...compactIds()])];
+            const layoutIds=requested(),layoutDemand=Slots.demand(layoutIds);
+            const selectedHead=layouts.head,selectedPage=headPage;
+            const slotsCurrent=()=>!shareState().shared && !(logger&&logger.rec) &&
+                (!customHead || (!showSet && selectedHead===layouts.head && selectedPage===headPage && !originalDash &&
+                    PAGES[page]==='qm' && Date.now()-qmSeen<1500)) &&
+                requested().join(',')===layoutIds.join(',');
             // Preserve the configured pressure basis for alerts, lighting and
             // Turbo models. It is never a fallback for actual boost or its peak.
             const effect=settings.get('ambientBoost')===true || settings.get('cabinMode')==='boost';
-            const warning=visible('qm',qmSeen) || (onLive && !port) || external('boostActual') ||
+            const warning=visible('qm',qmSeen) || layoutIds.some(k=>k==='turboSpeed'||k==='wastegate') || (onLive && !port) || external('boostActual') ||
                 (settings.get('popups')===true && settings.get('popupBoost')!==false);
             const needBoost=(effect || warning) && boostFromDme();
             const engineKeys=needBoost?['boost']:[];
-            const qmKeys = visible('qm', qmSeen) ? engineKeys.concat(['iat','lambda','throttle'].filter(allowed)) : null;
+            const qmKeys = visible('qm', qmSeen) ? engineKeys.concat(['iat','lambda','throttle'].filter(k=>
+                allowed(k)&&(!customHead||k==='iat'||layoutDemand.has(k)))) : null;
             const liveKeys=onLive ? engineKeys.concat(['iat','lambda','throttle','boostCtl'].filter(allowed),
                 ['lpfp','hpfp'].filter(k=>allowed(k) && (port || external(k))),
                 port && ethanolAvailable ? ['ethanol'] : []) : null;
@@ -746,8 +780,10 @@ async function startApplication(ctx,debug) {
                 !(lights && (lights.running || lights.finding)) && !(pulls && pulls.active()) &&
                 !(xmasAt && Date.now()-xmasAt<QMXmas.MS);
             const previewIds=()=>Powertrain.acceptsIdentity(powertrainIdentity())?logger.saved():[];
+            const slotMonitor=!logging&&!onSensors&&!monitoring()&&layoutDemand.has('monitor')&&
+                Powertrain.acceptsIdentity(powertrainIdentity())&&slotsCurrent();
             const monitorKeys=logging ? (logger.rec?logger.channels():previewIds()).filter(k=>Powertrain.observations.has(k)) :
-                monitoring() ? channelView.monitorKeys() : [];
+                monitoring() ? channelView.monitorKeys() : slotMonitor ? layoutIds.filter(id=>Slots.observed.includes(id)) : [];
             const monitorDue=monitorKeys.length && monitorReady();
             if(logging && monitorDue)singles.unshift('monitor');
             const selectedPair=logging && !pulling && dmeReady() && allowed('boostCtl') &&
@@ -849,8 +885,29 @@ async function startApplication(ctx,debug) {
                     ethanol:true, pressure:true, allowed,
                     fuelRound:(pollFuel.n || 0)+1, egs:!!egsDemand
                 };
+                if(customHead){
+                    // Keep the alert inputs. Only the visible page may demand
+                    // optional gauges. A file always retains its selected order.
+                    dashSchedule.pressure=layoutDemand.has('hpfp')||layoutDemand.has('lpfp');
+                    dashSchedule.ethanol=layoutDemand.has('ethanol');
+                    dashSchedule.allowed=k=>allowed(k)&&layoutDemand.has(k);
+                }
                 fast = Schedule.select(dashBase,dashSchedule);
                 pollFuel.dashRound = (pollFuel.dashRound || 0) + 1;
+            }
+            // Rotate custom choices through the existing three slots.
+            // Recording, preview, pulling, sharing and diagnostic pages win.
+            const slotRound=(customHead||(!qmKeys&&layoutDemand.size))&&!logging&&!sharing&&
+                !onSensors&&!onLive&&!onFuelPage&&monitorReady()&&slotsCurrent();
+            if(slotRound){
+                const picks=['lambda','iat','throttle','timing','hpfp','lpfp','ethanol','oil','misfire','monitor']
+                    .filter(k=>(layoutDemand.has(k)||(customHead&&['iat','oil'].includes(k))||
+                        (k==='lambda'&&externalMixture()))&&(k==='monitor'?monitorDue:allowed(k)));
+                const pair=layoutDemand.has('boostCtl')&&allowed('boostCtl');
+                const phase=pollFuel.slotRound||0;
+                pollFuel.slotRound=phase+1;
+                const keys=Schedule.logRound(picks,pair,phase);
+                fast=engineKeys.concat(keys);
             }
             // One mixture acquisition serves a frozen CSV column, the visible
             // center display and acknowledged external readouts. Recheck the
@@ -859,7 +916,7 @@ async function startApplication(ctx,debug) {
             const recordedLambda=!!recording && singles.includes('lambda');
             const centerMixture=()=>recording && recording===logger.rec && !showSet &&
                 Schedule.centerMixture(PAGES[page],Date.now(),{
-                    qm:qmSeen, fuel:fuelSeen,
+                    qm:customHead&&!customHead.includes('lambda')?null:qmSeen, fuel:fuelSeen,
                     live:liveSt.tab!=='port' || settings.get('portInjection')!=='fitted' ? liveSeen:null,
                     sensors:onSensors && Sensors.visibleKeys(sensorState.page).some(k=>k==='lambda' || k==='lambdaCmd') ? sensorSeen:null,
                     thermal:channelsOpen && channelView.needsLambda() ? channelSeen:null
@@ -895,9 +952,9 @@ async function startApplication(ctx,debug) {
             // samples. Keep the bank reads together and never move display-only
             // work ahead of a selected column.
             if(dashRecording && recordedLambda)fast=Schedule.recordedOrder(fast,engineKeys.length);
-            if (!logging && monitorDue && (fast || now < backgroundDue) && Schedule.spare(fast || []))
+            if (!logging && !slotRound && monitorDue && (fast || now < backgroundDue) && Schedule.spare(fast || []))
                 fast=(fast || []).concat('monitor');
-            if(displayRound){
+            if(displayRound&&!slotRound){
                 // A visible widget can keep the slow timer asleep indefinitely.
                 // Share its unused slots with the oldest due background checks.
                 const free=Schedule.spare(fast)-(reserveEgs?1:0);
@@ -933,6 +990,12 @@ async function startApplication(ctx,debug) {
                     let earlyMixture=false;
                     for (const k of keys) {
                         if (!currentRound()) break;
+                        if(slotRound&&(!slotsCurrent()||!monitorReady()))break;
+                        if(slotRound&&fuelTry[k]!=null){
+                            // These background checks never need a full-rate slot.
+                            const interval=k==='misfire'||k==='oil'?5000:k==='ethanol'?3000:0;
+                            if(interval&&Date.now()-fuelTry[k]<interval)continue;
+                        }
                         if(k==='egs' && previewEgs && !currentEgs())continue;
                         const previewOnly=extras.includes(k) || (rotatePreview && k==='lambda');
                         if(previewOnly && !previewField(k))continue;
@@ -973,7 +1036,7 @@ async function startApplication(ctx,debug) {
                             const current=()=>currentRound() && monitorReady() && (logging ?
                                 (logger.rec || (!showSet && PAGES[page]==='logger' && Date.now()-loggerSeen<1500)) &&
                                     monitorKeys.every(id=>previewIds().includes(id)) :
-                                monitoring() && !logger.rec);
+                                slotMonitor?slotsCurrent():monitoring() && !logger.rec);
                             await monitor.step(rd,monitorKeys,token+'/'+pressureSession,current,
                                 recordObservation,()=>telemetry.clock());
                             continue;
@@ -1030,7 +1093,7 @@ async function startApplication(ctx,debug) {
                     }
                     // Keep existing channels, logger and gearbox reads ahead of
                     // any qualified additions. A pressure pair needs two slots.
-                    if(qmKeys && fast && !logging && !sharing && !pulling && channels.refresh()){
+                    if(qmKeys && !customHead && fast && !logging && !sharing && !pulling && channels.refresh()){
                         const current=()=>currentRound() && dmeReady() && !showSet && PAGES[page]==='qm' &&
                             Date.now()>=qmSeen && Date.now()-qmSeen<1500 &&
                             !(logger && logger.rec) && !(pulls && pulls.active()) &&
@@ -1139,7 +1202,8 @@ async function startApplication(ctx,debug) {
         function navigate(route){
             reports.close();
             channelVisit++;sensorVisit++;
-            hub=null;showSet=false;channelsOpen=false;
+            hub=null;showSet=false;channelsOpen=false;slotEditor=null;
+            if(route==='Dash')originalDash=false;
             setState.trial=null;setState.pick=null;setState.clusterDetails=false;
             healthPage=null;profilePage=null;studioPage=null;unitPage=null;
             if(route==='Settings'){showSet=true;setState.group='Quick settings';setState.page=0;}
@@ -1210,9 +1274,7 @@ async function startApplication(ctx,debug) {
             // with the rail the kit shows no header (app.json "header": false); its tabs come back over the settings
             G.frame(cv, t, TAB_NAMES(), destination(), [!isActive() && { text: 'INACTIVE' }, shareState().shared && { text: 'OBD SHARED' }]);
             const tabCount = TAB_NAMES().length, compact = !side && tabCount > 6, sh = shareState().shared;
-            // Nine standard pages (ten with Fuel mix) fill the compact header.
-            // Keep every tab and badge legible; the dashboard itself has its
-            // HEZIFIED mark and the side rail keeps its logo interaction.
+            // Leave room for status badges beside the six destinations.
             if (!cv.chrome && !(compact && (sh || tabCount >= 9))) QM.drawBrand(cv, t, 1576 - (!isActive() ? 138 : 0) - (sh ? 168 : 0), G, compact);
         }
 
@@ -1284,6 +1346,23 @@ async function startApplication(ctx,debug) {
             const selected=trial||settings.get('playLayout');
             if(!trial) qmSeen = Date.now();
             if (!trial) kickFuel();
+            const ids=!trial&&headSlots();
+            if(ids){
+                const width=side?Math.max(1600,side.W-side.w):1600, position=headPage;
+                if(side)cv.xf(side.s,side.w*side.s,side.oy);
+                const warning=require('./hezified_layout').warning(Object.assign({},d,{
+                    oilWarn:settings.get('oilWarn'),coolantWarn:settings.get('coolantWarn'),
+                    iatWarn:settings.get('iatWarn'),gearboxWarn:settings.get('gearboxWarn'),red:engine.redline()
+                }));
+                SlotEditor.dashboard(cv,slotValues(ids,d),{
+                    top:G.TOP,width,bottom:side?side.bottom:G.BOTTOM,off:side?side.w-side.mL:0,
+                    page:position,pages:Slots.pages(layouts.head),warning,
+                    valid:()=>!closed&&!showSet&&page===0&&!originalDash&&position===headPage,
+                    turn:step=>{headPage+=step;},original:()=>{originalDash=true;},refresh:render
+                });
+                if(side)cv.xf();
+                return;
+            }
             const pk = trial ? {} : peak;
             ["boostActual", "torque"].forEach((k) => raise(pk, k, d[k]));
             const pu = Units.get('pressUnit',settings), bm = BOOST_MAX[settings.get('boostMax')] || BOOST_MAX['2.55'];
@@ -1470,7 +1549,22 @@ async function startApplication(ctx,debug) {
         }
         let healthPage = null, initializedAt = 0, recoveredAt = 0, healthCache = null;
         const Health = require('./hz_health');
+        const canDesign=()=>!closed&&!stopAllOn&&!(ctx.panic&&ctx.panic.on)&&
+            !require('./hz_settings_access').lock(settings)&&
+            (!isActive()||(standing()&&live.speed===0&&bad.speed===undefined));
         function settingsContent(cv,t,ui,lay) {
+            if(slotEditor){
+                const draft=slotEditor;
+                return SlotEditor.draw(cv,draft,{
+                    settings,top:G.TOP,bottom:lay.bottom,width:lay.W,off:lay.offX||0,
+                    current:()=>!closed&&showSet&&slotEditor===draft,
+                    edit:canDesign,read:ids=>slotValues(ids,data()),refresh:render,
+                    close:(saved,place)=>{
+                        slotEditor=null;
+                        if(saved&&place==='head'){showSet=false;page=0;originalDash=false;}
+                    }
+                });
+            }
             if(unitPage){
                 const state=unitPage;
                 return require('./hz_unit_page').draw(cv,state,ui,Object.assign({top:G.TOP},lay),render,
@@ -1510,11 +1604,12 @@ async function startApplication(ctx,debug) {
                 retryCluster:()=>isActive() && clusterOut ? clusterOut.retry() : 'HEZIFIED inactive',
                 splits,setUnits:profiles.setUnits,
                 openUnits:()=>{if(showSet){unitPage={times:false,step:0};return render();}},
+                openSlots:place=>{if(showSet&&!closed){slotEditor=SlotEditor.open(settings,place);return render();}},
                 openStudio:()=>{if(showSet&&presentationEdit()){studioPage=Designer.open(settings);return render();}},
                 studioPreview,saveDesign:profiles.saveDesign,
                 openProfiles:()=>{profilePage={index:0};return render();},
                 openHealth: tab=>{ healthPage={tab,offset:0}; return render(); },
-                previewDashboard: () => { showSet = false; page = 0; return render(); }, logger, ambient, cabin: cabin ? { snapshot:()=>cabin, status: () => cabin.status(), lookAgain: () => cabin.lookAgain() } : null, cluster: () => (clusterOut && clusterOut.health ? clusterOut.health() : null), wheel: () => (wheelView ? wheelView() : null), running: () => !isActive() ? { apps: [], tools: [], unavailable: true } : require('./qm_running').scan(), obd: () => (shareState().shared ? 'OBD shared with another tool' : ''), stopAll: () => (ctx.panic && ctx.panic.on ? 'ON (from ' + (ctx.panic.by === ctx.spec.id ? 'HEZIFIED' : ctx.panic.by) + '): press again to resume' : ''), openKit: () => { if (ctx.display && ctx.display.openSettings) ctx.display.openSettings(); } };
+                previewDashboard: () => { originalDash=true;showSet = false; page = 0; return render(); }, logger, ambient, cabin: cabin ? { snapshot:()=>cabin, status: () => cabin.status(), lookAgain: () => cabin.lookAgain() } : null, cluster: () => (clusterOut && clusterOut.health ? clusterOut.health() : null), wheel: () => (wheelView ? wheelView() : null), running: () => !isActive() ? { apps: [], tools: [], unavailable: true } : require('./qm_running').scan(), obd: () => (shareState().shared ? 'OBD shared with another tool' : ''), stopAll: () => (ctx.panic && ctx.panic.on ? 'ON (from ' + (ctx.panic.by === ctx.spec.id ? 'HEZIFIED' : ctx.panic.by) + '): press again to resume' : ''), openKit: () => { if (ctx.display && ctx.display.openSettings) ctx.display.openSettings(); } };
             if (!side) {
                 settingsContent(cv,t,ui,{W:1600,bottom:G.BOTTOM});
                 return;
@@ -1957,7 +2052,7 @@ async function startApplication(ctx,debug) {
             QMGlass.setLayout(settings.get('playLayout'));
             const t = ctx.theme(), d = data();
             const cv = ctx.canvas(W, H).clear(t.bg);
-            if (!showSet) { healthPage = null; profilePage = null; studioPage=null;unitPage=null; }
+            if (!showSet) { slotEditor=null; healthPage = null; profilePage = null; studioPage=null;unitPage=null; }
             if (page!==-1 || showSet)hub=null;
             if (!hub && !(page >= 0 && page < pageCount())) page = 0;
             const surface=cv.place||{};
@@ -2098,6 +2193,8 @@ async function startApplication(ctx,debug) {
                 const d = data(), pu = Units.get('pressUnit',settings), bm = BOOST_MAX[settings.get('boostMax')] || BOOST_MAX['2.55'];
                 const gr = gearText(d), pedal=driverPedal(d);
                 return Object.assign({}, visualState(d,true), ClusterDiag.selector(d,gr), {
+                    compactWidget:layouts.cluster?slotValues(layouts.cluster,d):null,
+                    compactHud:layouts.hud?slotValues(layouts.hud,d):null,
                     proFor:name=>Pro.settings(settings,name),
                     lpfp:d.lpfp,hpfp:d.hpfp,timing:d.timing,
                     proTorque:TQ(d.torque),torqueU:tqU(),torqueMax:tqScale().max,
