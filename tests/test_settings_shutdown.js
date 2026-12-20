@@ -71,9 +71,19 @@ async function check(){
             assert(ctx.lifecycle && (live?ready:app.handlers.BTN_PAGE),errors.join('\n')||'startup incomplete '+i);
             settings.memoryOnly=true;
             await app.loopFn();
-            // One display observer, one engine observer, nine app observers.
-            // The interactive stub also wires up the settings sheet.
-            assert.equal(settings.listeners.length,11+Number(live)+1);
+            // One display observer, one engine observer, ten app observers
+            // (including the three-surface layout listener), optional sheet
+            // and the unrelated early observer. Check the new owner directly.
+            assert.equal(settings.listeners.length,12+Number(live)+1);
+            const slots=require(path.join(stage,'source/javascript/hz_slots'));
+            const read=slots.read;
+            let slotReads=0;
+            slots.read=(store,place)=>{
+                if(store===settings&&place==='hud')slotReads++;
+                return read(store,place);
+            };
+            settings.set('gaugeSlots_hud','v1:oil,egs','user');
+            assert.equal(slotReads,1,'exactly one layout listener');
             const offLate=settings.onChange(()=>late++);
             const count=early;
             settings.set('playLayout','twinpro','user');
@@ -83,6 +93,9 @@ async function check(){
             await delay(5);
             assert.equal(Module._load,loader);
             assert.equal(settings.listeners.length,2,'remove only owned observers');
+            settings.set('gaugeSlots_hud','v1:coolant,','user');
+            slots.read=read;
+            assert.equal(slotReads,1,'no layout listener after shutdown');
             const before=[early,late];
             settings.set('playLayout','apex','user');
             assert.deepEqual([early,late],before.map(v=>v+1),'foreign observers must survive');
