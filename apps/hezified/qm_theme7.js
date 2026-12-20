@@ -155,7 +155,7 @@ function drawCentre(cv, s, flash) {
         seg(cv, gx + i * (sw + g), 186, sw, 18, shift ? (flash ? RED : [70, 20, 24, 255]) : i < lit ? col : TRACK);
     }
     // boost: the value big, the unit, the bar to the limit, the peak
-    const max = s.boostMax || 37, b = s.boost, hot = isNum(b) && b > max * 0.89;
+    const max = s.boostMax || 37, b = s.boostActual, hot = isNum(b) && b > max * 0.89;
     cv.text('BOOST', 40, 248, 16, DIM, { font: 'bold', spacing: 0.3 });
     const bw = cv.text(isNum(b) ? b.toFixed(1) : '--', 36, 340, 96, hot ? RED : GOLD, { font: 'num' });
     cv.text((s.pUnit || 'psi').toUpperCase(), 36 + bw + 8, 340, 22, CREAM, { font: 'bold' });
@@ -180,7 +180,7 @@ function drawCentre(cv, s, flash) {
 function drawBottom(cv, s) {
     cv.clear([0, 0, 0, 0]);
     const T = (c) => (isNum(c) ? (s.T ? s.T(c) : c) : null), u = s.tUnit || '°C';
-    const items = [['OIL', s.oil, 60, 125], ['COOLANT', s.coolant, 60, 113], ['GEARBOX', s.gearbox, 40, 120], ['INTAKE', s.iat, -99, 60]];
+    const items = [['OIL', s.oil, 60, 125], ['COOLANT', s.coolant, 60, 113], ['EGS OIL', s.egs, 40, 120], ['INTAKE', s.iat, -99, 60]];
     const cw = cv.w / items.length;
     items.forEach(([n, v, cold, hot], i) => {
         const x = i * cw + 40;
@@ -345,7 +345,7 @@ function bigTile(cv, align, label, val, unit, col, detail) {
     detail.forEach((d, i) => cv.text(d[0], x, 228 + i * 26, 16, d[1] || DIM, { align: al, font: 'bold', spacing: 0.15 }));
 }
 function drawMBoost(cv, s) {
-    const max = s.boostMax || 37, b = s.boost, hot = isNum(b) && b > max * 0.89;
+    const max = s.boostMax || 37, b = s.boostActual, hot = isNum(b) && b > max * 0.89;
     bigTile(cv, 'right', 'BOOST', isNum(b) ? b.toFixed(1) : '--', (s.pUnit || 'psi').toUpperCase(), hot ? RED : CREAM, [['PEAK ' + fmt(s.peak, 1)], ['']]);
 }
 function drawMLambda(cv, s) {
@@ -356,7 +356,7 @@ function drawMLambda(cv, s) {
 function drawSide(cv, s, side) {
     cv.clear([0, 0, 0, 0]);
     const L = side === 'left', T = (c) => (isNum(c) ? (s.T ? s.T(c) : c) : null), u = s.tUnit || '°C';
-    const items = L ? [['OIL', s.oil, 40, 140, 125, 60], ['COOLANT', s.coolant, 40, 130, 113, 60]] : [['GEARBOX', s.gearbox, 20, 140, 120, 40], ['INTAKE AIR', s.iat, -10, 80, 60, -99]];
+    const items = L ? [['OIL', s.oil, 40, 140, 125, 60], ['COOLANT', s.coolant, 40, 130, 113, 60]] : [['EGS OIL', s.egs, 20, 140, 120, 40], ['INTAKE AIR', s.iat, -10, 80, 60, -99]];
     items.forEach(([n, v, lo, hi, hot, cold], i) => {
         const y = i * 220, al = L ? 'left' : 'right', x = L ? 20 : cv.w - 20;
         const col = !isNum(v) ? CREAM : v >= hot ? RED : v < cold ? BLUE : CREAM;
@@ -480,13 +480,13 @@ function drawRaceSide(cv, s, side) {
     const rows = L
         ? [['AMBIENT', isNum(s.ambient) ? String(Math.round(T(s.ambient))) : '--', u, false],
             ['INTAKE', isNum(s.iat) ? String(Math.round(T(s.iat))) : '--', u, isNum(s.iat) && s.iat >= 60],
-            ['BOOST', isNum(s.boost) ? s.boost.toFixed(1) : '--', (s.pUnit || 'psi').toUpperCase(), isNum(s.boost) && s.boost > max * 0.89],
+            ['BOOST', isNum(s.boostActual) ? s.boostActual.toFixed(1) : '--', (s.pUnit || 'psi').toUpperCase(), isNum(s.boostActual) && s.boostActual > max * 0.89],
             ['TORQUE', isNum(s.torque) ? String(Math.round(s.torque)) : '--', 'NM', false],
             [Units.compactMixture(), Units.ratio(s.lambda,s), '', isNum(s.lambda) && (s.lambda < 0.75 || s.lambda > 1.15)]]
         : [[inputLabel(s), isNum(s.throttle) ? String(Math.round(s.throttle)) : '--', '%', false],
             ['WATER', isNum(s.coolant) ? String(Math.round(T(s.coolant))) : '--', u, isNum(s.coolant) && s.coolant >= 113],
             ['OIL T', isNum(s.oil) ? String(Math.round(T(s.oil))) : '--', u, isNum(s.oil) && s.oil >= 125],
-            ['GEARBOX', isNum(s.gearbox) ? String(Math.round(T(s.gearbox))) : '--', u, isNum(s.gearbox) && s.gearbox >= 120],
+            ['EGS OIL', isNum(s.egs) ? String(Math.round(T(s.egs))) : '--', u, isNum(s.egs) && s.egs >= 120],
             ['PEAK', fmt(s.peak, 1), (s.pUnit || 'psi').toUpperCase(), false]];
     const dxAt = (r, y) => { const dy = y - cy; return r > Math.abs(dy) ? Math.sqrt(r * r - dy * dy) : 0; };
     const edge = (r, y) => (L ? cx - dxAt(r, y) : cx + dxAt(r, y));

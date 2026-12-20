@@ -4,10 +4,10 @@ const assert=require('assert').strict;
 const {draw,layouts,d,o,load}=require('../tools/telemetry_gallery');
 const T=load('hz_telemetry'), Pro=load('hz_pro'), Studio=load('hz_studio');
 const Hold=load('qm_hold'), {Recorder}=load('kit/record');
-const maxima={oil:160,coolant:140,iat:100,gearbox:150};
+const maxima={oil:160,coolant:140,iat:100,egs:150};
 assert.deepEqual(T.thermalMax,maxima);
-const thermal={oil:80,coolant:35,iat:20,gearbox:105};
-const colors=['oil','coolant','iat','gearbox'];
+const thermal={oil:80,coolant:35,iat:20,egs:105};
+const colors=['oil','coolant','iat','egs'];
 const us={...o,peakPower:520,peakTorque:514};
 const metric={...o,pU:'bar',pDec:2,T:n=>n,P:n=>n,V:n=>n,tU:'°C',vU:'km/h',boostMax:2.55,
     powerU:'kW',torqueU:'Nm',power:368,torque:660,peakPower:388,peakTorque:697};
@@ -68,16 +68,17 @@ for(const id of ['ID7','ID8'])for(const face of layouts)for(const opts of [us,me
         colors.forEach((k,i)=>approx(levels[i],thermal[k]/maxima[k],name+' '+k));
     }
     if(peakFaces.includes(face)){
-        for(const [k,u] of [['peakPower','powerU'],['peakTorque','torqueU']])
+        assert(!labels.some(v=>/\b(POWER|HP|kW)\b/.test(v)));
+        for(const [k,u] of [['peakTorque','torqueU']])
             assert(labels.some(s=>s.startsWith('PEAK ')&&s.endsWith(opts[k]+' '+opts[u])),name+' '+k);
-        if(face!=='apex')assert.equal(ticks.length,2,name+' retains both ticks');
+        if(face!=='apex')assert.equal(ticks.length,1,name+' retains torque tick');
         const peaks=(input,patch)=>measured(id,face,input,{...opts,...patch}).labels
             .filter(s=>/^PEAK .+ (?:HP|lb-ft|kW|Nm)$/.test(s));
         for(const invalid of [null,NaN,-1,Infinity])
             assert.deepEqual(peaks(data,{peakPower:invalid,peakTorque:invalid}),[],name);
         const stale={status:'STALE',ageMs:2e4};
         assert.deepEqual(peaks({...data,freshness:{...data.freshness,powerPct:stale,torque:stale}},{}),[],name);
-        assert.equal(peaks(data,{peakPower:0,peakTorque:0}).filter(v=>/ 0 /.test(v)).length,2,name+' zero peak');
+        assert.equal(peaks(data,{peakPower:0,peakTorque:0}).filter(v=>/ 0 /.test(v)).length,1,name+' zero peak');
         assert.equal(peaks(data,{peakPower:null}).length,1,name+' one available');
     }
 }

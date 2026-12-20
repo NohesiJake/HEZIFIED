@@ -1,4 +1,5 @@
 'use strict';
+const Policy=require('./hz_channel_policy');
 // Queensland Motorsport secondary-page rails and themes. Active dashboard
 // renderers and touch handlers are exported from hezified_layout.
 const QM_GOLD = {
@@ -39,8 +40,12 @@ function label(cv, s, x, y, c) { return cv.text(s, x, y, 18, c || DIM, { font: '
 
 // Secondary-page rail history.
 const hist = {};
-function sample(k, v) {
-    const h = hist[k] || (hist[k] = { t: 0, v: [] });
+function resetRails() {
+    for(const k of Object.keys(hist))delete hist[k];
+}
+function sample(k, v, source) {
+    if(!hist[k] || hist[k].source!==source)hist[k]={t:0,v:[],source};
+    const h = hist[k];
     const now = Date.now(), dt = now - h.t;
     if (dt >= 0 && dt < 250) return h.v;            // (a clock set back: sample on, don't wait for it)
     h.t = now; h.v.push(v == null ? null : v); if (h.v.length > 60) h.v.shift();
@@ -102,12 +107,14 @@ function drawRails(cv, t, d, o) {
         const gap = 14, n = items.length, th = (h - 16 - gap * (n - 1)) / n;
         items.forEach((it, i) => tile(cv, G, x, top + 8 + i * (th + gap), w, th, it));
     };
-    const b = o.P(d.boost), max = o.boostMax;
+    const b = o.P(d.boostActual), max = o.boostMax;
+    const source=key=>d.freshness && d.freshness[key] && d.freshness[key].source;
+    const boostHistory=()=>sample('rail.boostActual', b, o.pU+'/'+source('boostActual'));
     if (mL >= 180 && !o.side) {
         bg(0, mL);
-        const gr = o.gearText(d);
+        const gr = Policy.reported(o.gearText(d));
         stack(20, mL - 40, [
-            { label: 'BOOST', value: G.isNum(b) ? G.fmt(b, o.pDec) : '--', unit: o.pU, colour: G.isNum(b) && b >= max * 0.85 ? RED : GOLD, hist: sample('rail.boost', b) },
+            { label: 'BOOST', value: G.isNum(b) ? G.fmt(b, o.pDec) : '--', unit: o.pU, colour: G.isNum(b) && b >= max * 0.85 ? RED : GOLD, hist: boostHistory() },
             { label: 'RPM', value: G.isNum(d.rpm) ? G.fmt(Math.round(d.rpm / 10) * 10, 0) : '--', unit: '', colour: G.isNum(d.rpm) && d.rpm >= o.red ? RED : CREAM, hist: sample('rail.rpm', d.rpm) },
             { label: 'GEAR', value: gr ? String(gr.num || gr.letter) : '-', unit: '', colour: GOLD, hist: [] },
         ]);
@@ -115,18 +122,19 @@ function drawRails(cv, t, d, o) {
     if (mR >= minR) {
         const x = W - mR;
         bg(x, mR);
-        const gb = G.isNum(d.gearbox) ? d.gearbox : d.egs, temp = (name, v, warn) => ({
+        const temp = (name, v, warn, key) => ({
             label: name, value: G.isNum(v) ? G.fmt(o.T(v), 0) : '--', unit: o.tU, colour: G.isNum(v) && v >= warn ? RED : CREAM,
             state: !G.isNum(v) ? 'NO DATA' : v >= warn ? 'HOT' : v < 50 ? 'COLD' : 'OK', stateColour: !G.isNum(v) ? DIM : v >= warn ? RED : v < 50 ? '#5aa9ff' : GREEN,
-            hist: sample('rail.' + name, v),
+            hist: sample('rail.' + name, v, source(key)),
         });
-        const items = [temp('OIL', d.oil, 120), temp('COOLANT', d.coolant, 110), temp('GEARBOX', gb, 115)];
+        const items = [temp('OIL', d.oil, 120, 'oil'), temp('COOLANT', d.coolant, 110, 'coolant'), temp('EGS OIL', d.egs, 115, 'egs')];
         if (o.side) {     // beside the page menu: boost too, the room's narrow and tall
-            items.unshift({ label: 'BOOST', value: G.isNum(b) ? G.fmt(b, o.pDec) : '--', unit: o.pU, colour: G.isNum(b) && b >= max * 0.85 ? RED : GOLD, hist: sample('rail.boost', b) });
+            items.unshift({ label: 'BOOST', value: G.isNum(b) ? G.fmt(b, o.pDec) : '--', unit: o.pU, colour: G.isNum(b) && b >= max * 0.85 ? RED : GOLD, hist: boostHistory() });
             stack(x + 10, mR - 20, items);
         } else stack(x + 20, mR - 40, items);
     }
     cv.xf();
+    return mR >= minR;
 }
 
-module.exports = Object.assign({registerTheme, drawRails, QM_GOLD, QM_MSPORT}, require("./hezified_layout"));
+module.exports = Object.assign({registerTheme, drawRails, resetRails, QM_GOLD, QM_MSPORT}, require("./hezified_layout"));

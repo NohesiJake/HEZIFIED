@@ -14,7 +14,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hezified-data-'));
 let count = 0;
 function fixture(values) {
     const data = Object.assign({
-        rpm: 2500, speed: 70, throttle: 100, boost: 1.2, boostTarget: 1.2, lambda: 0.82,
+        rpm: 2500, speed: 70, throttle: 100, boostActual: 1.2, boostTarget: 1.2, lambda: 0.82,
         iat: 30, timing: 12, hpfp: 200, lpfp: 5.5, oil: 95, coolant: 90,
         loadTarget: 150, loadActual: 150, gearMode: 'M',
     }, values);
@@ -23,7 +23,12 @@ function fixture(values) {
         return m;
     }, {});
     // Matched, synthetic comparison site for the positive-control analyses.
-    for(const key of ['boost','boostTarget'])data.freshness[key].pressure={location:'fixture',reference:'gauge'};
+    delete data.freshness.boost;
+    for(const [key,did] of [['boostActual','580B'],['boostTarget','4AB0']]){
+        const pressure=require('../apps/hezified/hz_pressure').describe(key,{did},base,true);
+        pressure.location='fixture';
+        data.freshness[key]={status:'VALID',ageMs:0,source:pressure.source,pressure};
+    }
     return data;
 }
 function rows(change) {
@@ -50,6 +55,7 @@ function feed(p, changes, start, step) {
     return p.report();
 }
 function remove(d, key) {
+    if(key==='boost')key='boostActual';
     delete d[key]; d.freshness[key] = { status: 'UNAVAILABLE', ageMs: null };
 }
 function only(d, keys) {
@@ -91,12 +97,13 @@ try {
         assert(result.coverage.missing.includes(key), key);
         assert.strictEqual(feed(coach().p, change, base).grade, null, key);
     });
-    ['boostTarget', 'loadTarget', 'loadActual', 'oil'].forEach((key) => {
+    assert(rows().every(row=>row[13]===null && row[14]===null && !row[15].loadActual && !row[15].loadTarget));
+    ['boostTarget', 'oil'].forEach((key) => {
         assert.strictEqual(analyse(rows((d) => remove(d, key))).verdict, 'PARTIAL DATA', key);
     });
     const stale = rows((d, i) => {
-        d.freshness.boost = { status: 'STALE', ageMs: i + 800 };
-        d.boost = null;      // Runtime has already masked its value.
+        d.freshness.boostActual = { status: 'STALE', ageMs: i + 800 };
+        d.boostActual = null;      // Runtime has already masked its value.
         d.freshness.lambda = { status: 'VALID', ageMs: 1000 };
     });
     const staleResult = analyse(stale);
@@ -149,11 +156,11 @@ try {
     assert(low.findings.some((f) => /Low-pressure fuel/.test(f.title)));
     const monitor = analyse(rows((d) => { remove(d, 'timing'); d.lpfp = 4; }));
     assert.strictEqual(monitor.verdict, 'MONITOR');
-    const check = analyse(rows((d) => { remove(d, 'lambda'); d.boost = 0.7; }));
+    const check = analyse(rows((d) => { remove(d, 'lambda'); d.boostActual = 0.7; }));
     assert.strictEqual(check.verdict, 'CHECK');
     assert(!analyse(rows((d) => { d.lambda = 0.82; remove(d, 'boost'); })).findings.some((f) => f.sev === 'ok' && /LAMBDA|AFR/.test(f.title)));
 
-    const mixed=rows(d=>{d.boost=0.5;d.freshness.boostTarget.pressure.location='unknown';});
+    const mixed=rows(d=>{d.boostActual=0.5;d.freshness.boostTarget.pressure.location='unknown';});
     const unqualified=analyse(mixed);
     assert.equal(unqualified.stats.boostErr,undefined);
     assert(unqualified.rows.every(row=>row[6]===null));
@@ -183,6 +190,27 @@ try {
     assert.strictEqual(shiftWord(2999, 0, 7000, 7000), null);
     assert.strictEqual(shiftWord(6500, 0, null, null), null);
 
+    // A number is insufficient when the snapshot contradicts it.
+    for(const fields of [{gearEstimated:true},{gear:3},{gear:2},{gear:4},{stage:'P'},{stage:'R'},{stage:'N'}]){
+        const {p}=coach(), d=fixture(fields);
+        if(d.gear!==3 && d.gear!=null)d.freshness.gear={status:'VALID',source:'Vehicle signal',ageMs:0};
+        p.feed(d,3,base);assert(!p.active(),JSON.stringify(fields));
+    }
+    for(const change of [{status:'STALE'},{ageMs:-1},{ageMs:2000},{source:'Estimated'},{source:'Unknown'}]){
+        const {p}=coach(),d=fixture({gear:3});
+        d.freshness.gear={status:'VALID',source:'Vehicle signal',ageMs:0};
+        p.feed(d,3,base);assert(p.active());
+        Object.assign(d.freshness.gear,change);
+        p.feed(d,3,base+100);assert(!p.active());assert(!p.call());
+    }
+    {
+        const {p}=coach(), d=fixture({gearGuess:3});
+        p.feed(d,null,base);assert(!p.active());
+        const row=Q.sample(d,base);
+        assert.equal(row[13],null);assert.equal(row[14],null);
+        d.boost=3;d.boostFes=2;d.boostDme=1;d.boostActual=null;
+        assert.equal(Q.sample(d,base+100)[Q.INDEX.boost],null);
+    }
     function upshift(opts) {
         const run = coach(), p = run.p, opt = { red: 7000, cold: opts.cold == null ? 7000 : opts.cold };
         const top = opts.top || 6600;
@@ -252,13 +280,13 @@ try {
     }
     logger.stop();
     const csv = fs.readFileSync(filename, 'utf8').trim().split('\n').map((s) => s.split(','));
-    assert.deepStrictEqual(csv[0], ['t_iso', 't_ms', 'rpm', 'boost_bar', 'lambda', 'timing_deg', 'hpfp_bar', 'lpfp_bar', 'ethanol_pct', 'mark']);
-    assert.strictEqual(csv[1][3], '1.235');
-    assert.strictEqual(csv[1][4], '');
-    assert.strictEqual(csv[1][6], '199.9');
-    assert.strictEqual(csv[1][7], '5.46');
-    assert.strictEqual(csv[1][8], '44.3');
-    assert.strictEqual(csv[2][8], '');
+    assert.deepStrictEqual(csv[0], ['t_iso', 't_ms', 'rpm', 'lambda', 'timing_deg', 'hpfp_bar', 'lpfp_bar', 'ethanol_pct', 'mark']);
+    assert.strictEqual(csv[1][3], '');
+    assert.strictEqual(csv[1][5], '199.9');
+    assert.strictEqual(csv[1][6], '5.46');
+    assert.strictEqual(csv[1][7], '44.3');
+    assert.strictEqual(csv[2][7], '');
+    assert.strictEqual(cfg.logChannels,'rpm,boost,lambda,hpfp,lpfp,timing,ethanol');
     cfg.logQuality='on';
     const first=fs.readFileSync(filename);
     for(let n=0;n<12;n++){

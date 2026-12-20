@@ -115,7 +115,7 @@ async function capture(page,ms,include,on){
     while(Date.now()-run.start<25000){
         await poll();
         if(calls.includes('lambda'))reads++;
-        const used=calls.filter(k=>!['baro','boost','boost2','egs'].includes(k)).length;
+        const used=calls.filter(k=>!['baro','boost','egs'].includes(k)).length;
         assert(used<=(page===0?8:3),'over budget '+calls);
     }
     assert.equal(logger.rec.ch,ch);
@@ -145,6 +145,8 @@ async function capture(page,ms,include,on){
         assert(stamps.size>=3,k+' starved');
         if(k==='lambda'){
             assert(stamps.size<=reads+1,'at most one carry-in sample');
+            if(ms===100 && (page===3 || page===4))assert(filled/rows.length>=.55,
+                'lambda skipped after a 700 ms opportunity on '+page+' '+filled+'/'+rows.length);
             if(page===0)assert(filled/rows.length>=({25:.75,100:.53,250:.47})[ms],
                 'lambda coverage at '+ms+' ms '+filled+'/'+rows.length);
         }
@@ -156,6 +158,9 @@ async function main(){
         app.start();
         for(let i=0;i<80&&!app.handlers.BTN_PAGE;i++)await new Promise(r=>setTimeout(r,50));
         assert(app.handlers.BTN_PAGE);
+        await tab(0);
+        for(let i=0;i<8;i++)await poll();
+        assert.equal(source.data(false).egs,fixture.egs,'EGS first observed on a using page');
         await tab(4);
         for(let i=0;i<18;i++)await poll();
         for(const ms of [25,100,250]){
@@ -168,6 +173,20 @@ async function main(){
                 await capture(page,ms,true,true);
             }
         }
+        // A saturated first dashboard round can outlast its 1.5 s UI
+        // heartbeat. Loss of that heartbeat does not undo a missed slot.
+        delay=25;visible=false;await tab(4);
+        for(let n=0;n<4;n++)await poll();
+        assert.equal(source.data(false).lambda,fixture.lambda);
+        await tab(5);
+        app.settings.set('logChannels','boostActual,boostTarget,timing,hpfp,egs,iat');
+        logger.start(false);assert(logger.rec);await tab(0);
+        delay=400;
+        await poll();
+        assert(calls.length*delay>=1500 && !calls.includes('lambda'));
+        clock.advance(3000);assert.equal(source.data(false).lambda,null);
+        assert(source.data(false).mixturePaused,'missed center-only request must pause');
+        logger.stop();assert(!source.data(false).mixturePaused);
         // A hidden/parked display and a shared link must not borrow recorder slots.
         delay=25;visible=true;await tab(5);
         app.settings.set('logChannels','boostActual,boostTarget,iat,timing,hpfp,egs');

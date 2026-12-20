@@ -11,20 +11,19 @@ const style=load('qm_mstyle'),fonts=load('qm_fontswap'),dash=load('qm_dash'),the
 style.install(G);style.enable(true);fonts.install();fonts.enable(true);dash.registerTheme(themes);
 try {load('qm_hold').setOn(true);} catch(error){if(error.code!=='MODULE_NOT_FOUND')throw error;}
 const theme=themes.theme('qm_msport'), layouts=['phantom','apex','velocity','stealth','circuit'];
-if(process.argv[5]==='all')layouts.push('drag','twin','trace');
+if(process.argv[5]==='all')layouts.push('drag','twin','trace','twinpro','racepro','vector','halo');
 const profiles=['custom','daily','performance','track','diagnostics'];
 const rec=new Recorder(1600,520),cv=new Canvas(1600,520);
 const elapsed=[];
-const d={rpm:6500,speed:160.934,gear:4,gearMode:'M',boost:1.93,boostTarget:2,oil:102,
-    coolant:90,iat:29,gearbox:80,lambda:.82,throttle:100,gLat:.27,gLong:.31,brakeOn:false,awd:'_4WD_ALTERNATIV'};
+const d={rpm:6500,speed:160.934,gear:4,gearMode:'M',boostActual:1.93,boostTarget:2,oil:102,
+    coolant:90,iat:29,egs:80,lambda:.82,throttle:100,lpfp:5.4,hpfp:160,torque:660};
 const o={G,P:n=>n==null?null:n*14.5037738,T:n=>n==null?null:n*1.8+32,V:n=>n==null?null:n/1.609344,
     pU:'psi',pDec:1,tU:'°F',vU:'mph',red:7200,max:8000,boostMax:37,gearText:x=>({letter:'M',num:String(x.gear),est:false}),
-    peakBoost:2.07,xd:{rear:70,nm:204},demo:true,torque:487,torqueU:'lb-ft',torqueMax:665,peakTorque:514,
-    power:493,powerU:'hp',powerMax:600,peakPower:520,peakG:.79,full:false,
-    gaugeChoice:'gearbox',shiftIndicator:'segments',displayProfile:'custom'};
+    peakBoost:2.07,demo:true,torque:487,torqueU:'lb-ft',torqueMax:665,peakTorque:514,
+    full:false,gaugeChoice:'egs',shiftIndicator:'segments',displayProfile:'custom'};
 function draw(i) {
     d.rpm=1200+(i*53)%6700;d.speed=20+(i*.7)%180;
-    d.boost=i%61===0?null:Math.max(0,(d.rpm-2000)/3000);
+    d.boostActual=i%61===0?null:Math.max(0,(d.rpm-2000)/3000);
     const layout=layouts[Math.floor(i/12)%layouts.length], profile=profiles[Math.floor(i/60)%5];
     o.playLayout=layout;o.displayProfile=profile;
     o.tU=i%120<60?'°F':'°C';o.T=o.tU==='°F'?n=>n==null?null:n*1.8+32:n=>n;

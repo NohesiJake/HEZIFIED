@@ -101,7 +101,8 @@ for(const [platform,W,H] of [['ID7',1300,450],['ID8',1600,600]]){
     const alarms=instruments.presentation(settings,'twinpro');
     assert.equal(alarms[sensor+'Warn'],Number(raw));
     for(const offset of [-.01,0,.01]){
-     const reading=pro.reading({...alarms,[sensor]:Number(raw)+offset,T:c=>U.convert(c,'tempUnit'),tUnit:u},{},sensor);
+     const key=sensor==='gearbox'?'egs':sensor;
+                    const reading=pro.reading({...alarms,[key]:Number(raw)+offset,T:c=>U.convert(c,'tempUnit'),tUnit:u},{},key);
      assert.equal(reading.hot,offset>=0);assert.equal(reading.unit,u);
     }
     picks++;

@@ -169,15 +169,18 @@ function reportAndTrace() {
     for(const broken of [grid.slice(1),new Array(37),...[[null],[grid[0].slice(1)],[Array(37).fill(1)]].map(x=>x.concat(grid.slice(1)))])
         qr.draw(canvas,broken,0,0,225);
     const sample = load('hz_instruments').history();
-    const read = (time, key='rpm', seconds=12) => sample({rpm:0,boost:1},time,key,seconds,false);
+    const read = (time, key='rpm', seconds=12) => sample({rpm:0,boostActual:1},time,key,seconds,false);
     read(0);
     assert.deepEqual(read(300).samples,[[0,0],[300,0]]);
     assert.deepEqual(read(601).samples.slice(-2),[[600,null],[601,0]]);
     assert.equal(read(1351).samples.length,6);
     assert.deepEqual(read(2102).samples,[[2102,0]]);
     const fallback = read(2227,'__proto__',6);
-    assert.equal(fallback.window,8000);
-    assert.deepEqual(fallback.samples,[[2227,1]]);
+    assert.equal(fallback.window,0);
+    assert(fallback.retired);
+    assert.deepEqual(fallback.samples,[]);
+    assert.deepEqual(read(2227,'boostActual',6).samples,[[2227,1]]);
+    assert.deepEqual(read(2227,'boost',6).samples,[]);
     for (const seconds of [4,8,12]) {
         let out;
         for (let t=0;t<=13000;t+=125) out=read(t,'rpm',seconds);

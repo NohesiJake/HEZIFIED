@@ -1,4 +1,5 @@
 'use strict';
+const ChannelPolicy=require('./hz_channel_policy');
 const SettingsAccess=require('./hz_settings_access');
 const Units=require('./hz_units');
 const Powertrain=require('./hz_powertrain');
@@ -152,15 +153,6 @@ function needText(c) {
     const want = [].concat(c.s.when[c.pre.key])[0], o = (c.pre.options || []).find((q) => q[0] === want);
     return 'Needs ' + c.pre.label + ': ' + (o ? o[1] : want === true ? 'On' : String(want));
 }
-/** previous value of a choice / number setting (the kit only has next: cycle) */
-function prev(settings, s) {
-    if (s.type === 'bool') return settings.set(s.key, !settings.get(s.key), 'user');
-    const list = s.type === 'choice' ? s.options.map((o) => o[0]) : (s.steps || []);
-    if (!list.length) return;
-    const i = list.indexOf(settings.get(s.key));
-    settings.set(s.key, list[(i - 1 + list.length) % list.length], 'user');
-}
-
 /** The cards of a group: settings, plus the logger's channels (Datalogger) and the kit's own list (System). */
 function cards(ui, groupShown, probe, simple) {
     const st = ui.settings, out = [], quick = groupShown === 'Quick settings';
@@ -169,7 +161,7 @@ function cards(ui, groupShown, probe, simple) {
     const keys = simple ? SIMPLE[groupShown] : quick ? QUICK : null;
     const schema = keys ? keys.map(k => (st.schema || []).find(x => x.key === k)).filter(Boolean) : (st.schema || []);
     schema.forEach((s) => {
-        if (s.key==='advanced') return; // available from the rail in every group
+        if (!ChannelPolicy.activeSetting(s.key) || s.key==='advanced') return; // available from the rail in every group
         if (simple) {
             if (quick && s.key==='clusterDesign' && platform==='ID7') return;
             if (s.key==='clusterTheme7' && platform!=='ID7') return;
@@ -647,7 +639,7 @@ function drawSettings(cv, t, G, ui, lay) {
         let val = settingText(st,s,rawValue,true);
         if (((/^dashGauge/.test(s.key) && !PRO.isPro(st.get('playLayout'))) || s.key === 'shiftIndicator') && st.get('displayProfile') && st.get('displayProfile') !== 'custom') val += ' · Custom';
         if (s.key === 'displayProfile') {
-            const summaries = { daily: 'Gearbox / dots', performance: 'Boost target / split', track: 'Intake / segments', diagnostics: Units.name()+' / segments' };
+            const summaries = { daily: 'EGS oil / dots', performance: 'Boost target / split', track: 'Intake / segments', diagnostics: Units.name()+' / segments' };
             const profile = st.get(s.key);
             if (Object.prototype.hasOwnProperty.call(summaries, profile)) val += ' · ' + summaries[profile];
         }
@@ -666,6 +658,7 @@ function drawSettings(cv, t, G, ui, lay) {
 // Cards and picker rows share one conversion. Keep the schema key and
 // value (including string choices) untouched when the user taps a row.
 function settingText(st,s,v,current) {
+    if(!ChannelPolicy.choice(s.key,v))return 'Retired · choose a reading';
     const option=s.type==='choice' && s.options.find(o=>o[0]===v);
     const fallback=current && typeof st.display==='function' ? String(st.display(s.key)) :
         option ? option[1] : s.type==='number' && typeof st.numberText==='function' ?
@@ -674,7 +667,7 @@ function settingText(st,s,v,current) {
 }
 function valuesOf(st, s, catalog) {
     const raw=s.type==='choice'?s.options.map(o=>o[0]):s.steps||[];
-    const ids=catalog?catalog.options(s.key,raw):raw;
+    const ids=catalog?catalog.options(s.key,raw):ChannelPolicy.options(s.key,raw);
     return ids.map(v=>[v,settingText(st,s,v,false)]);
 }
 function layoutThumbnail(cv, name, x, y) {
@@ -718,7 +711,7 @@ function layoutThumbnail(cv, name, x, y) {
 
 function drawPicker(cv, ui, rx, top, rw, bot) {
     const st = ui.settings, S = ui.state, s = (st.schema || []).find((q) => q.key === S.pick);
-    if (!s || PRESENTATION.has(s.key) && !canEditPresentation(ui)) { S.pick = null; return; }
+    if (!s || !ChannelPolicy.activeSetting(s.key) || PRESENTATION.has(s.key) && !canEditPresentation(ui)) { S.pick = null; return; }
     // cover the cards (their targets were added under it: the picker's come last and the page is redrawn each frame,
     // so the picker is all that shows; taps on the cards below are kept off by drawing nothing else after)
     if (!require('./qm_mglass').glass(cv, rx, top, rw, bot - top, 22)) {
@@ -753,7 +746,7 @@ function drawPicker(cv, ui, rx, top, rw, bot) {
         if (on) cv.polyline([[x + bw - 34, y + bh / 2], [x + bw - 26, y + bh / 2 + 8], [x + bw - 14, y + bh / 2 - 8]], 3, GOLD);
         target(cv, x, y, bw, bh, () => {
             if (!active(ui) || S.pick!==s.key) {S.pick=null;return;}
-            if (ui.powertrain && !ui.powertrain.options(s.key,[v[0]]).length) return;
+            if (!ChannelPolicy.choice(s.key,v[0]) || (ui.powertrain && !ui.powertrain.options(s.key,[v[0]]).length)) return;
             if (s.key==='playLayout' && ui.trial && S.tryMode && canEditPresentation(ui)) {ui.trial(v[0]); return;}
             if (!PRESENTATION.has(s.key) || canEditPresentation(ui)) st.set(s.key, v[0], 'user');
             S.pick = null;

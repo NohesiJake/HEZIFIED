@@ -5,8 +5,8 @@
 //  3. Valid zeros and vacuum are readings, not missing data.
 //  4. Retired G-force never reappears, even when the car still reports acceleration.
 //  5. The twelve faces remain visually distinct and inside a draw-operation budget.
-//  6. Transmission temperature falls back to the EGS value only when the gearbox value is unusable.
-//  7. Retired Pro selectors on disk migrate to gearbox temperature without losing other settings.
+//  6. Transmission temperature always requires fresh, qualified EGS.
+//  7. Legacy aliases are preserved on disk and held out of current readings.
 const assert=require('assert').strict, fs=require('fs'), os=require('os'), path=require('path');
 const {draw,layouts,load,d,o}=require('../tools/telemetry_gallery');
 const H=load('hezified_layout'), T=load('hz_telemetry'), Hold=load('qm_hold'), Pro=load('hz_pro');
@@ -43,34 +43,34 @@ for(const id of ['ID7','ID8'])for(const layout of layouts){
             const rows=[];
             for(let i=0;i<100;i++){
                 now+=20;
-                const noisy={...d,boost:d.boost+(i%2?.03:-.03)+Math.sin(i)*.02,throttle:24+i%3,oil:d.oil+(i%2?.4:-.4)};
+                const noisy={...d,boostActual:d.boostActual+(i%2?.03:-.03)+Math.sin(i)*.02,throttle:24+i%3,oil:d.oil+(i%2?.4:-.4)};
                 rows.push(frame(layout,noisy).labels.filter(v=>/^-?\d+(\.\d+)?%?$/.test(v)&&!/^[0-8]$/.test(v)).join('|'));
             }
             const changes=rows.reduce((n,v,i)=>n+(i&&v!==rows[i-1]?1:0),0);
             assert(changes<=14,layout+' digits changed '+changes+' times in 100 frames');
             // Unavailable data must replace the held digits at once.
             now+=20;
-            const gone=frame(layout,{...d,boost:null,freshness:{...d.freshness,boost:{status:'UNAVAILABLE',ageMs:null}}}).labels;
+            const gone=frame(layout,{...d,boostActual:null,freshness:{...d.freshness,boostActual:{status:'UNAVAILABLE',ageMs:null}}}).labels;
             assert(gone.includes('--'),layout+' held a missing boost');
         }
         Hold.setOn(false);
         const raw=[];
-        for(let i=0;i<30;i++){now+=20;raw.push(frame('phantom',{...d,boost:d.boost+(i%2?.04:-.04)}).labels.join('|'));}
+        for(let i=0;i<30;i++){now+=20;raw.push(frame('phantom',{...d,boostActual:d.boostActual+(i%2?.04:-.04)}).labels.join('|'));}
         assert(raw.reduce((n,v,i)=>n+(i&&v!==raw[i-1]?1:0),0)>=25,'jitter probe must change with the hold off');
     } finally { process.hrtime=realTime; Hold.setOn(false); }
 }
 
 // 2. Gauge accuracy on Phantom. Thermal bars are native Celsius over 160/140/100/150 degrees.
 {
-    const reading={...d,oil:30,coolant:100,iat:20,gearbox:105,boost:1,boostTarget:1.6,
-        freshness:{...d.freshness,oil:valid,coolant:valid,iat:valid,gearbox:valid,boost:valid,boostTarget:valid}};
+    const reading={...d,oil:30,coolant:100,iat:20,egs:105,boostActual:1,boostTarget:1.6,
+        freshness:{...d.freshness,oil:valid,coolant:valid,iat:valid}};
     for(const metric of [false,true]) {
         const opts=metric?{pU:'bar',pDec:2,P:x=>x,T:x=>x,V:x=>x,tU:'°C',vU:'km/h',boostMax:2.55}:{};
         const unknown=frame('phantom',reading,opts);
         assert(!unknown.rects.some(r=>r.w===2&&r.h===12),'unknown site must hide target');
-        const qualified={...valid,pressure:{location:'synthetic',reference:'gauge'}};
+        const qualified=k=>({...d.freshness[k],pressure:{...d.freshness[k].pressure,location:'synthetic'}});
         const {rounded,rects}=frame('phantom',{...reading,freshness:{...reading.freshness,
-            boost:qualified,boostTarget:qualified}},opts);
+            boostActual:qualified('boostActual'),boostTarget:qualified('boostTarget')}},opts);
         const bars=h=>{
             const out=[];
             for(let i=0;i<rounded.length-1;i++){
@@ -91,24 +91,24 @@ for(const id of ['ID7','ID8'])for(const layout of layouts){
         assert(marker&&Math.abs((marker.x+1-track.x)/track.w-targetNative/max)<.01,'target marker position');
     }
     // The ends of the scale do not depend on the reading: empty draws no fill, over range clamps to full.
-    const low=frame('phantom',{...reading,boost:0}).rounded.filter(r=>r.h===6);
+    const low=frame('phantom',{...reading,boostActual:0}).rounded.filter(r=>r.h===6);
     assert.equal(low.length,1,'zero boost draws only the track');
-    const high=frame('phantom',{...reading,boost:3.9}).rounded.filter(r=>r.h===6);
+    const high=frame('phantom',{...reading,boostActual:3.9}).rounded.filter(r=>r.h===6);
     assert(high.length===2&&high[1].w===high[0].w,'over-range boost clamps to the full track');
 }
 
 // 3. Zero, vacuum and normal values are readings.
 {
-    const zero={...d,boost:0,throttle:0,hpfp:0,ethanol:0,oilPressure:0,knock:0,misfire:[0,0],
+    const zero={...d,boostActual:0,throttle:0,hpfp:0,ethanol:0,oilPressure:0,knock:0,misfire:[0,0],
         freshness:{...d.freshness,oilPressure:valid,knock:valid,misfire:valid}};
     const {items}=T.snapshot(zero,o);
-    for(const key of ['boost','throttle','hpfp','ethanol','oilPressure','knock','misfire'])
+    for(const key of ['boostActual','throttle','hpfp','ethanol','oilPressure','knock','misfire'])
         assert(items[key].valid&&items[key].text!=='--',key+' zero treated as missing');
     assert.equal(items.misfire.text,'0');
-    assert.equal(T.snapshot({...zero,boost:-.5,boostTarget:null},o).items.boost.text,'-7.3');
+    assert.equal(T.snapshot({...zero,boostActual:-.5,boostTarget:null},o).items.boostActual.text,'-7.3');
     for(const layout of layouts){
         const labels=frame(layout,zero).labels;
-        for(const key of ['boost','throttle','hpfp','ethanol','oilPressure','knock','misfire'])
+        for(const key of ['boostActual','throttle','hpfp','ethanol','oilPressure','knock','misfire'])
             assert(labels.some(v=>v.includes(items[key].text)),layout+' '+key+' zero');
     }
 }
@@ -145,14 +145,16 @@ for(const id of ['ID7','ID8'])for(const layout of layouts){
 
 // 6. Transmission temperature.
 {
-    const read=(patch,f={})=>T.snapshot({...d,...patch,freshness:{...d.freshness,...f}},o).items.gearbox;
-    assert.equal(read({gearbox:91}).text,'196');
-    assert.equal(read({gearbox:255,egs:80,freshness:undefined},{egs:valid}).text,'176','sentinel gearbox must fall back');
-    assert.equal(read({gearbox:91,egs:80},{gearbox:{status:'STALE',ageMs:20000},egs:valid}).text,'176');
-    assert.equal(read({gearbox:255,egs:255},{egs:valid}).text,'--');
-    assert.equal(read({gearbox:null,egs:null}).text,'--');
-    assert.equal(read({gearbox:0}).text,'32','zero Celsius is a reading');
-    assert(read({gearbox:115}).hot&&!read({gearbox:114}).hot);
+    const read=(patch,f={})=>T.snapshot({...d,...patch,freshness:{...d.freshness,...f}},o).items.egs;
+    for(const gearbox of [91,null,255,0]){
+        assert.equal(read({gearbox,egs:80}).text,'176','EGS independent of vehicle signal');
+        assert.equal(read({gearbox,egs:null}).text,'--');
+        assert.equal(read({gearbox,egs:80},{egs:{...d.freshness.egs,ageMs:15000}}).text,'--');
+        assert.equal(read({gearbox,egs:80},{egs:{...valid,source:'Vehicle signal'}}).text,'--');
+    }
+    assert.equal(read({egs:255}).text,'--');
+    assert.equal(read({egs:0}).text,'32','zero Celsius is a reading');
+    assert(read({egs:115}).hot&&!read({egs:114}).hot);
 }
 
 // 7. Retired selectors on disk.
@@ -174,5 +176,5 @@ for(const id of ['ID7','ID8'])for(const layout of layouts){
             if(!retired.some(s=>s.key===key))assert.deepStrictEqual(hu.settings.get(key),value,'preserved '+key);
     } finally { fs.rmSync(dir,{recursive:true,force:true}); }
 }
-console.log('Dashboard QA passed: digit hold, gauge scales, zeros, G-force absence, distinctness, transmission fallback and retired-selector migration');
+console.log('Dashboard QA passed: digit hold, gauge scales, zeros, G-force absence, distinctness, EGS oil and retired-selector migration');
 process.exit(0);

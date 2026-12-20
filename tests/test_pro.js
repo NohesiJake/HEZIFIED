@@ -11,18 +11,18 @@ const val=k=>fields.find(f=>f.key===k).options.map(q=>q[0]);
 const close=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' vs '+b);
 const sets=load('kit/app-spec.json').settings;
 assert.equal(sets.length,261);
-assert.equal(sets.reduce((n,k)=>n+(k.options||[]).length,0),1768-16*2); // two retired G options in each Pro slot
+assert.equal(sets.reduce((n,k)=>n+(k.options||[]).length,0),1768-16*2+65); // legacy keys retained plus explicit actual/EGS choices
 assert.equal(sim.schema.layouts.length,12);
 assert.deepStrictEqual(sim.schema.layouts.slice(8,10),['twinpro','racepro']);
 assert.deepStrictEqual([performance.rpm,performance.gear,performance.ethanol,performance.throttle],[6500,'4',70,100]);
-close(performance.speed*0.621371192237334,120);close(performance.boost*14.503773773020923,42.5);close(performance.lpfp*14.503773773020923,76);
-const s={playLayout:'racepro',rpm:4100,gear:'3',speed:62,vUnit:'mph',red:7200,boost:12.4,peak:25,boostMax:37,
+close(performance.speed*0.621371192237334,120);close(performance.boostActual*14.503773773020923,42.5);close(performance.lpfp*14.503773773020923,76);
+const s={playLayout:'racepro',rpm:4100,gear:'3',speed:62,vUnit:'mph',red:7200,boostActual:12.4,peak:25,boostMax:37,
     pUnit:'psi',lpfp:76/14.503773773020923,hpfp:200,oil:101.66667,coolant:90,iat:29.44444,T:v=>v*1.8+32,tUnit:'°F',
-    lambda:.82,throttle:68,ethanol:72,timing:12,torque:410,power:211};
+    lambda:.82,throttle:68,ethanol:72,timing:12,torque:410};
 const c=Pro.config(s);
 assert.deepStrictEqual(c.slots.map(k=>Pro.reading(s,c,k).text),['12.4','12.05','72','68','76','194','215','85']);
-close(Pro.reading(s,c,'boost').ratio,12.4/50);
-close(Pro.reading(s,c,'boost').peak,.5);
+close(Pro.reading(s,c,'boostActual').ratio,12.4/50);
+close(Pro.reading(s,c,'boostActual').peak,.5);
 close(Pro.reading(s,c,'throttle').ratio,.68);
 close(Pro.reading(s,c,'ethanol').ratio,.72);
 close(Pro.reading(s,c,'lpfp').ratio,76/14.503773773020923/10);
@@ -30,8 +30,8 @@ assert.equal(Pro.reading(s,c,'hpfp').text,'2901');
 assert.equal(Pro.reading(s,c,'timing').text,'12.0');
 assert.equal(Pro.reading({...s,ethanol:null},c,'ethanol').text,'--');
 assert.equal(Pro.reading({...s,lpfp:null},c,'lpfp').ratio,null);
-assert.equal(Pro.reading({...s,boost:null},c,'boost').peak,null);
-assert.equal(Pro.reading(s,c,'unknown'),null);
+assert.equal(Pro.reading({...s,boostActual:null},c,'boostActual').peak,null);
+assert(Pro.reading(s,c,'unknown').retired);
 for (const k of Pro.slots) assert.deepStrictEqual(val(k),val('dashGauge'));
 for(const layout of ['racepro','twinpro']){
     const defaults=Pro.settings({get:k=>sets.find(f=>f.key===k).default},layout);
@@ -40,8 +40,8 @@ for(const layout of ['racepro','twinpro']){
 for(const p of val('proBoost')){
     for(const u of ['bar','psi','kPa']){
         const boost=u==='bar'?1:u==='psi'?load('hz_units').PSI:100;
-        const test={...s,pUnit:u,boost,pro:{proBoost:p}};
-        close(Pro.reading(test,Pro.config(test),'boost').ratio,load('hz_units').PSI/(+p));
+        const test={...s,pUnit:u,boostActual:boost,pro:{proBoost:p}};
+        close(Pro.reading(test,Pro.config(test),'boostActual').ratio,load('hz_units').PSI/(+p));
     }
 }
 for(const k of ['proRpm','proSpeed'])for(const v of val(k))for(const vUnit of ['mph','km/h']){
@@ -135,7 +135,7 @@ for(const playLayout of ['racepro','twinpro']){
     }
     for(const key of val('dashGauge'))inspect({...s,playLayout,pro:{dashGauge:key,proL2:key,dashAux:key,proR4:key}},600,470);
 }
-const partial=inspect({...s,boost:25});
+const partial=inspect({...s,boostActual:25});
 const active=partial.bars.filter(x=>['#0041f3','#0088ff','#26cfff'].includes(x[1]));
 assert.equal(active.length,6,'half scale lights six of twelve adjacent bars');
 assert(load('kit/record').layerById.size<=8,'face cache grew beyond eight');

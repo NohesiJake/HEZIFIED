@@ -1,5 +1,7 @@
 # HEZIFIED DEV06 local engineering
 
+The recording and performance work is checkpointed at `34355a6`. The separate [channel cleanup](docs/DEV06-CHANNELS.md) retains 38 features and retires 29 outputs. Verify the [source and recording limits](docs/DEV06-POWERTRAIN.md) before comparing captures. Check the independent pressure fields, shared fallback replies and recording cadence on both software head units. Open the logger from a cold start and from different pages. Let held fields qualify before recording and verify that each file keeps its original columns. Keep 0.5.4-DEV06 on the integration branch, with uploads and distribution disabled.
+
 The [performance and recording pass](docs/DEV06.md#recording-first-scheduling) starts at `5fa3e17`. Compare the selected log with display-only demand disabled and with each display visible. Optional mixture refreshes can pause under contention. Preserve the frozen recording columns and [pedal identity](docs/DEV06-POWERTRAIN.md#pedal-and-throttle-plate) when moving files. This is an offline engineering candidate. Supervised verification and release approval are outstanding.
 
 The follow-up to 23f6689 pins pedal sources, validates multi-field fallback support and shares the dashboard mixture refresh. See [follow-up checks](docs/DEV06.md#follow-up-to-23f6689).

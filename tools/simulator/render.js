@@ -4,10 +4,10 @@ const fs = require('fs');
 const path = require('path');
 const layouts = ['phantom','apex','velocity','stealth','circuit','drag','twin','trace','twinpro','racepro','vector','halo'];
 const limits = {
-    rpm:[0,10000,50],speed:[0,360,1],boost:[-1,4.2,.05],boostTarget:[-1,4,.05],
-    oil:[-30,155,1],coolant:[-30,145,1],gearbox:[-30,155,1],iat:[-30,120,1],
+    rpm:[0,10000,50],speed:[0,360,1],boostActual:[-1,4,.05],boostTarget:[-1,4,.05],
+    oil:[-30,155,1],coolant:[-30,145,1],egs:[-30,155,1],iat:[-30,120,1],
     throttle:[0,100,1],lambda:[.55,1.6,.01],ethanol:[0,100,.5],lpfp:[0,15,.1],
-    hpfp:[0,400,2],torque:[0,1300,5],power:[0,900,5]
+    hpfp:[0,400,2],torque:[0,1300,5]
 };
 const statuses = ['normal','missing','stale','disconnected','invalid'];
 // Desktop input only. Rebuild the object from fixed keys and exact six-digit RGB.
@@ -70,7 +70,7 @@ function simulatedOutput(diag, surface, config, data) {
 function syntheticDme(d,fixture) {
     const mode=fixture.dmeState;
     const status=mode==='synthetic'?'VALID':mode==='stale'?'STALE':mode==='missing'?'UNAVAILABLE':'UNSUPPORTED';
-    for(const key of ['oilPressure','knock','knockRetard']){
+    for(const key of ['oilPressure','knock']){
         const value=fixture[key];
         d[key]=(status==='VALID'||status==='STALE')&&Number.isFinite(value)?value:null;
         d.freshness[key]={status:status==='VALID'&&d[key]==null?'UNAVAILABLE':status,
@@ -91,7 +91,8 @@ function create(stage, fixtureFile) {
     const theme=load('kit/themes').theme('qm_msport');
     const fixtures=JSON.parse(fs.readFileSync(fixtureFile,'utf8'));
     const settings=new Map(spec.settings.map(s=>[s.key,s]));
-    const opts=key=>settings.get(key).options;
+    const policy=load('hz_channel_policy');
+    const opts=key=>settings.get(key).options.filter(([value])=>policy.choice(key,value));
     const resolve = name => Object.assign({},fixtures.comparison,
         fixtures[name] && fixtures[name].extends ? resolve(fixtures[name].extends) : {},fixtures[name] || {});
     const finite=(n,f)=>typeof n==='number' && Number.isFinite(n)?f(n):null;
@@ -99,26 +100,26 @@ function create(stage, fixtureFile) {
     function scenario(name) {
         const f=resolve(name);
         return {rpm:f.rpm,speed:finite(f.speedMph,x=>x/0.621371192237334),gear:f.gear?String(f.gear):f.gearMode||'P',
-            boost:bar(f.boostPsi),boostTarget:bar(f.targetPsi),oil:c(f.oilF),coolant:c(f.coolantF),
-            gearbox:c(f.gearboxF),iat:c(f.intakeF),throttle:f.throttle,lambda:f.lambda,ethanol:f.ethanol,
-            lpfp:f.lpfp,hpfp:f.hpfp,torque:finite(f.torqueLbFt,x=>x*1.3558179483314004),power:finite(f.powerHp,x=>x*0.7456998715822702),
-            peakBoost:bar(f.peakPsi),peakPower:finite(f.peakPowerHp,x=>x*0.7456998715822702),
-            peakTorque:finite(f.peakTorqueLbFt,x=>x*1.3558179483314004),brakeOn:!!f.brakeOn};
+            boostActual:bar(f.boostPsi),boostTarget:bar(f.targetPsi),oil:c(f.oilF),coolant:c(f.coolantF),
+            egs:c(f.gearboxF),iat:c(f.intakeF),throttle:f.throttle,lambda:f.lambda,ethanol:f.ethanol,
+            lpfp:f.lpfp,hpfp:f.hpfp,torque:finite(f.torqueLbFt,x=>x*1.3558179483314004),
+            peakBoost:bar(f.peakPsi),
+            peakTorque:finite(f.peakTorqueLbFt,x=>x*1.3558179483314004)};
     }
     const dmeFixtures={
-        'dme-unqualified':'Unqualified · off','dme-set':'SET · −1.5° mean','dme-clr':'CLR · 0.0° mean',
-        'dme-positive':'SET · +1.1° mean','dme-stale':'Stale · 1 second','dme-missing':'Missing'
+        'dme-unqualified':'Unqualified · off','dme-set':'SET','dme-clr':'CLR',
+        'dme-positive':'SET · metric','dme-stale':'Stale · 1 second','dme-missing':'Missing'
     };
     const scenarios={cold:scenario('cold'),idle:scenario('idle'),normal:scenario('normal'),high:scenario('redline'),
         warning:scenario('warning-shift'),recovered:scenario('recovered'),reference:scenario('comparison')};
     scenarios.highBoost=scenario('high-boost');
-    scenarios.performance=Object.assign({}, scenarios.reference,{rpm:6500,gear:'4',speed:120/0.621371192237334,boost:bar(42.5),ethanol:70,lpfp:bar(76),throttle:100});
-    scenarios.approved=Object.assign({}, scenarios.reference,{rpm:4100,gear:'3',speed:62/0.621371192237334,boost:bar(12.4),ethanol:72,lpfp:bar(76),throttle:68,lambda:.82,oil:c(215),coolant:c(194),iat:c(85)});
+    scenarios.performance=Object.assign({}, scenarios.reference,{rpm:6500,gear:'4',speed:120/0.621371192237334,boostActual:bar(42.5),ethanol:70,lpfp:bar(76),throttle:100});
+    scenarios.approved=Object.assign({}, scenarios.reference,{rpm:4100,gear:'3',speed:62/0.621371192237334,boostActual:bar(12.4),ethanol:72,lpfp:bar(76),throttle:68,lambda:.82,oil:c(215),coolant:c(194),iat:c(85)});
     scenarios.shift=Object.assign({}, scenarios.approved,{rpm:7200,gear:'4',speed:117/0.621371192237334});
     // Manual reconstructions of visible readings. Unobserved channels stay empty.
     const parked = {...Object.fromEntries(Object.keys(limits).map(k=>[k,null])),speed:0,gear:'P',throttle:0};
     scenarios.g80={...parked,rpm:0,lambda:1,oil:c(93),coolant:c(93),iat:c(90)};
-    scenarios.x3={...parked,rpm:700,lambda:1.01,boost:bar(-1),lpfp:bar(87),oil:c(183),coolant:c(187),iat:c(79)};
+    scenarios.x3={...parked,rpm:700,lambda:1.01,lpfp:bar(87),oil:c(183),coolant:c(187),iat:c(79)};
     const diag=load('hz_cluster_diag');
     const Pro=load('hz_pro');
     const base=scenarios.reference;
@@ -138,9 +139,9 @@ function create(stage, fixtureFile) {
         const d=Object.fromEntries(Object.keys(limits).map(k=>[k,num(k)]));
         const gear=missing?null:choose(String(Object.prototype.hasOwnProperty.call(raw,'gear')?raw.gear:base.gear),['P','R','N','D','1','2','3','4','5','6','7','8','9','10'],null);
         d.gear=gear && /^\d+$/.test(gear)?Number(gear):null; d.gearMode=gear && d.gear==null?gear:d.gear==null?null:'D';
-        d.brakeOn=missing?null:!!raw.brakeOn; d.awd=missing?null:'_4WD_ALTERNATIV';
-        d.powerCalc=d.power; d.freshness=Object.fromEntries(Object.keys(d).map(k=>[k,{status:d[k]==null?(status==='stale'?'STALE':status==='invalid'?'INVALID':'UNAVAILABLE'):'VALID',
+        d.freshness=Object.fromEntries(Object.keys(d).map(k=>[k,{status:d[k]==null?(status==='stale'?'STALE':status==='invalid'?'INVALID':'UNAVAILABLE'):'VALID',
             ageMs:d[k]==null?(status==='stale'?20000:null):0,source:'Synthetic simulator'}]));
+        require('../synthetic_sources').qualify(load,d);
         if(!missing)syntheticDme(d,resolve(choose(p.dmeFixture,Object.keys(dmeFixtures),'dme-unqualified')));
         // The desktop canvas models a fresh RPM signal only in normal mode.
         // Keep the source and DEMO label explicit. Never ship a simulated
@@ -164,8 +165,8 @@ function create(stage, fixtureFile) {
         const gaugeList=opts('dashGauge'+layout[0].toUpperCase()+layout.slice(1)).map(x=>x[0]);
         const accent=choose(p.accent,opts('appearanceAccent').map(x=>x[0]),'phantom');
         const profile=choose(p.profile,opts('displayProfile').map(x=>x[0]),'custom');
-        const gauge=choose(p.gauge,gaugeList,'gearbox'), aux=choose(p.aux,gaugeList,'off');
-        const channel=choose(p.trace,opts('traceChannel').map(x=>x[0]),'boost');
+        const gauge=choose(p.gauge,gaugeList,'egs'), aux=choose(p.aux,gaugeList,'off');
+        const channel=choose(p.trace,opts('traceChannel').map(x=>x[0]),'boostActual');
         if(input.reset)history=load('hz_instruments').history();
         const graph=history(d,Number(process.hrtime.bigint()/1000000n),channel,8,true);
         const scale=Object.values(units.BOOST_MAX).find(v=>String(v[1])===p.boostScale)||units.BOOST_MAX['2.55'];
@@ -173,10 +174,9 @@ function create(stage, fixtureFile) {
         const options={G,P,T,V,pU:metric?'bar':'psi',pDec:metric?2:1,tU:metric?'°C':'°F',vU:metric?'km/h':'mph',
             red:7200,max:8000,boostMax:scale[metric?0:1],playLayout:layout,
             gearText:x=>x.gear?{letter:'D',num:String(x.gear),est:false}:x.gearMode?{letter:x.gearMode,num:'',est:false}:null,
-            peakBoost:peak('peakBoost',d.boost),xd:missing?null:{rear:70,nm:204},demo:true,torque:finite(d.torque,x=>metric?x:x/1.3558179483314004),
-            torqueU:metric?'Nm':'lb-ft',torqueMax:metric?902:665,power:finite(d.power,x=>metric?x:x/0.7456998715822702),
-            powerU:metric?'kW':'HP',powerMax:metric?447:600,peakTorque:finite(peak('peakTorque',d.torque),x=>metric?x:x/1.3558179483314004),
-            peakPower:finite(peak('peakPower',d.power),x=>metric?x:x/0.7456998715822702),peakG:null,
+            peakBoost:peak('peakBoost',d.boostActual),demo:true,torque:finite(d.torque,x=>metric?x:x/1.3558179483314004),
+            torqueU:metric?'Nm':'lb-ft',torqueMax:metric?902:665,
+            peakTorque:finite(peak('peakTorque',d.torque),x=>metric?x:x/1.3558179483314004),
             full:false,coldLimit:d.oil!=null&&d.oil<50?4500:null,contrast:p.theme==='day'?'day':'night',
             appearanceAccent:accent,displayProfile:profile,gaugeChoice:gauge,auxChoice:aux,
             shiftIndicator:'segments',graph,oilWarn:120,coolantWarn:110,gearboxWarn:115,iatWarn:60,
@@ -201,7 +201,7 @@ function create(stage, fixtureFile) {
             play(rec.words(),cv);return cv;
         }
         const state=Object.assign({},d,options,{design:'hezified',gear,speed:V(d.speed),vUnit:options.vU,tUnit:options.tU,pUnit:options.pU,
-            boost:P(d.boost),boostTarget:P(d.boostTarget),peak:P(options.peakBoost),brake:d.brakeOn});
+            boostActual:P(d.boostActual),boostTarget:P(d.boostTarget),peak:P(options.peakBoost)});
         if(surface==='id7'){
             const cv=new Canvas(1920,720);
             ['left','centre','right'].forEach((part,i)=>{
@@ -223,14 +223,14 @@ function create(stage, fixtureFile) {
     }));
     const proFields=Pro.fields.map(k=>{
         const f=settings.get(k+'Racepro');
-        return {key:k,label:f.label.replace(/^.*?· /,''),options:f.options};
+        return {key:k,label:f.label.replace(/^.*?· /,''),options:opts(f.key)};
     });
     for(const layout of layouts.filter(Pro.isPro))for(const k of Pro.fields.filter(k=>k.startsWith('pro')))
         layoutDefaults[layout][k]=settings.get(k+Pro.suffix(layout)).default;
     for(const layout of layouts.filter(Pro.isPro))layoutDefaults[layout].custom={};
     const studioFields=Studio.fields.map(key=>{
         const f=settings.get(key+'Vector');
-        return {key,label:f.label,options:f.options};
+        return {key,label:f.label,options:opts(f.key)};
     });
     for(const layout of Studio.layouts)for(const k of Studio.fields.filter(k=>!k.startsWith('dash')))
         layoutDefaults[layout][k]=settings.get(k+Studio.suffix(layout)).default;

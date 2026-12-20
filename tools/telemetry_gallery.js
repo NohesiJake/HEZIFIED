@@ -113,7 +113,7 @@ function gallery(out) {
             const {screen,boxes}=draw(id,layout,d,o,true);
             const fields=load('hz_telemetry').snapshot(d,o).items;
             const selected={};
-            for(const k of ['knock','knockRetard','oilPressure']){
+            for(const k of ['knock','oilPressure']){
                 const item=fields[k], idx=boxes.findIndex(b=>b.str===item.label);
                 const value=boxes[idx+1].str===item.unit?boxes[idx+2].str:boxes[idx+1].str;
                 assert(idx>=0 && (value===item.text || value===item.text+item.unit),

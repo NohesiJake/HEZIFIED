@@ -106,7 +106,7 @@ async function test() {
         await tap('design.save');await tap('design.save');
         assert.equal(app.settings.get('playLayout'),'halo');
         assert.equal(JSON.parse(fs.readFileSync(app.settings.file)).playLayout,'halo');
-        assert.equal(app.settings.get('studioCHalo'),'boost');
+        assert.equal(app.settings.get('studioCHalo'),'boostActual');
         assert.equal(app.settings.get('rangeCHalo'),'5');
         assert.equal(app.settings.get('studioShiftHalo'),'progressive');
         assert.equal(app.settings.get('studioToneHalo'),'day');

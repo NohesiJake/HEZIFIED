@@ -1,7 +1,7 @@
 'use strict';
 // Only redistribute approved keys inside the caller's existing timer.
 // One paired key uses two slots. Leave sharing and pull selection untouched.
-const cost = keys => keys.reduce((v,k)=>v+(k==='boostCtl'||k==='load'?2:1),0);
+const cost = keys => keys.reduce((v,k)=>v+(k==='boostCtl'?2:1),0);
 function select(base, ctx) {
     if (ctx.stopped || !ctx.available) return [];
     if (!ctx.dashboard || ctx.shared || ctx.pulling) return base;
@@ -13,7 +13,7 @@ function select(base, ctx) {
         if (ctx.pressure && (n === 1 || n === 5)) { add('lpfp'); add('hpfp'); }
         if (ctx.ethanol && n === 7) add('ethanol');
     }
-    const bank = base.filter(k => k === 'boost' || k === 'boost2');
+    const bank = base.filter(k => k === 'boost');
     // Never displace selected recording channels or exceed Live View's envelope.
     if (ctx.recording) return cost(base)+cost(extra) <= bank.length+8 ? base.concat(extra) : base;
     // Even rounds reserve room for throttle. The spare odd rounds guarantee
@@ -33,7 +33,6 @@ function sensors(visible, round, allowed) {
     add(boost, 'boostCtl', has('boostTarget') || has('boostActual'));
     add(boost, 'lambda', has('lambda'));
     add(boost, 'throttle', has('throttle'));
-    add(charge, 'load', has('loadTarget') || has('loadActual'));
     add(charge, 'timing', has('timing'));
     add(pressure, 'lpfp', has('lpfp'));
     add(pressure, 'hpfp', has('hpfp'));
@@ -48,19 +47,48 @@ function sensors(visible, round, allowed) {
 }
 function spare(keys, dashboardRecording=false){
     // Same combined envelope as select() after its existing dashboard extras.
-    const used=cost(keys.filter(k=>k!=='boost' && k!=='boost2'));
+    const used=cost(keys.filter(k=>k!=='boost'));
     return Math.max(0,(dashboardRecording?8:3)-used);
+}
+// A partial final group can refresh a recorded mixture after the full
+// group. On secondary pages, placing lambda in the first group keeps the
+// next opportunity from landing just *before* the 750 ms age threshold.
+// Latch at the start of a rotation so changing pages cannot skip a
+// selected field. Keep dashboard ordering and observation priority.
+function logPeriod(singles,pair) {
+    const first=pair?1:3;
+    return 1+Math.max(0,Math.ceil((singles.length-first)/3));
+}
+function leadMixture(singles,pair,round,secondary,prior){
+    const tail=singles.length-1;
+    if(!pair || singles[0]!=='iat' || singles[1]!=='lambda' || tail<=3 || tail%3===0)return false;
+    return round%logPeriod(singles,pair)===0 ? secondary : prior;
 }
 // Pack selected single reads around the indivisible boost pair. A full
 // selection must not starve the pair. Engine banks remain in the caller.
-function logRound(singles, pair, round){
+function logRound(singles, pair, round, lead=false){
+    if(lead && pair && singles[0]==='iat' && singles[1]==='lambda')
+        singles=['lambda','iat'].concat(singles.slice(2));
     const keys=pair?['boostCtl',...singles]:singles;
     if(cost(keys)<=3)return keys;
     const first=pair?1:3;
-    const phase=round%(1+Math.ceil((singles.length-first)/3));
+    const phase=round%logPeriod(singles,pair);
     if(!phase)return pair?['boostCtl',...singles.slice(0,1)]:singles.slice(0,3);
     const start=first+3*(phase-1);
     return singles.slice(start,start+3);
+}
+// The open logger can preview more work than an external AFR display
+// can wait behind. When no file is open, reserve one of every six
+// slots for that display. Visit the pair together and rotate through
+// the other preview keys. Never change what a recording selects.
+function previewRound(singles,pair,round){
+    const rest=singles.filter(k=>k!=='lambda'), first=round%2===0;
+    if(first && pair)return ['lambda','boostCtl'];
+    const keys=first?['lambda']:[];
+    const start=Math.floor(round/2)*(pair?3:5)+(pair || first?0:2);
+    const n=Math.min(rest.length,3-keys.length);
+    for(let i=0;i<n;i++)keys.push(rest[(start+i)%rest.length]);
+    return keys;
 }
 // Stabilize the completion time of the recorded mixture and the whole
 // pressure pair, even on rounds where the dashboard also wants the pair.
@@ -93,7 +121,7 @@ function dashboardSlot(base,ctx,needs,actual){
         !Array.isArray(base) || !Array.isArray(actual) || typeof ctx.allowed!=='function' ||
         !Number.isSafeInteger(ctx.round) || ctx.round<0 || !Number.isSafeInteger(ctx.fuelRound) || ctx.fuelRound<0 ||
         !Array.isArray(needs) || !needs.length || needs.length>2 || new Set(needs).size!==needs.length ||
-        needs.some(k=>!['oilPressure','knock','knockRetard'].includes(k)))return null;
+        needs.some(k=>!['oilPressure','knock'].includes(k)))return null;
     // Evaluate the full eight-round production rotation. Reserve the EGS
     // fallback even when a current signal might let that read be skipped.
     const free=[3,3];
@@ -117,4 +145,4 @@ function dashboardSlot(base,ctx,needs,actual){
     // phase, null means the requested configuration has no safe assignment.
     return spare(actual)>=costOf(key)?key:null;
 }
-module.exports = { select, sensors, spare, logRound, recordedOrder, centerMixture, displayRoom, dashboardSlot, DASH_WAIT_MS, KICK_MS };
+module.exports = { select, sensors, spare, logRound, previewRound, leadMixture, recordedOrder, centerMixture, displayRoom, dashboardSlot, DASH_WAIT_MS, KICK_MS };

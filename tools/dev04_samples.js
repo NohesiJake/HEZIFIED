@@ -66,6 +66,7 @@ function resolve(name){
 const dme=['set','clr','positive','zero','stale','missing','unqualified'].map(name=>resolve('dme-'+name));
 function varySnapshot(load,snapshot){
     const {Freshness,DME_FIELDS,TTL}=load('qm_freshness');
+    const legacy=!!TTL.gearbox, {qualify}=require('./synthetic_sources');
     for(const k of DME_FIELDS)assert.equal(TTL[k],1000);
     let frame=0,stamp=0,lastBlock=-1,staleAt=0,staleEdges=0,restored=0,wasStale=false;
     const age=new Freshness(()=>stamp),counts={VALID:0,STALE:0,UNSUPPORTED:0,UNAVAILABLE:0};
@@ -75,10 +76,14 @@ function varySnapshot(load,snapshot){
     Freshness.prototype.snapshot=function(){
         stamp=performance.now()-start;
         const block=Math.floor(stamp/2000)%9,wave=Math.sin(stamp/3700);
-        const signal=block===8?{}:{rpm:Math.round(4200+wave*3400),speed:100+wave*45,gear:4,torque:500+wave*140,powerPct:55+wave*24,
+        const signal=block===8?{}:{rpm:Math.round(4200+wave*3400),speed:100+wave*45,gear:4,torque:500+wave*140,
             boostFes:1.2+wave,boostDme:1.2+wave,boostActual:1.2+wave,boostTarget:1.35+wave,lambda:.9+wave*.1,
-            iat:28+wave*4,oil:block===7?140:100,gearbox:80,coolant:88,throttle:55+wave*44,
-            hpfp:160+wave*30,lpfp:5.6,ethanol:35,timing:12,loadTarget:100,loadActual:97,ambient:18};
+            iat:28+wave*4,oil:block===7?140:100,coolant:88,throttle:55+wave*44,
+            hpfp:160+wave*30,lpfp:5.6,ethanol:35,timing:12,ambient:18};
+        if(block!==8){
+            if(legacy)Object.assign(signal,{gearbox:80,powerPct:55+wave*24,loadTarget:100,loadActual:97});
+            else signal.egs=80;
+        }
         const f=dme[block%dme.length];
         if(block!==8 && f.misfire)signal.misfire=f.misfire.slice();
         for(const key in signal)age.update(key,signal[key],'Synthetic');
@@ -92,6 +97,7 @@ function varySnapshot(load,snapshot){
             }
         }
         const data=snapshot.call(age,signal);
+        if(!legacy)qualify(load,data,false,stamp);
         const expected=missing?'UNAVAILABLE':unqualified?'UNSUPPORTED':
             block===4 && stamp-staleAt>=1000?'STALE':'VALID';
         for(const k of DME_FIELDS){

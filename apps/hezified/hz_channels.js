@@ -14,7 +14,7 @@ for(const name of ['MHD','BM3'])fields[name]=P.candidates([name]);
 // Reference names and units belong only to the reference lists. Live cards
 // describe the application's actual source, including for tentative matches.
 // Similar export names do not establish sensor position or calibration.
-const related = new Set(['chargeAir','fuelLitres','maf','transOil','iat','timing','hpfp','lambda','boostTarget','pedal']);
+const related = new Set(['chargeAir','fuelLitres','maf','iat','timing','hpfp','lambda','boostTarget','pedal']);
 function create() {
     let platform = 'All', section = 'Live', group = 'All', index = 0;
     let monitored=[],mixtureVisible=false;
@@ -128,10 +128,13 @@ function create() {
                 'Reference units only / A fresh vehicle reading does not verify a tuner connection or an equivalent channel.';
             visible.forEach(([label, id], i) => {
                 const x = 24 + Math.floor(i / 5) * 782, h = space / 5 - 5, yy = body + i % 5 * (h + 5);
-                const seen = id && catalog.allows(id), valid = seen && P.value(id, d) !== null;
-                const status = hardware ? 'Reference only' : !id ? 'Unmapped' : valid ?
+                // Keep the reference inventory intact without promising a
+                // reading for a retired or hardware-only association.
+                const referenceOnly=hardware || (id && !P.byId.has(id));
+                const seen = id && !referenceOnly && catalog.allows(id), valid = seen && P.value(id, d) !== null;
+                const status = referenceOnly ? 'Reference only' : !id ? 'Unmapped' : valid ?
                     (related.has(id) ? 'Related only' : 'Vehicle only') : seen ? 'No fresh data' : 'Awaiting data';
-                const color = valid && !related.has(id) ? C.green : id ? C.amber : C.muted;
+                const color = valid && !related.has(id) ? C.green : id && !referenceOnly ? C.amber : C.muted;
                 cv.roundRect(x, yy, 770, h, 6, i % 2 ? C.surface : C.raised);
                 cv.roundRect(x + 10, yy + 13, 4, h - 26, 2, id ? color : C.edge);
                 fit(cv, label, x + 28, yy + h / 2 + 7, 21, t.text, 548, {literal:true});

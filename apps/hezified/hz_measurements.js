@@ -4,13 +4,6 @@
 function temperatureDelta(c, unit) {
     return Number.isFinite(c) ? (unit === '°F' ? c * 1.8 : c) : null;
 }
-function intakeCaption(iat, outside, unit) {
-    if (!Number.isFinite(iat) || !Number.isFinite(outside)) return '';
-    const delta = temperatureDelta(iat - outside, unit);
-    const magnitude = Math.round(Math.abs(delta));
-    if (!magnitude) return 'Same as outside';
-    return (delta > 0 ? '+' : '') + magnitude + unit + (delta > 0 ? ' over outside' : ' below outside');
-}
 function enginePause(rpm) {
     if (!Number.isFinite(rpm) || rpm < 0) return 'RPM unavailable';
     return rpm === 0 ? 'Engine off' : rpm <= 500 ? 'Low RPM' : '';
@@ -45,4 +38,4 @@ function inputLabel(d) {
     const kind=inputKind(d);
     return kind==='vehicle'?'PEDAL':kind==='absolute'?'ABS PED':kind==='plate'?'PLATE':'INPUT';
 }
-module.exports = { chargeAir, inputKind, inputLabel, temperatureDelta, intakeCaption, enginePause, comparison };
+module.exports = { chargeAir, inputKind, inputLabel, temperatureDelta, enginePause, comparison };

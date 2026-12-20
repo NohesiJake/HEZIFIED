@@ -8,7 +8,7 @@ const sample={...d,oilPressure:4.75,knock:1,knockRetard:-1.5,misfire:[0,0,0,2,0,
     oilPressure:state,knock:state,knockRetard:state,misfire:state}};
 assert.equal(layouts.length,12);
 for(const [source,label] of [['Throttle plate sensor','PLATE'],['Accelerator pedal','PEDAL'],['Engine pedal','ABS PED']]){
-    const view=T.snapshot({...sample,boost:1,boostTarget:1.25,freshness:{...sample.freshness,boost:state,boostTarget:state,
+    const view=T.snapshot({...sample,boostActual:1,boostTarget:1.25,freshness:{...sample.freshness,boostActual:state,boostTarget:state,
         throttle:{...state,source},iat:{...state,source:'Charge air cooler'}}},o);
     assert.equal(view.items.throttle.label,label);
     assert.equal(view.items.iat.label,'CHARGE');
@@ -21,16 +21,16 @@ const unreliable={...sample,misfire:[0,null],knock:3,knockRetard:NaN,oilPressure
 const stale={...sample,freshness:Object.fromEntries(Object.keys(sample.freshness)
     .map(k=>[k,{status:'VALID',ageMs:TTL[k]||15000}]))};
 const unavailable=T.snapshot(stale,o);
-for(const key of [...T.fuel,...T.thermal,...T.combustion,'rpm','speed','boost','boostTarget','throttle']){
+for(const key of [...T.fuel,...T.thermal,...T.combustion,'rpm','speed','boostActual','boostTarget','throttle']){
     assert.equal(unavailable.items[key].text,'--',key);
     for(const status of ['UNAVAILABLE','UNSUPPORTED','STALE','INVALID']){
         const bad={...sample,freshness:{...sample.freshness,[key]:{status,ageMs:0}}};
         assert.equal(T.snapshot(bad,o).items[key].text,'--',key+' '+status);
     }
 }
-assert.equal(T.snapshot({...sample,gearbox:null,egs:91,freshness:{...sample.freshness,egs:state}},o).items.gearbox.text,'196');
+assert.equal(T.snapshot({...sample,gearbox:31,egs:91},o).items.egs.text,'196');
 assert.equal(T.snapshot({...sample,freshness:{...sample.freshness,boostTarget:{...state,ageMs:1501}}},o).items.boostTarget.text,'--');
-for(const k of ['oilPressure','misfire','knock','knockRetard'])assert.equal(T.snapshot(unreliable,o).items[k].text,'--');
+for(const k of ['oilPressure','misfire','knock'])assert.equal(T.snapshot(unreliable,o).items[k].text,'--');
 const ids=['ID7','ID8'];
 let frames=0;
 for(const metric of [false,true]){
@@ -44,7 +44,7 @@ for(const metric of [false,true]){
     assert.equal(items.throttle.text,'100');
     assert.equal(items.misfire.text,'2');
     assert.equal(items.knock.text,'SET');
-    assert.equal(items.knockRetard.text,'-1.5');
+    assert(!items.knockRetard && !items.power && !items.gearbox && !items.boost);
     for(const id of ids)for(const face of layouts) {
         const run=(data,patch={})=>{
             frames++;
@@ -57,7 +57,7 @@ for(const metric of [false,true]){
                 assert(all.includes(item.label),id+' '+face+' '+item.label);
                 assert(labels.some(v=>v.includes(item.text)),id+' '+face+' '+key+' '+item.text);
             }
-            for(const u of [opts.vU,opts.pU,opts.tU,opts.powerU,opts.torqueU])assert(all.includes(u.toUpperCase()),face+' '+u);
+            for(const u of [opts.vU,opts.pU,opts.tU,opts.torqueU])assert(all.includes(u.toUpperCase()),face+' '+u);
         };
         verify(sample);
         const clear=run({...sample,knock:0,knockRetard:0,oilPressure:0});
@@ -66,8 +66,8 @@ for(const metric of [false,true]){
         assert(clear.labels.includes(metric?'0.00':'0.0'),face);
         const pro=Object.fromEntries(load('hz_pro').slots.map(k=>[k,'off']));
         const studio={dashGauge:'lpfp',dashAux:'lpfp',studioC:'lpfp',studioD:'lpfp'};
-        H.toggleRight();
-        try { verify(sample,{pro,studio}); } finally { H.toggleRight(); }
+        assert(!H.toggleRight);
+        verify(sample,{pro,studio});
         const expired=run(stale,{graph:null,peakBoost:null,torque:null,power:null,peakTorque:null,peakPower:null}).labels;
         assert(!expired.some(t=>/SET|CLR|-1\.5|6500|42\.3|68\.9|4\.75|3002|12\.05/.test(t)),face);
         assert(expired.filter(t=>t.includes('--')).length>=12,face);
@@ -78,10 +78,10 @@ for(const metric of [false,true]){
         assert(run(sample).labels.includes(items.lambda.text),'no automatic recovery');
         const missing=run(unreliable).labels;
         assert(missing.filter(t=>t.includes('--')).length>=3,face);
-        const hot=run({...sample,gearbox:115,misfire:[500]},{gearboxWarn:115});
+        const hot=run({...sample,egs:115,misfire:[500]},{gearboxWarn:115});
         assert(hot.labels.includes('GEARBOX HOT'),face);
         assert(hot.boxes.some(b=>b.str==='500' && b.color==='#ff354d'),face);
-        const cool=run({...sample,gearbox:114.9},{gearboxWarn:115});
+        const cool=run({...sample,egs:114.9},{gearboxWarn:115});
         assert(!cool.labels.includes('GEARBOX HOT'));
     }
 }

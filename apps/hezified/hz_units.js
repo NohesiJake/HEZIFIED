@@ -24,13 +24,14 @@ function unbind(st){if(source===st)source=null;}
 function get(k,st=source){return st&&st.get(k)||usa[k];}
 function preset(st){
     if(st.get('customUnits')==='on'||corners.some(k=>st.get(k)&&st.get(k)!=='auto'))return 'Custom';
-    const same=p=>keys.every(k=>get(k,st)===p[k]);
+    const same=p=>keys.every(k=>k==='powerUnit'||get(k,st)===p[k]);
     return same(usa)?'USA':same(metric)?'Metric':'Custom';
 }
 function changes(name){
     if(name==='custom')return {customUnits:'on'};
     if(name!=='usa'&&name!=='metric')return null;
     const values=Object.assign({customUnits:'off'},name==='usa'?usa:metric);
+    delete values.powerUnit; // Historical preference, no longer an active display.
     corners.forEach(k=>{values[k]='auto';});
     return values;
 }
@@ -92,7 +93,7 @@ function text(key,v,fallback,st=source){
 function graph(g){
     if(!g||!g.range)return g;
     const title=g.range[0];
-    const k=title==='BOOST · BAR'?'pressUnit':title==='INTAKE · °C'?'tempUnit':null;
+    const k=(title==='BOOST · BAR'||title==='ACTUAL · BAR')?'pressUnit':title==='INTAKE · °C'?'tempUnit':null;
     if(!k&&title!=='LAMBDA')return g;
     const fn=k?v=>convert(v,k):mix;
     const label=k?title.split(' · ')[0]+' · '+unit(k).toUpperCase():name();

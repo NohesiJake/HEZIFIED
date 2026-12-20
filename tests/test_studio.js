@@ -24,12 +24,12 @@ try{
     for(const [key,pattern] of [['readFail',/unavailable/],['error',/Incomplete/],['held',/Paused/]]){
         scan.lights[key]=true;assert.match(L.summary(scan).state,pattern);delete scan.lights[key];
     }
-    const data={oil:100,boost:load('hz_units').PSI,boostMax:2*load('hz_units').PSI,pUnit:'psi',tUnit:'°C',hpfp:200};
+    const data={oil:100,boostActual:load('hz_units').PSI,boostMax:2*load('hz_units').PSI,pUnit:'psi',tUnit:'°C',hpfp:200};
     const q={dashGauge:'oil',unitA:'us',markA:'60'};
     const a=S.reading(data,q,0);
     assert.equal(a.text,'212');assert.equal(a.unit,'°F');assert(a.marked);assert(!a.hot);
     assert.equal(S.reading(data,{dashGauge:'hpfp',unitA:'us'},0).text,'2901');
-    const bar=S.reading(data,{dashGauge:'boost',unitA:'metric',markA:'50'},0);
+    const bar=S.reading(data,{dashGauge:'boostActual',unitA:'metric',markA:'50'},0);
     assert.equal(bar.text,'1.00');assert.equal(bar.level,.5);assert(bar.marked);
     for(const value of [NaN,Infinity,-Infinity,null,undefined,{},'100',401,-101]){
         const r=S.reading({oil:value},q,0);assert.equal(r.text,'--');assert(!r.hot&&!r.marked);

@@ -18,6 +18,7 @@ const Units=require('./hz_units');
 const fs = require('fs');
 const path = require('path');
 const Quality = require('./qm_coverage');
+const Policy = require('./hz_channel_policy');
 const Powertrain = require('./hz_powertrain');
 
 const GOLD = '#f5b814', CREAM = '#f4f0e6', RED = '#e5172f', DIM = '#9ea2a9', BLUE = '#5aa9ff', ORANGE = '#ff7a1a';
@@ -36,21 +37,21 @@ const CHANNELS = [
     ['tyreP', 'TYRE PRESSURES', 'tyre_fl,tyre_fr,tyre_rl,tyre_rr', 2], ['tyreT', 'TYRE TEMPS', 'tyre_t_fl,tyre_t_fr,tyre_t_rl,tyre_t_rr', 0],
 ];
 const PRESETS = {
-    pull: ['rpm', 'boost', 'lambda', 'iat', 'throttle', 'timing', 'gear'],
-    track: ['rpm', 'boost', 'lambda', 'oil', 'coolant', 'throttle', 'speed', 'gear', 'g'],
+    pull: ['rpm', 'lambda', 'iat', 'timing', 'gear'],
+    track: ['rpm', 'lambda', 'oil', 'coolant', 'speed', 'gear'],
     temp: ['rpm', 'oil', 'coolant', 'iat', 'speed'],
 };
 // Optional, appended after the original logger channel contract. None of the
 // original presets enable it automatically.
 CHANNELS.push(['ethanol', 'ENGINE ETHANOL', 'ethanol_pct', 1]);
 // The original column contract remains readable for saved profiles. A live
-// session admits only observed equivalents and unrelated vehicle channels.
+// session admits only observed equivalents. Historical definitions stay intact.
 const definitions = new Map(CHANNELS.map(c=>[c[0],c]));
 for (const r of Powertrain.rows) definitions.set(r.id,[r.id,r.label.toUpperCase(),r.column,r.digits]);
 const observedPresets = {
     pull:['rpm','pedal','boostActual','boostTarget','iat','gear'],
-    track:['rpm','speed','gear','g','oil','coolant','pedal'],
-    temp:['rpm','oil','coolant','iat','chargeAir','transOil','egs','ambient']
+    track:['rpm','speed','gear','oil','coolant','pedal'],
+    temp:['rpm','oil','coolant','iat','chargeAir','egs','ambient']
 };
 const pad = (n) => (n < 10 ? '0' : '') + n;
 const stamp = (d) => d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
@@ -99,18 +100,19 @@ class Logger {
     }
     toggle(k) {
         if (this.rec) return;      // not while recording: the file's columns are fixed
-        const on = this.saved(), i = on.indexOf(k);
-        if(!definitions.has(k) || (i<0 && this.catalog && !this.catalog.allows(k)))return;
-        if (i >= 0) on.splice(i, 1); else on.push(k);
-        this.settings.set('logChannels', on.join(',') || ',');
+        const on = this.saved();
+        if(!this.allChannels().some(c=>c[0]===k))return;
+        // An explicit deselection also clears duplicate historical entries.
+        const next=on.includes(k)?on.filter(id=>id!==k):on.concat(k);
+        this.settings.set('logChannels',next.join(',') || ',');
     }
     allChannels() {
-        if(!this.catalog)return CHANNELS;
-        return this.catalog.list().map(r=>definitions.get(r.id))
-            .concat(CHANNELS.filter(c=>!Powertrain.byId.has(c[0]) && this.catalog.allows(c[0])));
+        if(!this.catalog)return CHANNELS.filter(c=>Policy.includes(c[0]));
+        return this.catalog.list().filter(r=>Policy.includes(r.id)).map(r=>definitions.get(r.id));
     }
     pending() {
-        return this.catalog ? this.saved().filter(k=>definitions.has(k) && !this.catalog.allows(k)) : [];
+        const offered=new Set(this.allChannels().map(c=>c[0]));
+        return this.saved().filter(k=>!offered.has(k));
     }
     // The CSV contract has a tighter maximum age than some gauges.
     measured(k,d) {
@@ -223,7 +225,6 @@ class Logger {
         if(now<this.lastRow){this.hist=[];this.lastRow=0;if(this.rec){this.stop();this.usb.note='Clock changed · recording stopped';return;}}
         if (now - this.lastRow < ROW_MS) return;
         this.lastRow = now;
-        const g = gear ? (gear.num != null ? gear.num : gear.letter) : null;
         if(this.catalog){
             const pedal=this.measured('pedal',d);
             if(pedal!==null){
@@ -236,7 +237,7 @@ class Logger {
                 this.graphPedal=source;
             }
             this.hist.push([now,this.measured('rpm',d),this.measured('boostActual',d),pedal]);
-        }else this.hist.push([now,value('rpm'),value('boost'),value('lambda')]);
+        }else this.hist.push([now,value('rpm'),Powertrain.value('boostActual',d),value('lambda')]);
         while (this.hist.length>310) this.hist.shift();
         while (this.hist.length && this.hist[0][0] < now - GRAPH_S * 1000) this.hist.shift();
         const r = this.rec;
@@ -245,13 +246,7 @@ class Logger {
         const vals = r.ch.map((k) => {
             const c = definitions.get(k);
             if(this.catalog && Powertrain.byId.has(k))return num(this.measured(k,d),c[3]);
-            if (k === 'gear') return g == null ? '' : String(g);
-            if (k === 'g') return num(value('gLat'), 2) + ',' + num(value('gLong'), 2);
-            if (k === 'gearbox') return num(value('gearbox') != null ? value('gearbox') : value('egs'), 1);
-            if (k === 'power') return num(value('powerCalc'), 0);
-            if (k === 'brake') return d.brakeOn == null ? '' : d.brakeOn ? '1' : '0';
-            if (k === 'tyreP') return ['pFL', 'pFR', 'pRL', 'pRR'].map((q) => num(value(q), 2)).join(',');
-            if (k === 'tyreT') return ['tFL', 'tFR', 'tRL', 'tRR'].map((q) => num(value(q), 0)).join(',');
+            if (k === 'gear') return Number.isInteger(value(k)) ? String(value(k)) : '';
             if (k === 'ethanol') {
                 // Only an actual engine-reported reading. Calculated blends,
                 // entered values and simulated readings do not fill this column.
@@ -273,12 +268,8 @@ class Logger {
                     const tag=k==='pedal' && state==='VALID' ? '|pedalSource='+pedalNames[r.providers[k]] : '';
                     return k+'='+state+tag;
                 }
-                const names = {g:['gLat','gLong'],tyreP:['pFL','pFR','pRL','pRR'],tyreT:['tFL','tFR','tRL','tRR'],
-                    power:['powerCalc'],brake:['brakeOn'],gearbox:[value('gearbox')!=null?'gearbox':'egs']};
-                return (names[k]||[k]).map(name=>{
-                    const item=f[name]||{}, state=Quality.readingStatus(name,d[name],f);
-                    return name+'='+(state==='stale'?'STALE':state==='invalid'?'INVALID':item.status||'UNVERIFIED');
-                }).join('|');
+                const item=f[k]||{}, state=Quality.readingStatus(k,d[k],f);
+                return k+'='+(state==='stale'?'STALE':state==='invalid'?'INVALID':item.status||'UNVERIFIED');
             });
             const match = r.ch.includes('ethanol') && /^Engine-reported \((DME|OBD)\)$/.exec((f.ethanol||{}).source||'');
             meta = ',' + states.join('|') + ',' + (match ? match[1] : '');
@@ -369,10 +360,10 @@ function button(cv, x, y, w, h, text, fill, tc, run, key, size, sel) {
 const fmtT = (ms) => { const s = ms / 1000, m = Math.floor(s / 60); return pad(m) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60).toFixed(1); };
 const fmtSize = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB');
 const CHANNEL_UNITS = {
-    rpm: 'rpm', boost: 'bar', lambda: 'ratio', iat: '°C', oil: '°C', coolant: '°C',
-    throttle: '%', timing: '°', speed: 'km/h', gear: 'gear', g: 'g', hpfp: 'bar',
-    lpfp: 'bar', gearbox: '°C', torque: 'Nm', power: 'kW', brake: 'on/off', ambient: '°C',
-    tyreP: 'bar', tyreT: '°C', ethanol: '% · engine reported',
+    rpm: 'rpm', lambda: 'ratio', iat: '°C', oil: '°C', coolant: '°C',
+    timing: '°', speed: 'km/h', gear: 'gear', hpfp: 'bar',
+    lpfp: 'bar', torque: 'Nm', ambient: '°C',
+    ethanol: '% · engine reported',
 };
 
 function drawLogger(cv, t, L, G, lay) {
@@ -381,13 +372,13 @@ function drawLogger(cv, t, L, G, lay) {
     const W = lay.W || 1600, top = G.TOP + 18, bot = (lay.bottom || G.BOTTOM) - 8, now = Date.now();
     const on = L.channels(), rec = L.rec;
     const pending=L.pending?L.pending():[];
-    const all=L.allChannels?L.allChannels():CHANNELS;
+    const all=L.allChannels?L.allChannels():CHANNELS.filter(c=>Policy.includes(c[0]));
     const groups=Powertrain.categories(all.map(c=>c[0]));
     if(!groups.includes(L.group))L.group='All';
     const choices=all.filter(c=>L.group==='All'||Powertrain.group(c[0])===L.group);
     // Only convert the readout and labels. Graph samples, scales and CSV stay canonical.
     const units = lay.units || {}, pressure = units.pU || 'bar';
-    const display = { bar: pressure, '°C': units.tU, 'km/h': units.vU, Nm: units.tqU, kW: units.pwU };
+    const display = { bar: pressure, '°C': units.tU, 'km/h': units.vU, Nm: units.tqU };
 
     /* ---- left: channels ---- */
     const lx = 24, lw = Math.min(660, Math.round(W * 0.39));
@@ -431,7 +422,7 @@ function drawLogger(cv, t, L, G, lay) {
         cv.roundRect(x + 12, y + chh / 2 - 10, 20, 20, 4, sel ? U.blueDeep : U.border);
         if (sel) cv.polyline([[x + 16, y + chh / 2], [x + 21, y + chh / 2 + 5], [x + 29, y + chh / 2 - 6]], 3, U.text);
         const title = L.catalog && Powertrain.byId.has(c[0])?c[1]:
-            c[0]==='lambda'?Units.name():c[0]==='hpfp'?'HPFP ACTUAL':c[0]==='lpfp'?'LPFP':c[1].replace('PRESSURES', 'PRESS').replace('LOW FUEL PRESS', 'LP FUEL').replace('OUTSIDE TEMP', 'OUTSIDE').replace('GEARBOX TEMP', 'GEARBOX');
+            c[0]==='lambda'?Units.name():c[0]==='hpfp'?'HPFP ACTUAL':c[0]==='lpfp'?'LPFP':c[1].replace('LOW FUEL PRESS', 'LP FUEL').replace('OUTSIDE TEMP', 'OUTSIDE');
         cv.text(UI.trim(cv, title, 15, cw - 50, UI.FONT.label), x + 42, y + Math.min(18, chh * 0.42), 15, sel ? U.text : U.dim, UI.FONT.label);
         const entry=L.catalog && Powertrain.byId.get(c[0]);
         const live=entry && Powertrain.display(entry,lay.sample,units);
@@ -465,9 +456,8 @@ function drawLogger(cv, t, L, G, lay) {
     } else cv.text(enabled ? 'READY' : 'PAUSED', rx + rw - 22, top + 31, 16, U.dim, { font: 'bold', align: 'right' });
     // Current logged values also identify graph traces and units.
     const H = L.hist, last = H[H.length - 1], recent = last && now - last[0] <= 1000 && now >= last[0];
-    const scales = [['RPM', 'rpm', 0, 8000, U.red, 0], ['BOOST', pressure, -1, 2.5, '#e6f3ff', units.pDec == null ? 2 : units.pDec], [Units.name(), '', 0.6, 1.4, '#46caff', 2]];
+    const scales = [['RPM', 'rpm', 0, 8000, U.red, 0], ['BOOST ACTUAL', pressure, -1, 2.5, '#e6f3ff', units.pDec == null ? 2 : units.pDec], [Units.name(), '', 0.6, 1.4, '#46caff', 2]];
     if(L.catalog){
-        scales[1][0]='BOOST ACTUAL';
         scales[2]=[L.graphPedal==='Engine pedal'?'ABS PED':'PEDAL','%',0,100,'#46caff',1];
     }
     const mw = (rw - 60) / 3;

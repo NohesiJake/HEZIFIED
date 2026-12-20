@@ -30,6 +30,7 @@ const fs = require('fs');
 const path = require('path');
 const QMSave = require('./qm_save');      // files kept whole through a power cut
 const Quality = require('./qm_coverage');
+const Powertrain = require('./hz_powertrain');
 
 const PULL_RPM = 2200, END_THR = 75, START_THR = 90, MIN_SECS = 1.2, MIN_SPAN = 1200, BIN = 100, KEEP = 20;
 const isNum = (x) => typeof x === 'number' && isFinite(x);
@@ -104,6 +105,28 @@ class PullCoach {
     active() { return !!this.cur; }
 
     feed(d, gear, now, opt) {
+        // The caller supplies the reported forward gear only. Never continue
+        // comparing a run across a lost, estimated or contradictory signal.
+        const signal=d.freshness && d.freshness.gear;
+        // Null is a brief gap during a shift. Stop sampling immediately.
+        // Only a timely, reported next gear can confirm the shift.
+        if(gear==null && this.cur && !['P','R','N'].includes(d.stage)){
+            const rpm=Quality.loggerValue('rpm',d.rpm,d.freshness);
+            const pedal=Quality.driverPedal(d), c=this.cur, last=c.samples[c.samples.length-1];
+            const drop=last && now>last[0] && now-last[0]<=Quality.GAP_MS &&
+                isNum(rpm) && rpm<c.max-400 && pedal>=END_THR && d.freshness.throttle.source===c.pedalSource;
+            this.pend=null;
+            this._end(now,drop?'shift':'no data',null);
+            return;
+        }
+        // Legacy direct callers supplied a reported gear argument alone.
+        // A snapshot with its own gear must agree and pass catalog checks.
+        if(!Number.isInteger(gear) || gear<1 || gear>10 || d.gearEstimated || ['P','R','N'].includes(d.stage) ||
+            ((signal || d.gear!==undefined) && Powertrain.value('gear',d)!==gear)){
+            this.pend=null;
+            if(this.cur)this._end(now,'no data',null);
+            return;
+        }
         const rpm = Quality.loggerValue('rpm', d.rpm, d.freshness), thr = Quality.driverPedal(d);
         const pedalSource=thr===null?null:d.freshness.throttle.source;
         this.opt = opt || this.opt || {};
@@ -129,7 +152,7 @@ class PullCoach {
             if (pd && !pd.done && gear === pd.gear) return;  // delayed gearbox signal still names the old gear
             if (thr >= START_THR && rpm >= PULL_RPM && gear != null && !(isNum(d.speed) && d.speed < 5)) {
                 if (!(now - this.endAt <= RUN_GAP_MS && now >= this.endAt)) this.runCall = null;     // a new run
-                this.cur = { gear, pedalSource, t0: now, max: rpm, samples: [], iat0: d.iat, mode: d.gearMode || d.program || this.opt.mode || null };
+                this.cur = { gear, pedalSource, t0: now, max: rpm, samples: [], iat0: d.iat, mode: d.gearMode || this.opt.mode || null };
                 this.lowAt = 0;
             } else return;
         }
@@ -138,8 +161,6 @@ class PullCoach {
         if (thr < END_THR) { if (!this.lowAt) this.lowAt = now; if (now - this.lowAt > 250) return this._end(now, 'lift', gear); } else this.lowAt = 0;
         if (rpm < p.max - 400 || (gear != null && gear !== p.gear)) return this._end(now, 'shift', gear);
         if (rpm > p.max) p.max = rpm;
-        // [t, rpm, boost, lambda, iat, timing, boost target, HPFP, LPFP, throttle, speed, oil, coolant, load target,
-        //  load actual] (the Tune Analyser reads them all)
         p.samples.push(Quality.sample(d, now));
         if (p.samples.length > 1200) this._end(now, 'long', gear);     // a minute at 20 a second: not a pull any more
     }
@@ -165,7 +186,7 @@ class PullCoach {
     ghost() {
         const c = this.cur;
         if (!c || c.samples.length < 3) return null;
-        const best = this.data.best[c.gear];
+        const best = this.data.best['reported:'+c.gear];
         if (!best) return { delta: null, boost: null, gear: c.gear };
         const p = profile(c.samples), r = range(p), rb = range(best.p);
         if (!r || !rb) return null;
@@ -246,7 +267,7 @@ class PullCoach {
         const graded = coverage.status === 'complete';
         const grade = !graded ? null : score >= 90 ? 'A' : score >= 80 ? 'B' : score >= 70 ? 'C' : score >= 60 ? 'D' : 'F';
         // against the best in this gear, over the rpm both covered
-        const p = profile(S), best = this.data.best[c.gear];
+        const p = profile(S), best = this.data.best['reported:'+c.gear];
         let delta = null, isBest = false;
         const timingEligible = !interrupted && coverage.analyses.context.complete &&
             S.every(row=>isNum(row[1]) && isNum(row[9]));
@@ -256,9 +277,10 @@ class PullCoach {
             const wider = r[0] <= rb[0] && r[1] >= rb[1];
             isBest = delta != null ? delta < 0 : wider;
         } else if (!best && timingEligible) isBest = true;
-        if (isBest) this.data.best[c.gear] = { p, at: S[0][0], rpm0, rpm1 };
+        if (isBest) this.data.best['reported:'+c.gear] = { p, at: S[0][0], rpm0, rpm1 };
         this.last = {
             id: S[0][0], at: S[0][0], endedAt: now, grade, score: graded ? score : null, gear: c.gear, rpm0: Math.round(rpm0 / 10) * 10, rpm1: Math.round(rpm1 / 10) * 10, secs,
+            gearSource:'reported', boostChannel:'boostActual',
             peak, lamMin, lamMax, iatRise, fade, knock, delta, best: graded && isBest, first: !best, notes,
             timingBest: isBest, timingEligible, coverage, verdict: Quality.verdict(coverage, findings),
             shift: this._kept(this.runCall),

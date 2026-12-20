@@ -1,5 +1,7 @@
 'use strict';
-const {inputLabel}=require('./hz_measurements');
+const Policy=require('./hz_channel_policy');
+const {current}=require('./hz_powertrain');
+const {inputLabel,chargeAir}=require('./hz_measurements');
 const Units=require('./hz_units');
 const {thermalMax}=require('./hz_telemetry');
 
@@ -12,7 +14,7 @@ const suffix = id => id[0].toUpperCase() + id.slice(1);
 const slots = ['dashGauge','proL2','proL3','proL4','dashAux','proR2','proR3','proR4'];
 const fields = slots.concat(['dashAccent','proRpm','proRed','proSpeed','proBoost','proNeedle',
     'proFace','proValue','proBar','proAccent','proShift','proBackground','proTheme']);
-const defaults = ['boost','lambda','ethanol','throttle','lpfp','coolant','oil','iat'];
+const defaults = ['boostActual','lambda','ethanol','throttle','lpfp','coolant','oil','iat'];
 const finite = Number.isFinite;
 const clamp = n => Math.min(1, Math.max(0, n));
 const num = (n, decimals) => finite(n) ? n.toFixed(decimals || 0) : '--';
@@ -40,6 +42,7 @@ function settings(st, layout) {
     fields.forEach(k => { result[k] = st.get(k + suffix(layout)); });
     return result;
 }
+const signal=(p,i)=>p && p[slots[i]]!=null?p[slots[i]]:defaults[i];
 function config(s) {
     const p = (s.proFor ? s.proFor(s.playLayout) : s.pro) || {};
     const a=s.appearance || {};
@@ -65,18 +68,17 @@ function config(s) {
         accent:pick('accent','proAccent',a.highlight)[1], shift,
         showStrip:!!custom.shift||!!palette(p.proShift,null)||[a.low,a.mid,a.high].some(v=>palette(v,null))||
             !!(a.single||a.pattern && a.pattern!=='outside'||a.intensity && a.intensity!==100),
-        slots: slots.map((k,i) => ['gLat','gLong'].includes(p[k]) ? 'gearbox' : p[k] || defaults[i]),
+        slots: slots.map((_,i)=>signal(p,i)),
         bg, day
     };
 }
 function dashboard(d, o) {
-    const g = o.gearText(d);
+    const g = Policy.reported(o.gearText(d));
     const convert = v => finite(v) ? o.P(v) : null;
     return Object.assign({},d,o,{
-        gear: g ? (g.est ? '~' : '') + (g.num || g.letter) : '',
+        gear: g ? g.num || g.letter : '',
         speed: finite(d.speed) ? o.V(d.speed) : null, vUnit:o.vU, pUnit:o.pU, tUnit:o.tU,
-        boost:convert(d.boost),boostTarget:convert(d.boostTarget),peak:convert(o.peakBoost),
-        gearbox:finite(d.gearbox) ? d.gearbox : d.egs
+        boostActual:convert(d.boostActual), boostTarget:convert(d.boostTarget), peak:convert(o.peakBoost)
     });
 }
 // Values and limits use the same unit. Temperature bars use Celsius internally,
@@ -86,7 +88,9 @@ function reading(s, c, key) {
     const pressure = n => !finite(n) ? null : unit==='psi' ? n*PSI : unit==='kPa' ? n*100 : n;
     const temp = n => finite(n) ? s.T(n) : null;
     const dec = unit==='bar' ? 2 : unit==='psi' ? 1 : 0;
-    const v = s[key];
+    if(!Policy.display(key))return {label:'SETTINGS',text:'PICK',unit:'',ratio:null,retired:true};
+    const guarded=['boostActual','boostTarget','egs'].includes(key) && s.freshness;
+    const v = guarded && !current(key,s.freshness[key]) ? null : s[key];
     function item(label,value,u,ratioKey,limit,digits,hot,peak) {
         const shared=s.items && s.items[key];
         if (shared) return Object.assign({},shared,{
@@ -99,9 +103,8 @@ function reading(s, c, key) {
     }
     const thermal = (label,max,alarm) => item(label,temp(v),s.tUnit || '°C',v,max,0,finite(v) && v>=alarm);
     switch (key) {
-    case 'boost': return item('BOOST',v,unit,v,c.boost,dec,finite(v)&&v>=s.boostMax*.97,s.peak);
+    case 'boostActual': return item('BOOST',v,unit,v,c.boost,dec,finite(v)&&v>=s.boostMax*.97,s.peak);
     case 'boostTarget': return item('TARGET',v,unit,v,c.boost,dec);
-    case 'peak': return item('PEAK BOOST',v,unit,v,c.boost,dec);
     case 'lambda': {
         const mixture=item(Units.compactMixture(),Units.mix(v),'',v,1.6,2);
         if(!s.items || !s.items.lambda)mixture.text=Units.ratio(v,s);
@@ -113,13 +116,12 @@ function reading(s, c, key) {
     case 'hpfp': return item('HPFP',pressure(v),unit,v,400,0);
     case 'oil': return thermal('OIL TEMP',thermalMax.oil,s.oilWarn||120);
     case 'coolant': return thermal('COOLANT',thermalMax.coolant,s.coolantWarn||110);
-    case 'gearbox': return thermal('GEARBOX',thermalMax.gearbox,s.gearboxWarn||115);
-    case 'iat': return thermal('IAT',thermalMax.iat,s.iatWarn||60);
+    case 'egs': return thermal('EGS OIL',thermalMax.egs,s.gearboxWarn||115);
+    case 'iat': return thermal(chargeAir(s)?'CHARGE':'IAT',thermalMax.iat,s.iatWarn||60);
     case 'timing': return item('IGNITION',v,'°',Math.abs(v),64,1);
     case 'rpm': return item('RPM',v,'',v,c.rpm,0,finite(v)&&v>=s.red);
     case 'speed': return item('SPEED',v,s.vUnit,v,c.speed,0);
     case 'gear': return {label:'GEAR',text:s.gear || '--',unit:'',ratio:scale(parseFloat(s.gear),10)};
-    case 'power': return item(s.powerEstimated?'POWER EST':'POWER',v,s.powerU||'kW',v,s.powerMax||700,0);
     case 'torque': return item('TORQUE',v,s.torqueU||'Nm',v,s.torqueMax||1000,0);
     default: return null;
     }
@@ -317,8 +319,8 @@ function lights(cv,x,y,w,h,s,c) {
     }
 }
 function draw(cv,s,options) {
-    if(s.gearEstimated || s.proTorque!==undefined) s=Object.assign({},s,{
-        gear:s.gearEstimated && s.gear?'~'+s.gear:s.gear,
+    if(s.gear!==Policy.gear(s) || s.proTorque!==undefined) s=Object.assign({},s,{
+        gear:Policy.gear(s),
         torque:s.proTorque===undefined?s.torque:s.proTorque
     });
     const c=config(s), W=options.w,H=options.h, top=options.y||0;
@@ -389,4 +391,4 @@ function draw(cv,s,options) {
     }
     if (options.aux) options.aux(rail,pad,header);
 }
-module.exports={isPro,fields,slots,settings,suffix,config,dashboard,reading,angle,ticks,scale,draw};
+module.exports={isPro,fields,slots,signal,settings,suffix,config,dashboard,reading,angle,ticks,scale,draw};

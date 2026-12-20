@@ -7,10 +7,10 @@ const out=path.resolve(process.argv[3]||'preview/matrix',scenario);
 fs.mkdirSync(out,{recursive:true});
 const gear=o.gearText(d);
 const state={...d,...o,design:'hezified',gear:gear?(gear.num||gear.letter):null,
-    speed:o.V(d.speed),vUnit:o.vU,tUnit:o.tU,pUnit:o.pU,boost:o.P(d.boost),
-    boostTarget:o.P(d.boostTarget),peak:o.P(o.peakBoost),brake:d.brakeOn};
+    speed:o.V(d.speed),vUnit:o.vU,tUnit:o.tU,pUnit:o.pU,boostActual:o.P(d.boostActual),
+    boostTarget:o.P(d.boostTarget),peak:o.P(o.peakBoost),boostOverlay:o.P(load("hz_pressure").overlay(d))};
 const blank=['missing','invalid','stale','disconnected','unsupported'].includes(scenario);
-if(blank)for(const key of ['speed','gear','rpm','boost','boostTarget','peak','power','torque','peakPower','peakTorque','peakG','throttle','ethanol','lambda','iat','hpfp','lpfp'])assert(state[key]==null,key);
+if(blank)for(const key of ['speed','gear','rpm','boostActual','boostTarget','peak','egs','torque','peakTorque','throttle','ethanol','lambda','iat','hpfp','lpfp'])assert(state[key]==null,key);
 const issues=new Set();
 let count=0;
 function check(cv,name){

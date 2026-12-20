@@ -1,5 +1,6 @@
 'use strict';
 const Units=require('./hz_units');
+const Policy=require('./hz_channel_policy');
 const {temperatureDelta,inputLabel}=require('./hz_measurements');
 
 /**
@@ -26,7 +27,7 @@ const {temperatureDelta,inputLabel}=require('./hz_measurements');
  *     with cold oil. Each is drawn once and sent once.
  *
  *   const out = require('./qm_cluster').start(ctx, src)
- *     src.data() -> { rpm, boost (psi or the unit shown), boostMax, pUnit, oil, coolant, gearbox, tUnit,
+ *     src.data() -> { rpm, boostActual (psi or the unit shown), boostMax, pUnit, oil, coolant, egs, tUnit,
  *                     T(c), gear (string), red (rpm) }
  *   out.status() -> a short line for the log;  out.stop()
  */
@@ -196,6 +197,10 @@ function background(cv, r, a, glowR, glowStep, glowA, cy) {
 function drawWidget(cv, s, fx) {
     if (!s.design || s.design === 'hezified') return HEZIFIED.drawWidget(cv, s);
     if (/^hez_/.test(s.design)) return HEZIFIED.drawWidget(cv, Object.assign({}, s, { playLayout: s.design.slice(4) }));
+    if(s.widgetFields){
+        s.widgetFields.add('boostActual');
+        if(!['gauge','race'].includes(s.design))s.widgetFields.add('egs');
+    }
     Hold.scope('cluster.legacy.', [s.design, cv.w, cv.h, s.pUnit, s.tUnit].join('|'));
     // other looks, picked in Settings (clusterDesign); the classic one below stays the default
     if (s.design === 'gauge') return drawGaugeW(cv, s, fx);
@@ -220,7 +225,7 @@ function drawWidget(cv, s, fx) {
     topRow(cv, s, W, bd ? bd.w : 300);
 
     // boost: number left, LED bar right
-    const b = s.boost, max = s.boostMax || 37;
+    const b = s.boostActual, max = s.boostMax || 37;
     const peak = isNum(b) && b > max * 0.89, warm = isNum(b) && b > max * 0.49;
     cv.text('BOOST · ' + (s.pUnit || 'psi').toUpperCase(), 32, 150, 16, '#bdb9b0', { font: 'bold', spacing: 0.4 });
     const bTxt = Hold.txt('cluster.legacy.boost', isNum(b) ? (b < 0 ? '-' : '') + Math.abs(b).toFixed(1) : '--', undefined, peak);
@@ -245,7 +250,7 @@ function drawWidget(cv, s, fx) {
 
     // temperatures under a rule
     cv.fillRect(30, 318, W - 60, 2, '#26292f');
-    [['OIL', s.oil, 120], ['COOLANT', s.coolant, 110], ['GEARBOX', s.gearbox, 115]].forEach(([n, v, warn], i) => {
+    [['OIL', s.oil, 120], ['COOLANT', s.coolant, 110], ['EGS OIL', s.egs, 115]].forEach(([n, v, warn], i) => {
         const x = 32 + i * ((W - 64) / 3);
         cv.text(n, x, 348, 15, '#bdb9b0', { font: 'bold', spacing: 0.3 });
         const w2 = cv.text(Hold.txt('cluster.legacy.temp.' + n, isNum(v) ? fmt(s.T(v), 0) : '--', undefined, isNum(v) && v >= warn), x, 400, 50, isNum(v) && v >= warn ? '#ff5a4e' : CREAM, { font: 'num' });
@@ -273,7 +278,7 @@ function drawGaugeW(cv, s, fx) {
     const W = cv.w, H = cv.h;
     background(cv, 26, 240, 360, 30, 30, 120);
     const cx = W / 2, cy = Math.round(H * 0.52), R1 = Math.min(W * 0.36, H * 0.44), R0 = R1 - 30;
-    const b = s.boost, max = s.boostMax || 37, N = 30, A0 = -135, A1 = 135, span = (A1 - A0) / N;
+    const b = s.boostActual, max = s.boostMax || 37, N = 30, A0 = -135, A1 = 135, span = (A1 - A0) / N;
     const fb = isNum(b) ? clamp(b / max, 0, 1) : 0, lit = Math.round(fb * N);
     for (let i = 0; i < N; i++) {
         const a = A0 + i * span, on = i < lit, c = bcol((i + 1) / N);
@@ -311,7 +316,7 @@ function drawDigitalW(cv, s, fx) {
     const gh = s.ghost;
     if (gh && isNum(gh.delta)) cv.text('GHOST ' + (gh.delta <= 0 ? '-' : '+') + Math.abs(gh.delta).toFixed(2), W - 30, 62, 16, gh.delta <= 0 ? '#3ddc84' : '#ff5a4e', { font: 'bold', align: 'right' });
     else if (isNum(s.peak)) cv.text('PEAK ' + s.peak.toFixed(1), W - 30, 62, 16, GOLD, { font: 'bold', spacing: 0.2, align: 'right' });
-    const b = s.boost, max = s.boostMax || 37, peak = isNum(b) && b > max * 0.89, warm = isNum(b) && b > max * 0.49;
+    const b = s.boostActual, max = s.boostMax || 37, peak = isNum(b) && b > max * 0.89, warm = isNum(b) && b > max * 0.49;
     const top = 46 + bh + 34;
     cv.text('BOOST · ' + (s.pUnit || 'psi').toUpperCase(), W / 2, top, 15, '#bdb9b0', { font: 'bold', spacing: 0.4, align: 'center' });
     cv.text(fx.psst ? 'PSSHH!' : boostTxt(b), W / 2, top + Math.round(H * 0.33), fx.psst ? 60 : Math.round(H * 0.34), peak ? '#ff5a4e' : warm ? GOLD : CREAM, { font: fx.psst ? 'bold' : 'num', align: 'center' });
@@ -321,7 +326,7 @@ function drawDigitalW(cv, s, fx) {
     if (f > 0) cv.fillRect(bx, by, Math.round(bw * f), 4, bcol(f));
     // four readings
     if (s.widgetFields) s.widgetFields.add('lambda');
-    const lam = s.lambda, cells = [['OIL', s.oil, 120], ['COOLANT', s.coolant, 110], ['GEARBOX', s.gearbox, 115]];
+    const lam = s.lambda, cells = [['OIL', s.oil, 120], ['COOLANT', s.coolant, 110], ['EGS OIL', s.egs, 115]];
     const cw = (W - 60) / 4;
     cells.forEach(([n, v, w2], i) => tempCell(cv, s, 30 + cw * i + cw / 2, H - 72, n, v, w2, 'center'));
     const lc = !isNum(lam) ? '#8c9097' : lam < 0.95 ? GOLD : lam > 1.05 ? '#ff5a4e' : '#3ddc84';
@@ -345,7 +350,7 @@ function drawRaceW(cv, s, fx) {
     const gear = s.gear || '-', gs = Math.round(H * 0.5);
     cv.text(gear, W / 2, Math.round(H * 0.66), gs, flash ? '#ff5a4e' : GOLD, { font: 'gear', align: 'center' });
     // left: boost, rpm
-    const b = s.boost, max = s.boostMax || 37, peak = isNum(b) && b > max * 0.89, warm = isNum(b) && b > max * 0.49;
+    const b = s.boostActual, max = s.boostMax || 37, peak = isNum(b) && b > max * 0.89, warm = isNum(b) && b > max * 0.49;
     cv.text('BOOST', 30, 104, 14, '#bdb9b0', { font: 'bold', spacing: 0.3 });
     cv.text(fx.psst ? 'PSSH' : Hold.txt('cluster.legacy.boost', boostTxt(b), undefined, peak), 30, 160, 54, peak ? '#ff5a4e' : warm ? GOLD : CREAM, { font: fx.psst ? 'bold' : 'num' });
     cv.text((s.pUnit || 'psi').toUpperCase(), 32, 184, 13, '#8c9097', { font: 'bold', spacing: 0.3 });
@@ -380,7 +385,7 @@ function drawWide(cv, s, fx) {
     topRow(cv, s, W, bd ? bd.w : 300, 10);
 
     // boost: number, LED bar, trace
-    const b = s.boost, max = s.boostMax || 37;
+    const b = s.boostActual, max = s.boostMax || 37;
     const peak = isNum(b) && b > max * 0.89, warm = isNum(b) && b > max * 0.49;
     cv.text('BOOST · ' + (s.pUnit || 'psi').toUpperCase(), 32, 150, 16, '#bdb9b0', { font: 'bold', spacing: 0.4 });
     const bTxt = Hold.txt('cluster.legacy.boost', isNum(b) ? (b < 0 ? '-' : '') + Math.abs(b).toFixed(1) : '--', undefined, peak);
@@ -419,7 +424,7 @@ function drawWide(cv, s, fx) {
     cv.fillRect(30, 318, W - 60, 2, '#26292f');
     if (s.widgetFields) s.widgetFields.add('lambda');
     const lam = s.lambda, lc = !isNum(lam) ? CREAM : lam < 0.95 ? GOLD : lam > 1.05 ? '#ff5a4e' : '#3ddc84';
-    [['OIL', s.oil, 120, true], ['COOLANT', s.coolant, 110, true], ['GEARBOX', s.gearbox, 115, true], ['INTAKE AIR', s.iat, 60, true], [Units.compactMixture(), lam, null, false]].forEach(([n, v, warn, temp], i) => {
+    [['OIL', s.oil, 120, true], ['COOLANT', s.coolant, 110, true], ['EGS OIL', s.egs, 115, true], ['INTAKE AIR', s.iat, 60, true], [Units.compactMixture(), lam, null, false]].forEach(([n, v, warn, temp], i) => {
         const x = 28 + i * ((W - 56) / 5);
         cv.text(n === 'INTAKE AIR' ? 'INTAKE' : n, x, 348, 14, '#bdb9b0', { font: 'bold', spacing: 0.25 });
         if (!temp) {
@@ -432,27 +437,25 @@ function drawWide(cv, s, fx) {
     });
     // throttle along the bottom
     cv.fillRect(30, H - 56, W - 60, 1, '#1e2126');
-    const y = H - 36, n2 = 28, g2 = 4, x0 = 118, x1 = W - 96, sw2 = (x1 - x0 - g2 * (n2 - 1)) / n2, thr = s.throttle;
+    const y = H - 36, n2 = 28, g2 = 4, x0 = 118, x1 = W - 32, sw2 = (x1 - x0 - g2 * (n2 - 1)) / n2, thr = s.throttle;
     cv.text(inputLabel(s), 32, y + 13, 14, '#bdb9b0', { font: 'bold', spacing: 0.3 });
     const lit = isNum(thr) ? Math.round(clamp(thr / 100, 0, 1) * n2) : 0;
     for (let i = 0; i < n2; i++) seg(cv, x0 + i * (sw2 + g2), y, sw2, 14, i < lit ? (i >= n2 - 5 ? ORANGE : GOLD) : '#22252a');
-    cv.text('BRAKE', W - 26, y + 13, 14, s.brake ? RED : '#4a4e55', { align: 'right', font: 'bold', spacing: 0.2 });
 }
-/** Under the temperatures: the throttle as a slim LED bar (brake: the bar's end lit red) and lambda. */
+/** Under the temperatures: the throttle as a slim LED bar and lambda. */
 function bottomRow(cv, s, W, H) {
     cv.fillRect(30, H - 56, W - 60, 1, '#1e2126');
     const y = H - 36, N = 24, g = 4, x0 = 128, x1 = W - 222, sw = (x1 - x0 - g * (N - 1)) / N, thr = s.throttle;
     cv.text(inputLabel(s), 32, y + 13, 14, '#bdb9b0', { font: 'bold', spacing: 0.3 });
     const lit = isNum(thr) ? Math.round(clamp(thr / 100, 0, 1) * N) : 0;
     for (let i = 0; i < N; i++) seg(cv, x0 + i * (sw + g), y, sw, 14, i < lit ? (i >= N - 3 ? ORANGE : GOLD) : '#22252a');
-    if (s.brake) seg(cv, x1 + 8, y, 18, 14, RED);
     if (s.widgetFields) s.widgetFields.add('lambda');
     const lam = s.lambda, lc = !isNum(lam) ? '#8c9097' : lam < 0.95 ? GOLD : lam > 1.05 ? '#ff5a4e' : '#3ddc84';
     const label=Units.compactMixture(), options={font:'bold',spacing:.3};
     const reading=Hold.txt('cluster.legacy.'+Units.name(),Units.ratio(lam,s),undefined,lc);
     const labelWidth=cv.textWidth(label,14,options), right=W-30;
-    // Keep the brake indicator clear even with LAMBDA and PAUSED together.
-    const left=Math.max(x1+34,Math.min(W-156,right-labelWidth-8-cv.textWidth(reading,26,{font:'num'})));
+    // Keep the pedal bar clear even with LAMBDA and PAUSED together.
+    const left=Math.max(x1+12,Math.min(W-156,right-labelWidth-8-cv.textWidth(reading,26,{font:'num'})));
     cv.text(label,left,y+13,14,'#bdb9b0',options);
     cv.text(reading,right,y+16,fitSize(cv,reading,26,right-left-labelWidth-8),lc,{align:'right',font:'num'});
 }
@@ -639,7 +642,7 @@ function drawGuide(cv, s, o, flash) {
     }
     if (!full) return;
     // boost: the number big in the middle, its bar under it with the peak marked
-    const b = s.boost, hot = isNum(b) && b > max * 0.89;
+    const b = s.boostActual, hot = isNum(b) && b > max * 0.89;
     Hold.scope('cluster.guide.', [s.pUnit, s.tUnit, s.playLayout].join('|'));
     const num = Hold.txt('cluster.guide.boost', isNum(b) ? b.toFixed(1) : '--', undefined, hot), ns = 66;
     const nw = cv.textWidth(num, ns, { font: 'num' });
@@ -731,7 +734,7 @@ function start(ctx, src) {
     let geoNow = geo();
     const trace = [];
     let widgetAt = 0;
-    const widgetFields = new Set(), hudFields = new Set();
+    const widgetFields = new Set(), hudFields = new Set(), panelFields = new Set();
     function paintWidget(cv,s,fx) {
         widgetFields.clear();
         drawWidget(cv, Object.assign({},s,{widgetFields}), fx);
@@ -1419,17 +1422,17 @@ function start(ctx, src) {
         // the arcs: effect layers, their lit length a uniform moved over 100 ms (a few bytes a change)
         const max = s.boostMax || 37;
         arcLayer('arc', M.revBox, TH.REV_FS, isNum(s.rpm) ? clamp(s.rpm / 1000 / sc.max, 0, 1) : 0, sc.red / sc.max, shift && flash ? 1 : 0, now);
-        arcLayer('arcB', M.boostBox, TH.BOOST_FS, isNum(s.boost) ? clamp(s.boost / max, 0, 1) : 0, 1, 0, now);
+        arcLayer('arcB', M.boostBox, TH.BOOST_FS, isNum(s.boostActual) ? clamp(s.boostActual / max, 0, 1) : 0, 1, 0, now);
         arcLayer('arcT', M.thrBox, TH.THR_FS, isNum(s.throttle) ? clamp(s.throttle / 100, 0, 1) : 0, 1, 0, now);
         const lit = isNum(s.rpm) && s.rpm >= o.red * 0.62 ? Math.min(15, Math.ceil((s.rpm - o.red * 0.62) / (o.red * 0.38) * 15)) : 0;
         one('leds', M.leds, (cv) => TH.drawLeds(cv, s, flash), [lit, shift ? flash : ''].join('|'));
         one('gear', M.gear, (cv) => TH.drawMGear(cv, s, flash), [s.gear, shift ? flash : ''].join('|'));
         one('revs', M.revs, (cv) => TH.drawMRevs(cv, s), isNum(s.rpm) ? String(Math.round(s.rpm / 50)) : '');
         one('speed', M.speed, (cv) => TH.drawMSpeed(cv, s), [isNum(s.speed) ? Math.round(s.speed) : '', s.vUnit].join('|'));
-        one('boost', M.boost, (cv) => TH.drawMBoost(cv, s), [fmt(s.boost, 1), fmt(s.peak, 1), s.pUnit].join('|'), [[0, 200], [200, M.boost.h]]);
+        one('boost', M.boost, (cv) => TH.drawMBoost(cv, s), [fmt(s.boostActual, 1), fmt(s.peak, 1), s.pUnit].join('|'), [[0, 200], [200, M.boost.h]]);
         one('lambda', M.lambda, (cv) => TH.drawMLambda(cv, s), [Units.get('mixtureUnit')+Units.ratio(s.lambda,s), inputLabel(s), isNum(s.throttle) ? Math.round(s.throttle) : '', s.ghost && isNum(s.ghost.delta) ? Math.round(s.ghost.delta * 50) : ''].join('|'), [[0, 200], [200, M.lambda.h]]);
         one('left', M.left, (cv) => TH.drawSide(cv, s, 'left'), [fmt(s.oil, 0), fmt(s.coolant, 0), s.tUnit].join('|'), [[0, 220], [220, M.left.h]]);
-        one('right', M.right, (cv) => TH.drawSide(cv, s, 'right'), [fmt(s.gearbox, 0), fmt(s.iat, 0), s.tUnit].join('|'), [[0, 220], [220, M.right.h]]);
+        one('right', M.right, (cv) => TH.drawSide(cv, s, 'right'), [fmt(s.egs, 0), fmt(s.iat, 0), s.tUnit].join('|'), [[0, 220], [220, M.right.h]]);
         if (!th.face.layer) themeDrop();
     }
     /** the race dash (the default): the tacho with its needle, the data rows either side */
@@ -1442,8 +1445,8 @@ function start(ctx, src) {
         push(th.bg, 'panel', TH.drawRaceBg, 'rbg', [[0, 360]], { x: 0, y: 0, w: TH.LAYOUT.W, h: TH.LAYOUT.H }, 'content', 0);
         one('face', R.face, (cv) => TH.drawRaceFace(cv, o), fk, null, 1);
         const rowBands = [0, 1, 2, 3, 4].map((i) => [R.rows[i] - 50 - R.left.y, R.rows[i] + 50 - R.left.y]);
-        one('left', R.left, (cv) => TH.drawRaceSide(cv, s, 'left'), [isNum(s.ambient) ? Math.round(s.ambient) : '', fmt(s.iat, 0), fmt(s.boost, 1), isNum(s.torque) ? Math.round(s.torque) : '', Units.get('mixtureUnit')+Units.ratio(s.lambda,s), s.tUnit, s.pUnit].join('|'), rowBands, 2);
-        one('right', R.right, (cv) => TH.drawRaceSide(cv, s, 'right'), [inputLabel(s), isNum(s.throttle) ? Math.round(s.throttle) : '', fmt(s.coolant, 0), fmt(s.oil, 0), fmt(s.gearbox, 0), fmt(s.peak, 1), s.tUnit, s.pUnit].join('|'), rowBands, 2);
+        one('left', R.left, (cv) => TH.drawRaceSide(cv, s, 'left'), [isNum(s.ambient) ? Math.round(s.ambient) : '', fmt(s.iat, 0), fmt(s.boostActual, 1), isNum(s.torque) ? Math.round(s.torque) : '', Units.get('mixtureUnit')+Units.ratio(s.lambda,s), s.tUnit, s.pUnit].join('|'), rowBands, 2);
+        one('right', R.right, (cv) => TH.drawRaceSide(cv, s, 'right'), [inputLabel(s), isNum(s.throttle) ? Math.round(s.throttle) : '', fmt(s.coolant, 0), fmt(s.oil, 0), fmt(s.egs, 0), fmt(s.peak, 1), s.tUnit, s.pUnit].join('|'), rowBands, 2);
         one('centre', R.centre, (cv) => TH.drawRaceCentre(cv, s, flash), [isNum(s.rpm) ? Math.round(s.rpm / 50) : '', isNum(s.speed) ? Math.round(s.speed) : '', s.gear, s.vUnit, shift ? flash : ''].join('|'), [[0, 70], [70, 200], [200, R.centre.h]], 3);
         // the needle: an effect layer the renderer turns, over everything
         const a = TH.raceAngle(s.rpm, o), N = R.needle, c = R.c;
@@ -1458,9 +1461,9 @@ function start(ctx, src) {
         if (!th.face.layer) themeDrop();
     }
     const shiftKey = (s) => s.shiftCall ? [s.shiftCall.word, s.shiftCall.tone, s.shiftCall.rpm, s.shiftCall.from, s.shiftCall.to].join('/') : '';
-    const styleKey = (s) => [Units.get('mixtureUnit'),s.appearance?s.appearance.key:'',s.appearanceAccent,s.contrast,s.coolantWarn,s.gearboxWarn,s.oilWarn,s.iatWarn,s.shiftIndicator, s.displayProfile, s.coldLimit, s.red].join('|');
+    const styleKey = (s) => [s.boostAlert && s.boostAlert.high,s.boostAlert && s.boostAlert.widgetLoad,Units.get('mixtureUnit'),s.appearance?s.appearance.key:'',s.appearanceAccent,s.contrast,s.coolantWarn,s.gearboxWarn,s.oilWarn,s.iatWarn,s.shiftIndicator, s.displayProfile, s.coldLimit, s.red].join('|');
     const Pro = require('./hz_pro'), Studio=require('./hz_studio');
-    const studioSignals=['rpm','speed','boost','boostTarget','gearbox','egs','oil','coolant','iat','lpfp','hpfp','throttle','lambda','ethanol'];
+    const studioSignals=['rpm','speed','boostActual','boostTarget','egs','oil','coolant','iat','lpfp','hpfp','throttle','lambda','ethanol'];
     function proKey(s,layout) {
         if(Studio.has(layout))return [JSON.stringify(s.studioFor?s.studioFor(layout):s.studio),
             s.lpfp,s.hpfp,s.ethanol,s.gearEstimated,s.max,s.redlineAvailable,
@@ -1468,15 +1471,15 @@ function start(ctx, src) {
             studioSignals.reduce((bits,k)=>bits*2+Number(Studio.ready(s,k)),0),s.egs].join('|');
         if(!Pro.isPro(layout)) return '';
         const cfg=s.proFor?s.proFor(layout):s.pro;
-        return [JSON.stringify(cfg),s.ethanol,s.lpfp,s.hpfp,s.timing,s.power,s.powerU,s.powerMax,
-            s.powerEstimated,s.proTorque,s.torque,s.torqueU,s.torqueMax,s.gearEstimated,
+        return [JSON.stringify(cfg),s.ethanol,s.lpfp,s.hpfp,s.timing,
+            s.proTorque,s.torque,s.torqueU,s.torqueMax,s.gearEstimated,
             s.intro<1?Math.floor(s.intro*30):1].join('|');
     }
     const telemetryKey = (s) => [
         Units.get('mixtureUnit'),
         proKey(s,s.playLayout), /^hez_/.test(s.design) && proKey(s,s.design.slice(4)),
-        s.rpm, s.speed, s.gear, s.boost, s.boostTarget, s.boostMax, s.peak,
-        s.oil, s.coolant, s.gearbox, s.iat, s.brake, s.throttle, inputLabel(s), s.lambda, s.mixturePaused,
+        s.rpm, s.speed, s.gear, s.boostActual, s.boostTarget, s.boostOverlay, s.boostMax, s.peak,
+        s.oil, s.coolant, s.egs, s.iat, s.throttle, inputLabel(s), s.lambda, s.mixturePaused,
         s.vUnit, s.pUnit, s.tUnit, (s.playLayout==='trace'||s.design==='hez_trace') && s.graph && s.graph.revision, s.ghost && s.ghost.delta, shiftKey(s), styleKey(s)
     ].join('|');
 
@@ -1494,12 +1497,22 @@ function start(ctx, src) {
         nextPanel=at+delay;
     }
     function drawSections(s, now) {
+        panelFields.clear();
+        // The three sections share alert inputs. Track configurable rails
+        // even when an unchanged section reuses its previous raster.
+        if(Pro.isPro(s.playLayout)) {
+            const cfg=s.proFor?s.proFor(s.playLayout):s.pro;
+            for(let i=0;i<Pro.slots.length;i++)panelFields.add(Pro.signal(cfg,i));
+        }else if(Studio.has(s.playLayout)){
+            const cfg=s.studioFor?s.studioFor(s.playLayout):s.studio;
+            for(let i=0;i<Studio.signals.length;i++)panelFields.add(Studio.signal(cfg,i));
+        }else panelFields.add('lambda');
         if(s.accentFor) s.appearanceAccent=s.accentFor(s.playLayout);
         const width = 480, height = 540, layerW = TH.LAYOUT.W / 3;
         const keys = {
-            left: [s.playLayout, s.speed, s.vUnit, s.throttle, inputLabel(s), s.brake, styleKey(s)],
-            centre: [s.playLayout, s.playLayout==='trace' && s.graph && s.graph.revision, s.gear, s.rpm, s.red, s.lambda, s.mixturePaused, s.boost, s.boostMax, s.oil, s.coolant, s.gearbox, s.iat, s.ghost && s.ghost.delta, shiftKey(s), styleKey(s), isNum(s.rpm) && s.rpm >= s.red ? Math.floor(now / 120) % 2 : ''],
-            right: [s.playLayout, s.boost, s.boostTarget, s.peak, s.boostMax, s.pUnit, s.oil, s.coolant, s.gearbox, s.iat, s.tUnit, styleKey(s)],
+            left: [s.playLayout, s.speed, s.vUnit, s.throttle, inputLabel(s), styleKey(s)],
+            centre: [s.playLayout, s.playLayout==='trace' && s.graph && s.graph.revision, s.gear, s.rpm, s.red, s.lambda, s.mixturePaused, s.boostActual, s.boostMax, s.oil, s.coolant, s.egs, s.iat, s.ghost && s.ghost.delta, shiftKey(s), styleKey(s), isNum(s.rpm) && s.rpm >= s.red ? Math.floor(now / 120) % 2 : ''],
+            right: [s.playLayout, s.boostActual, s.boostTarget, s.boostOverlay, s.peak, s.boostMax, s.pUnit, s.oil, s.coolant, s.egs, s.iat, s.tUnit, styleKey(s)],
         };
         const parts = Object.keys(keys);
         // The Pro instruments cross the seams. Honor all dependencies on every
@@ -1551,10 +1564,10 @@ function start(ctx, src) {
         push(th.gear, 'panel', (cv) => TH.drawGear(cv, s, flash), [s.gear, isNum(s.rpm) ? Math.round(s.rpm / 50) : '', shift ? flash : ''].join('|'), [[0, hb / 2], [hb / 2, hb]], L.gearBox, 'content', 4);
         canv(th.centre, L.centre.w, L.centre.h);
         const lit = isNum(s.rpm) && s.rpm >= o.red * 0.6 ? Math.min(12, Math.ceil((s.rpm - o.red * 0.6) / (o.red * 0.4) * 12)) : 0;
-        const ck = [lit, shift ? flash : '', fmt(s.boost, 1), fmt(s.peak, 1), Units.get('mixtureUnit')+Units.ratio(s.lambda,s), inputLabel(s), isNum(s.throttle) ? Math.round(s.throttle) : '', s.ghost && isNum(s.ghost.delta) ? Math.round(s.ghost.delta * 50) : '', s.pUnit].join('|');
+        const ck = [lit, shift ? flash : '', fmt(s.boostActual, 1), fmt(s.peak, 1), Units.get('mixtureUnit')+Units.ratio(s.lambda,s), inputLabel(s), isNum(s.throttle) ? Math.round(s.throttle) : '', s.ghost && isNum(s.ghost.delta) ? Math.round(s.ghost.delta * 50) : '', s.pUnit].join('|');
         push(th.centre, 'panel', (cv) => TH.drawCentre(cv, s, flash), ck, [[0, 176], [176, 214], [214, 380], [380, 500], [500, L.centre.h]], L.centre, 'content', 2);
         canv(th.bottom, L.bottom.w, L.bottom.h);
-        push(th.bottom, 'panel', (cv) => TH.drawBottom(cv, s), [fmt(s.oil, 0), fmt(s.coolant, 0), fmt(s.gearbox, 0), fmt(s.iat, 0), s.tUnit].join('|'), [[0, L.bottom.h]], L.bottom, 'content', 2);
+        push(th.bottom, 'panel', (cv) => TH.drawBottom(cv, s), [fmt(s.oil, 0), fmt(s.coolant, 0), fmt(s.egs, 0), fmt(s.iat, 0), s.tUnit].join('|'), [[0, L.bottom.h]], L.bottom, 'content', 2);
         // the watchdog on the middle column: a lost panel layer makes the whole theme again
         if (!th.centre.layer) themeDrop();
     }
@@ -1597,7 +1610,10 @@ function start(ctx, src) {
         if (w.popups) {
             const onW = { overboost: settings.get('popupBoost') !== false, oil: settings.get('popupHot') !== false, coolant: settings.get('popupHot') !== false, warmup: settings.get('popupWarmup') !== false };
             const max = s.boostMax || 37;
-            if (isNum(s.boost) && s.boost >= max * 0.97 && onW.overboost && due('overboost')) return fire('overboost', { title: 'OVERBOOST', value: s.boost.toFixed(1), unit: (s.pUnit || 'psi').toUpperCase(), note: 'LIMIT ' + max.toFixed(0) + ' ' + (s.pUnit || 'psi').toUpperCase(), colour: RED });
+            if ((s.boostAlert?s.boostAlert.high:isNum(s.boostActual) && s.boostActual>=max*.97) &&
+                onW.overboost && due('overboost')) return fire('overboost', {
+                    title:'OVERBOOST', value:max.toFixed(1), unit:(s.pUnit||'psi').toUpperCase()+' LIMIT',
+                    note:(s.boostAlert?s.boostAlert.source:'Engine input').toUpperCase()+' · NEAR OR OVER LIMIT', colour:RED });
             if (isNum(s.oil) && s.oil >= 125 && onW.oil && due('oil')) return fire('oil', { title: 'OIL HOT', value: fmt(s.T(s.oil), 0), unit: s.tUnit, note: 'EASE OFF AND LET IT COOL', colour: RED });
             if (isNum(s.coolant) && s.coolant >= 113 && onW.coolant && due('coolant')) return fire('coolant', { title: 'COOLANT HOT', value: fmt(s.T(s.coolant), 0), unit: s.tUnit, note: 'EASE OFF AND LET IT COOL', colour: RED });
             if (isNum(s.oil) && s.oil < 60 && isNum(s.rpm) && s.rpm > 4500 && onW.warmup && due('warmup')) return fire('warmup', { title: 'WARM UP', value: fmt(s.T(s.oil), 0), unit: s.tUnit, note: 'OIL COLD · KEEP UNDER 4500 RPM', colour: '#5aa9ff' });
@@ -1706,13 +1722,13 @@ function start(ctx, src) {
 
         // boost effects
         const fxOn = settings.get('boostFx') !== false;
-        if (isNum(s.boost)) {
-            if (s.boost > (s.boostMax || 37) * 0.45) { fxs.peak = s.boost; fxs.peakAt = now; }
-            if (fxOn && fxs.peak && now - fxs.peakAt < 600 && s.boost < fxs.peak * 0.4) { fxs.psstUntil = now + 900; fxs.peak = 0; }
+        if (isNum(s.boostActual)) {
+            if (s.boostActual > (s.boostMax || 37) * 0.45) { fxs.peak = s.boostActual; fxs.peakAt = now; }
+            if (fxOn && fxs.peak && now - fxs.peakAt < 600 && s.boostActual < fxs.peak * 0.4) { fxs.psstUntil = now + 900; fxs.peak = 0; }
         }
         const max = s.boostMax || 37;
-        const rush = fxOn && isNum(s.boost) ? clamp((s.boost - 16 / 37 * max) / (10 / 37 * max), 0, 1) : 0;
-        const peakNow = fxOn && isNum(s.boost) && s.boost > max * 0.89;
+        const rush = fxOn && isNum(s.boostActual) ? clamp((s.boostActual - 16 / 37 * max) / (10 / 37 * max), 0, 1) : 0;
+        const peakNow = fxOn && isNum(s.boostActual) && s.boostActual > max * 0.89;
         const psst = fxOn && now < fxs.psstUntil;
         const fx = { rush, psst, t: now };
 
@@ -1764,19 +1780,19 @@ function start(ctx, src) {
             }
             if (G1 !== geoNow || T1 !== targetNow) { geoNow = G1; targetNow = T1; drop(o); drop(out.glow); drop(out.flash); o.cur = null; out.shake = ''; }
             if (!o.cur) { o.cur = new Canvas(geoNow.w, geoNow.h); o.prev = new Canvas(geoNow.w, geoNow.h); }
-            if (isNum(s.boost) && (!trace.length || now - trace[trace.length - 1][0] >= 100)) trace.push([now, s.boost]);
+            if (isNum(s.boostActual) && (!trace.length || now - trace[trace.length - 1][0] >= 100)) trace.push([now, s.boostActual]);
             while (trace.length && now - trace[0][0] > 13000) trace.shift();
             s.trace = trace;
             s.design = settings.get('clusterDesign') || 'hezified';
             if (s.accentFor && /^hez_/.test(s.design)) s.appearanceAccent=s.accentFor(s.design.slice(4));
             o.holdPrefix = s.design === 'hezified' || /^hez_/.test(s.design) ? 'cluster.widget.' : 'cluster.legacy.';
-            const key = [telemetryKey(s), s.design, s.playLayout, s.design === 'race' || s.design === 'hezified' || /^hez_/.test(s.design) ? s.gear : '', s.ghost ? [isNum(s.ghost.delta) ? Math.round(s.ghost.delta * 50) : 'g', fmt(s.ghost.boost, 1)].join(',') : '', fmt(s.boost, 1), isNum(s.rpm) ? Math.round(s.rpm / 50) : '', fmt(s.peak, 1), isNum(s.throttle) ? Math.round(s.throttle / 4) : '', Units.get('mixtureUnit')+Units.ratio(s.lambda,s), !!s.brake, isNum(s.rpm) && s.rpm >= (s.red || 7000) ? Math.floor(now / 120) % 2 : '', fmt(s.oil, 0), fmt(s.coolant, 0), fmt(s.gearbox, 0), fmt(s.iat, 0), fmt(s.speed, 0), s.vUnit, rush > 0 ? Math.floor(now / FRAME_MS) : 0, Math.round(rush * 10), psst, s.pUnit, s.tUnit].join('|');
+            const key = [telemetryKey(s), s.design, s.playLayout, s.design === 'race' || s.design === 'hezified' || /^hez_/.test(s.design) ? s.gear : '', s.ghost ? [isNum(s.ghost.delta) ? Math.round(s.ghost.delta * 50) : 'g', fmt(s.ghost.boost, 1)].join(',') : '', fmt(s.boostActual, 1), isNum(s.rpm) ? Math.round(s.rpm / 50) : '', fmt(s.peak, 1), isNum(s.throttle) ? Math.round(s.throttle / 4) : '', Units.get('mixtureUnit')+Units.ratio(s.lambda,s), isNum(s.rpm) && s.rpm >= (s.red || 7000) ? Math.floor(now / 120) % 2 : '', fmt(s.oil, 0), fmt(s.coolant, 0), fmt(s.egs, 0), fmt(s.iat, 0), fmt(s.speed, 0), s.vUnit, rush > 0 ? Math.floor(now / FRAME_MS) : 0, Math.round(rush * 10), psst, s.pUnit, s.tUnit].join('|');
             const wide = geoNow.w >= WIDE.w, big = false;
             const hh = geoNow.h, rows = [];
             for (let y = 0; y < hh; y += 48) rows.push([y, Math.min(hh, y + 48)]);      // (the other looks: even bands)
             const bands = s.design !== 'classic' || big ? rows : wide ? [[0, 112], [112, 134], [134, 310], [310, 326], [326, 420], [420, WIDE.h]] : [[0, 112], [112, 134], [134, 300], [300, 326], [326, 440], [440, WIDGET.h]];
             push(o, targetNow, (cv) => paintWidget(cv, s, fx), wide || big ? key + '|' + (traceMoves() ? Math.floor(now / 1000) : '') + '|' + fmt(s.iat, 0) + (big ? '|' + [s.gear, isNum(s.speed) ? Math.round(s.speed) : '', isNum(s.torque) ? Math.round(s.torque / 5) : '', fmt(s.ambient, 0)].join(',') : '') : key, bands, geoNow);
-            const hot = isNum(s.boost) ? clamp((s.boost - max * 0.45) / (max * 0.45), 0, 1) : 0;
+            const hot = isNum(s.boostActual) ? clamp((s.boostActual - max * 0.45) / (max * 0.45), 0, 1) : 0;
             overlay(out.glow, 1, drawGlow, fxOn ? (peakNow ? 0.75 + 0.25 * Math.sin(now / 50) : hot * 0.6) : 0, 0.5);
             overlay(out.flash, 2, drawFlash, now - (fxs.psstUntil - 900) < 200 && psst ? 0.16 : 0, 0.125);
             const sh = peakNow ? [Math.round(Math.sin(now / 11) * 2), Math.round(Math.cos(now / 13) * 1)] : [0, 0];
@@ -1792,12 +1808,12 @@ function start(ctx, src) {
             const o = out.hud, hg = hudGeo(), sz = { w: hg.cw, h: hg.ch };
             const hk = JSON.stringify(hg.place);
             if (!o.cur || o.cur.w !== sz.w || o.cur.h !== sz.h || o.mode !== w.hud || o.hk !== hk) { drop(o); o.cur = new Canvas(sz.w, sz.h); o.prev = new Canvas(sz.w, sz.h); o.mode = w.hud; o.hk = hk; }
-            const grow = settings.get('hudGrow') !== false && isNum(s.boost) ? clamp(s.boost / (s.boostMax || 37), 0, 1) : 0;
+            const grow = settings.get('hudGrow') !== false && isNum(s.boostActual) ? clamp(s.boostActual / (s.boostMax || 37), 0, 1) : 0;
             const opts = { logoSize: Math.round((15 + 7 * grow) * 2) / 2, splash: now < splashUntil, shift: settings.get('hudShift') !== false, boost: settings.get('hudBoost') !== false, temps: settings.get('hudTemps') !== false, logo: settings.get('hudLogo') !== false };
             const flash = Math.floor(now / 100) % 2 === 0;
             if (w.hud === 'test') push(o, 'hud', drawHudTest, 'test', [[0, sz.h]], hg.place);
             else {
-                const key = [telemetryKey(s), s.playLayout, s.ghost && isNum(s.ghost.delta) ? Math.round(s.ghost.delta * 50) : '', opts.logoSize, opts.splash, s.gear, isNum(s.speed) ? Math.round(s.speed) : '', isNum(s.rpm) ? Math.round(s.rpm / 10) : '', fmt(s.boost, 1), fmt(s.oil, 0), fmt(s.coolant, 0), fmt(s.gearbox, 0), isNum(s.rpm) && s.rpm >= s.red ? flash : '', JSON.stringify(opts)].join('|');
+                const key = [telemetryKey(s), s.playLayout, s.ghost && isNum(s.ghost.delta) ? Math.round(s.ghost.delta * 50) : '', opts.logoSize, opts.splash, s.gear, isNum(s.speed) ? Math.round(s.speed) : '', isNum(s.rpm) ? Math.round(s.rpm / 10) : '', fmt(s.boostActual, 1), fmt(s.oil, 0), fmt(s.coolant, 0), fmt(s.egs, 0), isNum(s.rpm) && s.rpm >= s.red ? flash : '', JSON.stringify(opts)].join('|');
                 push(o, 'hud', (cv) => {
                     hudFields.clear();
                     drawHud(cv, Object.assign({},s,{hudFields}), opts, flash);
@@ -1815,7 +1831,7 @@ function start(ctx, src) {
             const red = s.red || 7000, flash = Math.floor(now / 100) % 2 === 0;
             const lit = isNum(s.rpm) && s.rpm >= red * 0.65 ? Math.min(8, Math.ceil((s.rpm - red * 0.65) / (red * 0.35) * 8)) : 0;
             const key = w.guide === 'full'
-                ? [lit, isNum(s.rpm) && s.rpm >= red ? flash : '', fmt(s.boost, 1), fmt(s.peak, 1), fmt(s.oil, 0), fmt(s.iat, 0), s.pUnit, s.tUnit].join('|')
+                ? [lit, isNum(s.rpm) && s.rpm >= red ? flash : '', fmt(s.boostActual, 1), fmt(s.peak, 1), fmt(s.oil, 0), fmt(s.iat, 0), s.pUnit, s.tUnit].join('|')
                 : [lit, isNum(s.rpm) && s.rpm >= red ? flash : ''].join('|');
             push(o, gT, (cv) => drawGuide(cv, s, { mode: w.guide }, flash), key, [[0, 70], [70, 160], [160, sz.h]], id7 ? GUIDE7 : null);
 
@@ -1830,15 +1846,19 @@ function start(ctx, src) {
     timer = setInterval(tick, FRAME_MS);
     if (timer.unref) timer.unref();
     settings.onChange(safe('settings', (k) => { if (/^hud|^cluster|^boostFx/.test(k)) { out.hud.key = out.widget.key = out.guide.key = ''; } }));
+    function needs(key) {
+        if (!Policy.includes(key) || ended || held() || stalled()) return false;
+        const requested=want();
+        const visible=(part,name)=>availableTarget(name) && !subscriptionPending(name) && shown(part,name);
+        if(themeOn && !panelBlock(requested,true) && layerSummary().active &&
+            (key==='egs' || key==='boostActual' || (th.style==='hezified' ? panelFields.has(key):key==='lambda')))return true;
+        if(requested.widget && targetNow===wTarget() && visible(out.widget,targetNow) && widgetFields.has(key))return true;
+        if(requested.guide==='full' && key==='boostActual' && visible(out.guide,id7?'map':'guide'))return true;
+        return requested.hud==='on' && out.hud.mode==='on' && visible(out.hud,'hud') &&
+            settings.get(key==='egs'?'hudTemps':'hudBoost')!==false && hudFields.has(key);
+    }
     return {
-        needsLambda() {
-            if (ended || held() || stalled()) return false;
-            const requested=want();
-            const visible=(part,name)=>availableTarget(name) && !subscriptionPending(name) && shown(part,name);
-            return (requested.widget && targetNow===wTarget() && widgetFields.has('lambda') && visible(out.widget,targetNow)) ||
-                (requested.hud==='on' && out.hud.mode==='on' && settings.get('hudBoost')!==false &&
-                    hudFields.has('lambda') && visible(out.hud,'hud'));
-        },
+        needs, needsLambda:()=>needs('lambda'),
         stop: () => { ended=true; clearInterval(timer); suspend(); },
         suspend,
         retry() {

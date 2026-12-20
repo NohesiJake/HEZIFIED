@@ -7,8 +7,7 @@ const qualified=Object.freeze({B58:Object.freeze([]), S58:Object.freeze([])});
 const specs={
     absolute:{did:'4436',bytes:2,min:1,max:32000},
     ambient:{did:'4201',bytes:2,factor:0.0390625,min:300,max:1200},
-    knock:{did:'4A36',bytes:1,min:0,max:1},
-    knockRetard:{did:'554C',bytes:1,signed:true,factor:0.375}
+    knock:{did:'4A36',bytes:1,min:0,max:1}
 };
 const PAIR_MS=250;
 const source='DME measured';
@@ -34,7 +33,6 @@ function match(id,profiles=qualified) {
 function valid(key,v){
     if(!Number.isFinite(v))return false;
     if(key==='knock')return v===0||v===1;
-    if(key==='knockRetard')return v>=-48 && v<=47.625 && Number.isInteger(v/0.375);
     return key==='oilPressure' && v>=0 && v<=30;
 }
 function flagText(v){return v===1?'SET':v===0?'CLR':'--';}
@@ -86,7 +84,7 @@ function create(reader,clock,record,identify,profiles=qualified){
             diagOpts:{maxRetries:0,callTimeoutMs:timeoutMs,hardTimeoutMs:timeoutMs,pendingTimeoutMs:timeoutMs}}));
         for(let i=0;i<(selected?1:fields.length);i++){
             const key=selected || fields[cursor++%fields.length];
-            if(row[key]!==true || (key==='oilPressure' && slots<2) || start<retry[key])continue;
+            if(!fields.includes(key) || row[key]!==true || (key==='oilPressure' && slots<2) || start<retry[key])continue;
             pending=true;
             try {
                 let value=null;

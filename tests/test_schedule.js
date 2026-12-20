@@ -6,7 +6,7 @@ const cases=['cold','direct','performance','custom','afterLive','afterFuel','log
 for (const name of cases) {
     let now=0;
     const telemetry=new Freshness(()=>now);
-    const data={boost:1,boostTarget:1.2,ethanol:35}, seen={};
+    const data={boostActual:1,boostTarget:1.2,ethanol:35}, seen={};
     for(let i=0;i<80;i++,now+=400){
         const recording=name==='logging'||(name==='stopLogging' && i<30);
         const base=recording?['lambda','hpfp','timing','throttle']:['iat','lambda','throttle'];
@@ -17,7 +17,7 @@ for (const name of cases) {
         if(!options.dashboard||options.shared||options.pulling) assert.deepStrictEqual(keys,base);
         assert(keys.length+Number(keys.includes('boostCtl'))<=(recording?8:3));
         if(recording) assert(base.every(k=>keys.includes(k)));
-        if(name!=='noActual')telemetry.update('boost',1);
+        if(name!=='noActual')telemetry.update('boostActual',1);
         for(const key of keys){
             seen[key]=(seen[key]||0)+1;
             if(key==='boostCtl' && name!=='noTarget' && !(name==='stale'&&i>20) && !(name==='recovery'&&i>10&&i<40))telemetry.update('boostTarget',1.2);
@@ -26,13 +26,13 @@ for (const name of cases) {
         const sample=telemetry.snapshot(data);
         if(i>49){
             const live=!['sleep','shared','unsupported','stale','pull','noTarget'].includes(name);
-            assert.strictEqual(coherent(sample,['boost','boostTarget']),live&&name!=='noActual',name);
+            assert.strictEqual(coherent(sample,['boostActual','boostTarget']),live&&name!=='noActual',name);
             if(live)assert.strictEqual(sample.ethanol,35,name);
             if(name==='stale'||name==='sleep')assert.equal(sample.freshness.boostTarget.status,'STALE');
         }
     }
 }
-for(const banks of [[],['boost'],['boost','boost2']]){
+for(const banks of [[],['boost']]){
     for(const group of [[],['boostCtl']]){
         const keys=[...banks,'timing','lambda','hpfp',...group];
         const ordered=recordedOrder(Object.freeze(keys),banks.length);
@@ -42,6 +42,45 @@ for(const banks of [[],['boost'],['boost','boost2']]){
         const noMixture=keys.filter(k=>k!=='lambda');
         assert.equal(recordedOrder(noMixture,banks.length),noMixture);
     }
+}
+// Every selected single must appear once in its base cycle, whether
+// dashboard navigation happens before or after a pressure group.
+{
+    const {leadMixture,logRound,previewRound}=require('../apps/hezified/hz_schedule');
+    const order=['iat','lambda','throttle','timing','hpfp','lpfp','egs','ethanol'];
+    for(let mask=0;mask<256;mask++)for(const pair of [true,false])for(const observation of [true,false]){
+        const picks=order.filter((_,i)=>(1<<i)&mask);
+        if(observation)picks.unshift('monitor');
+        Object.freeze(picks);
+        const preview=new Set();
+        for(let n=0;n<8;n++){
+            const keys=previewRound(picks,pair,n);
+            assert(keys.length+Number(keys.includes('boostCtl'))<=3);
+            assert.equal(new Set(keys).size,keys.length);
+            assert.equal(keys.includes('lambda'),n%2===0);
+            for(const k of keys)preview.add(k);
+        }
+        assert.deepEqual(preview,new Set([...picks,'lambda',...(pair?['boostCtl']:[])]));
+        const period=Math.max(1,Math.ceil((picks.length+(pair?2:0))/3));
+        for(const secondary of [true,false]){
+            let latched=false, cycle=[];
+            for(let n=0;n<period;n++){
+                latched=leadMixture(picks,pair,n,n===0?secondary:!secondary,latched);
+                const group=logRound(picks,pair,n,latched);
+                assert(group.length+Number(group.includes('boostCtl'))<=3);
+                if(observation || !pair || !secondary || !picks.includes('lambda'))
+                    assert.deepEqual(group,logRound(picks,pair,n));
+                cycle.push(...group);
+            }
+            assert.deepEqual(cycle.sort(),picks.concat(pair?['boostCtl']:[]).sort());
+        }
+    }
+    const picks=['iat','lambda','timing','hpfp','egs'];
+    assert(leadMixture(picks,true,0,true,false));
+    assert(!leadMixture(picks,true,0,false,true));
+    assert.deepEqual(logRound(picks,true,0,true),['boostCtl','lambda']);
+    assert.deepEqual(logRound(picks,true,1,true),['iat','timing','hpfp']);
+    assert.deepEqual(logRound(picks,true,2,true),['egs']);
 }
 for(const page of ['qm','fuel','live','thermal','sensors']){
     const visible={[page]:100};

@@ -36,11 +36,11 @@ assert.equal(row('Gear').poll,'Event driven');
 assert.equal(row('Throttle').subscription,'Setup failed');
 assert.equal(row('Throttle').tone,'error');
 assert.equal(row('Ethanol').support,'Unsupported');
-assert.equal(row('Calculated power').support,'Calculated');
+assert(!row('Calculated power') && !row('Mean knock retard'));
 assert.equal(row('Oil pressure').support,'Unknown');
 const defaults=new freshness.Freshness().snapshot({});
 const gated=Health.signals(defaults).filter(r=>r.gated);
-assert.deepEqual(gated.map(r=>r.label),['Oil pressure','Knock status','Mean knock retard']);
+assert.deepEqual(gated.map(r=>r.label),['Oil pressure','Knock status']);
 assert(gated.every(r=>r.support==='Unqualified'&&r.status==='Unavailable'&&r.poll==='Off'&&r.subscription==='DME checks off'));
 assert(!Health.signals({...defaults,status:'Inactive'}).some(r=>r.gated));
 assert.equal(Health.signals(defaults).filter(r=>r.support==='No reader' && r.status==='Unavailable').length,3);
@@ -105,7 +105,7 @@ function exercise(W,bottom,offX,model) {
     assert(strings.includes('Dashboard designer')&&strings.includes('Dependencies'));
     const guide=new Set(strings);
     while(hits['health.next']){tap('next');strings.forEach(s=>guide.add(s));assert(state.offset<10);}
-    for(const name of ['Oil pressure and knock','Oil pressure','Knock status','Mean knock retard','Units and alerts','Air and fuel'])
+    for(const name of ['Oil pressure and knock','Oil pressure','Knock status','Units and alerts','Air and fuel'])
         assert(guide.has(name),name);
     for(const copy of ['does not rate severity','CLR can miss','0.0° cannot rule out','Follow factory warnings'])
         assert([...guide].some(s=>s.includes(copy)),copy);

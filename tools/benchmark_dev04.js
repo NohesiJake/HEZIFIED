@@ -55,14 +55,18 @@ function record(){
 async function desktop(){
     const {boot}=require('./profile033');
     const {app,load,resources,counters,cleanup}=await boot(stage,id);
-    const {Freshness}=load('qm_freshness'),fresh=Freshness.prototype.snapshot;
+    const {Freshness,TTL}=load('qm_freshness'),fresh=Freshness.prototype.snapshot;
+    const {qualify}=require('./synthetic_sources');
     const secondary=load('qm_secondary'),stat=secondary.stat;
     const seen=new Set(),restore=[];
     let active=false,values={},calls={},cost={};
     const input={iat:30,hpfp:160,lpfp:5.6,boostTarget:1.1,boostActual:1.08,lambda:.85,timing:12,
-        loadTarget:100,loadActual:97,rpm:2100,ambient:18};
-    const dashboard={...input,boostFes:1.08,boostDme:1.08,ethanol:35,gearbox:80,coolant:88,oil:96,throttle:58,
-        torque:500,speed:95,gear:4,powerPct:62,misfire:[0,0,0,0,0,0]};
+        rpm:2100,ambient:18};
+    if(TTL.gearbox)Object.assign(input,{loadTarget:100,loadActual:97});
+    const dashboard={...input,boostFes:1.08,boostDme:1.08,ethanol:35,coolant:88,oil:96,throttle:58,
+        torque:500,speed:95,gear:4,misfire:[0,0,0,0,0,0]};
+    if(TTL.gearbox)Object.assign(dashboard,{gearbox:80,powerPct:62});
+    else dashboard.egs=80;
     report.scope='One complete desktop software display loop with a local image sink. Includes the app, snapshot processing and CPU drawing. Excludes PNG, network and head-unit costs.';
     report.startup=counters();report.before=resources();
     try{
@@ -71,7 +75,7 @@ async function desktop(){
             for(const k of Object.keys(values)){
                 data[k]=values[k];data.freshness[k]={status:'VALID',ageMs:0,value:values[k],source:'Synthetic'};
             }
-            return data;
+            return TTL.gearbox?data:qualify(load,data);
         };
         secondary.stat=function(cv,t,g,b,r){seen.add(r.label+' '+r.text);return stat.apply(this,arguments);};
         if(mode==='attribute'){

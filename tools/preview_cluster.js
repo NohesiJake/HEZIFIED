@@ -18,8 +18,8 @@ const f = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'tests', 'teleme
 const C = (n) => (n - 32) * 5 / 9;
 const s = {
     design: 'hezified', demo: true, freshness:{rpm:{status:'VALID',ageMs:0}}, rpm: f.rpm, red: 7200, speed: f.speedMph, vUnit: 'mph',
-    gear: String(f.gear), boost: f.boostPsi, boostTarget:f.targetPsi, peak: f.peakPsi, boostMax: 37, pUnit: 'psi',
-    oil: C(f.oilF), coolant: C(f.coolantF), gearbox: C(f.gearboxF), iat: C(f.intakeF), T: (n) => n * 9 / 5 + 32, tUnit: '°F',
+    gear: String(f.gear), boostActual: f.boostPsi, boostTarget:f.targetPsi, peak: f.peakPsi, boostMax: 37, pUnit: 'psi',
+    oil: C(f.oilF), coolant: C(f.coolantF), egs: C(f.gearboxF), iat: C(f.intakeF), T: (n) => n * 9 / 5 + 32, tUnit: '°F',
     throttle: f.throttle, lambda: f.lambda, displayProfile:'custom', shiftIndicator:'segments',
 };
 const fx = { rush: 0, psst: false, t: 0 };
@@ -62,7 +62,7 @@ for (const layout of ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag
     const shiftData=Object.assign({},data,{rpm:4860,gear:'4',shiftCall:{word:'SPOT ON',tone:'green',rpm:6900,from:3,to:4}});
     render('hud-shift-' + layout, 352, 203, (cv)=>cluster.drawHud(cv,shiftData,hud,false));
     render('id8-shift-' + layout, cluster.WIDE.w, cluster.WIDE.h,(cv)=>cluster.drawWidget(cv,shiftData,fx));
-    const missing=Object.assign({},data,{graph:null},{rpm:null,gear:null,speed:null,boost:null,boostTarget:null,peak:null,oil:null,coolant:null,gearbox:null,iat:null,lambda:null,throttle:null});
+    const missing=Object.assign({},data,{graph:null},{rpm:null,gear:null,speed:null,boostActual:null,boostTarget:null,peak:null,oil:null,coolant:null,egs:null,iat:null,lambda:null,throttle:null});
     render('id8-missing-' + layout, cluster.WIDGET.w, cluster.WIDGET.h, (cv)=>cluster.drawWidget(cv,missing,fx));
 }
 for (const design of ['classic', 'gauge', 'digital', 'race']) {
@@ -111,8 +111,9 @@ try {
         const coach = new PullCoach({dir,log:{info(){},warn(){}},mono:()=>4000});
         for (let i=0;i<=30;i++){
             const d={rpm:2500+i*100,speed:70+i,throttle:100,gearMode:'M'};
-            if(completeness==='complete')Object.assign(d,{boost:1.2,boostTarget:1.25,lambda:.83,iat:36,timing:12,hpfp:225,lpfp:5.2,oil:95,coolant:90,loadTarget:150,loadActual:150});
+            if(completeness==='complete')Object.assign(d,{boostActual:1.2,boostTarget:1.25,lambda:.83,iat:36,timing:12,hpfp:225,lpfp:5.2,oil:95,coolant:90});
             d.freshness=Object.fromEntries(Object.keys(d).map(key=>[key,{status:'VALID',ageMs:0,source:key==='throttle'?'Accelerator pedal':'Synthetic test fixture'}]));
+        require('./synthetic_sources').qualify(load,d,true);
             coach.feed(d,3,base+i*100,{red:7000,cold:7000});
         }
         coach.feed({rpm:4200,speed:101,throttle:100,gearMode:'M',freshness:{throttle:{status:'VALID',ageMs:0,source:'Accelerator pedal'}}},4,base+3100,{red:7000,cold:7000});

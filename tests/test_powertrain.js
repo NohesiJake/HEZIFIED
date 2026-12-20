@@ -23,10 +23,10 @@ assert.equal(P.diagnosticId('throttle','Accelerator pedal'),'pedal');
 assert.equal(P.diagnosticId('throttle','Engine pedal'),'pedal');
 assert.equal(P.diagnosticId('throttle','Engine unit'),null);
 assert.equal(P.diagnosticId('egs','EGS oil sensor'),'egs');
-assert.equal(P.diagnosticId('gearbox','Vehicle signal'),'transOil');
-assert.equal(new Set(ids).size,23);
-assert.equal(P.candidates(['MHD']).length,18);
-assert.equal(P.candidates(['BM3']).length,12);
+assert.equal(P.diagnosticId('gearbox','Vehicle signal'),null);
+assert.equal(new Set(ids).size,21);
+assert.equal(P.candidates(['MHD']).length,16);
+assert.equal(P.candidates(['BM3']).length,11);
 assert.deepEqual(P.candidates(['BM3','MHD','MHD','BM3']).map(r=>r.id),ids.filter(k=>!['boostActual','platePct'].includes(k)));
 const extensions=['MHD+','PI+','ReFlex legacy','ReFlex+','REV2'];
 assert.deepEqual(P.candidates(extensions),[]);
@@ -71,7 +71,8 @@ assert.equal(P.decodedSource('hpfp',{did:'F459'},false),null);
 assert.equal(P.decodedSource('hpfp',{did:'F422'},true),null);
 assert.equal(P.decodedSource('throttle',{obd:'11'},true),'Throttle plate sensor');
 assert.equal(P.diagnosticId('throttle','Throttle plate sensor'),'platePct');
-for(const key of ['boost','boost2']){
+assert.equal(P.decodedSource('boost2',{did:'F470'},true),null);
+    {const key='boost';
     for(const [candidate,label] of [[{did:'F470'},'DME F470 sensor A gauge / site ?'],
         [{did:'F487'},'DME F487 manifold gauge'],[{did:'F40B'},'DME F40B manifold gauge'],
         [{obd:'0B'},'OBD 0B manifold gauge']]){
@@ -117,7 +118,7 @@ for(const family of ['B58','S58']){
     c.observe(sample(P.byId.get('pedal'),0),identity);
     assert.deepEqual(c.list().map(r=>r.id),ids);
     for(const key of ['dashAuxTwinpro','studioCVector','proL2Racepro','traceChannel'])
-        assert.deepEqual(c.options(key,['rpm','lambda','power','torque','boost','throttle','ethanol','oil','off']),['rpm','lambda','oil','off']);
+        assert.deepEqual(c.options(key,['rpm','lambda','power','torque','boost','throttle','ethanol','oil','off']),['rpm','lambda','throttle','oil','off']);
     assert.deepEqual(c.options('tempUnit',['c','f']),['c','f']);
     c.observe(sample(P.byId.get('rpm'),1500),{family:'other',present:true});
     assert.equal(c.list().length,0);
@@ -152,7 +153,7 @@ try{
     const hu=headUnit(stage,{dataDir:dir,production:true});
     const Settings=hu.settings.constructor, settings=new Settings(hu.spec.settings);
     const catalog=P.create(), logger=new Logger({dir,settings,powertrain:catalog,log:{info(){},warn(){}}});
-    assert.deepEqual(logger.channels(),['g']);
+    assert.deepEqual(logger.channels(),[]);
     assert.equal(fs.readFileSync(file,'utf8'),JSON.stringify(old));
     catalog.observe(sample(P.byId.get('rpm'),0));
     const late=sample(P.byId.get('rpm'),1550);
@@ -160,13 +161,13 @@ try{
     assert.equal(P.value('rpm',late),1550);
     assert.equal(logger.measured('rpm',late),null);
     logger.toggle('rpm');
-    logger.toggle('ethanol'); // a held preference can be explicitly removed
-    logger.toggle('ethanol'); // cannot re-add an unsupported source
+    logger.toggle('ethanol'); // stale callbacks cannot remove held choices
+    assert(!logger.channels().includes('ethanol'));
     const restored=new Settings(hu.spec.settings);
-    assert.equal(restored.get('logChannels'),'gearbox,lambda,g');
+    assert.equal(restored.get('logChannels'),'gearbox,ethanol,lambda,g');
     for(const k of ['logMine1','playLayout','proL2Twinpro','traceChannel'])assert.equal(restored.get(k),old[k]);
     for(const r of P.rows)catalog.observe(sample(r,Math.max(0,r.min)));
-    assert.deepEqual(logger.channels(),['lambda','g']);
+    assert.deepEqual(logger.channels(),['lambda']);
     logger.loadMine(1);
     assert.deepEqual(logger.channels(),['gear']);
     assert.deepEqual(logger.pending(),['torque','throttle']);
@@ -218,4 +219,4 @@ try{
         assert.equal(new Settings(hu.spec.settings).get('logChannels'),'pedal,gearbox');
     }
 }finally{fs.rmSync(dir,{recursive:true,force:true});}
-console.log('Powertrain mixed configurations, source separation, freshness, persisted selections and 23 CSV columns passed.');
+console.log('Powertrain mixed configurations, source separation, freshness, persisted selections and 21 CSV columns passed.');

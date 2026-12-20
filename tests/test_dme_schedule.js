@@ -7,8 +7,7 @@ const S=load('hz_schedule'), D=load('hz_dme_channels'), {DidReader}=load('kit/di
 const {Freshness,TTL}=load('qm_freshness'), {Diag}=load('kit/diag');
 const fixture={sgbdIndex:'fixture',hw:'test',sw:'test',calibration:'test',tuneState:'stock'};
 const payload={'4436':[19,136],'4201':[100,0],'4A36':[1],'554C':[252]};
-const groups=[['oilPressure'],['knock'],['knockRetard'],['oilPressure','knock'],
-    ['oilPressure','knockRetard'],['knock','knockRetard'],D.fields];
+const groups=[['oilPressure'],['knock'],D.fields];
 let rounds=0,admitted=0,denied=0;
 function harness(needs,latency=10){
     const row={...fixture}, id={...fixture,present:true,family:'B58',address:18};
@@ -42,8 +41,8 @@ function harness(needs,latency=10){
         const spare=S.spare(actual), count=state.calls.length;
         const before=actual.slice();
         // One response per selected slot, two for pairs. Existing requests
-        // are always first, including any gearbox fallback.
-        const used=actual.reduce((n,k)=>n+(['load','boostCtl'].includes(k)?2:1),0);
+        // are always first, including the EGS reservation.
+        const used=actual.reduce((n,k)=>n+(k==='boostCtl'?2:1),0);
         state.t+=latency*used;
         await channels.dashboard(base,ctx,actual,()=>state.active);
         const reads=state.calls.slice(count);
@@ -52,7 +51,8 @@ function harness(needs,latency=10){
         assert.deepEqual(actual,before);
         assert(reads.length<=spare);
         if(reads.length===2)assert.deepEqual(reads,['4436','4201']);
-        if(reads.length===1 && state.active && id.tuneState==='stock')assert(['4A36','554C'].includes(reads[0]));
+        if(reads.length===1 && state.active && id.tuneState==='stock')assert.equal(reads[0],'4A36');
+        assert(!reads.includes('554C'));
         state.t+=S.DASH_WAIT_MS;
         rounds++;
         return spare;
@@ -75,7 +75,6 @@ async function exercise(bank,pedal,ethanol,missing,needs,egs=false,phase=1){
         assert.equal(two,0);
         assert.equal(h.calls.length,0);
     }
-    if(needs.length===3)assert.equal(h.calls.length,0);
     if(!h.calls.length){
         denied++;
         for(const k of needs){
@@ -118,7 +117,7 @@ async function exercise(bank,pedal,ethanol,missing,needs,egs=false,phase=1){
         assert.equal(link.busy,0);assert.equal(accepted,0);
     }
     for(const key of D.fields)assert.equal(TTL[key],1000);
-    // All 32 original pressure/ethanol/pedal cases, all seven group choices.
+    // All 32 original pressure/ethanol/pedal cases, all three retained combinations.
     // Repeat with the gearbox occupying either phase of the four-round timer.
     for(const bank of [[],['boost']])for(const pedal of [false,true])for(const ethanol of [false,true])
     for(const missing of [[],['iat'],['lambda'],['iat','lambda']])
@@ -128,7 +127,7 @@ async function exercise(bank,pedal,ethanol,missing,needs,egs=false,phase=1){
     // phases. Force the pressure pair onto the non-EGS phase in both orders.
     for(const needs of groups)for(const phase of [1,2]){
         const accepted=await exercise(['boost'],true,false,['iat','boostCtl','hpfp','lpfp'],needs,true,phase);
-        assert.equal(accepted,needs.length<=2);
+        assert(accepted);
     }
     assert(admitted>0 && denied>0);
     const h=harness(['oilPressure']);
@@ -151,11 +150,12 @@ async function exercise(bank,pedal,ethanol,missing,needs,egs=false,phase=1){
     assert.equal(h.sample().oilPressure,null);
     // The slot plan cannot guarantee wire timing. Slow replies must age out
     // on the original clock, even if the elapsed time falls between rounds.
-    const slow=harness(['knock','knockRetard'],80);
-    await slow.tick(['boost','lambda'],context(0));assert.equal(slow.sample().knock,1);
-    await slow.tick(['boost','lambda'],context(1));assert.equal(slow.sample().knock,null);
+    const slow=harness(['oilPressure','knock'],80);
+    await slow.tick(['boost','lambda'],context(1));assert.equal(slow.sample().knock,1);
+    await slow.tick(['boost','lambda'],context(2));assert.equal(slow.sample().knock,null);
     assert.equal(slow.f.state('knock').status,'STALE');
-    assert.equal(slow.sample().knockRetard,-1.5);
+    assert.equal(slow.sample().oilPressure,4);
+    assert.equal(S.dashboardSlot([],context(0),['knockRetard'],[]),null);
     const late=harness(['oilPressure'],125);
     await late.tick([],context(0));assert.equal(late.sample().oilPressure,null);
     assert.equal(late.calls.length,2);

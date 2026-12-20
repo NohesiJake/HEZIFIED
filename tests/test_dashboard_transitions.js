@@ -7,7 +7,7 @@ if(out)fs.mkdirSync(out,{recursive:true});
 const {draw,d,o,load,layouts,Units}=require('../tools/telemetry_gallery');
 const hold=load('qm_hold'), clock=process.hrtime;
 const valid={status:'VALID',ageMs:0}, gone={status:'UNAVAILABLE',ageMs:null};
-const data={...d,oilPressure:4.75,knock:0,knockRetard:-1.5,misfire:[0,0],gearbox:114,
+const data={...d,oilPressure:4.75,knock:0,knockRetard:-1.5,misfire:[0,0],egs:114,
     freshness:{...d.freshness,oilPressure:valid,knock:valid,knockRetard:valid,misfire:valid}};
 let time=0,frames=0;
 process.hrtime=Object.assign(()=>[500,time*1e6],{bigint:clock.bigint});
@@ -29,8 +29,8 @@ try {
         };
         const has=(frame,value)=>assert(frame.labels.includes(value),name+' missing '+value+' at '+time);
         hold.reset();
-        const a=run(0), b=run(50,{knock:1,gearbox:115,ethanol:44.7,misfire:[101]}),
-            c=run(100,{knock:0,gearbox:114,ethanol:45.3,misfire:[500]});
+        const a=run(0), b=run(50,{knock:1,egs:115,ethanol:44.7,misfire:[101]}),
+            c=run(100,{knock:0,egs:114,ethanol:45.3,misfire:[500]});
         for(const [frame,status] of [[a,'CLR'],[b,'SET'],[c,'CLR']]){
             assert.equal(text(frame,'KNOCK').str,status,name+' sampled status');
             has(frame,'42.3'); // shared row is still smoothed
@@ -46,16 +46,16 @@ try {
         assert.notEqual(a.boxes.find(t=>t.str==='237').color,b.boxes.find(t=>t.str==='239').color,name);
         const unavailable=run(140,{freshness:{...data.freshness,knock:gone,oilPressure:gone,knockRetard:gone}});
         assert.equal(text(unavailable,'KNOCK').str,'--');
-        assert(text(unavailable,'KR AVG').str.startsWith('--'));
+        assert(!unavailable.labels.includes('KR AVG'));
         assert(!unavailable.labels.includes('68.9'));
         const back=run(150,{knock:1,oilPressure:3,knockRetard:-.75});
         assert.equal(text(back,'KNOCK').str,'SET');has(back,'43.5');
-        assert(text(back,'KR AVG').str.startsWith('-0.8'));
+        assert(!back.labels.includes('KR AVG'));
         has(run(199,{ethanol:46.2}),'42.3');
         has(run(200,{ethanol:46.2}),'46.2');
         const zero=run(210,{oilPressure:0,knock:0,knockRetard:0,ethanol:0});
         assert.equal(text(zero,'KNOCK').str,'CLR');
-        assert(text(zero,'KR AVG').str.startsWith('0.0'));
+        assert(!zero.labels.includes('KR AVG'));
         assert(zero.labels.filter(s=>s==='0.0').length>=2,name+' zero pressure and ethanol');
         const metric=run(220,{}, {pU:'bar',P:n=>n,pDec:2,tU:'°C',T:n=>n,boostMax:2.55});
         has(metric,'4.75');has(metric,'114');

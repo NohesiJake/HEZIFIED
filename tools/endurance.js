@@ -54,15 +54,22 @@ const result={};
     result.emulatorFrames=frames;assert.equal(errors.length,0,errors.join(';'));result.applicationErrors=0;
     // Long synthetic history and repeated recording using the real logger.
     let time=Date.now(),history=load('hz_instruments').history(),maxHistory=0;
-    for(let i=0;i<14400;i++){const data={boost:i%40/20};const h=history(data,time+i*125,'boost',12,true);maxHistory=Math.max(maxHistory,h.samples.length);}
-    assert(maxHistory<=98);
-    const values={logChannels:'rpm,boost,lambda,ethanol',logQuality:'on',logAuto:false};
+    for(let i=0;i<14400;i++){const data={boostActual:i%40/20};const h=history(data,time+i*125,'boostActual',12,true);maxHistory=Math.max(maxHistory,h.samples.length);}
+    assert(maxHistory>=96 && maxHistory<=98);
+    const powertrain=load('hz_powertrain').create();
+    const sample={rpm:2000,boostActual:.8,lambda:1,egs:80,freshness:{}};
+    for(const k of ['rpm','boostActual','lambda','egs'])
+        sample.freshness[k]={source:'Synthetic',ageMs:0,status:'VALID'};
+    require('./synthetic_sources').qualify(load,sample);
+    powertrain.observe(sample);
+    const values={logChannels:'rpm,boost,boostActual,lambda,egs,gearbox',logQuality:'on',logAuto:false};
     const settings={get:k=>values[k],set:(k,v)=>{values[k]=v;}};
-    const logger=new Logger({dir:root,settings,log,usbDisabled:true});
+    const logger=new Logger({dir:root,settings,log,powertrain,usbDisabled:true});
+    assert.deepEqual(logger.channels(),['rpm','boostActual','egs','lambda']);
     let captures=0;
     for(let i=0;i<100;i++){
         logger.start(false);assert(logger.rec,'recording open failed');logger.mark();
-        for(let j=0;j<14;j++){time+=125;logger.feed({rpm:2000+i,boost:.8,lambda:1,ethanol:42},{num:3},time);}
+        for(let j=0;j<14;j++){time+=125;sample.rpm=2000+i;logger.feed(sample,{num:3},time);}
         assert(logger.rec.rows>=10);logger.stop();assert(!logger.rec);captures++;
     }
     result.recordings={cycles:captures,retained:logger.list().length};assert(result.recordings.retained<=30);

@@ -1,5 +1,7 @@
 'use strict';
-const {inputLabel}=require('./hz_measurements');
+const Policy=require('./hz_channel_policy');
+const {current}=require('./hz_powertrain');
+const {inputLabel,chargeAir}=require('./hz_measurements');
 const Units=require('./hz_units');
 
 // Presentation only. A marker is a percentage of a drawing scale, never a control threshold.
@@ -7,6 +9,7 @@ const A=require('./hz_appearance');
 const {TTL}=require('./qm_freshness');
 function ready(s,key){
     const f=s.freshness&&s.freshness[key];
+    if(s.freshness && ['boostActual','boostTarget','egs'].includes(key))return current(key,f);
     // Internal render calls may already supply filtered values without metadata.
     return !f||(f.status==='VALID' && finite(f.ageMs) && f.ageMs>=0 && f.ageMs<TTL[key]);
 }
@@ -16,23 +19,23 @@ const positions=['A','B','C','D'];
 const signals=['dashGauge','dashAux','studioC','studioD'];
 const added=['studioTone','studioShift',...positions.map(p=>'range'+p)];
 const fields=['dashAccent','studioScale',...added,...signals,...[].concat(...positions.map(p=>['ink'+p,'unit'+p,'mark'+p]))];
-const defaults=['boost','oil','coolant','iat'];
+const defaults=['boostActual','oil','coolant','iat'];
 const presets={
     Street:defaults,
-    Track:['oil','gearbox','boost','throttle'],
+    Track:['oil','egs','boostActual','throttle'],
     Engine:['lpfp','hpfp','lambda','ethanol'],
-    Turbo:['boost','boostTarget','iat','throttle']
+    Turbo:['boostActual','boostTarget','iat','throttle']
 };
-const labels={oil:'OIL',gearbox:'GEARBOX',coolant:'COOLANT',iat:'INTAKE',boost:'BOOST',boostTarget:'TARGET',
+const labels={oil:'OIL',egs:'EGS OIL',coolant:'COOLANT',iat:'INTAKE',boostActual:'BOOST',boostTarget:'TARGET',
     lambda:'LAMBDA',ethanol:'ETHANOL',throttle:'INPUT',hpfp:'HPFP',lpfp:'LPFP'};
-const pressure=['boost','boostTarget','lpfp','hpfp'];
-const thermal=['oil','gearbox','coolant','iat'];
+const pressure=['boostActual','boostTarget','lpfp','hpfp'];
+const thermal=['oil','egs','coolant','iat'];
 const suffix=id=>id[0].toUpperCase()+id.slice(1);
 const cap=Object.assign({},require('./hz_telemetry').thermalMax,{lpfp:10,hpfp:400,lambda:1.6,ethanol:100,throttle:100});
 // Native upper bounds. Boost choices are fixed physical limits in psi.
 const scales={
-    oil:[110,130,150,170,200],coolant:[90,100,120,140,160],gearbox:[90,110,130,150,180],
-    iat:[40,60,80,100,120],boost:[20,35,50,65,80].map(n=>n/Units.PSI),
+    oil:[110,130,150,170,200],coolant:[90,100,120,140,160],egs:[90,110,130,150,180],
+    iat:[40,60,80,100,120],boostActual:[20,35,50,65,80].map(n=>n/Units.PSI),
     hpfp:[150,200,300,400,500],lpfp:[5,7,9,12,15],lambda:[1,1.1,1.2,1.4,1.6],
     ethanol:[30,50,65,85,100],throttle:[20,40,60,80,100]
 };
@@ -47,25 +50,29 @@ function settings(st,id){
     for(const field of fields)out[field]=st.get(field+suffix(id));
     return out;
 }
+const signal=(q,i)=>q && q[signals[i]]!=null?q[signals[i]]:defaults[i];
 function reading(s,q,i){
-    const tag=positions[i], key=Object.prototype.hasOwnProperty.call(labels,q[signals[i]])?q[signals[i]]:defaults[i];
+    const tag=positions[i], key=signal(q,i);
+    if(!Policy.display(key) || !Object.prototype.hasOwnProperty.call(labels,key))
+        return {key:null,label:'SELECT GAUGE',text:'SETTINGS',unit:'',level:null,trip:null,
+            hot:false,marked:false,maximum:'--',limit:'--',retired:true};
     const mode=pick(['us','metric'],q['unit'+tag],'auto');
     const mark=pick(marks,q['mark'+tag],null);
-    const v=ready(s,key)&&finite(s[key])?s[key]:key==='gearbox'&&ready(s,'egs')?s.egs:null;
+    const v=ready(s,key)&&finite(s[key])?s[key]:null;
     const u=pick(['bar','psi','kPa'],s.pUnit,'psi');
     let n=finite(v)?v:null, hi=cap[key], hot=false, unit='',digits=0;
     if(thermal.includes(key)){
         const f=mode==='us'||(mode==='auto'&&s.tUnit==='°F');
         unit=f?'°F':'°C';
-        const warning=s[key+'Warn'];
-        hot=n!==null&&n>=(finite(warning)?warning:({oil:120,gearbox:115,coolant:110,iat:60})[key]);
+        const warning=s[key==='egs'?'gearboxWarn':key+'Warn'];
+        hot=n!==null&&n>=(finite(warning)?warning:({oil:120,egs:115,coolant:110,iat:60})[key]);
         if(n!==null && (n< -100||n>400))n=null;
     }else if(pressure.includes(key)){
-        const boost=key==='boost'||key==='boostTarget';
+        const boost=key==='boostActual'||key==='boostTarget';
         if(boost){
             if(n!==null)n/=ratio(u);
             hi=finite(s.boostMax)&&s.boostMax>0?s.boostMax/ratio(u):2.55;
-            hot=key==='boost' && n!==null && n>=hi*.97;
+            hot=key==='boostActual' && n!==null && n>=hi*.97;
         }
         if(n!==null&&(n<(boost?-1.1:0)||n>hi*4))n=null;
         unit=mode==='us'?'psi':mode==='metric'?'bar':u;
@@ -79,14 +86,14 @@ function reading(s,q,i){
     }
     const display=x=>key==='lambda'?Units.mix(x):thermal.includes(key)?(unit==='°F'?x*1.8+32:x):pressure.includes(key)?x*ratio(unit):x;
     const range=q['range'+tag];
-    if(['1','2','3','4','5'].includes(range))hi=scales[key==='boostTarget'?'boost':key][Number(range)-1];
+    if(['1','2','3','4','5'].includes(range))hi=scales[key==='boostTarget'?'boostActual':key][Number(range)-1];
     const maximum=Units.fixed(display(hi),digits)+unit;
     const level=n===null?null:n/hi;
     const trip=mark?Number(mark)/100:null;
     const shared=s.items && s.items[key];
     const text=shared && mode==='auto' ? shared.text :
         key==='lambda'?Units.ratio(n,s):n===null?'--':numeric(display(n),digits);
-    return {key,maximum,label:shared?shared.label:key==='lambda'?Units.compactMixture():key==='throttle'?inputLabel(s):labels[key],text,unit,level,trip,
+    return {key,maximum,label:shared?shared.label:key==='lambda'?Units.compactMixture():key==='throttle'?inputLabel(s):key==='iat'&&chargeAir(s)?'CHARGE':labels[key],text,unit,level,trip,
         limit:trip===null?'Off':Units.fixed(display(hi*trip),digits)+unit,
         hot:shared?shared.hot:n!==null&&hot,marked:level!==null&&trip!==null&&level>=trip-1e-10};
 }
@@ -121,7 +128,7 @@ function draw(cv,s,box) {
     const scale=Math.max(limit||0,Number(pick(['7000','8000','9000','10000','12000'],q.studioScale,'0'))||
         (finite(s.max)&&s.max>=6000&&s.max<=12000?s.max:8000));
     const level=clamp(rpm/scale);
-    const gear=/^~?(?:[1-9]|10|[DNRPSM])$/.test(String(s.gear))?(s.gearEstimated&&!String(s.gear).startsWith('~')?'~':'')+s.gear:'--';
+    const gear=Policy.gear(s)||'--';
     const alarm=box.alarm||(limit&&rpm>=limit?'REDLINE':'');
     rect(0,0,1,1,base);
     label('HEZIFIED',.122,.059,.19,.045,tint,'mslant');
@@ -185,4 +192,4 @@ function draw(cv,s,box) {
         if(m.marked||m.hot)rect(a,b,width,.009,m.hot?red:warn);
     }
 }
-module.exports={added,has,layouts,positions,signals,fields,presets,settings,suffix,reading,ready,draw,thermal,pressure};
+module.exports={added,has,layouts,positions,signals,signal,fields,presets,settings,suffix,reading,ready,draw,thermal,pressure};

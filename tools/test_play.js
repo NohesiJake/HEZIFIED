@@ -87,7 +87,7 @@ async function test() {
     target(renderSettings(),'set.v.0').run();
     appearanceControl('set.dashGaugePhantom').run();
     saveScreenshot(renderSettings(),'settings-gauge-picker');
-    target(renderSettings(),'set.v.1').run();
+    target(renderSettings(),'set.v.0').run();
     assert.strictEqual(hu.settings.get('dashGaugePhantom'),'oil');
     const blocked=appearanceControl('set.displayProfile');
     ui.presentationEdit=()=>false;blocked.run();
@@ -98,7 +98,7 @@ async function test() {
         const suffix=layout.charAt(0).toUpperCase()+layout.slice(1);
         for (const prefix of ['dashAux','dashGauge','dashAccent']){
             const key=prefix+suffix;
-            appearanceControl('set.'+key).run();target(renderSettings(),'set.v.1').run();
+            appearanceControl('set.'+key).run();target(renderSettings(),prefix==='dashAccent'?'set.v.1':'set.v.0').run();
             const reopened=headUnit(stage,{dataDir,fresh:false,image(){}});
             assert.strictEqual(reopened.settings.get(key),prefix==='dashAccent'?(layout.endsWith('pro')?'yellow':'phantom'):'oil');
         }
@@ -106,12 +106,13 @@ async function test() {
     hu.settings.set('playLayout','racepro','user');
     for(const key of ['proL2','proL3','proL4','proR2','proR3','proR4','proRpm','proRed','proSpeed','proBoost','proNeedle','proFace','proValue','proBar','proAccent','proShift','proBackground','proTheme']){
         const k=key+'Racepro', field=hu.settings.schema.find(f=>f.key===k);
-        const before=hu.settings.get(k), index=before===field.options[0][0]?1:0;
+        const choices=field.options.filter(([id])=>load('hz_channel_policy').choice(k,id));
+        const before=hu.settings.get(k), index=before===choices[0][0]?1:0;
         const control=appearanceControl('set.'+k);
         ui.presentationEdit=()=>false;control.run();assert(!ui.state.pick);
         ui.presentationEdit=()=>true;control.run();target(renderSettings(),'set.v.'+index).run();
         const reopened=headUnit(stage,{dataDir,fresh:false,image(){}});
-        assert.strictEqual(reopened.settings.get(k),field.options[index][0],k);
+        assert.strictEqual(reopened.settings.get(k),choices[index][0],k);
         assert.strictEqual(reopened.settings.get(key+'Twinpro'),hu.settings.schema.find(f=>f.key===key+'Twinpro').default);
     }
     appearanceControl('set.currentReset').run();
@@ -127,14 +128,14 @@ async function test() {
     assert.strictEqual(hu.settings.get('dashAuxTrace'),'off');
     assert.strictEqual(hu.settings.get('dashAuxPhantom'),'oil');
     hu.settings.set('playLayout','phantom','user');
-    appearanceControl('set.dashAuxPhantom').run(); target(renderSettings(),'set.v.1').run();
+    appearanceControl('set.dashAuxPhantom').run(); target(renderSettings(),'set.v.0').run();
     assert.strictEqual(hu.settings.get('dashAuxPhantom'),'oil');
     appearanceControl('set.presentationReset').run();
     assert.strictEqual(hu.settings.get('dashGaugePhantom'),'oil','reset needs confirmation');
     appearanceControl('set.presentationReset').run();
     assert.strictEqual(hu.settings.get('dashAuxPhantom'),'off');
     assert.strictEqual(hu.settings.get('displayProfile'),'custom');
-    assert.strictEqual(hu.settings.get('dashGaugePhantom'),'gearbox');
+    assert.strictEqual(hu.settings.get('dashGaugePhantom'),'egs');
     assert.strictEqual(hu.settings.get('arm'),'off');
     console.log('twelve layout choices and persisted selection: passed');
     const legacyDir = fs.mkdtempSync(path.join(output, 'legacy-settings-'));
@@ -188,7 +189,7 @@ async function test() {
     logger.stop();
     const list = logger.list(); assert.strictEqual(list.length, 1);
     const csv = fs.readFileSync(path.join(logger.dir, list[0].name), 'utf8');
-    assert(csv.includes('rpm,boost_bar,lambda,speed_kmh,gear,mark') && csv.includes(',M1'));
+    assert(csv.includes('rpm,lambda,speed_kmh,gear,mark') && !csv.includes('boost_bar') && csv.includes(',M1'));
     await logger.exportUsb();
     assert.strictEqual(fs.readFileSync(path.join(mount, 'HEZIFIED_logs', list[0].name), 'utf8'), csv);
     console.log('recorded 12 synthetic rows, event marking and mock USB export: passed');
@@ -252,11 +253,10 @@ async function test() {
         await app.loopFn();
         timings.push(Number(process.hrtime.bigint() - started) / 1e6);
         assert(frames > before && last && last.length > 2000, 'missing emulator frame: ' + layout);
-        const wasDrive = dash.rightIsXdrive();
-        await app.display.onTap(1300, 380);
-        assert.notStrictEqual(dash.rightIsXdrive(), wasDrive, layout + ' telemetry/xDrive tap');
-        await app.display.onTap(1300, 380);
-        assert.strictEqual(dash.rightIsXdrive(), wasDrive);
+        assert(!dash.rightIsXdrive && !dash.toggleRight);
+        assert(!app.display.onTap,'retired xDrive gesture');
+        assert.strictEqual(app.settings.get('playLayout'),layout);
+        assert(!app.display.pageTargets.some(t=>/xdrive/i.test(t.key)));
     }
     app.settings.set('playLayout', 'invalid-layout', 'user');
     assert.strictEqual(app.settings.get('playLayout'), 'phantom');
@@ -264,7 +264,7 @@ async function test() {
     app.settings.set('displayProfile','not-a-profile','user');
     assert.strictEqual(app.settings.get('displayProfile'),'custom');
     app.settings.set('dashGaugePhantom','not-a-gauge','user');
-    assert.strictEqual(app.settings.get('dashGaugePhantom'),'gearbox');
+    assert.strictEqual(app.settings.get('dashGaugePhantom'),'egs');
     for (const name of ['exhaust', 'engine-live', 'thermals', 'fuel-ignition', 'datalogger', 'tune-analyser', 'faults', 'sensors']) {
         await app.handlers.BTN_PAGE({ row: 0 });
         await wait();

@@ -87,6 +87,10 @@ function headUnit(stage, o) {
     hu.settingsRows = [];
     const shutdownFns = [];
     if (typeof display.unwatchSettings === 'function') shutdownFns.push(display.unwatchSettings);
+    // The PC harness can outlive a preview, even with no app loop started.
+    shutdownFns.push(() => {
+        if (display.poll) { clearInterval(display.poll); display.poll = null; }
+    });
     hu.shutdown = () => { shutdownFns.splice(0).forEach(fn=>fn()); if(hu.panic)hu.panic.close(); };
     const ctx = hu.ctx = {
         ui, settings, spec, dataDir: appDataDir, log, display, session,

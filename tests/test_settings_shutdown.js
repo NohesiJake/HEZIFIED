@@ -13,7 +13,44 @@ require('net').Socket.prototype.connect=deny;
 require('dgram').createSocket=deny;
 for(const api of [require('http'),require('https')])api.get=api.request=deny;
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+// Settings-only desktop previews can create a Display without starting
+// the app. An absent automatic renderer must not keep Node alive on exit.
+function checkDiscoveryShutdown(){
+    const {RenderClient}=require(path.join(stage,'source/javascript/kit/renderd'));
+    const available=RenderClient.available,clear=global.clearInterval;
+    const {MGU_RENDERER,MGU_RENDERD_FILE}=process.env;
+    const cancelled=[];
+    try{
+        RenderClient.available=()=>false;
+        process.env.MGU_RENDERER='auto';
+        delete process.env.MGU_RENDERD_FILE;
+        global.clearInterval=handle=>{cancelled.push(handle);clear(handle);};
+        for(const live of [false,true]){
+            const app=headUnit(stage,{dataDir:dir,live,fresh:true,log:{info(){},warn(){},error(){},debug(){}}});
+            const handle=app.display.poll;
+            try{
+                assert(handle,'auto discovery should wait for a renderer');
+                app.shutdown();
+                app.shutdown();
+                assert.equal(cancelled.filter(h=>h===handle).length,1,'cancel renderer discovery once');
+                assert.equal(app.display.poll,null);
+                app.settings.memoryOnly=true;
+                app.settings.set('renderer','software','user');
+                app.settings.set('renderer','auto','user');
+                assert.equal(app.display.poll,null,'settings cannot restart discovery after shutdown');
+            }finally{clear(handle);app.shutdown();}
+        }
+    }finally{
+        global.clearInterval=clear;
+        RenderClient.available=available;
+        for(const [k,v] of Object.entries({MGU_RENDERER,MGU_RENDERD_FILE})){
+            if(v===undefined)delete process.env[k];
+            else process.env[k]=v;
+        }
+    }
+}
 async function check(){
+    checkDiscoveryShutdown();
     const stores=[],errors=[];
     for(let i=0;i<16;i++){
         // Re-enter the program, retaining its loaded helper modules.
@@ -34,9 +71,9 @@ async function check(){
             assert(ctx.lifecycle && (live?ready:app.handlers.BTN_PAGE),errors.join('\n')||'startup incomplete '+i);
             settings.memoryOnly=true;
             await app.loopFn();
-            // One display observer, one engine observer, ten app observers.
+            // One display observer, one engine observer, nine app observers.
             // The interactive stub also wires up the settings sheet.
-            assert.equal(settings.listeners.length,12+Number(live)+1);
+            assert.equal(settings.listeners.length,11+Number(live)+1);
             const offLate=settings.onChange(()=>late++);
             const count=early;
             settings.set('playLayout','twinpro','user');

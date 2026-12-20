@@ -9,11 +9,12 @@
  * 500 ms or invalid/duplicate/reversed timestamp interrupts the window.
  * Unversioned rows can still yield observations, but cannot verify freshness.
  */
+const Powertrain = require('./hz_powertrain');
 const Pressure = require('./hz_pressure');
 const {inputKind} = require('./hz_measurements');
 const NUM = (v) => typeof v === 'number' && isFinite(v);
 const INDEX = { rpm: 1, boost: 2, lambda: 3, iat: 4, timing: 5, boostTarget: 6,
-    hpfp: 7, lpfp: 8, throttle: 9, speed: 10, oil: 11, coolant: 12, loadTarget: 13, loadActual: 14 };
+    hpfp: 7, lpfp: 8, throttle: 9, speed: 10, oil: 11, coolant: 12 };
 const FRESH = 15, GAP_MS = 500, MIN_FRACTION = 0.8;
 // Broad physical ranges reject invalid/sentinel measurements while preserving
 // plausible extreme observations (including zero and negative boost/timing).
@@ -21,7 +22,7 @@ const RANGES = {
     rpm: [0, 15000], boost: [-1.5, 10], lambda: [0.1, 3], iat: [-80, 180],
     timing: [-90, 90], boostTarget: [-1.5, 10], hpfp: [0, 1000], lpfp: [0, 30],
     throttle: [0, 100], speed: [0, 500], oil: [-80, 220], coolant: [-80, 220],
-    loadTarget: [0, 500], loadActual: [0, 500], ethanol: [0, 100],
+    ethanol: [0, 100],
 };
 const LABELS = {
     complete: 'NO FLAGS IN SAMPLED DATA', partial: 'PARTIAL DATA', insufficient: 'INSUFFICIENT DATA',
@@ -45,7 +46,6 @@ const GROUPS = {
         highPressure: ['hpfp'],
         lowPressure: ['lpfp'],
         oil: ['oil'],
-        load: ['loadTarget', 'loadActual'],
     },
 };
 
@@ -88,7 +88,14 @@ function driverPedal(d) {
 }
 
 function sample(d, now) {
+    // Preserve all original offsets. Retired load cells stay blank. Only
+    // the qualified actual channel may enter the historical pressure slot.
     const row = [now];
+    row[13]=row[14]=null;
+    const f=d.freshness||{};
+    d=Object.assign({},d,{boost:Powertrain.value('boostActual',d),
+        boostTarget:Powertrain.value('boostTarget',d),
+        freshness:Object.assign({},f,{boost:f.boostActual})});
     const meta = {};
     Object.keys(INDEX).forEach((key) => {
         const v = d[key], status = readingStatus(key, v, d.freshness);

@@ -312,7 +312,7 @@
       "key": "dashGaugePhantom",
       "label": "Phantom secondary gauge",
       "type": "choice",
-      "default": "gearbox",
+      "default": "egs",
       "options": [
         [
           "gearbox",
@@ -357,6 +357,10 @@
         [
           "hpfp",
           "High fuel pressure"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance"
@@ -365,7 +369,7 @@
       "key": "dashGaugeApex",
       "label": "Apex secondary gauge",
       "type": "choice",
-      "default": "gearbox",
+      "default": "egs",
       "options": [
         [
           "gearbox",
@@ -410,6 +414,10 @@
         [
           "hpfp",
           "High fuel pressure"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance"
@@ -418,7 +426,7 @@
       "key": "dashGaugeVelocity",
       "label": "Velocity secondary gauge",
       "type": "choice",
-      "default": "gearbox",
+      "default": "egs",
       "options": [
         [
           "gearbox",
@@ -463,6 +471,10 @@
         [
           "hpfp",
           "High fuel pressure"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance"
@@ -471,7 +483,7 @@
       "key": "dashGaugeStealth",
       "label": "Stealth secondary gauge",
       "type": "choice",
-      "default": "gearbox",
+      "default": "egs",
       "options": [
         [
           "gearbox",
@@ -516,6 +528,10 @@
         [
           "hpfp",
           "High fuel pressure"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance"
@@ -524,7 +540,7 @@
       "key": "dashGaugeCircuit",
       "label": "Circuit secondary gauge",
       "type": "choice",
-      "default": "gearbox",
+      "default": "egs",
       "options": [
         [
           "gearbox",
@@ -569,6 +585,10 @@
         [
           "hpfp",
           "High fuel pressure"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance"
@@ -1105,7 +1125,7 @@
     },
     {
       "key": "boostSource",
-      "label": "Boost from",
+      "label": "Boost alerts, lighting and estimates",
       "type": "choice",
       "default": "auto",
       "options": [
@@ -3193,7 +3213,7 @@
       "key": "traceChannel",
       "label": "TRACE graph",
       "type": "choice",
-      "default": "boost",
+      "default": "boostActual",
       "options": [
         [
           "boost",
@@ -3218,6 +3238,10 @@
         [
           "ethanol",
           "Engine ethanol"
+        ],
+        [
+          "boostActual",
+          "Actual boost (gauge)"
         ]
       ],
       "group": "Appearance",
@@ -3408,6 +3432,10 @@
         [
           "hpfp",
           "High fuel pressure"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -3526,6 +3554,10 @@
         [
           "hpfp",
           "High fuel pressure"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -3644,6 +3676,10 @@
         [
           "hpfp",
           "High fuel pressure"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -3762,6 +3798,10 @@
         [
           "hpfp",
           "High fuel pressure"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -3880,6 +3920,10 @@
         [
           "hpfp",
           "High fuel pressure"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -3953,7 +3997,7 @@
       "key": "dashGaugeDrag",
       "label": "DRAG secondary gauge",
       "type": "choice",
-      "default": "gearbox",
+      "default": "egs",
       "options": [
         [
           "gearbox",
@@ -3998,6 +4042,10 @@
         [
           "hpfp",
           "High fuel pressure"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -4053,6 +4101,10 @@
         [
           "hpfp",
           "High fuel pressure"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -4126,7 +4178,7 @@
       "key": "dashGaugeTwin",
       "label": "TWIN secondary gauge",
       "type": "choice",
-      "default": "gearbox",
+      "default": "egs",
       "options": [
         [
           "gearbox",
@@ -4171,6 +4223,10 @@
         [
           "hpfp",
           "High fuel pressure"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -4226,6 +4282,10 @@
         [
           "hpfp",
           "High fuel pressure"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -4299,7 +4359,7 @@
       "key": "dashGaugeTrace",
       "label": "TRACE secondary gauge",
       "type": "choice",
-      "default": "gearbox",
+      "default": "egs",
       "options": [
         [
           "gearbox",
@@ -4344,6 +4404,10 @@
         [
           "hpfp",
           "High fuel pressure"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -4399,6 +4463,10 @@
         [
           "hpfp",
           "High fuel pressure"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -4539,7 +4607,7 @@
       },
       "label": "TWIN PRO · Left 1",
       "type": "choice",
-      "default": "boost",
+      "default": "boostActual",
       "options": [
         [
           "boost",
@@ -4616,6 +4684,14 @@
         [
           "off",
           "Off"
+        ],
+        [
+          "boostActual",
+          "Actual boost (gauge)"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -4707,6 +4783,14 @@
         [
           "off",
           "Off"
+        ],
+        [
+          "boostActual",
+          "Actual boost (gauge)"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -4798,6 +4882,14 @@
         [
           "off",
           "Off"
+        ],
+        [
+          "boostActual",
+          "Actual boost (gauge)"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -4889,6 +4981,14 @@
         [
           "off",
           "Off"
+        ],
+        [
+          "boostActual",
+          "Actual boost (gauge)"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -4980,6 +5080,14 @@
         [
           "off",
           "Off"
+        ],
+        [
+          "boostActual",
+          "Actual boost (gauge)"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -5071,6 +5179,14 @@
         [
           "off",
           "Off"
+        ],
+        [
+          "boostActual",
+          "Actual boost (gauge)"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -5162,6 +5278,14 @@
         [
           "off",
           "Off"
+        ],
+        [
+          "boostActual",
+          "Actual boost (gauge)"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -5253,6 +5377,14 @@
         [
           "off",
           "Off"
+        ],
+        [
+          "boostActual",
+          "Actual boost (gauge)"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -5814,7 +5946,7 @@
       },
       "label": "RACE PRO · Left 1",
       "type": "choice",
-      "default": "boost",
+      "default": "boostActual",
       "options": [
         [
           "boost",
@@ -5891,6 +6023,14 @@
         [
           "off",
           "Off"
+        ],
+        [
+          "boostActual",
+          "Actual boost (gauge)"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -5982,6 +6122,14 @@
         [
           "off",
           "Off"
+        ],
+        [
+          "boostActual",
+          "Actual boost (gauge)"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -6073,6 +6221,14 @@
         [
           "off",
           "Off"
+        ],
+        [
+          "boostActual",
+          "Actual boost (gauge)"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -6164,6 +6320,14 @@
         [
           "off",
           "Off"
+        ],
+        [
+          "boostActual",
+          "Actual boost (gauge)"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -6255,6 +6419,14 @@
         [
           "off",
           "Off"
+        ],
+        [
+          "boostActual",
+          "Actual boost (gauge)"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -6346,6 +6518,14 @@
         [
           "off",
           "Off"
+        ],
+        [
+          "boostActual",
+          "Actual boost (gauge)"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -6437,6 +6617,14 @@
         [
           "off",
           "Off"
+        ],
+        [
+          "boostActual",
+          "Actual boost (gauge)"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -6528,6 +6716,14 @@
         [
           "off",
           "Off"
+        ],
+        [
+          "boostActual",
+          "Actual boost (gauge)"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -7840,7 +8036,7 @@
       "key": "dashGaugeVector",
       "label": "Vector gauge A",
       "type": "choice",
-      "default": "boost",
+      "default": "boostActual",
       "options": [
         [
           "boost",
@@ -7885,6 +8081,14 @@
         [
           "boostTarget",
           "Boost target"
+        ],
+        [
+          "boostActual",
+          "Actual boost (gauge)"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -8074,6 +8278,14 @@
         [
           "boostTarget",
           "Boost target"
+        ],
+        [
+          "boostActual",
+          "Actual boost (gauge)"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -8263,6 +8475,14 @@
         [
           "boostTarget",
           "Boost target"
+        ],
+        [
+          "boostActual",
+          "Actual boost (gauge)"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -8451,6 +8671,14 @@
         [
           "boostTarget",
           "Boost target"
+        ],
+        [
+          "boostActual",
+          "Actual boost (gauge)"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -8691,7 +8919,7 @@
       "key": "dashGaugeHalo",
       "label": "Halo gauge A",
       "type": "choice",
-      "default": "boost",
+      "default": "boostActual",
       "options": [
         [
           "boost",
@@ -8736,6 +8964,14 @@
         [
           "boostTarget",
           "Boost target"
+        ],
+        [
+          "boostActual",
+          "Actual boost (gauge)"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -8925,6 +9161,14 @@
         [
           "boostTarget",
           "Boost target"
+        ],
+        [
+          "boostActual",
+          "Actual boost (gauge)"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -9114,6 +9358,14 @@
         [
           "boostTarget",
           "Boost target"
+        ],
+        [
+          "boostActual",
+          "Actual boost (gauge)"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",
@@ -9302,6 +9554,14 @@
         [
           "boostTarget",
           "Boost target"
+        ],
+        [
+          "boostActual",
+          "Actual boost (gauge)"
+        ],
+        [
+          "egs",
+          "EGS oil temperature"
         ]
       ],
       "group": "Appearance",

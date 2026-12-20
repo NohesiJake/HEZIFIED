@@ -42,11 +42,13 @@ function draw(cv,state,ui,lay,render,close,alive){
         const current=U.preset(st),bw=(W-800)/3;
         ['USA','Metric','Custom'].forEach((key,i)=>button(key.toLowerCase(),300+i*bw,y+10,bw-10,46,i===0?'Apply USA Units':key,'',current===key,()=>save('preset',key.toLowerCase())));
         const w=(W-48)/4,h=(H-140)/3;
-        U.keys.forEach((k,i)=>{
+        const choices=U.keys.filter(k=>require('./hz_channel_policy').activeSetting(k));
+        choices.forEach((k,i)=>{
             const f=st.item(k),v=st.get(k),opts=f.options;
             const pair=opts.find(o=>o[0]===v);
             const text=k==='mixtureUnit'?(v==='afr'?'AFR (14.7)':'Lambda'):U.unit(k,st);
-            button(k,30+i%4*w,y+80+Math.floor(i/4)*h,w-10,h-10,labels[i],text,false,()=>{
+            const cell=i<8?w:(W-48)/(choices.length-8);
+            button(k,30+i%4*cell,y+80+Math.floor(i/4)*h,cell-10,h-10,labels[U.keys.indexOf(k)],text,false,()=>{
                 const next=opts[(opts.indexOf(pair)+1)%opts.length][0];
                 return save(k,next);
             });

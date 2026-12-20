@@ -8,13 +8,13 @@ const fixtures=require('./telemetry-fixtures.json');
 const fixture=k=>({...fixtures[k].extends?fixture(fixtures[k].extends):{},...fixtures[k]});
 const T=load('hz_telemetry');
 const cases={
-    'dme-set':['68.9','SET','-1.5'],
-    'dme-clr':['68.9','CLR','0.0'],
-    'dme-positive':['4.75','SET','1.1'],
-    'dme-zero':['0.0','CLR','0.0'],
-    'dme-stale':['--','--','--'],
-    'dme-missing':['--','--','--'],
-    'dme-unqualified':['--','--','--']
+    'dme-set':['68.9','SET'],
+    'dme-clr':['68.9','CLR'],
+    'dme-positive':['4.75','SET'],
+    'dme-zero':['0.0','CLR'],
+    'dme-stale':['--','--'],
+    'dme-missing':['--','--'],
+    'dme-unqualified':['--','--']
 };
 let frames=0;
 for(const [key,expected] of Object.entries(cases)){
@@ -32,10 +32,11 @@ for(const [key,expected] of Object.entries(cases)){
         assert.equal(data.freshness.knock.status,'UNSUPPORTED');
     }
     const {items}=T.snapshot(data,opts);
-    assert.deepEqual([items.oilPressure.text,items.knock.text,items.knockRetard.text],expected,key);
+    assert.deepEqual([items.oilPressure.text,items.knock.text],expected,key);
     for(const id of ['ID7','ID8'])for(const face of layouts){
         const frame=draw(id,face,data,opts,false);
-        for(const [i,label] of ['OIL PRESS','KNOCK','KR AVG'].entries()){
+        assert(!items.knockRetard && !frame.labels.includes('KR AVG'));
+        for(const [i,label] of ['OIL PRESS','KNOCK'].entries()){
             const j=frame.labels.indexOf(label);
             assert(j>=0,face+' '+label);
             const value=frame.labels[j+1]===opts.pU?frame.labels[j+2]:frame.labels[j+1];
@@ -46,4 +47,4 @@ for(const [key,expected] of Object.entries(cases)){
     }
 }
 assert.equal(frames,168);
-console.log(frames+' synthetic dashboard views passed signed, zero, SET, CLR, stale, missing and unqualified checks.');
+console.log(frames+' synthetic dashboard views passed retirement, zero, SET, CLR, stale, missing and unqualified checks.');

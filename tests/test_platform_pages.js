@@ -71,14 +71,19 @@ for (const name of Object.keys(counts)) {
             if (i) click('next');
             assert.deepStrictEqual(view.monitorKeys(),[]);
             assert(!cv.targets.some(x=>x.key.startsWith('powertrain.log.')));
-            for (const [label,id] of labels[name][g].slice(i,i+10)) {
+            const items=labels[name][g].slice(i,i+10);
+            const reference=items.filter(([,id])=>!['MHD','BM3'].includes(name)||(id && !P.byId.has(id)));
+            assert.equal(lines.filter(text=>text==='Reference only').length,reference.length);
+            for (const [label,id] of items) {
                 assert(lines.includes(label),label);
                 if (id) ids.add(id);
             }
         }
         assert(!target('next'));
     }
-    assert.deepStrictEqual(ids,new Set(P.candidates([name]).map(r=>r.id)));
+    const withheld={MHD:['atmosphere','transOil'],BM3:['transOil']};
+        assert.deepStrictEqual(ids,new Set([...P.candidates([name]).map(r=>r.id),...(withheld[name]||[])]));
+        for(const key of withheld[name]||[])assert(!P.byId.has(key));
 }
 catalog.observe(d,{present:true,family:'S58'});
 click('platform.MHD');

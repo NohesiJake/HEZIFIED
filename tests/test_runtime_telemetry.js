@@ -5,7 +5,66 @@ const { Freshness, TTL, failureStatus, ethanolValue, readReportedEthanol, cohere
 const motion = require('../apps/hezified/qm_motion');
 const { DidReader } = require('../kit/runtime/dids');
 const cfg = require('../apps/hezified/app.json').config.dme;
+
+// Two eligible fields may be in one positive response. Only the caller's
+// local pair token can authorize reuse, and each field must pass validation.
+async function pressureReplies() {
+    let calls, mask, actual, truncate;
+    const link = {physical:async (ecu,sid,id)=>{
+        calls.push([ecu,sid,id]);
+        assert(id.join() === (sid===1?'112':'244,112'));
+        const raw=v=>[v*32>>8,v*32&255];
+        const response=[sid===1?0x41:0x62,...id,mask,...raw(165),...raw(actual),0,0,0,0,0];
+        return truncate?response.slice(0,-1):response;
+    }};
+    const reader=()=>new DidReader(link,{ecu:18});
+    const rd=reader(), other=reader();
+    function begin(){calls=[];mask=3;actual=155;truncate=false;return {};}
+    for(const i of [1,2]){
+        const target=cfg.boostTarget[i], measured=cfg.boostActual[i];
+        const first=scope=>rd.value('boostTarget',[target],scope);
+        const second=(scope,c=measured,r=rd)=>r.value('boostActual',[c],scope);
+        let scope=begin();
+        assert.equal(await first(scope),165);
+        const initial=rd.raws[rd.key(target)].t;
+        actual=156;
+        assert.equal(await second(scope),155);
+        assert.equal(calls.length,1);assert(scope.sameReply);
+        assert.equal(rd.raws[rd.key(measured)].t,initial);
+        assert.equal(await second(scope),156);
+        assert.equal(calls.length,2);assert(!scope.sameReply);
+        // Missing bits are independent. Never decode command as observation.
+        scope=begin();mask=1;assert.equal(await first(scope),165);
+        assert.strictEqual(await second(scope),null);
+        assert.equal(rd.raws[rd.key(measured)].why,'field not supported');
+        assert.equal(calls.length,1);assert(!scope.sameReply);
+        scope=begin();mask=2;assert.strictEqual(await first(scope),null);
+        assert.equal(await second(scope),155);assert.equal(calls.length,2);
+        scope=begin();truncate=true;assert.strictEqual(await first(scope),null);
+        truncate=false;assert.equal(await second(scope),155);assert.equal(calls.length,2);
+        scope=begin();actual=610;assert.equal(await first(scope),165);
+        assert.strictEqual(await second(scope),null);
+        assert.equal(rd.raws[rd.key(measured)].why,'out of range');assert(!scope.sameReply);
+        // If a sibling is invalid, the ordinary candidate order remains.
+        scope=begin();mask=1;assert.equal(await first(scope),165);
+        rd.pick.boostActual=0;mask=3;actual=160;
+        assert.equal(await rd.value('boostActual',[measured,cfg.boostActual[3-i]],scope),160);
+        assert.equal(rd.pick.boostActual,1);assert.equal(calls.length,2);assert(!scope.sameReply);
+        // Different service, ECU, reader, options or poll requires a new reply.
+        for(const op of [
+            s=>second(s,cfg.boostActual[3-i]),s=>second(s,{...measured,ecu:19}),
+            s=>second(s,measured,other),s=>second(s,{...measured,diagOpts:{}}),
+            s=>second(s,{...measured,timeoutMs:400}),()=>second({})
+        ]){
+            scope=begin();assert.equal(await first(scope),165);actual=160;
+            assert.equal(await op(scope),160);assert.equal(calls.length,2);
+        }
+        begin();assert.equal(await first(),165);actual=161;
+        assert.equal(await second(),161);assert.equal(calls.length,2);
+    }
+}
 (async () => {
+    await pressureReplies();
     let now = 10;
     const hold = create(() => now);
     assert.equal(hold.txt('dash.rpm', '1000'), '1000');
@@ -47,10 +106,11 @@ const cfg = require('../apps/hezified/app.json').config.dme;
     f.update('lpfp', 4.2); assert.equal(f.snapshot(sample).lpfp, 4.2);
     f.fail('ethanol', 'UNSUPPORTED'); assert.equal(f.snapshot(sample).ethanol, null);
     assert.deepStrictEqual(f.snapshot(sample, true), f.snapshot(sample, false), 'legacy switch cannot generate data');
-    for(const k of ['oilPressure','knock','knockRetard','batteryVoltage','portDuty','cylinderCorrections']){
+    for(const k of ['oilPressure','knock','batteryVoltage','portDuty','cylinderCorrections']){
         const meta=f.snapshot(sample).freshness[k];
+        assert(!('knockRetard' in f.snapshot(sample).freshness));
         assert.equal(meta.status,'UNAVAILABLE');
-        assert.equal(meta.source,['oilPressure','knock','knockRetard'].includes(k)?'Qualification disabled':'No reader');
+        assert.equal(meta.source,['oilPressure','knock'].includes(k)?'Qualification disabled':'No reader');
     }
     now = 0; assert.equal(f.snapshot(sample).freshness.lpfp.status, 'STALE');
     const confirmed = new Set(); assert.equal(ethanolValue(0, 'UDS', confirmed), null); assert.equal(ethanolValue(55, 'UDS', confirmed), 55);
@@ -86,5 +146,5 @@ const cfg = require('../apps/hezified/app.json').config.dme;
     assert.equal(failureStatus([{why:'NRC 31 request out of range'},null]),'UNAVAILABLE');
     assert.equal(failureStatus([{why:'NRC 31 request out of range'},{why:'reply too short'}]),'INVALID');
     assert(requests.every(([sid]) => sid === 0x22 || sid === 0x01));
-    console.log('Hold, instant navigation, metadata expiry/recovery, and mock fuel/ethanol source selection passed.');
+    console.log('Hold, instant navigation, metadata expiry/recovery, independent pressure fields on one reply, and mock fuel/ethanol source selection passed.');
 })().catch(e => { console.error(e); process.exitCode = 1; });

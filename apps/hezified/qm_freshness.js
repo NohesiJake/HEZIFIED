@@ -3,22 +3,18 @@
 const mono = () => { const t = process.hrtime(); return t[0] * 1000 + t[1] / 1000000; };
 const DYNAMIC = 2000, DIAGNOSTIC = 15000;
 const TTL = {
-    rpm: DYNAMIC, speed: DYNAMIC, gear: DYNAMIC, gearGuess: DYNAMIC, gearMode: DYNAMIC, stage: DYNAMIC,
-    program: DYNAMIC, brakeOn: DYNAMIC, torque: DYNAMIC, powerPct: DYNAMIC, torquePct: DYNAMIC,
-    powerCalc: DYNAMIC, gLat: DYNAMIC, gLong: DYNAMIC, boostFes: DYNAMIC, throttle: DYNAMIC,
-    boostDme: 3000, boost2: 3000, boost: 3000, lmvFront: 3000, splitRear: 10000, awd: 10000, awdQual: 10000,
-    oil: DIAGNOSTIC, coolant: DIAGNOSTIC, iat: DIAGNOSTIC, gearbox: DIAGNOSTIC, egs: DIAGNOSTIC,
+    rpm: DYNAMIC, speed: DYNAMIC, gear: DYNAMIC, gearMode: DYNAMIC, stage: DYNAMIC,
+    torque: DYNAMIC, boostFes: DYNAMIC, throttle: DYNAMIC, boostDme: 3000,
+    oil: DIAGNOSTIC, coolant: DIAGNOSTIC, iat: DIAGNOSTIC, egs: DIAGNOSTIC,
     ambient: 60000, hpfp: 5000, lpfp: 5000, timing: 5000, lambda: 3000,
-    ethanol: DIAGNOSTIC, boostTarget: 3000, boostActual: 3000, loadTarget: 3000,
+    ethanol: DIAGNOSTIC, boostTarget: 3000, boostActual: 3000,
     maf:5000, mapAbs:5000, stft1:5000, ltft1:5000, stft2:5000, ltft2:5000,
     lambdaCmd:3000, boostDelta:3000, atmosphere:120000,
-    loadActual: 3000, misfire: 30000,
-    tFL: 25000, tFR: 25000, tRL: 25000, tRR: 25000, pFL: 25000, pFR: 25000, pRL: 25000, pRR: 25000,
-    ptFL: 25000, ptFR: 25000, ptRL: 25000, ptRR: 25000,
-    oilPressure: 1000, knock: 1000, knockRetard: 1000,
+    fuelLitres: 120000, misfire: 30000,
+    oilPressure: 1000, knock: 1000,
     batteryVoltage: DIAGNOSTIC, portDuty: DIAGNOSTIC, cylinderCorrections: DIAGNOSTIC,
 };
-const DME_FIELDS = Object.freeze(['oilPressure','knock','knockRetard']);
+const DME_FIELDS = Object.freeze(['oilPressure','knock']);
 const FUTURE = [...DME_FIELDS, 'batteryVoltage', 'portDuty', 'cylinderCorrections'];
 const valid = (v) => v !== null && v !== undefined && (typeof v !== 'number' || Number.isFinite(v));
 class Freshness {

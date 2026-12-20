@@ -12,7 +12,7 @@ assert.deepStrictEqual(read(1625,3400,true).samples,[[1625,3400]]);
 assert.deepStrictEqual(read(20,1200,true).samples,[[20,1200]]);
 for(let t=125;t<120000;t+=125)assert(read(t,t).samples.length<=98);
 assert.equal(read(120000,1250,false,4).samples.length,33);
-assert.deepStrictEqual(sample({boost:1.6},120050,'boost',4,false).samples,[[120050,1.6]]);
+assert.deepStrictEqual(sample({boostActual:1.6},120050,'boostActual',4,false).samples,[[120050,1.6]]);
 const opts={appearanceAccent:'blue',dashAccentTwin:'inherit',dashAuxTwin:'iat',dashTheme:'day',
     coolantAlert:'98',gearboxAlert:'117',iatAlert:'42',oilWarn:129};
 const st={get:k=>opts[k]};

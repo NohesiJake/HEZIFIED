@@ -16,11 +16,7 @@ function textOf(draw, width = 1600) {
     return lines;
 }
 function measurements() {
-    assert.equal(M.intakeCaption(32,6,'°F'), '+47°F over outside');
-    assert.equal(M.intakeCaption(32,6,'°C'), '+26°C over outside');
-    assert.equal(M.intakeCaption(0,5,'°F'), '9°F below outside');
-    assert.equal(M.intakeCaption(0,0,'°C'), 'Same as outside');
-    assert.equal(M.intakeCaption(null,2,'°F'), '');
+    assert.equal(M.intakeCaption,undefined);
     const pair = { actual:65,target:165,unit:'%',decimals:0,tol:10,idle:40,comparable:true,rpm:0 };
     const compare = opts => M.comparison(Object.assign({},pair,opts));
     assert.deepStrictEqual(compare({}),{text:'Engine off'});
@@ -35,12 +31,13 @@ function measurements() {
     for (const opts of [{comparable:false},{actual:null},{target:null},{target:32}])
         assert(!compare(Object.assign({rpm:1200},opts)).gap);
     assert.equal(compare({rpm:1200,unit:'psi',decimals:1}).text,'100.0 psi below target');
-    for (let page=0;page<6;page++) {
+    for (let page=0;page<5;page++) {
         const visible = sensors.visibleKeys(page);
         for(let n=0;n<12;n++) {
             const batch = schedule.sensors(visible,n,()=>true);
-            assert(batch.reduce((cost,k)=>cost+(['boostCtl','load'].includes(k)?2:1),0)<=3);
+            assert(batch.reduce((cost,k)=>cost+(k==='boostCtl'?2:1),0)<=3);
             assert.deepStrictEqual(schedule.sensors(visible,n,()=>false),[]);
+            assert(!batch.includes('load'));
             if(page>=3) assert.equal(batch.length,0);
         }
     }
@@ -55,18 +52,19 @@ function displays(theme,units) {
         let text = loggerPage();
         for (const word of ['14.5','psi','AFR','14.85','°F','mph','SAVED LOGS  ·  METRIC CSV']) assert(text.includes(word),word);
         L.chPage = 1;
-        text = loggerPage();
-        for (const word of ['°F','psi','HP','lb-ft']) assert(text.includes(word),word);
+        text = text.concat(loggerPage());
+        assert(!text.includes('HP') && !text.includes('POWER'));
+        for (const word of ['°F','psi','lb-ft']) assert(text.includes(word),word);
         assert.equal(L.hist[0][2],1);assert.equal(L.hist[0][3],1.01);
         const d = {iat:32,ambient:6,rpm:0,boost:1,boostTarget:2,ethanol:38.4};
         const page = tab => textOf(cv=>live.drawLive(cv,1,d,{tab},G,layout,
             Object.assign({},units,{baro:101,portFitted:false,demo:false})),width);
         const turbo = page('turbo');
-        assert(turbo.includes('+47°F over outside') && !turbo.includes('under target'));
+        assert(!turbo.some(t=>/over outside|under target|below outside/.test(t)) && turbo.includes('Engine off'));
         assert(!page('port').some(t=>t.includes('MAP SENSOR')));
         d.freshness={iat:{source:'Charge air cooler'}};
         assert(page('turbo').includes('CHARGE AIR COOLER'));
-        assert(page('port').includes('MAP · CALCULATED'));
+        assert(!page('port').some(t=>/MAP|CAM SENSOR/.test(t)));
         assert(page('port').some(t=>t.includes('38.4%') && t.includes('Engine-reported')));
         d.lambda=null;d.mixturePaused=true;
         d.freshness.lambda={status:'STALE',ageMs:3001};
@@ -179,6 +177,12 @@ async function replay() {
         calls.length=0;
         const start=Date.now(), samples=[];
         while(Date.now()-start<ms){
+            // Keep polling the renderer while the link's 5 s idle timer
+            // counts down. A visible consumer may kick it at >600 ms.
+            while(pending.ms>400){
+                clock.advance(400);pending.ms-=400;
+                await app.loopFn();clusterSource.data(true);
+            }
             clusterSource.data(true);
             await round();await app.loopFn();
             samples.push(clusterSource.data(true).lambda);
@@ -189,6 +193,7 @@ async function replay() {
     const channelButton=key=>app.display.pageTargets.find(t=>t.key==='powertrain.'+key);
     tiles.clear();
     await channelButton('open').run();
+    assert(tiles.has('Boost actual'),'stationary gate must leave read-only channel cards visible');
     assert.equal(tiles.get('Boost actual').unit,'psi');
     assert.equal(tiles.get('Boost target').unit,'psi');
     assert.equal(tiles.get('Intake air').unit,'°F');
@@ -223,9 +228,13 @@ async function replay() {
         monitorPids.push(c.obd);
         return ({'00':0xffffffff,'20':1,'40':0x10000000,'10':34.6,'06':2,'07':-4,'44':1})[c.obd];
     };
-    for(let i=0;i<12;i++){await round();await app.loopFn();}
+    for(let i=0;i<12;i++){tiles.clear();await round();await app.loopFn();}
     assert.deepEqual(monitorPids.slice(0,3),['00','20','40']);
-    assert.deepEqual(monitorPids.slice(3).sort(),['06','07','10','44'],'only discover hidden gauges once');
+    for(const [pid,label] of [['06','Short trim B1'],['07','Long trim B1'],['10','Mass air flow'],['44','Target mixture']]){
+        const reads=monitorPids.slice(3).filter(p=>p===pid).length;
+        if(tiles.has(label))assert(reads>1,label+' must refresh while visible');
+        else assert.equal(reads,1,label+' discovery only while hidden');
+    }
     assert(monitorPids.length<=12);
     await channelButton('group').run();
     sharing=true;
@@ -241,7 +250,8 @@ async function replay() {
     assert.equal((await thermal(4000)).reads,0);
     assert.equal(clusterSource.data(true).lambda,null);
     link.parkedSince=0;
-    await thermal(2000);
+    const wokeAt=Date.now(), recovery=await thermal(2000);
+    assert(recovery.reads>0 && Date.now()-wokeAt<=2600,'bounded widget recovery after parking');
     assert.equal(clusterSource.data(true).lambda,1.02);
     fixture.lambda=null;
     const loss=await thermal(6000);
@@ -265,27 +275,47 @@ async function replay() {
         await logTap('log.pg1');
         logButtons.push(...app.display.pageTargets.map(t=>t.key));
     }
-    for(const id of ['iat','boostTarget','boostActual','atmosphere','lambda','timing','hpfp'])assert(logButtons.includes('log.c.'+id),id);
-    for(const id of ['boost','ethanol','throttle','platePct','power','chargeAir'])
+    for(const id of ['iat','boostTarget','boostActual','lambda','timing','hpfp'])assert(logButtons.includes('log.c.'+id),id);
+    for(const id of ['boost','atmosphere','gearbox','transOil','ethanol','throttle','platePct','power','chargeAir'])
         assert(!logButtons.includes('log.c.'+id),id);
+    // The Logger is still visible while a shared/idle 5 s timer
+    // counts down. Keep its normal rendering heartbeat in the replay.
+    async function loggerRound(){
+        while(pending.ms>400){
+            clock.advance(400);pending.ms-=400;
+            await app.loopFn();
+        }
+        await round();await app.loopFn();
+    }
     calls.length=0;
-    await round();
+    await loggerRound();
     assert(calls.includes('boostActual') && calls.includes('boostTarget'));
     assert(!calls.includes('loadActual') && !calls.includes('lambda'));
     const logPids=[];
     DidReader.prototype.read=async c=>{logPids.push(c.obd);return 2;};
     for(let i=0;i<8&&!app.display.pageTargets.some(t=>t.key==='log.c.stft1');i++)await logTap('log.group');
     await logTap('log.c.stft1');
-    for(let i=0;i<6;i++){await round();await app.loopFn();}
-    assert(logPids.includes('06')&&!logPids.includes('07'));
+    for(let i=0;i<6;i++)await loggerRound();
+    assert(logPids.includes('06')&&!logPids.includes('07'),JSON.stringify({logPids,saved:recorder.saved(),channels:recorder.channels(),calls}));
     await logTap('log.c.stft1');
     DidReader.prototype.read=savedReader;
     displays(app.ctx.theme(),units);
     visibleWidget=true;
-    await thermal(4000);
-    // No pedal source here, so the pair and IAT occupy all three slots.
-    assert.equal(calls.includes('lambda'),false);
     const savedChannels=app.settings.get('logChannels');
+    // While previewing, share the three slots across successive rounds.
+    await thermal(4000);
+    const preview=await thermal(4000);
+    assert(preview.reads>0 && !preview.blanks);
+    for(const k of ['iat','boostActual','boostTarget'])assert(calls.includes(k),k);
+    assert.equal(app.settings.get('logChannels'),savedChannels);
+    // Once a file opens, the pair and IAT own all three slots again.
+    app.settings.set('logChannels','boostActual,boostTarget,iat');
+    recorder.start(false);
+    assert.deepEqual(recorder.rec.ch,['boostActual','boostTarget','iat']);
+    const saturated=await thermal(5000);
+    assert.equal(saturated.reads,0);
+    assert(saturated.blanks>0 && clusterSource.data(false).mixturePaused);
+    recorder.stop();
     app.settings.set('logChannels','boostActual,boostTarget');
     await thermal(4000);
     for(const page of [5,8]){
@@ -315,7 +345,7 @@ async function replay() {
     const next=async()=>app.display.pageTargets.find(t=>t.key==='sensors.next').run();
     await next();
     const start=Date.now();
-    const keys=sensors.visibleKeys(1);
+    const keys=sensors.visibleKeys(1).filter(k=>k!=='boostDelta');
     while(Date.now()-start<61000) {
         await round();await app.loopFn();
         if(Date.now()-start>3500) for(const k of keys)
@@ -336,7 +366,8 @@ async function replay() {
     // Sharing permits one background group every six slow rounds.
     // Cover every phase, independent of prior page dwell time.
     for(let i=0;i<6;i++){await round();assert.equal(pending.ms,5000);}
-    assert.equal(calls.filter(k=>k==='loadTarget').length,1);
+    assert.equal(calls.filter(k=>k==='timing').length,1);
+    assert(!calls.some(k=>/^load/.test(k)));
     assert(!calls.includes('lambda'));
     sharing=false;
     clock.advance(31000);ethanol=0;
@@ -351,7 +382,7 @@ async function replay() {
     assert.equal(snapshot.ethanol,35);
     await next();calls.length=0;
     for(let i=0;i<5;i++){await round();await app.loopFn();}
-    assert(calls.includes('iat') && calls.includes('loadActual') && !calls.includes('lpfp'));
+    assert(calls.includes('iat') && calls.includes('timing') && !calls.includes('loadActual') && !calls.includes('lpfp'));
     // Replay all three real intake candidates through the staged decoder.
     // Extra bytes invalidate the signal. The first valid fallback restores it.
     const savedValue=DidReader.prototype.value;
@@ -379,7 +410,7 @@ async function replay() {
         return ({'00':0xffffffff,'20':1,'40':0x10000000,'10':34.6,'0B':1.01,
             '06':2,'07':-4,'08':5,'09':0,'44':1})[c.obd];
     };
-    for(let i=0;i<3;i++)await next();
+    await next();
     for(let i=0;i<15;i++){await round();await app.loopFn();}
     assert.equal(snapshot.maf,34.6);assert.equal(snapshot.mapAbs,1.01);
     assert.deepEqual([snapshot.stft1,snapshot.stft2,snapshot.ltft1,snapshot.ltft2],[2,5,-4,0]);
@@ -387,9 +418,11 @@ async function replay() {
     await round();assert.equal(pids.length,count);
     // The shared slow timer can be five seconds away. Keep the foreground
     // Sensor page drawing as the real UI does during that interval.
-    sharing=false;clock.advance(1700);await next();await app.loopFn();
+    sharing=false;clock.advance(1700);await app.loopFn();
     for(let i=0;i<12;i++){await round();await app.loopFn();}
     assert.equal(snapshot.lambdaCmd,1);assert.equal(snapshot.lambda,1.02);
+    for(let i=0;i<2;i++)await app.display.pageTargets.find(t=>t.key==='sensors.prev').run();
+    for(let i=0;i<4;i++){await round();await app.loopFn();}
     assert.equal(snapshot.boostDelta,null);
     assert.equal(snapshot.freshness.boostActual.pressure.provider,'DME 580B');
     assert.equal(snapshot.freshness.boostTarget.pressure.provider,'DME 4AB0');
@@ -496,7 +529,11 @@ async function replay() {
     app.spec.config.dme.throttle.length=0;
     app.spec.config.dme.ethanol.length=0;
     await frames(8);
-    assert.deepEqual(requests,[],'three groups cannot refresh even here');
+    assert.equal(requests.filter(k=>k==='4436').length,4);
+    assert.equal(requests.filter(k=>k==='4201').length,4);
+    assert.equal(requests.filter(k=>k==='4A36').length,4);
+    assert(!requests.includes('554C'));
+    requests.length=0;
     identify();
     await frames(1);
     assert.equal(latest.oilPressure,4);
@@ -504,9 +541,9 @@ async function replay() {
     await frames(2);
     assert.equal(latest.oilPressure,null,'no pressure from previous identity');
     assert.equal(latest.knock,1);
-    assert.equal(latest.knockRetard,-1.5);
+    assert(!('knockRetard' in latest));
     assert.deepEqual(requests.slice(0,2),['4436','4201']);
-    assert.deepEqual(requests.slice(2).sort(),['4A36','554C']);
+    assert.deepEqual(requests.slice(2).sort(),['4A36','4A36']);
     identify();
     await frames(1);
     assert.equal(latest.oilPressure,4);

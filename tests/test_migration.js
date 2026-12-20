@@ -57,6 +57,27 @@ function testMigration(dir) {
     assert.equal(s.get('arm'),'off','failed replacement must revoke grants');
     s.set('hud','on','user');write({...legacy,playLayout:'racepro'});s.load();
     assert.equal(s.get('hud'),'off');assert.equal(s.get('playLayout'),'racepro');clean(read());
+    // Loading and restoring a retired selection must keep its original
+    // identity. Only a deliberate new pick changes the stored field.
+    const policy=load('hz_channel_policy');
+    const held={logChannels:'boost,gearbox,tyreP,g',logMine1:'gearbox,torque,ethanol',
+        logMine2:'boost,lambda,boostActual',logMine3:',',powerUnit:'kw',showLoad:'on'};
+    for(const item of spec.settings.filter(s=>policy.gauge.test(s.key))){
+        const old=item.options.find(([v])=>!policy.display(v));
+        assert(old,item.key);held[item.key]=old[0];
+    }
+    assert.equal(Object.keys(held).length,47);
+    const verify=current=>{for(const [k,v] of Object.entries(held))assert.equal(current.get(k),v,k);};
+    s._replace({...s.values,...held},'import');verify(s);
+    const stored={...s.values};
+    s.set('traceChannel','lambda','user');
+    s._replace(stored,'rollback');verify(s);
+    for(const item of spec.settings.filter(s=>policy.gauge.test(s.key))){
+        s.set(item.key,item.default,'user');
+        assert.equal(s.get(item.key),item.default,item.key);
+    }
+    s._replace(stored,'rollback');verify(s);verify(new Settings(spec.settings));
+    assert.equal(s.get('arm'),'off');
     hu.shutdown();
 
     // A memory-only start cannot inherit a saved grant or change the file.
@@ -189,10 +210,12 @@ function testSport() {
     let now=0;
     const freshness=new Freshness(()=>now), check=Activity.sportGuard();
     for(const [k,v] of Object.entries(values))freshness.update(k,v,k==='throttle'?'Accelerator pedal':'Vehicle signal');
-    const sample=()=>freshness.snapshot(values,false);
+    // Legacy guard API only. A live snapshot no longer collects power.
+    const sample=()=>({...freshness.snapshot(values,false),powerPct:values.powerPct});
     for(now=0;now<=5000;now+=500) {
         const d=sample();
-        if(now>=2000)assert.equal(d.freshness.powerPct.status,'STALE');
+        assert(!d.freshness.powerPct);
+        if(now>=2000)assert.equal(d.freshness.throttle.status,'STALE');
         assert(check(d,now),'expired samples cannot sustain the three-second window');
     }
     for(now=6000;now<=9000;now+=500) {

@@ -101,7 +101,7 @@ nav button[data-value$="pro"]{min-width:116px;white-space:nowrap}
 </section>
 <section class="panel section">
 <h2>Simulated telemetry scenarios</h2>
-<p class="note">Synthetic DME samples are for the center dashboard only. SET is a sampled condition. A zero mean can hide a single cylinder’s retard. Production checks remain off. Pro dials use their own boost scale.</p>
+<p class="note">Synthetic DME samples are for the center dashboard only. SET is a sampled condition. Production checks remain off. Pro dials use their own boost scale.</p>
 <div class="scenarios" id="scenarios"></div><div class="row" style="margin-top:12px"><button id="pause" disabled>Pause motion</button><button id="reset">Reset simulator</button><small id="status">Reference telemetry active</small></div>
 </section>
 <section class="panel section">
@@ -116,7 +116,7 @@ const $=id=>document.getElementById(id);
 const names={dashboard:'Main dashboard',id7:'iDrive 7 full panel',compact:'iDrive 8 Compact',wide:'iDrive 8 Wide',big:'iDrive 8 Big',panorama:'iDrive 8 Panorama',hud:'Head-up display'};
 const titleFor=v=>v.toUpperCase().replace(/PRO$/,' PRO');
 const scenic=[['approved','Design reference'],['performance','42.5 PSI demo'],['highBoost','High boost'],['shift','Shift lights'],['cold','Cold start'],['idle','Idle'],['normal','Normal operation'],['acceleration','Acceleration'],['gears','Gear changes'],['high','High RPM'],['warning','Warnings'],['missing','Missing telemetry'],['invalid','Invalid signals'],['stale','Stale telemetry'],['disconnected','Disconnect'],['recovered','Recovery']];
-const labels={rpm:'Engine RPM',speed:'Road speed',boost:'Boost actual',boostTarget:'Boost target',oil:'Oil temperature',coolant:'Coolant temperature',gearbox:'Transmission temperature',iat:'Intake temperature',throttle:'Throttle',lambda:'AFR',ethanol:'Ethanol',lpfp:'LPFP',hpfp:'HPFP Actual',torque:'Torque',power:'Power'};
+const labels={rpm:'Engine RPM',speed:'Road speed',boostActual:'Actual boost (gauge)',boostTarget:'Boost target',oil:'Oil temperature',coolant:'Coolant temperature',egs:'Transmission oil (EGS)',iat:'Intake temperature',throttle:'Accelerator pedal',lambda:'AFR',ethanol:'Ethanol',lpfp:'LPFP',hpfp:'HPFP Actual',torque:'Torque'};
 let schema,state,prefs,slots,rendering=false,pending=false,objectUrl,frameBlob,animation=null,phase=0,resetHistory=true,started=null,sweepTimer=null,stopped=false;
 const controls=new Map();
 function fill(id,values,choice){$(id).replaceChildren();for(const v of values){const x=document.createElement('option');x.value=v[0];x.textContent=v[1];$(id).append(x);}$(id).value=choice}
@@ -124,18 +124,17 @@ function conv(k,v,back=false){
  if(k==='lambda'&&prefs.mixture!=='lambda')return back?v/14.7:v*14.7;
  if(prefs.units==='metric')return v;
  if(k==='speed')return back?v/0.621371192237334:v*0.621371192237334;
- if(['boost','boostTarget','lpfp','hpfp'].includes(k))return back?v/14.503773773020923:v*14.503773773020923;
- if(['oil','coolant','gearbox','iat'].includes(k))return back?(v-32)*5/9:v*9/5+32;
+ if(['boostActual','boostTarget','lpfp','hpfp'].includes(k))return back?v/14.503773773020923:v*14.503773773020923;
+ if(['oil','coolant','egs','iat'].includes(k))return back?(v-32)*5/9:v*9/5+32;
  if(k==='torque')return back?v*1.3558179483314004:v/1.3558179483314004;
- if(k==='power')return back?v*0.7456998715822702:v/0.7456998715822702;
  return v
 }
 function unit(k){
  const m=prefs.units==='metric';
  if(k==='rpm')return 'rpm';if(k==='speed')return m?'km/h':'mph';
- if(['boost','boostTarget','lpfp','hpfp'].includes(k))return m?'bar':'psi';
- if(['oil','coolant','gearbox','iat'].includes(k))return m?'°C':'°F';
- if(k==='power')return m?'kW':'HP';if(k==='torque')return m?'Nm':'lb-ft';
+ if(['boostActual','boostTarget','lpfp','hpfp'].includes(k))return m?'bar':'psi';
+ if(['oil','coolant','egs','iat'].includes(k))return m?'°C':'°F';
+ if(k==='torque')return m?'Nm':'lb-ft';
  if(k==='ethanol'||k==='throttle')return '%';return '';
 }
 function refresh(){
@@ -156,7 +155,7 @@ function refresh(){
   c.number.value=Number.isFinite(val)?(k==='lambda'?(conv(k,val)+1e-12).toFixed(2):String(+conv(k,val).toFixed(1))):'';
   c.unit.textContent=unit(k);
  }
- $('gear').value=state.gear||'P';$('brake').value=state.brakeOn?'on':'off';
+ $('gear').value=state.gear||'P';
  for(const b of $('layouts').children)b.classList.toggle('active',b.dataset.value===prefs.layout);
  $('mode').textContent='DEMO · '+(prefs.status==='normal'?'Synthetic data':prefs.status.toUpperCase());
  $('surface-title').textContent=titleFor(prefs.layout)+' · '+names[prefs.surface];
@@ -193,10 +192,10 @@ function buildFields(){
   number.onchange=()=>{halt();prefs.status='normal';$('status').textContent='Manual telemetry';const n=conv(key,number.valueAsNumber,true);state[key]=Number.isFinite(n)?Math.max(lo,Math.min(hi,n)):null;refresh();request()};
   field.append(label,number,range);$('telemetry').append(field);controls.set(key,{range,number,unit:u});
  }
- for(const [id,title,opts] of [['gear','Gear',['P','R','N','D','1','2','3','4','5','6','7','8','9','10']],['brake','Brake',['off','on']]]){
+ for(const [id,title,opts] of [['gear','Gear',['P','R','N','D','1','2','3','4','5','6','7','8','9','10']]]){
   const field=document.createElement('div');field.className='field';const lab=document.createElement('label');lab.textContent=title;
   const sel=document.createElement('select');sel.id=id;sel.setAttribute('aria-label',title);field.append(lab,sel);$('telemetry').append(field);
-  fill(id,opts.map(x=>[x,x.toUpperCase()]),opts[0]);sel.onchange=()=>{halt();prefs.status='normal';$('status').textContent='Manual telemetry';if(id==='gear')state.gear=sel.value;else state.brakeOn=sel.value==='on';refresh();request()};
+  fill(id,opts.map(x=>[x,x.toUpperCase()]),opts[0]);sel.onchange=()=>{halt();prefs.status='normal';$('status').textContent='Manual telemetry';state.gear=sel.value;refresh();request()};
  }
 }
 function halt(){if(animation!==null)clearInterval(animation);animation=null;$('pause').disabled=true}
@@ -207,7 +206,7 @@ function scenario(key){
    state={...schema.scenarios.normal};phase=0;$('pause').disabled=false;
    const epoch=performance.now();
    animation=setInterval(()=>{phase=Math.floor((performance.now()-epoch)/250)%40;const f=phase/39,g=key==='gears'?1+Math.floor(phase/8)%5:2+Math.floor(phase/10);
-    Object.assign(state,{rpm:1800+(phase%10)*520,speed:30+f*145,gear:String(g),boost:.3+f*1.7,boostTarget:2.1,throttle:70+f*30,torque:300+f*400,power:100+f*350,brakeOn:false});refresh();request();
+    Object.assign(state,{rpm:1800+(phase%10)*520,speed:30+f*145,gear:String(g),boostActual:.3+f*1.7,boostTarget:2.1,throttle:70+f*30,torque:300+f*400});refresh();request();
    },250);
  }else if(schema.scenarios[key])state={...schema.scenarios[key]};
  refresh();request();
@@ -254,8 +253,8 @@ function updateRangeOptions(){
  for(const [index,slot] of ['gauge','aux','studioC','studioD'].entries()){
    const tag='ABCD'[index],id='range'+tag,k=prefs[slot],u=prefs['unit'+tag];
    const metric=u==='metric'||(u==='auto'&&prefs.units==='metric');
-   const unit=k==='lambda'?(prefs.mixture==='lambda'?'Lambda':'AFR'):['oil','gearbox','coolant','iat'].includes(k)?(metric?'°C':'°F'):['boost','boostTarget','hpfp','lpfp'].includes(k)?(metric?'bar':'psi'):'%';
-   const options=schema.ranges[k==='boostTarget'?'boost':k];
+   const unit=k==='lambda'?(prefs.mixture==='lambda'?'Lambda':'AFR'):['oil','egs','coolant','iat'].includes(k)?(metric?'°C':'°F'):['boostActual','boostTarget','hpfp','lpfp'].includes(k)?(metric?'bar':'psi'):'%';
+   const options=schema.ranges[k==='boostTarget'?'boostActual':k];
    if(!options)continue;
    fill(id,[['auto','Auto'],...options.map((n,i)=>{
      const v=unit==='°F'?n*1.8+32:unit==='psi'?n*14.50377377302092:unit==='AFR'?n*14.7:n;
@@ -341,7 +340,7 @@ function bindTransport(){
 }
 async function init(){
  schema=await (await fetch('/schema')).json();$('version').textContent='v'+schema.build+' · Interactive desktop simulator';
- slots=structuredClone(schema.layoutDefaults);state={...schema.scenarios.reference};prefs={layout:'phantom',surface:'dashboard',units:'imperial',mixture:'afr',theme:'night',accent:'phantom',profile:'custom',gauge:'gearbox',aux:'off',trace:'boost',status:'normal',dmeFixture:'dme-unqualified',boostScale:'37'};
+ slots=structuredClone(schema.layoutDefaults);state={...schema.scenarios.reference};prefs={layout:'phantom',surface:'dashboard',units:'imperial',mixture:'afr',theme:'night',accent:'phantom',profile:'custom',gauge:'egs',aux:'off',trace:'boostActual',status:'normal',dmeFixture:'dme-unqualified',boostScale:'37'};
  for(const [name,values] of Object.entries({...schema.studioPresets,'Reset design':null})){
    const b=document.createElement('button');b.textContent=name;
    b.onclick=()=>{const v=prefs.layout;
@@ -361,7 +360,7 @@ async function init(){
  for(const v of schema.layouts){const b=document.createElement('button');b.textContent=titleFor(v);b.dataset.value=v;b.onclick=()=>{selectLayout(v);refresh();request()};$('layouts').append(b)}
  fill('dmeFixture',Object.entries(schema.dmeFixtures),'dme-unqualified');
  fill('surface',schema.surfaces.map(x=>[x,names[x]]),'dashboard');fill('accent',schema.accents,'phantom');fill('profile',schema.profiles,'custom');
- fill('gauge',schema.gauges,'gearbox');fill('aux',schema.gauges,'off');fill('trace',schema.traces,'boost');
+ fill('gauge',schema.gauges,'egs');fill('aux',schema.gauges,'off');fill('trace',schema.traces,'boostActual');
  for(const field of schema.proFields.filter(f=>f.key.startsWith('pro'))){
    const label=document.createElement('label'),sel=document.createElement('select');
    label.textContent=field.label;sel.id=field.key;label.append(sel);$('proFields').append(label);
@@ -372,7 +371,7 @@ async function init(){
  buildFields();buildColors();bindTransport();
  for(const [k,title] of scenic){const b=document.createElement('button');b.textContent=title;if(['warning','missing','invalid','stale','disconnected'].includes(k))b.className='danger';b.onclick=()=>scenario(k);$('scenarios').append(b)}
  $('pause').onclick=()=>{halt();$('status').textContent='Motion paused'};
- $('reset').onclick=()=>{halt();resetTransport();if(sweepTimer!==null)clearTimeout(sweepTimer);sweepTimer=null;started=null;slots=structuredClone(schema.layoutDefaults);state={...schema.scenarios.reference};prefs.layout='phantom';prefs.status='normal';prefs.units='imperial';prefs.theme='night';prefs.accent='phantom';prefs.profile='custom';prefs.gauge='gearbox';prefs.aux='off';prefs.trace='boost';prefs.dmeFixture='dme-unqualified';prefs.boostScale='37';prefs.mixture='afr';prefs.surface='dashboard';for(const k of ['surface','units','mixture','dmeFixture','theme','accent','profile','gauge','aux','trace'])$(k).value=prefs[k];selectLayout('phantom');$('status').textContent='Reference telemetry reset';resetHistory=true;refresh();request()};
+ $('reset').onclick=()=>{halt();resetTransport();if(sweepTimer!==null)clearTimeout(sweepTimer);sweepTimer=null;started=null;slots=structuredClone(schema.layoutDefaults);state={...schema.scenarios.reference};prefs.layout='phantom';prefs.status='normal';prefs.units='imperial';prefs.theme='night';prefs.accent='phantom';prefs.profile='custom';prefs.gauge='egs';prefs.aux='off';prefs.trace='boostActual';prefs.dmeFixture='dme-unqualified';prefs.boostScale='37';prefs.mixture='afr';prefs.surface='dashboard';for(const k of ['surface','units','mixture','dmeFixture','theme','accent','profile','gauge','aux','trace'])$(k).value=prefs[k];selectLayout('phantom');$('status').textContent='Reference telemetry reset';resetHistory=true;refresh();request()};
  $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('preview').requestFullscreen();
  $('capture').onclick=()=>{if(!frameBlob)return;const url=URL.createObjectURL(frameBlob),a=document.createElement('a');a.href=url;a.download='HEZIFIED-'+prefs.layout+'-'+prefs.surface+'-DEMO.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)};
  $('sweep').onclick=sweep;$('quit').onclick=async()=>{halt();clearTimeout(recoveryTimer);stopped=true;pending=false;if(sweepTimer!==null)clearTimeout(sweepTimer);await fetch('/quit',{method:'POST'});$('message').textContent='Simulator stopped. You can close this page.';};

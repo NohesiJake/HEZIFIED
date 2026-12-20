@@ -2,9 +2,17 @@
 // The head unit and optional relay use the same projection. Never serialize
 // a session, filesystem entry, stack, UI object or raw CSV into a request.
 const Debug=require('./hz_debug');
-const columns=new Set();
-require('./qm_logger').CHANNELS.forEach(c=>c[2].split(',').forEach(k=>columns.add(k)));
-require('./hz_powertrain').rows.forEach(c=>columns.add(c.column));
+// Closed historical import contract. Removing a live choice must not
+// invalidate a saved recording or allow arbitrary fields into a report.
+const columns=new Set([
+    'rpm','boost_bar','lambda','iat_c','oil_c','coolant_c',
+    'throttle_pct','timing_deg','speed_kmh','gear','g_lat','g_long',
+    'hpfp_bar','lpfp_bar','gearbox_c','torque_nm','power_kw','brake_on',
+    'ambient_c','tyre_fl','tyre_fr','tyre_rl','tyre_rr','tyre_t_fl',
+    'tyre_t_fr','tyre_t_rl','tyre_t_rr','ethanol_pct','pedal_pct','throttle_plate_pct',
+    'boost_actual_bar','boost_target_bar','ambient_bar','charge_air_c','transmission_oil_c','egs_oil_c',
+    'maf_g_s','stft1_pct','ltft1_pct','lambda_target','fuel_l'
+]);
 const limit=512*1024;
 
 function software(raw) {

@@ -2,7 +2,7 @@
 
 ## Pedal and throttle plate
 
-The normalized vehicle signal, the engine's absolute position and the throttle plate are separate observations. Compact readouts say PEDAL, ABS PED or PLATE. INPUT means no identified provider. No rest offset or full-travel scaling is inferred. Only fresh driver pedal input qualifies for a pull, an automatic recording or lift confirmation. A valid lift still allows the normal recording tail. Missing, expired, plate-only or changed input ends automatic capture. The sport-display rest check requires normalized travel. A suspect display with unverified travel is declined without latching a fault.
+The normalized vehicle signal, the engine's absolute position and the throttle plate are separate observations. Compact readouts say PEDAL, ABS PED or PLATE. INPUT means no identified provider. No rest offset or full-travel scaling is inferred. Only fresh driver pedal input qualifies for a pull, an automatic recording or lift confirmation. A valid lift still allows the normal recording tail. Missing, expired, plate-only or changed input ends automatic capture. The historical sport-power guard accepted only normalized travel. That display and its acquisition have since been retired.
 
 The first eligible provider pins `pedal_pct` for one recording. A provider change leaves that column blank until the original source returns. The throttle plate has its own `throttle_plate_pct` column. A manual recording continues if either reading is lost. Saved selections, marks, historical CSVs and both column layouts are preserved.
 
@@ -10,15 +10,15 @@ With quality enabled, a filled sample identifies `pedalSource=VEHICLE_NORMALIZED
 
 ## Scope
 
-The two inventories contain 215 publisher-specific entries across configurations. They provide a lower bound. Of these, 31 have related vehicle measurement candidates and 184 lack a qualified mapping. Two punctuation variants of ambient pressure share one mapping. Nine measurements occur in both comparison sets, leaving 21 distinct candidates. All readings retains 23 native measurements, including engine boost actual and throttle plate percent. No channel was verified against a vehicle or an external publisher in this pass.
+The unchanged inventories contain 215 publisher-specific entries across configurations. They are a lower bound. After the [channel cleanup](DEV06-CHANNELS.md), 27 labels have a related native candidate and 188 do not. Eight measurements occur in both comparison sets, leaving 19 distinct candidates. All readings includes 21 native measurements, adding engine boost actual and throttle plate percent. No channel was verified against a vehicle or an external publisher in this pass.
 
 | Reference group | Entries | Candidate labels | Still open |
 | --- | ---: | ---: | ---: |
-| MHD standard | 102 | 19 | 83 |
+| MHD standard | 102 | 16 | 86 |
 | MHD+ | 13 | 0 | 13 |
 | PI+ | 20 | 0 | 20 |
 | ReFlex labels in MHD | 12 | 0 | 12 |
-| BM3 standard | 31 | 12 | 19 |
+| BM3 standard | 31 | 11 | 20 |
 | BM3 RAM | 35 | 0 | 35 |
 | BM3 specific | 2 | 0 | 2 |
 
@@ -32,8 +32,8 @@ Open **Thermals → Powertrain channels**. Choose **MHD**, **bootmod3** or **All
 
 | Tab | What you can browse | Live measurement candidates |
 | --- | --- | ---: |
-| MHD | Standard, MHD+, PI+ and ReFlex | 18 |
-| bootmod3 | Standard, RAM and Flex & maps | 12 |
+| MHD | Standard, MHD+, PI+ and ReFlex | 16 |
+| bootmod3 | Standard, RAM and Flex & maps | 11 |
 | REV2 | 15 hardware capabilities | 0 |
 | ReFlex+ | 6 hardware capabilities | 0 |
 | 8HP | 4 transmission capabilities | 0 |
@@ -42,7 +42,7 @@ Open **Thermals → Powertrain channels**. Choose **MHD**, **bootmod3** or **All
 
 While stationary in a vehicle session, tap a fresh gauge to toggle it in the shared Datalogger selection. **Log picks** shows selected readings for the current tab. Recording locks the selection. A shared reading such as RPM has one log column across both platforms. Unmapped labels and hardware references are read-only. An MHD flex fuel tune with a bootmod3 sensor still needs a verified ethanol source.
 
-The same measured sources drive Datalogger, Recording settings and compatible dashboard, trace and designer choices. The digital view supports all 23 entries. Existing layouts support subsets according to their original slot types. The fixed Fuel & Ignition tiles, Sensors, Signal Health, safety functions and historical layouts retain their own source diagnostics.
+The same measured sources drive Datalogger, Recording settings and compatible dashboard, trace and designer choices. The digital view supports all 21 entries. Existing layouts support subsets according to their original slot types. The fixed Fuel & Ignition tiles, Sensors, Signal Health, safety functions and historical layouts retain their own source diagnostics.
 
 Vehicle choices appear only after a valid sample with matching provenance. Neither the screen generation nor a tune preference enables a source. B58 and S58 use the same evidence rule. A known different family is excluded. Without family identification an observed standard reading can still appear. No family-specific feature is inferred. A stale or invalid sample leaves the selection in place with a blank. Explicit unsupported status withdraws the option. Pausing the app clears session evidence. The isolated design editor retains legacy templates.
 
@@ -55,18 +55,18 @@ Vehicle choices appear only after a valid sample with matching provenance. Neith
 | Cylinder 1 advance | degrees BTDC | Timing advance for cylinder 1 only. Does not supply correction, adaptation or other cylinders. |
 | Wideband sensor 1 | ratio | Actual mixture, with AFR displayed using the existing 14.7 convention. The sensor index does not establish a bank. |
 | Actual boost, target boost | bar gauge | Separate engine pair with measured barometer. Both fields retain the selected engine provider and sample time. A gauge reference does not establish the pressure location. Exclude estimated atmospheric pressure and sport display. |
-| Ambient pressure, ambient temperature | bar absolute, °C | Measured barometer and exterior signal. |
+| Outside temperature | °C | Exterior signal. The barometer is an internal conversion reference. |
 | Intake and charge air temperatures | °C | Distinct sources on the existing fallback reader. Only one can supply a sample at a time. |
 | Coolant, engine oil | °C | Existing engine temperature signals and supported oil fallback. |
-| Transmission oil, TCU oil | °C | Vehicle oil signal and the specific EGS oil sensor are separate. The unconfirmed alternate EGS candidate is excluded. |
+| TCU oil | °C | Only the specific EGS oil reader. The vehicle signal and alternate EGS candidate are excluded. |
 | Air mass, short and long trim bank 1, commanded mixture | g/s, %, %, ratio | Supported-PID reads on the powertrain page, Sensors or selected recording rotation. No continuous logging guarantee. Target AFR uses the selected display convention. |
 | Fuel level | L | Numeric tank signal with age and plausibility checks. Manual fuel mix inputs are excluded. |
 
-MHD Boost and BM3 Throttle Angle have no live association. A generic pressure site is unknown and percent open cannot establish an angle. Charge air (cooler channel), fuel level (tank signal), air mass (measured flow on both lists) and transmission temperature (vehicle oil on both lists) are related quantities only. Their gauges use native labels and the chosen units. The reference labels never rename a sample. The transmission controller oil reading remains independent.
+MHD Boost and BM3 Throttle Angle have no live association. A generic pressure site is unknown and percent open cannot establish an angle. Charge air (cooler channel), fuel level (tank signal) and air mass (measured flow on both lists) are related quantities only. Two MHD barometer spellings and one vehicle transmission-temperature label in each inventory remain reference-only. Their gauges use native labels and the chosen units. The reference labels never rename a sample. The transmission controller oil reading remains independent.
 
 The logger keeps its stricter freshness limits and freezes columns at recording start. Normalized vehicle pedal and absolute engine pedal percentage share a legacy column. The first fresh source stays fixed until the recording stops. A different provider leaves the pedal field empty. The first valid actual and target pressure providers are held independently during recording. A change leaves that field blank until its provider returns. The CSV does not contain pressure locations or provider IDs. Old IDs remain on disk. A held ID is omitted from new recordings until its exact source is eligible. Changing another toggle does not discard held IDs. Existing profiles, historical CSVs and saved groups remain readable. No automatic conversion of legacy mixed readings into different sources occurs. The graph in a vehicle session uses RPM, engine boost actual and pedal position. The legacy logger contract remains available for offline compatibility checks.
 
-The catalog never polls as a group. The existing loop rotates ordinary selected logging reads within three slots beyond the existing engine banks. The boost pair stays together. The separate pull path and gearbox fallback remain in place. Powertrain channels and Datalogger have a category button. Advanced Diagnostics lists unobserved channels and unsupported groups. Empty groups stay out of the selectors.
+The catalog never polls as a group. Ordinary selected logging reads rotate within three slots beyond any independent engine alert input. The boost pair stays together with independent per-field failure handling. Pulls keep their dedicated schedule. EGS has its own reservation while in use. Powertrain channels and Datalogger have a category button. Advanced Diagnostics lists unobserved channels and unsupported groups. Empty groups stay out of the selectors.
 
 The Live and Log picks views allow one spare slot for supported-PID discovery and the applicable subset of the four measurements above. Browsing reference lists adds no reads. Datalogger rotates the saved subset in its existing three-slot budget. Active recordings use their frozen columns. Bitmap reads count toward the same budget. The reader checks the session again after each response. Sharing, pulls, parking, panic and busy diagnostics suppress this work. Recording, a slow link, a page change or a busy engine reader can leave cells empty. The same bitmap chain and retry policy apply. No new timer or address was added.
 
@@ -85,4 +85,4 @@ For applicable 8HP configurations, clutch state by clutch, solenoid current by c
 
 Run `node tests/test_platform_pages.js dist/hezified preview/tests/test_platform_pages` after building the preview. This walks all 215 reference labels and 25 capability rows, checks candidate sets, verifies tap bounds and rejects delayed or locked selection changes. The PNGs use simulated data. The head-unit fixture also navigates the platform tabs and checks session retention on return from Thermals.
 
-After `python3 kit/tools/build.py --preview-only hezified`, run `node tests/test_powertrain.js`, `node tests/test_field_readouts.js`, `node tests/test_paused_actions.js` and `python3 tools/validate.py`. These passed offline. The powertrain fixture covers 128 scheduling combinations, four mixed configurations, all 23 CSV columns, freshness, display, unsupported and stale states, zeroes, restart, mixed-source rejection and held preferences. The head-unit replay checks gauge navigation, the logger target list, pressure pair selection and continued AFR recovery. These tests do not qualify a vehicle or release.
+After `python3 kit/tools/build.py --preview-only hezified`, run `node tests/test_powertrain.js`, `node tests/test_field_readouts.js`, `node tests/test_paused_actions.js` and `python3 tools/validate.py`. These passed offline. The powertrain fixture covers 128 scheduling combinations, four mixed configurations, all 21 active CSV columns, freshness, display, unsupported and stale states, zeroes, restart, mixed-source rejection and held preferences. The channel policy regression also checks all 41 historical CSV fields, 41 gauge and trace choices, and held-only selections. The head-unit replay checks gauge navigation, the logger target list, pressure pair selection and continued AFR recovery. These tests do not qualify a vehicle or release.

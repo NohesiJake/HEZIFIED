@@ -56,6 +56,11 @@ function validMid(mid) { return Number.isInteger(mid) && mid >= 0 && mid <= 255;
 // Local memory ceiling for a single monitor's list of one-byte test IDs.
 const MAX_TESTS = 256;
 
+// Optional, single-pair handoff. No response is looked up by address
+// alone or kept on the reader between polls. Only the next candidate
+// of this specific pair may consume a validated PID 70 response.
+const pressureFrames = new WeakMap();
+
 class DidReader {
     constructor(diag, defaults) {
         this.diag = diag;
@@ -70,7 +75,9 @@ class DidReader {
     static label(c) { return c.obd ? 'OBD ' + String(c.obd).toUpperCase() : c.did; }
 
     /** Read one candidate; returns the value or null (reason in raws). */
-    async read(c) {
+    async read(c, pair = null) {
+        const prior = pair && pressureFrames.get(pair);
+        if (prior) pressureFrames.delete(pair);
         if (!c || typeof c !== 'object') return null;
         const isObd = c.obd != null;
         if (isObd === (c.did != null) || (isObd
@@ -94,8 +101,17 @@ class DidReader {
         const accept = u => !!u && ((isObd ? u[0] === 0x41 && u[1] === obd :
             u[0] === 0x62 && u[1] === (did >> 8) && u[2] === (did & 255)) ||
             (u[0] === 0x7F && u[1] === sid));
+        const grouped = pair && typeof pair === 'object' && (did === 0xF470 || obd === 0x70) && n === 2 &&
+            c.timeoutMs == null && c.diagOpts == null;
+        const same = grouped && offset === 3 && prior && prior.reader === this &&
+            prior.ecu === ecu && prior.sid === sid;
         let uds;
-        try { uds = await this.diag.physical(ecu, sid, obd === null ? [did >> 8, did & 0xFF] : [obd], c.timeoutMs || 4000, accept, c.diagOpts); } catch (e) { r.why = 'transport error'; return null; }
+        if (same) {
+            uds = prior.data;
+            r.t = prior.t;
+        } else {
+            try { uds = await this.diag.physical(ecu, sid, obd === null ? [did >> 8, did & 0xFF] : [obd], c.timeoutMs || 4000, accept, c.diagOpts); } catch (e) { r.why = 'transport error'; return null; }
+        }
         if (!uds) { r.why = 'no reply'; return null; }
         if (!Array.isArray(uds) && !(uds instanceof Uint8Array)) { r.why = 'invalid reply'; return null; }
         const negative = uds[0] === 0x7F;
@@ -134,16 +150,23 @@ class DidReader {
         r.value = v;
         if ((c.min != null && v < c.min) || (c.max != null && v > c.max)) { r.why = 'out of range'; return null; }
         r.ok = true;
+        // Decode the second field through all the same support, length and
+        // range checks. A failed field cannot set the shared timestamp flag.
+        if (grouped && offset === 1)
+            pressureFrames.set(pair, {reader:this, ecu, sid, t:r.t, data:Array.from(uds)});
+        if (same) pair.sameReply = true;
         return v;
     }
 
     /** Try a value's candidates, starting with the one that worked last. */
-    async value(name, list) {
+    async value(name, list, pair = null) {
+        if (typeof pair !== 'object' || (name !== 'boostTarget' && name !== 'boostActual')) pair = null;
+        if (pair) pair.sameReply = false;
         list = list || [];
         const start = this.pick[name] || 0;
         for (let k = 0; k < list.length; k++) {
             const i = (start + k) % list.length;
-            const v = await this.read(list[i]);
+            const v = await this.read(list[i], pair);
             if (v !== null) { this.pick[name] = i; return v; }
         }
         return null;

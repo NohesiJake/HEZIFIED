@@ -112,8 +112,8 @@ global.clearInterval = (id) => { if (id) id.active = false; };
 const layouts = ['phantom', 'apex', 'velocity', 'stealth', 'circuit', 'drag', 'twin', 'trace'];
 const sample = {
     design: 'hezified', playLayout: 'phantom', rpm: 5800, red: 7200, speed: 123, gear: '4', vUnit: 'mph',
-    boost: 22.3, peak: 27, boostTarget: 23.1, boostMax: 37, pUnit: 'psi',
-    oil: 95, coolant: 101, gearbox: 89, iat: 37, T: (v) => v == null ? null : v * 1.8 + 32, tUnit: '\u00b0F',
+    boostActual: 22.3, peak: 27, boostTarget: 23.1, boostMax: 37, pUnit: 'psi',
+    oil: 95, coolant: 101, egs: 89, iat: 37, T: (v) => v == null ? null : v * 1.8 + 32, tUnit: '\u00b0F',
     lambda: .81, throttle: 81, demo: false, shiftCall: { word: 'SPOT ON', tone: 'green', rpm: 6850, from: 3, to: 4 },
 };
 const report = (delta = 0) => ({
@@ -363,9 +363,16 @@ function testRestoreOpacity() {
         const widget=()=>[...h.cr.layers].find(([k,o])=>o.target===name && o.klass!=='alert');
         assert(widget() && h.cr.frames.includes(widget()[0]),name+' first submission');
         assert(!h.app.health().ok,'connection and free target alone cannot prove display');
+        for(const k of ['boostActual','egs','lpfp'])assert(!h.app.needs(k),name+' unacknowledged '+k);
         h.cr.target(name,'shown','us');h.step();
         assert(h.app.health().ok,name+' layer plus ownership');
         assert(h.app.needsLambda(),name+' visible AFR');
+        for(const k of ['boostActual','egs','lpfp'])assert(h.app.needs(k),name+' visible '+k);
+        assert(!h.app.needs('hpfp'));
+        h.data.pro={dashAux:'hpfp'};h.step();
+        assert(!h.app.needs('lpfp') && h.app.needs('hpfp'));
+        h.data.pro={dashAux:'gearbox'};h.step();
+        assert(!h.app.needs('gearbox') && !h.app.needs('hpfp'));
         for(const value of [null,.93]){
             const frames=h.cr.frames.length;
             h.data.lambda=value;h.step();
@@ -380,6 +387,7 @@ function testRestoreOpacity() {
         h.prefs.clusterWidget='on';
         h.data.report=report();h.step();
         assert.equal(widget()[1].opacity,0,name+' temporary cover');
+        assert(!h.app.needs('boostActual') && !h.app.needs('egs'));
         assert(!h.app.needsLambda());
         const set=h.cr.set.bind(h.cr);
         let rejected=0;
@@ -547,9 +555,10 @@ function testPanelTraffic(){
         h.data.freshness=Object.fromEntries(Object.keys(h.data).map(k=>[k,{
             status:'VALID',ageMs:0,source:k==='throttle'?'Accelerator pedal':'fixture'
         }]));
+        require('../tools/synthetic_sources').qualify(load,h.data);
         const digest=require('crypto').createHash('sha256');
         for(let i=0;i<50;i++){
-            Object.assign(h.data,{speed:50+i,rpm:2000+75*i,boost:5+i/3,throttle:10+i});
+            Object.assign(h.data,{speed:50+i,rpm:2000+75*i,boostActual:5+i/3,throttle:10+i});
             h.step();
             for(const layer of h.cr.wire.layers.values())digest.update(layer.image);
         }
@@ -563,7 +572,7 @@ function testPanelTraffic(){
         const rate=(h.cr.bytes-first)/5;
         assert(rate<(layout==='twinpro'?1500000:1200000));
         console.log(layout,'first bytes',first,'mean B/s',rate);
-        const update=()=>{h.data.speed++;h.data.rpm+=80;h.data.boost+=1;h.step();};
+        const update=()=>{h.data.speed++;h.data.rpm+=80;h.data.boostActual+=1;h.step();};
         h.cr.event({ev:'budget',cap_kb_per_s:128,max_kb_per_s:5500});
         update();let before=h.cr.bytes;
         update();assert.equal(h.cr.bytes,before,'rate hint must pace complete revisions');
@@ -609,11 +618,13 @@ function testPanelRecovery(){
         const h=harness({clusterTheme7:'hez_twinpro'},'map:1088x480 panel:1920x720');
         h.step();h.cr.target('panel','shown','us');h.step();h.step();
         assert.equal(h.cr.layers.size,3);
+        for(const k of ['boostActual','egs','lambda','lpfp'])assert(h.app.needs(k),'visible ID7 panel '+k);
         const realPixels=h.cr.pixels;
         const fail=()=>{h.cr.pixels=()=>{throw Error('synthetic panel failure');};h.data.rpm+=300;h.data.speed+=5;h.step();h.cr.pixels=realPixels;};
         for(let i=0;i<4;i++){                                    // spaced failures, each after sustained healthy output
             fail();
             assert.equal(h.cr.layers.size,0,'a failed frame must withdraw every panel layer');
+            assert(!h.app.needs('egs') && !h.app.needs('lambda') && !h.app.needs('lpfp'));
             assert.equal(h.app.health().state,'recovery');
             h.step(4999);assert.equal(h.cr.layers.size,0,'no retry before the first backoff step');
             h.step(1);h.step();h.step();
@@ -658,7 +669,7 @@ function testPanelRecovery(){
 }
 function testHudMixture() {
     for(const targets of ['map:1088x480 hud:353x203','widget:2240x896 popup:2240x896 hud:353x203']){
-        const h=harness({hud:'on',hudBoost:true},targets);
+        const h=harness({hud:'on',hudBoost:true,hudTemps:true},targets);
         try {
             h.data.playLayout='vector';
             h.data.studio={dashGauge:'lambda'};
@@ -671,8 +682,12 @@ function testHudMixture() {
             assert(!h.app.needsLambda() && !claims.includes(true));
             h.cr.target('hud','shown','us');h.step();
             assert(!h.app.needsLambda(),'target without layer');
+        assert(!h.app.needs('egs'));
             h.cr.event({ev:'layer',ref,state:'shown'});h.acknowledge(true);h.step();
             assert(h.app.needsLambda(),'visible empty HUD mixture needs a fresh value');
+        assert(h.app.needs('egs') && !h.app.needs('boostActual'));
+        h.prefs.hudTemps=false;h.step();assert(!h.app.needs('egs'));
+        h.prefs.hudTemps=true;h.step();assert(h.app.needs('egs'));
             const frames=h.cr.frames.length;
             h.data.lambda=.98;h.step();
             assert(h.cr.frames.length>frames,'HUD refresh');
@@ -680,16 +695,19 @@ function testHudMixture() {
             h.cr.target('hud','parked','none');h.step(32000);
             assert(!h.app.needsLambda() && !claims.at(-1));
             assert.equal(layer()[0],ref,'parked offer must not churn');
+        assert(!h.app.needs('egs'));
             h.cr.target('hud','shown','us');h.step();
             assert(h.app.needsLambda() && claims.at(-1));
             h.prefs.hudBoost=false;h.step();assert(!h.app.needsLambda());
             h.prefs.hudBoost=true;h.data.studio.dashGauge='rpm';h.step();assert(!h.app.needsLambda());
             h.data.studio.dashGauge='lambda';h.step();assert(h.app.needsLambda());
             h.data.playLayout='twinpro';h.step();assert(!h.app.needsLambda());
+        assert(h.app.needs('boostActual') && h.app.needs('egs') && !h.app.needs('gearbox'));
             h.data.playLayout='halo';h.step();assert(h.app.needsLambda());
             h.cr.target('hud','suspended','factory');h.step();
             assert(!h.app.needsLambda() && !claims.at(-1));
             assert(!layer(),'withdraw under factory priority');
+        assert(!h.app.needs('egs') && !h.app.needs('boostActual'));
             h.step(65000);assert(!layer());
             h.cr.target('hud');h.step();assert(layer() && !h.app.needsLambda());
             h.cr.target('hud','shown','us');h.step();assert(h.app.needsLambda());
@@ -1090,8 +1108,8 @@ function picture(name, w, h, draw, expected, forbidden = []) {
 function testDashboards() {
     const G = load('kit/gauges');
     const D = {
-        rpm: 5800, red: 7200, speed: 200, gear: 4, boost: 1.5, boostTarget: 1.7, oil: 95, coolant: 101,
-        iat: 37, gearbox: 89, lambda: .81, throttle: 81, gLat: .4, gLong: .25, brakeOn: false, awd: '_4WD_STANDARD',
+        rpm: 5800, red: 7200, speed: 200, gear: 4, boostActual: 1.5, boostTarget: 1.7, oil: 95, coolant: 101,
+        iat: 37, egs: 89, lambda: .81, throttle: 81, gLat: .4, gLong: .25, brakeOn: false, awd: '_4WD_STANDARD',
         ethanol: 52,
     };
     const O = {
@@ -1126,14 +1144,13 @@ function testDashboards() {
     }
     for (const playLayout of layouts) {
         const o = Object.assign({}, O, { playLayout, gaugeChoice: 'ethanol' });
-        if (HZ.rightIsXdrive()) HZ.toggleRight();
-        picture('dash-' + playLayout + '-engine', 1600, 520, (cv) => HZ.drawQm(cv, {}, D, o), ['200', 'BOOST', 'AFR', 'ETHANOL 52.0 %', '52', 'SPOT ON', 'TRANS TEMP', 'KNOCK', 'MISFIRE'], ['G-FORCE']);
-        HZ.toggleRight();
-        picture('dash-' + playLayout + '-xdrive', 1600, 520, (cv) => HZ.drawQm(cv, {}, D, o), ['200', 'SPLIT', 'FRONT']);
-        HZ.toggleRight();
+        assert(!HZ.rightIsXdrive && !HZ.toggleRight);
+        picture('dash-' + playLayout + '-engine', 1600, 520, (cv) => HZ.drawQm(cv, {}, D, o), ['200', 'BOOST', 'AFR', 'ETHANOL 52.0 %', '52', 'SPOT ON', 'EGS OIL', 'KNOCK', 'MISFIRE'], ['G-FORCE']);
+        picture('dash-' + playLayout + '-retired', 1600, 520, (cv) => HZ.drawQm(cv, {}, D, {...o,gaugeChoice:'gearbox'}),
+            ['200','EGS OIL'], ['SPLIT','FRONT','POWER','G-FORCE','KR AVG']);
         picture('dash-' + playLayout + '-warning', 1600, 520, (cv) => HZ.drawQm(cv, {}, Object.assign({}, D, { oil: 135, rpm: 7500 }), o), ['HOT', 'BOOST'], ['SPOT ON']);
         picture('dash-' + playLayout + '-missing', 1600, 520, (cv) => HZ.drawQm(cv, {}, {}, Object.assign({},o,{power:null,torque:null,peakPower:null,peakTorque:null,peakBoost:null,peakG:null,xd:null,shiftCall:null})), ['--', 'NO DATA'], ['52 %','52.0 %','SPOT ON']);
-        picture('dash-' + playLayout + '-invalid-profile', 1600, 520, (cv) => HZ.drawQm(cv, {}, D, Object.assign({}, o, { displayProfile: '__proto__', gaugeChoice: 'constructor', shiftIndicator: 'invalid' })), ['GEARBOX'], ['ETHANOL ', 'ETOH']);
+        picture('dash-' + playLayout + '-invalid-profile', 1600, 520, (cv) => HZ.drawQm(cv, {}, D, Object.assign({}, o, { displayProfile: '__proto__', gaugeChoice: 'constructor', shiftIndicator: 'invalid' })), ['EGS OIL'], ['ETHANOL ', 'ETOH']);
         picture('dash-' + playLayout + '-track-profile', 1600, 520, (cv) => HZ.drawQm(cv, {}, D, Object.assign({}, o, { displayProfile: 'track' })), ['INTAKE', '99'], ['ETHANOL ', 'ETOH']);
     }
 }
@@ -1143,9 +1160,9 @@ function testSurfaceExtremes() {
     assert.equal(theme.scale('speed',{mph:true}).label,20);
     assert.equal(theme.angle('speed',160,{mph:true}),theme.angle('speed',260,{mph:false}));
     const cases=[
-        {speed:0,rpm:0,gear:'P',boost:-1.1,oil:-30,coolant:-30,gearbox:-35,iat:-39,throttle:0},
-        {speed:257,rpm:8900,gear:'10',boost:37,oil:135,coolant:119,gearbox:129,iat:101,throttle:100,vUnit:'km/h',tUnit:'°C',T:x=>x},
-        {speed:null,rpm:null,gear:'',boost:null,oil:null,coolant:null,gearbox:null,iat:null,throttle:null}
+        {speed:0,rpm:0,gear:'P',boostActual:-1.1,oil:-30,coolant:-30,egs:-35,iat:-39,throttle:0},
+        {speed:257,rpm:8900,gear:'10',boostActual:37,oil:135,coolant:119,egs:129,iat:101,throttle:100,vUnit:'km/h',tUnit:'°C',T:x=>x},
+        {speed:null,rpm:null,gear:'',boostActual:null,oil:null,coolant:null,egs:null,iat:null,throttle:null}
     ];
     let n=0;
     for (const playLayout of layouts.concat(['twinpro','racepro','vector','halo'])) for(let i=0;i<cases.length;i++) {
@@ -1210,7 +1227,7 @@ function testVisuals() {
         }
         picture('id7-' + playLayout + '-left', 480, 540, (cv) => HZ.drawPanel7(cv, s, 'left'), ['123', 'INPUT']);
         picture('id7-' + playLayout + '-centre', 480, 540, (cv) => HZ.drawPanel7(cv, s, 'centre'), ['5800', 'AFR', 'SPOT ON']);
-        picture('id7-' + playLayout + '-right', 480, 540, (cv) => HZ.drawPanel7(cv, s, 'right'), ['BOOST', 'OIL', 'GEARBOX']);
+        picture('id7-' + playLayout + '-right', 480, 540, (cv) => HZ.drawPanel7(cv, s, 'right'), ['BOOST', 'OIL', 'EGS OIL']);
         picture('hud-' + playLayout, 352, 203, (cv) => cluster.drawHud(cv, s, hud, false), ['123', 'BOOST', 'OIL', 'SPOT ON', 'HEZIFIED']);
         picture('hud-hide-options-' + playLayout, 352, 203, (cv) => cluster.drawHud(cv, s, { shift: false, boost: false, temps: false, logo: false }, false), ['123'], ['BOOST', 'OIL', 'HEZIFIED']);
         const danger = Object.assign({}, s, { oil: 135, rpm: 7300 });

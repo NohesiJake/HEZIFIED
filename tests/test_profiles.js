@@ -133,12 +133,12 @@ function test() {
     ok(p.resetLayout('twinpro'));
     assert.equal(st.get('proR4Twinpro'),'iat');
     assert.equal(st.get('proR3Racepro'),'speed');assert.equal(st.get('playLayout'),'twinpro');
-    ok(p.resetLayout('trace'));assert.equal(st.get('traceChannel'),'boost');assert.equal(st.get('traceWindow'),'8');
-    ok(p.restoreLayout('twinpro'));assert.equal(st.get('proR4Twinpro'),'gear');assert.equal(st.get('traceChannel'),'boost');
+    ok(p.resetLayout('trace'));assert.equal(st.get('traceChannel'),'boostActual');assert.equal(st.get('traceWindow'),'8');
+    ok(p.restoreLayout('twinpro'));assert.equal(st.get('proR4Twinpro'),'gear');assert.equal(st.get('traceChannel'),'boostActual');
     assert.equal(json(prior).current.proR4Twinpro,'iat');
     ok(p.remove(1));fail(p.apply(1));
     ok(p.restoreProfile(1));assert.equal(p.list()[1].name,'TOURING');assert(p.list()[1].saved);
-    assert.equal(st.get('traceChannel'),'boost');
+    assert.equal(st.get('traceChannel'),'boostActual');
     ok(p.resetDefaults());ok(p.remove(5));grants();
     assert.equal(st.get('playLayout'),'phantom');assert.equal(st.get('proR3Racepro'),'oil');
     ok(p.importLocal());

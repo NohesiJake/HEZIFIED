@@ -1,6 +1,7 @@
 'use strict';
 // Supported measurements, not an ECU definition file. No reader or timers.
 // Units here are native CSV units. The display uses the owner's unit choices.
+const Policy=require('./hz_channel_policy');
 const Pressure=require('./hz_pressure');
 const {TTL}=require('./qm_freshness');
 const Units=require('./hz_units');
@@ -16,13 +17,11 @@ const rows=Object.freeze([
     row('platePct','Throttle plate','%','throttle_plate_pct',1,0,100,'Throttle plate sensor','throttle'),
     row('boostActual','Boost actual','bar','boost_actual_bar',3,-1,4,engine),
     row('boostTarget','Boost target','bar','boost_target_bar',3,-1,4,engine),
-    row('atmosphere','Ambient pressure','bar','ambient_bar',3,0.3,1.2,'Barometer'),
     row('ambient','Ambient','°C','ambient_c',1,-50,60,vehicle),
     row('iat','Intake air','°C','iat_c',1,-40,150,'Intake air sensor'),
     row('chargeAir','Charge air','°C','charge_air_c',1,-40,150,'Charge air cooler','iat'),
     row('coolant','Coolant','°C','coolant_c',1,-40,160,vehicle),
     row('oil','Oil temp','°C','oil_c',1,-40,170,[vehicle,engine]),
-    row('transOil','Transmission oil','°C','transmission_oil_c',1,-40,160,vehicle,'gearbox'),
     row('egs','TCU oil temp','°C','egs_oil_c',1,-40,160,'EGS oil sensor'),
     row('maf','Mass air flow','g/s','maf_g_s',2,0,655.35,obd),
     row('stft1','Short trim B1','%','stft1_pct',2,-100,99.21875,obd),
@@ -57,9 +56,8 @@ function decodedSource(key,candidate,measuredBaro) {
     if(!candidate)return null;
     const {did,obd}=candidate;
     switch(key){
-    case 'boost':
-    case 'boost2': {
-        // Existing dashboard fallback, not the paired boostActual column.
+    case 'boost': {
+        // Internal estimate input, never the boostActual column.
         const reference=measuredBaro?' gauge':' / baro estimated';
         if(did==='F470')return 'DME F470 sensor A'+reference+' / site ?';
         if(did==='F487'||did==='F40B')return 'DME '+did+' manifold'+reference;
@@ -96,18 +94,15 @@ function diagnosticId(key,source){
     if(key==='throttle')return source==='Throttle plate sensor'?'platePct':
         source==='Accelerator pedal'||source==='Engine pedal'?'pedal':null;
     if(key==='iat' && source==='Charge air cooler')return 'chargeAir';
-    if(key==='gearbox')return 'transOil';
-    return key;
+    return Policy.includes(key)?key:null;
 }
-const other=new Set(['g','gLat','gLong','brake','tyreP','tyreT','off']);
-const gaugeKey=/^(dashGauge|dashAux|pro[LR][234]|studio[CD]|traceChannel)/;
 const groups={
     Engine:['rpm','speed','pedal','platePct'],
-    'Boost and air':['boostActual','boostTarget','atmosphere','maf'],
+    'Boost and air':['boostActual','boostTarget','maf'],
     'Fuel and ethanol':['fuelLitres','hpfp','lambda','lambdaCmd','stft1','ltft1'],
     'Ignition and knock':['timing'],
     Temperatures:['ambient','iat','chargeAir','coolant','oil'],
-    Transmission:['gear','transOil','egs'],
+    Transmission:['gear','egs'],
     'Port injection':[],
     'Auxiliary sensors':[]
 };
@@ -116,15 +111,19 @@ function categories(ids){
     return ['All',...Object.keys(groups).filter(k=>ids.some(id=>groups[k].includes(id)))];
 }
 const observations=new Set(['maf','stft1','ltft1','lambdaCmd']);
+function current(id,f) {
+    const r=byId.get(id);
+    if(!r || !f || f.status!=='VALID' || !Number.isFinite(f.ageMs) ||
+        f.ageMs<0 || f.ageMs>=TTL[r.key])return false;
+    if(id==='boostActual'||id==='boostTarget')return Pressure.trusted(id,f);
+    return Array.isArray(r.source)?r.source.includes(f.source):r.source===f.source;
+}
 function value(id,d) {
     const r=byId.get(id);
-    if(!r || !d || !d.freshness)return null;
-    const f=d.freshness[r.key], v=d[r.key];
-    if(!f || f.status!=='VALID' || !Number.isFinite(f.ageMs) || f.ageMs<0 ||
-        f.ageMs>=(id==='fuelLitres'?120000:TTL[r.key]) || !Number.isFinite(v) || v<r.min || v>r.max)return null;
-    if(id==='boostActual'||id==='boostTarget')return Pressure.trusted(id,f)?v:null;
-    if(id==='gear' && !Number.isInteger(v))return null;
-    return (Array.isArray(r.source)?r.source.includes(f.source):r.source===f.source)?v:null;
+    if(!r || !d || !d.freshness || !current(id,d.freshness[r.key]))return null;
+    const v=d[r.key];
+    if(!Number.isFinite(v) || v<r.min || v>r.max || (id==='gear' && !Number.isInteger(v)))return null;
+    return v;
 }
 function display(r,d,u) {
     let n=value(r.id,d),unit=r.unit,precision=r.digits;
@@ -139,6 +138,18 @@ function display(r,d,u) {
     else if(unit==='km/h' && u.V){unit=u.vU;if(n!==null)n=u.V(n);}
     return {text:Number.isFinite(n)?n.toFixed(precision):'--',unit};
 }
+// These three existing gauges have no new catalog row or CSV authority.
+// The engine ethanol reader itself enforces same-reader confirmation of zero.
+// Relative-to-manifold rail pressure cannot qualify an LPFP choice.
+const instrumentOnly=[
+    ['ethanol',0,100,['Engine-reported (DME)','Engine-reported (OBD)']],
+    ['lpfp',.5,15,['Engine unit (58F3)','Engine unit (5463)','Engine unit (F40A)','Engine unit (OBD 0A)']],
+    ['torque',0,Infinity,[vehicle]]
+];
+function acceptsIdentity(identity) {
+    const family=identity && identity.present && identity.family;
+    return !family || family==='B58' || family==='S58';
+}
 function create() {
     const seen=new Set();
     let family;
@@ -148,14 +159,21 @@ function create() {
         // No inference from the screen generation, tune setting or model.
         const next=identity && identity.present && identity.family || '';
         if(next!==family){seen.clear();family=next;}
-        if(next && next!=='B58' && next!=='S58')return;
+        if(!acceptsIdentity(identity))return;
         for(const r of rows){
             const f=d.freshness[r.key];
             if(f && f.status==='UNSUPPORTED')seen.delete(r.id);
             else if(value(r.id,d)!==null)seen.add(r.id);
         }
+        for(const [key,min,max,sources] of instrumentOnly){
+            const f=d.freshness[key], v=d[key];
+            if(!f)continue;
+            if(f.status==='UNSUPPORTED')seen.delete(key);
+            else if(f.status==='VALID' && Number.isFinite(f.ageMs) && f.ageMs>=0 && f.ageMs<TTL[key] &&
+                sources.includes(f.source) && Number.isFinite(v) && v>=min && v<=max)seen.add(key);
+        }
     }
-    const allows=id=>other.has(id)||seen.has(id);
+    const allows=id=>byId.has(id) && seen.has(id);
     const list=()=>rows.filter(r=>seen.has(r.id));
     function readiness(d,groups){
         const fields=groups?candidates(groups):rows;
@@ -163,11 +181,11 @@ function create() {
         return {observed:observed.length,fresh:observed.filter(r=>value(r.id,d)!==null).length};
     }
     function options(key,ids){
-        if(!gaugeKey.test(key))return ids;
-        // Legacy gearbox slots explicitly allow EGS fallback. Keep that
-        // preference intact but offer it only with a measured oil signal.
-        return ids.filter(id=>id==='gearbox'?seen.has('transOil')||seen.has('egs'):allows(id));
+        if(!Policy.gauge.test(key))return ids;
+        return Policy.options(key,ids).filter(id=>id==='off' || seen.has(id) ||
+            (id==='throttle' && (allows('pedal')||allows('platePct'))) ||
+            (id==='iat' && allows('chargeAir')));
     }
     return {observe,reset,allows,list,options,readiness};
 }
-module.exports={rows,byId,create,value,display,diagnosticId,decodedSource,observations,candidates,group,categories,groups};
+module.exports={rows,byId,create,acceptsIdentity,value,current,display,diagnosticId,decodedSource,observations,candidates,group,categories,groups};

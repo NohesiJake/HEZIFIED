@@ -26,45 +26,52 @@ dash.registerTheme(load('kit/themes'));
 const theme = load('kit/themes').theme('qm_msport');
 const d = {
     rpm: bounded(f.rpm, 0, 15000), speed: map(bounded(f.speedMph, 0, 300), (n) => n / 0.621371192237334), gear: bounded(f.gear, 0, 20), gearMode: f.gearMode,
-    boost: bar(bounded(f.boostPsi, -20, 145)), boostTarget: bar(bounded(f.targetPsi, -20, 145)),
+    boostActual: bar(bounded(f.boostPsi, -20, 145)), boostTarget: bar(bounded(f.targetPsi, -20, 145)),
     oil: celsius(bounded(f.oilF, -112, 428)), coolant: celsius(bounded(f.coolantF, -112, 428)),
-    iat: celsius(bounded(f.intakeF, -112, 356)), gearbox: celsius(bounded(f.gearboxF, -112, 428)),
+    iat: celsius(bounded(f.intakeF, -112, 356)), egs: celsius(bounded(f.gearboxF, -112, 428)),
     ethanol:bounded(f.ethanol,0,100), hpfp:bounded(f.hpfp,0,400), lpfp:bounded(f.lpfp,.5,15),
-    lambda: bounded(f.lambda, .1, 3), throttle: bounded(f.throttle, 0, 100), gLat: bounded(f.gLat, -10, 10),
-    gLong: bounded(f.gLong, -10, 10), brakeOn: f.brakeOn, awd: '_4WD_ALTERNATIV',
+    lambda: bounded(f.lambda, .1, 3), throttle: bounded(f.throttle, 0, 100),
 };
 const o = {
     G, P: (n) => n == null ? null : n * 14.503773773020923, pU: 'psi', pDec: 1,
     T: (n) => n == null ? null : n * 9 / 5 + 32, tU: '°F', V: (n) => n == null ? null : n * 0.621371192237334,
     vU: 'mph', red: 7200, max: 8000, boostMax: 37, gearText: (d) => d.gear ? { letter: d.gearMode || 'D', num: String(d.gear), est: false } : d.gearMode ? { letter: d.gearMode, num: '', est: false } : null,
-    peakBoost: bar(f.peakPsi), xd: { rear: 70, nm: 204 }, demo: true,
+    peakBoost: bar(f.peakPsi), demo: true,
     torque: f.torqueLbFt, torqueU: 'lb-ft', torqueMax: 665, peakTorque: f.peakTorqueLbFt,
-    power: f.powerHp, powerU: 'HP', powerMax: 600, peakPower: f.peakPowerHp,
-    peakG: f.peakG, full: false, coldLimit:scenario==='cold'?4500:null, intro:f.intro, contrast:f.contrast,
-    shiftCall: f.shiftCall || null, shiftIndicator: 'segments', displayProfile: 'custom', gaugeChoice: 'gearbox',
+    full: false, coldLimit:scenario==='cold'?4500:null, intro:f.intro, contrast:f.contrast,
+    shiftCall: f.shiftCall || null, shiftIndicator: 'segments', displayProfile: 'custom', gaugeChoice: 'egs',
 };
 const spec = JSON.parse(fs.readFileSync(path.join(stage, 'source', 'javascript', 'kit', 'app-spec.json'), 'utf8'));
 const upstream = spec.id === 'qm_motorsport';
+const qualified=spec.settings.some(s=>s.key==='traceChannel' && s.options.some(q=>q[0]==='boostActual'));
+if(!qualified){
+    // Preserve original upstream and historical reference playback.
+    Object.assign(d,{boost:d.boostActual,gearbox:d.egs,brakeOn:f.brakeOn,gLat:f.gLat,gLong:f.gLong,awd:'_4WD_ALTERNATIV'});
+    Object.assign(o,{power:f.powerHp,powerU:'HP',powerMax:600,peakPower:f.peakPowerHp,peakG:f.peakG,
+        gaugeChoice:'gearbox',xd:d.speed==null?null:{rear:70,nm:204}});
+}
 try { load('qm_hold').setOn(false); } catch (error) { if (!upstream) throw error; }
 const fixtureKeys = Object.keys(d);
 d.freshness = Object.fromEntries(fixtureKeys.map(key => [key, {status: d[key] == null ? (scenario==='invalid'?'INVALID':scenario==='stale'?'STALE':scenario==='unsupported'?'UNSUPPORTED':'UNAVAILABLE') : 'VALID', ageMs: d[key] == null ? null : 0, source:'Synthetic fixture'}]));
 if (!upstream) {
+    if(qualified)require('./synthetic_sources').qualify(load,d);
     if(f.dmeState)require('./simulator/render').syntheticDme(d,f);
     if(f.custom)Object.assign(o,{appearanceAccent:'purple',gaugeChoice:'iat',auxChoice:'hpfp',
         appearance:{primary:'purple',secondary:'ice',needle:'orange',bar:'ice'},
         pro:{custom:{needle:'#ff9b54',bar:'#52e3ff',value:'#f7ede2',face:'#54257c'}},
-        studio:{dashGauge:'iat',dashAux:'hpfp',studioC:'oil',studioD:'gearbox',rangeA:'4'}});
+        studio:{dashGauge:'iat',dashAux:'hpfp',studioC:'oil',studioD:qualified?'egs':'gearbox',rangeA:'4'}});
     if(fs.existsSync(path.join(stage,'source/javascript/hz_units.js'))){
         const u=load('hz_units');u.bind({get:k=>(f.metric?u.metric:u.usa)[k]});
     }
     const sample=load('hz_instruments').history();
     for(let i=0;i<=64;i++){
-        const boost=d.boost==null?null:d.boost*(.16+.84*i/64)+.23*Math.sin(i*.39)*Math.sin(i*Math.PI/64);
-        o.graph=sample({boost},i*125,'boost',8,true);
+        const boost=d.boostActual==null?null:d.boostActual*(.16+.84*i/64)+.23*Math.sin(i*.39)*Math.sin(i*Math.PI/64);
+        const key=qualified?'boostActual':'boost';
+        o.graph=sample({[key]:boost},i*125,key,8,true);
     }
-    if(d.speed==null){o.xd=null;d.awd=null;}
+    if(!qualified && d.speed==null)d.awd=null;
     if(f.metric)Object.assign(o,{pU:'bar',pDec:2,P:n=>n,T:n=>n,V:n=>n,tU:'°C',vU:'km/h',boostMax:2.55,
-        power:map(o.power,n=>n*0.7456998715822702),powerU:'kW',powerMax:447,peakPower:map(o.peakPower,n=>n*0.7456998715822702),
+        ...(!qualified?{power:map(o.power,n=>n*0.7456998715822702),powerU:'kW',powerMax:447,peakPower:map(o.peakPower,n=>n*0.7456998715822702)}:{}),
         torque:map(o.torque,n=>n*1.3558179483314004),torqueU:'Nm',torqueMax:902,peakTorque:map(o.peakTorque,n=>n*1.3558179483314004)});
     if(f.boostScalePsi){
         const scale=Object.values(load('hz_units').BOOST_MAX).find(v=>v[1]===f.boostScalePsi);
@@ -131,7 +138,7 @@ if (!upstream) {
     sheet.text('HEZIFIED   /   '+spec.version, 48, y, 48, '#e8eef5', {font:'bold'});
     sheet.text('SIMULATION   /   '+scenario.toUpperCase(), 48, y+72, 32, '#64b5ff', {font:'bold'});
     sheet.text([fmt(d.rpm)+' RPM',fmt(o.V(d.speed))+' '+o.vU,'GEAR '+(gear?(gear.num||gear.letter):'--'),
-        fmt(o.P(d.boost),o.pDec)+' '+o.pU].join('    /    '), 1670, y, 36, '#e8eef5', {font:'bold'});
+        fmt(o.P(d.boostActual),o.pDec)+' '+o.pU].join('    /    '), 1670, y, 36, '#e8eef5', {font:'bold'});
     sheet.text(['OIL '+fmt(o.T(d.oil))+o.tU,'COOLANT '+fmt(o.T(d.coolant))+o.tU,
         'INTAKE '+fmt(o.T(d.iat))+o.tU].join('    /    '), 1670, y+72, 32, '#9eb4c7');
     fs.writeFileSync(path.join(output, 'compare.png'), sheet.png());

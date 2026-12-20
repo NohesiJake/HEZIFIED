@@ -66,7 +66,7 @@ async function gates(){
     assert.equal(e.display().knock.text,'CLR');
     assert(!e.display().knock.active && !e.display().knock.hot);
     assert.equal(e.sample().oilPressure,null);
-    assert.equal(e.sample().knockRetard,null);
+    assert(!('knockRetard' in e.sample()));
     assert.deepEqual(e.calls.map(x=>x[0]),['4A36']);
     e.id=id(b);
     assert(e.channel.refresh());
@@ -78,13 +78,13 @@ async function gates(){
 async function readings(){
     const e=rig();
     for(const key of D.fields)assert.equal(e.sample().freshness[key].status,'UNAVAILABLE');
-    await e.step();await e.step();await e.step();
-    assert.deepEqual(e.calls,['4436','4201','4A36','554C'].map(k=>[k,18,34,250]));
+    await e.step();await e.step();
+    assert.deepEqual(e.calls,['4436','4201','4A36'].map(k=>[k,18,34,250]));
     assert.equal(e.sample().oilPressure,4);
     assert.equal(e.sample().knock,1);
-    assert.equal(e.sample().knockRetard,-1.5);
+    assert(!D.fields.includes('knockRetard') && !('knockRetard' in e.sample()));
     assert.equal(e.display().knock.text,'SET');
-    assert(e.display().knock.active && !e.display().knock.hot && !e.display().knockRetard.hot);
+    assert(e.display().knock.active && !e.display().knock.hot && !e.display().knockRetard);
     e.time=999;
     for(const k of D.fields)assert(e.display()[k].valid);
     e.time=1000;
@@ -96,11 +96,11 @@ async function readings(){
         assert.equal(TTL[k],1000);
     }
     e.replies['4436']=[3,232];e.replies['4A36']=[0];e.replies['554C']=[1];
-    await e.step();await e.step();await e.step();
+    await e.step();await e.step();
     assert.equal(e.sample().oilPressure,0);
     assert.equal(e.display().oilPressure.text,'0.00');
     assert.equal(e.display().knock.text,'--');
-    assert.equal(e.sample().knockRetard,.375);
+    assert(!e.calls.some(([did])=>did==='554C'),'ignore a legacy flag even on an admitted identity');
     for(const [did,bytes] of [['4201',null],['4201',[0,0]],['4201',[255,255]],['4436',null],
         ['4436',[3,231]],['4436',[255,255]],['4436',[19,136,0]],['4436',[19]]]){
         const r=rig({...b},{B58:[{...b,knock:false,knockRetard:false}],S58:[]});
@@ -134,7 +134,7 @@ async function readings(){
     await late.step();assert.equal(late.sample().oilPressure,null);
 }
 async function lifecycle(){
-    for(const did of ['4436','4201','4A36','554C']){
+    for(const did of ['4436','4201','4A36']){
         for(const action of ['pause','reset','change','timeout']){
             const e=rig();
             e.interrupt=k=>{
@@ -144,9 +144,8 @@ async function lifecycle(){
                 if(action==='change')e.id=id(s);
                 if(action==='timeout')e.time+=1000;
             };
-            const key=did==='4A36'?'knock':did==='554C'?'knockRetard':'oilPressure';
+            const key=did==='4A36'?'knock':'oilPressure';
             if(key!=='oilPressure')await e.step();
-            if(key==='knockRetard')await e.step();
             await e.step();
             assert.equal(e.sample()[key],null,action+' '+did);
             if(did==='4436')assert.equal(e.calls.length,1);

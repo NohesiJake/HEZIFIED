@@ -51,31 +51,22 @@ const fieldMap=[
     ['rpm','Engine RPM','statusEngineSpeed2'],['speed','Road speed','statusCarSpeed2'],
     ['gear','Gear','statusGearboxDrive'],['stage','Selector position','statusGearboxDrive'],
     ['gearMode','Drive program','statusGearboxDrive'],['throttle','Throttle','AngleAcceleratorPedal'],
-    ['brakeOn','Brake pedal','StabilizationManagement'],['oil','Oil temperature','statusEngineTemperature'],
-    ['coolant','Coolant','statusEngineTemperature'],['gearbox','Transmission oil','basicDataSet'],
+    ['oil','Oil temperature','statusEngineTemperature'],
+    ['coolant','Coolant','statusEngineTemperature'],['fuelLitres','Fuel level','statusRangeTankStatus'],
     ['iat','Intake air'],['ambient','Outside air','ExteriorTemperature'],
-    ['boost','Selected boost'],['boostFes','Sport display boost','statusSwitchDriveDynamicSport2'],
-    ['boostDme','Engine boost'],['boostTarget','Target pressure (gauge)'],['boostActual','Actual pressure (gauge)'],
-    ['boost2','Second boost sensor'],['lambda','Lambda / AFR'],['ethanol','Ethanol'],
-    ['mapAbs','Manifold absolute'],['atmosphere','Barometric pressure'],['boostDelta','Boost deviation'],
+    // Internal dependencies show source health, never a measurement.
+    ['boostFes','Effect input / Sport','statusSwitchDriveDynamicSport2'],['boostDme','Effect input / engine'],
+    ['boostTarget','Target pressure (gauge)'],['boostActual','Actual pressure (gauge)'],
+    ['lambda','Lambda / AFR'],['ethanol','Ethanol'],
+    ['mapAbs','Manifold absolute'],['atmosphere','Pressure reference'],['boostDelta','Boost deviation'],
     ['maf','Mass air flow'],['stft1','Short trim bank 1'],['stft2','Short trim bank 2'],
     ['ltft1','Long trim bank 1'],['ltft2','Long trim bank 2'],['lambdaCmd','Commanded mixture'],
     ['lpfp','LPFP'],['hpfp','HPFP Actual'],['timing','Ignition timing'],
-    ['powerPct','Power share','statusVehicleDynamicEngine'],['torquePct','Torque share','statusVehicleDynamicEngine'],
-    ['torque','Engine torque','statusActualValueTorque2'],['powerCalc','Calculated power'],
-    ['gLat','Lateral force','statusLateralAccelerationMassCenter'],
-    ['gLong','Longitudinal force','statusLongitudinalAccelerationMassCenter'],
-    ['loadActual','Engine load'],['loadTarget','Target load'],['misfire','Misfires'],
-    ['splitRear','Rear torque share','basicDataSet'],['awd','Drive system','statusMSystem'],
-    ['awdQual','Drive qualifier','statusMSystem'],['lmvFront','Front torque'],
-    ['egs','Gearbox diagnostic'],['gearGuess','Calculated gear'],['program','Gear program','dataDisplayGearbox'],
+    ['torque','Engine torque','statusActualValueTorque2'],['misfire','Misfires'],
+    ['egs','EGS oil sensor'],
     ['batteryVoltage','Battery voltage'],['oilPressure','Oil pressure'],['portDuty','Port injector duty'],
-    ['cylinderCorrections','Cylinder corrections'],['knock','Knock status'],['knockRetard','Mean knock retard']
+    ['cylinderCorrections','Cylinder corrections'],['knock','Knock status']
 ];
-for (const wheel of ['FL','FR','RL','RR']) {
-    fieldMap.push(['t'+wheel,wheel+' tire temperature','statusTyreTemperature'],
-        ['p'+wheel,wheel+' tire pressure','statusTyrePressure'],['pt'+wheel,wheel+' pressure target','statusTargetTyrePressure']);
-}
 const stateNames={VALID:'Fresh',STALE:'Stale',UNAVAILABLE:'Unavailable',INVALID:'Invalid',
     UNSUPPORTED:'Unsupported',ESTIMATED:'Estimated'};
 const subscriptionNames={subscribed:'Subscribed',inactive:'Inactive',starting:'Starting',retrying:'Retrying',

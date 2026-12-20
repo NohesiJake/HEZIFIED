@@ -19,7 +19,7 @@ const Units=require('./hz_units');
 const GOLD = '#f5b814', CREAM = '#f4f0e6', DIM = '#9ea2a9', RED = '#e5172f', GREEN = '#3ddc84', BLUE = '#5aa9ff', ORANGE = '#ff7a1a';
 const SEV = { ok: [GREEN, 'OK'], watch: [ORANGE, 'WATCH'], check: [RED, 'CHECK'], info: [BLUE, 'INFO'] };
 const isNum = (x) => typeof x === 'number' && isFinite(x);
-const I = { t: 0, rpm: 1, boost: 2, lam: 3, iat: 4, tim: 5, bt: 6, hp: 7, lp: 8, thr: 9, spd: 10, oil: 11, cool: 12, lt: 13, la: 14 };
+const I = { t: 0, rpm: 1, boost: 2, lam: 3, iat: 4, tim: 5, bt: 6, hp: 7, lp: 8, thr: 9, spd: 10, oil: 11, cool: 12 };
 const Quality = require('./qm_coverage');
 
 function analyse(samples, report) {
@@ -70,16 +70,6 @@ function analyse(samples, report) {
         const tail = S.slice(Math.floor(S.length * 0.8)).map((s) => s[I.boost]).filter(isNum), avg = tail.length ? tail.reduce((a, b) => a + b, 0) / tail.length : null;
         if (peak > 0.3 && avg != null && avg < peak * 0.8) F.push({ sev: 'watch', title: 'Boost fades at the top', detail: 'Drops to ' + Math.round(avg / peak * 100) + ' % of its peak near the redline (no boost target from this engine unit to compare).' });
         else F.push({ sev: 'info', title: 'Boost target coverage limited', detail: 'Actual boost only, with no sufficient target comparison.' });
-    }
-
-    // engine load against its target: the engine (or the tune) holding torque back
-    const ld = S.filter((s) => isNum(s[I.lt]) && isNum(s[I.la]) && s[I.lt] > 40);
-    if (ld.length >= 4) {
-        const short = ld.reduce((a, s) => a + (s[I.la] - s[I.lt]) / s[I.lt], 0) / ld.length;
-        stats.loadErr = short;
-        if (short < -0.12) F.push({ sev: 'check', title: 'Torque held back · load ' + Math.round(-short * 100) + ' % under target', detail: 'The engine isn\'t making the load it asks for: a torque limit in the tune, or the engine protecting itself (heat, knock, boost). Check the other findings for why.' });
-        else if (short < -0.06) F.push({ sev: 'watch', title: 'Load a little under target', detail: 'About ' + Math.round(-short * 100) + ' % short of what the engine asks for.' });
-        else if (coverage.analyses.load.complete) F.push({ sev: 'ok', title: 'Sampled load near target', detail: 'Observed load within the analyser reference range.' });
     }
 
     // ignition timing: a sudden drop is the engine pulling timing (knock)
@@ -178,12 +168,12 @@ function waiting(cv, ui, x, y, w, h) {
         cv.circle(x + 42, yy + (rowH - 8) / 2, 5, color);
         cv.text(UI.trim(cv, step, 18, w - 74), x + 58, yy + (rowH - 8) / 2 + 6, 18, i === 0 ? U.text : U.dim);
     });
-    cv.text(warm ? 'Oil warmed · ready for a pull' : 'Warm oil required', x + 24, y + h - 12, 16, warm ? U.green : U.amber, UI.FONT.label);
+    cv.text(ui.gearReady===false?'Pull comparison needs reported gear':warm?'Oil warmed · ready for a pull':'Warm oil required', x + 24, y + h - 12, 16, warm && ui.gearReady!==false ? U.green : U.amber, UI.FONT.label);
 }
 function checks(cv, x, y, w, h, paused) {
     const items = [
         ['FUELLING', 'Lean or rich under boost'], ['BOOST', 'Target, spikes, fade'],
-        ['LOAD', 'Torque asked vs made'], ['TIMING', 'Timing drops'],
+        ['DRIVER INPUT', 'Reported gear and pedal required'], ['TIMING', 'Timing drops'],
         ['INTAKE AIR', 'Charge air heat rise'], ['HIGH-PRESSURE FUEL', 'Pressure holds through pull'],
         ['LOW-PRESSURE FUEL', 'Supply pressure holds'], ['OIL', 'Temperature at pull start'],
     ];
@@ -267,7 +257,7 @@ function drawTune(cv, t, G, ui, lay) {
         const vopt = { font: 'bold' }, size = UI.fit(cv, res.verdict, 31, lw - 42, vopt, 18);
         cv.text(res.verdict, lx + 20, top + 73, size, VERDICT[res.verdict], vopt);
         const r = pull.report, date = new Date(r.at), rpm = isNum(st.rpm0) ? Math.round(st.rpm0 / 10) * 10 + '–' + Math.round(st.rpm1 / 10) * 10 + ' rpm' : 'RPM unavailable';
-        cv.text('Gear ' + r.gear + ' · ' + rpm + ' · ' + st.secs.toFixed(1) + ' s · ' + ('0' + date.getHours()).slice(-2) + ':' + ('0' + date.getMinutes()).slice(-2), lx + 22, top + 96, 15, U.dim);
+        cv.text((r.gearSource==='reported'?'Gear ':'Saved gear ') + r.gear + ' · ' + rpm + ' · ' + st.secs.toFixed(1) + ' s · ' + ('0' + date.getHours()).slice(-2) + ':' + ('0' + date.getMinutes()).slice(-2), lx + 22, top + 96, 15, U.dim);
         coverageCard(cv, res.coverage, lx + 18, top + 107, lw - 36);
         findings(cv, res, state, lx + 18, top + 226, lw - 36, bot - top - 238, offX, fill);
     }

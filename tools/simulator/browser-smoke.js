@@ -43,10 +43,10 @@ async function until(fn,limit=200){
         assert(await js("document.querySelector('#boostScale option:checked').textContent.includes('bar') && prefs.boostScale==='80'"));
         await select('dmeFixture','dme-clr');await select('units','imperial');
         await js("scenario('highBoost');true");
-        assert(await js("prefs.dmeFixture==='dme-clr'&&Math.abs(state.boost*14.5038-54.9)<.01"));
+        assert(await js("prefs.dmeFixture==='dme-clr'&&Math.abs(state.boostActual*14.5038-54.9)<.01"));
         await select('dmeFixture','dme-unqualified');await select('boostScale','37');
         await js("scenario('performance');true");
-        await until(()=>js("!pending&&!rendering&&Math.abs(state.boost*14.5038-42.5)<.01&&state.rpm===6500"));
+        await until(()=>js("!pending&&!rendering&&Math.abs(state.boostActual*14.5038-42.5)<.01&&state.rpm===6500"));
         for(const [key,value] of [['accent','yellow'],['proRpm','10000'],['proNeedle','white'],['proL3','hpfp']]){
             await js("(()=>{const x=document.getElementById('"+key+"');x.value='"+value+"';x.dispatchEvent(new Event('change'));return true})()");
             assert.equal(await js("prefs."+key),value);
@@ -63,7 +63,7 @@ async function until(fn,limit=200){
         assert(await js("prefs.custom.bar==='#aa44ee'&&document.getElementById('hex-bar').getAttribute('aria-invalid')==='true'"));
         await until(()=>js("!pending&&!rendering&&!document.querySelector('#message').textContent"));
         await js("selectLayout('vector');document.querySelectorAll('#designSets button')[1].click();true");
-        assert(await js("!document.querySelector('#studioControls').hidden && prefs.gauge==='oil' && prefs.studioC==='boost'"));
+        assert(await js("!document.querySelector('#studioControls').hidden && prefs.gauge==='oil' && prefs.studioC==='boostActual'"));
         assert(await js("document.querySelector('#rangeC').options.length===6 && document.querySelector('#rangeC').options[5].text.includes('80.0 psi')"));
         await js("for(const key of ['rangeC','studioTone','studioShift']){let e=document.getElementById(key); e.selectedIndex=e.options.length-1; e.dispatchEvent(new Event('change'))} true");
         assert(await js("prefs.rangeC==='5' && ['studioTone','studioShift'].every(k=>prefs[k]===document.getElementById(k).value)"));
@@ -72,7 +72,7 @@ async function until(fn,limit=200){
         await js("selectLayout('vector');true");
         assert(await js("prefs.inkD==='purple' && prefs.rangeC==='5'"));
         await js("document.querySelector('#designSets button:last-child').click();true");
-        assert(await js("prefs.inkD==='inherit' && prefs.gauge==='boost' && prefs.rangeC==='auto'"));
+        assert(await js("prefs.inkD==='inherit' && prefs.gauge==='boostActual' && prefs.rangeC==='auto'"));
         await js("document.querySelectorAll('#layouts button')[8].click();true");
         assert(await js("prefs.layout==='twinpro' && prefs.accent==='phantom'"));
         assert(await js("!Object.keys(prefs.custom).length&&!document.getElementById('hex-needle').value"));

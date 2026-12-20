@@ -1,4 +1,5 @@
 'use strict';
+const ChannelPolicy=require('./hz_channel_policy');
 const SettingsAccess=require('./hz_settings_access');
 // Draft settings live only while this page is open. Save rechecks both the current
 // session and the full schema before the existing presentation transaction runs.
@@ -18,7 +19,7 @@ function draw(cv,state,ui,lay,render,close,alive) {
     const part=state.slot, pos=D.positions[part];
     const q=state.drafts[id]||(state.drafts[id]=D.settings(st,id));
     const field=k=>st.item(k+suffix);
-    const title=k=>{if(k==='range'+pos)return (q[k]==='auto'?'Auto  ':'')+measure.maximum;if(q[k]==='lambda')return Units.name();if(k==='dashAccent'&&q[k]==='inherit')return 'Dashboard';const pair=field(k).options.find(o=>o[0]===q[k]);return pair?pair[1]:'Reset required';};
+    const title=k=>{if(!ChannelPolicy.choice(k+suffix,q[k]))return 'Retired · choose a reading';if(k==='range'+pos)return (q[k]==='auto'?'Auto  ':'')+measure.maximum;if(q[k]==='lambda')return Units.name();if(k==='dashAccent'&&q[k]==='inherit')return 'Dashboard';const pair=field(k).options.find(o=>o[0]===q[k]);return pair?pair[1]:'Reset required';};
     const label=(s,x,y,w,size,color,align='left')=>{
         const o={font:'bold',align};
         const n=cv.textWidth(s,size,o);
@@ -39,7 +40,7 @@ function draw(cv,state,ui,lay,render,close,alive) {
     }
     const next=(k,dir)=>{
         const ids=field(k).options.map(o=>o[0]);
-        const values=ui.powertrain?ui.powertrain.options(k+suffix,ids):ids;
+        const values=ui.powertrain?ui.powertrain.options(k+suffix,ids):ChannelPolicy.options(k+suffix,ids);
         if(!values.length){state.note='Waiting for supported readings';return render();}
         const index=values.indexOf(q[k]);
         q[k]=values[index<0?(dir<0?values.length-1:0):(index+dir+values.length)%values.length];
@@ -84,7 +85,7 @@ function draw(cv,state,ui,lay,render,close,alive) {
     const previewH=Math.min(col*.355,region-row-10),previewW=Math.min(col,previewH*3.2);
     D.draw(cv,data,{x:left+(col-previewW)/2,y:start,w:previewW,h:previewH,alarm:data.alarm});
     const presets=ui.powertrain?{
-        Temperatures:['oil','gearbox','coolant','iat'],
+        Temperatures:['oil','egs','coolant','iat'],
         'Boost target':['boostTarget','iat','oil','coolant']
     }:D.presets;
     const availablePreset=name=>!ui.powertrain ||
@@ -109,8 +110,8 @@ function draw(cv,state,ui,lay,render,close,alive) {
     setting(1,D.signals[part],'Reading');
     setting(2,'ink'+pos,'Color',right,width/2);
     setting(2,'unit'+pos,'Units',right+width/2,width/2,D.thermal.includes(measure.key)||D.pressure.includes(measure.key));
-    setting(3,'range'+pos,'Gauge maximum');
-    setting(4,'mark'+pos,measure.trip===null?'Visual warning':'Visual warning   '+measure.limit);
+    setting(3,'range'+pos,'Gauge maximum',right,width,!!measure.key);
+    setting(4,'mark'+pos,measure.trip===null?'Visual warning':'Visual warning   '+measure.limit,right,width,!!measure.key);
     setting(5,'studioScale','RPM scale',right,width/2);
     setting(5,'dashAccent','Accent',right+width/2,width/2);
     setting(6,'studioShift','Lights',right,width/2);
