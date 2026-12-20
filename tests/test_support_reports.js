@@ -15,6 +15,13 @@ assert.equal(u.origin+u.pathname,'https://github.com/NohesiJake/HEZIFIED/issues/
 assert(u.searchParams.get('body').includes('Cluster shown / HUD submitted'));
 assert(!JSON.stringify([software,issue,Data.draft(Data.software({build:'untrusted',layout:'untrusted'}))]).includes('untrusted'));
 assert(!Data.draft(software,true).url.includes('submitted'));
+for(const feature of [true,false]){
+    const d=Data.draft(software,feature),params=new URL(d.url).searchParams;
+    assert.equal(params.get('template'),feature?'feature_request.md':'bug_report.md');
+    assert.equal(params.get('body'),d.lines.join('\n'));
+    assert(Buffer.byteLength(d.url)<1000);
+    assert(!Data.draft({...raw,layout:'untrusted&extra=true'},feature).url.includes('untrusted'));
+}
 const source='t_iso,t_ms,rpm,gear,mark,sample_quality,ethanol_source\nuntrusted,0,704,P,M1,untrusted,DME\nuntrusted,100,,2,,,\n';
 const csv=Data.recording(source,true);
 assert.equal(csv,'t_ms,rpm,gear\n0,704,P\n100,,2\n');
@@ -38,7 +45,10 @@ const opts={dir,logger,debug,allowed:()=>parked,active:()=>active};
 let ui=Reports.create(opts);
 function draw(){buttons={};labels=[];return ui.draw(cv,0,0,1136,384,0);}
 function tap(key){assert(buttons[key],key+' missing '+labels);buttons[key]();draw();}
-ui.open();draw();tap('bug');tap('back');tap('feature');tap('back');tap('diagnostic');
+ui.open();draw();tap('bug');assert(buttons.consent&&!labels.includes('GITHUB DRAFT'));
+const staleConsent=buttons.consent;
+tap('back');staleConsent();draw();assert(buttons.bug);
+tap('feature');tap('consent');assert(!buttons.consent);tap('back');tap('diagnostic');
 assert(!buttons.send);tap('back');tap('recording');tap('file0');assert(!buttons.send);tap('save');
 assert(!JSON.stringify(labels).includes('untrusted'));
 assert.equal(fs.readFileSync(path.join(dir,fs.readdirSync(dir).find(n=>n.startsWith('support-'))),'utf8'),csv);
@@ -71,6 +81,15 @@ active=false;ui.open();draw();tap('diagnostic');assert(!buttons.send&&!buttons.s
 ui=Reports.create(opts);ui.open();draw();tap('history');assert(labels.join(' ').includes('GitHub #12'));
 
 async function backend(){
+    const mount=path.join(dir,'mount');fs.mkdirSync(mount);
+    fs.writeFileSync(path.join(dir,'status'),JSON.stringify({mount,rw:true}));
+    const device=load('hz_debug').create({dir,usbRoot:dir,isolated:false,active:()=>true});
+    assert(!await device.exportRecording(csv,()=>false));
+    assert(!await device.exportRecording(source,()=>true));
+    assert.deepEqual(fs.readdirSync(mount),[]);
+    assert(await device.exportRecording(csv,()=>true));
+    assert.equal(fs.readFileSync(path.join(mount,'HEZIFIED_SUPPORT','recording.csv'),'utf8'),csv);
+    device.shutdown();
     const relay=require('../tools/support_relay');
     const env={REPORT_FROM:'sender@example.org',REPORT_TO:'recipient@example.org',RESEND_API_KEY:'test',REPORT_GITHUB_TOKEN:'test'};
     let mails=0,issues=0;
@@ -142,8 +161,8 @@ async function navigation(id8) {
         };
         await press('dash.settings');await press('set.advanced');await press('set.developer');
         await press('debug.issue');await shot('support');
-        await press('support.bug');await shot('bug');
-        await press('support.back');await press('support.feature');await shot('feature');await press('support.back');
+        await press('support.bug');await shot('consent');await press('support.consent');await shot('bug');
+        await press('support.back');await press('support.feature');await press('support.consent');await shot('feature');await press('support.back');
         await press('support.diagnostic');assert(!app.display.pageTargets.some(t=>t.key==='support.send'));
         await app.ctx.display.onTab(app.settings.get('flexBlend')===true?10:9);await app.loopFn();
         await press('support.open');await press('support.history');await press('support.back');await press('support.back');

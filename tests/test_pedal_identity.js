@@ -120,8 +120,23 @@ async function recording(quality,source){
         assert(!fs.existsSync(file+'.pedal.txt'));
     } else assert.equal(fs.readFileSync(file+'.pedal.txt','utf8'),'pedal_pct='+tag+'\n');
     const csv=readLog(L,path.basename(file));
-    assert(csv.startsWith('t_ms,pedal_pct,throttle_plate_pct\n'));
-    assert(!csv.includes(tag),'support preview must keep its existing allowlist');
+    assert(csv.startsWith('t_ms,pedal_pct,throttle_plate_pct,pedal_source\n'));
+    assert(csv.trim().split('\n').slice(1).every(row=>row.endsWith(','+tag)));
+    assert.equal(load('hz_report_data').recording(csv,false),csv);
+    const note=file+'.pedal.txt';
+    if(quality==='off'){
+        fs.unlinkSync(note);
+        assert(readLog(L,path.basename(file)).includes('UNKNOWN'));
+    }else{
+        fs.writeFileSync(file,text.replace('pedalSource='+tag,'pedalSource='+(source===engine?'VEHICLE_NORMALIZED':'ENGINE_ABSOLUTE')));
+        assert(readLog(L,path.basename(file)).includes('UNKNOWN'));
+        fs.writeFileSync(file,text);
+    }
+    fs.writeFileSync(note,'untrusted private path');
+    const unknown=readLog(L,path.basename(file));
+    assert(unknown.includes('UNKNOWN')&&!unknown.includes('untrusted'));
+    if(quality==='off')fs.writeFileSync(note,'pedal_pct='+tag+'\n');
+    else fs.unlinkSync(note);
     // Exercise the existing opt-in copy with a synthetic temporary mount.
     const mount=path.join(dir,'mount');
     fs.mkdirSync(mount);
@@ -138,6 +153,18 @@ async function recording(quality,source){
         assert.match(L.usb.note,/conflict/);
         assert.equal(fs.readFileSync(out,'utf8'),'prior log');
         assert(!fs.existsSync(out+'.pedal.txt'));
+        fs.writeFileSync(out+'.pedal.txt','malformed');
+        const next='20000101-010101.csv';
+        fs.writeFileSync(path.join(L.dir,next),'second log');L.files=null;
+        const clear=global.clearInterval;
+        let releases=0;
+        global.clearInterval=h=>{releases++;clear(h);};
+        try{await L.exportUsb();}finally{global.clearInterval=clear;}
+        assert.equal(releases,1);assert(!L.usb.busy);
+        assert.equal(L.usb.note,'1 copied / 0 already saved / 1 conflicts');
+        assert.equal(fs.readFileSync(out+'.pedal.txt','utf8'),'malformed');
+        assert.equal(fs.readFileSync(out,'utf8'),'prior log');
+        assert.equal(fs.readFileSync(path.join(path.dirname(out),next),'utf8'),'second log');
     }
 }
 async function run(){

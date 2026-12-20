@@ -131,6 +131,14 @@ async function capture(page,ms,include,on){
         assert.equal(reads,0,'display borrowed a selected slot');
         assert(blanks>0 && blanks===paused,'capacity must be explicit');
     } else assert.equal(blanks,0,JSON.stringify({page,ms,include,on,blanks,reads}));
+    // Match the acquisition clocks independently. A pair requires two fresh
+    // cells on the same row, not a shared timestamp or a copied companion.
+    const [actual,target,pair,count,maxGap]={
+        25:[.45,.44,.39,14,3500],100:[.27,.23,.17,8,4800],250:[.21,.15,.08,6,6500]
+    }[ms];
+    const ai=ch.indexOf('boostActual')+2,ti=ch.indexOf('boostTarget')+2;
+    const together=rows.filter(r=>r[ai]!==''&&r[ti]!=='').length/rows.length;
+    assert(together>=pair,'fresh boost pair coverage '+together+' at '+ms);
     return ch.map((k,i)=>{
         let filled=0;
         const stamps=new Set();
@@ -143,6 +151,12 @@ async function capture(page,ms,include,on){
             stamps.add(Number(rows[n][1])-entry.ageMs);
         }
         assert(stamps.size>=3,k+' starved');
+        if(k==='boostActual'||k==='boostTarget'){
+            const times=[0,...stamps,Number(rows[rows.length-1][1])];
+            const gap=Math.max(...times.slice(1).map((t,i)=>t-times[i]));
+            assert(stamps.size>=count && gap<=maxGap && filled/rows.length>=(k==='boostActual'?actual:target),
+                JSON.stringify({k,page,ms,include,on,filled,unique:stamps.size,gap,together}));
+        }
         if(k==='lambda'){
             assert(stamps.size<=reads+1,'at most one carry-in sample');
             if(ms===100 && (page===3 || page===4))assert(filled/rows.length>=.55,

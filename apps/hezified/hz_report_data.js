@@ -41,17 +41,43 @@ function describe(s) {
 }
 
 function draft(s,feature) {
-    const info=describe(s);
-    const title=s.platform+' '+s.build+' '+(feature?'Feature request':info.category);
-    const lines=feature?['Requested feature','', 'How it would help']:
-        [info.lines[1],'Category '+info.lines[2],'Layout '+s.layout,'What happened?','Expected behavior','Steps to reproduce'];
-    return {title,lines,url:'https://github.com/NohesiJake/HEZIFIED/issues/new?title='+
+    const info=describe(software(s));
+    const title=info.lines[0]+' / '+(feature?'Feature request':info.category);
+    const lines=feature?['## Requested functionality','## Verified data source or dependency','## Offline and vehicle test requirements']:
+        ['## Version and HMI',info.lines[0],info.lines[1],info.lines[2],
+            '## Expected / actual behavior','## Synthetic reproduction steps','## Evidence'];
+    const template=feature?'feature_request.md':'bug_report.md';
+    return {title,lines,url:'https://github.com/NohesiJake/HEZIFIED/issues/new?template='+template+'&title='+
         encodeURIComponent(title)+'&body='+encodeURIComponent(lines.join('\n'))};
+}
+
+const pedalTags=['VEHICLE_NORMALIZED','ENGINE_ABSOLUTE','UNKNOWN'];
+// Carry only one verifiable identity for the complete file. Never copy free
+// text, nor infer a source from the numeric range of a legacy recording.
+function pedalIdentity(text,note){
+    const lines=text.trimEnd().split('\n'),head=lines.shift().split(',');
+    const pedal=head.indexOf('pedal_pct'),quality=head.indexOf('sample_quality');
+    if(pedal<0)return null;
+    const known=pedalTags.slice(0,2);
+    const side=known.find(tag=>note==='pedal_pct='+tag+'\n');
+    if(note!==null&&!side)return 'UNKNOWN';
+    if(quality<0)return side||'UNKNOWN';
+    let result=null;
+    for(const line of lines){
+        const row=line.split(','),parts=(row[quality]||'').split('|');
+        const tags=parts.filter(v=>v.indexOf('pedalSource=')===0);
+        if(!row[pedal]&&!tags.length)continue;
+        if(!row[pedal]||tags.length!==1||!parts.includes('pedal=VALID'))return 'UNKNOWN';
+        const tag=tags[0].slice(12);
+        if(!known.includes(tag)||(side&&side!==tag)||(result&&result!==tag))return 'UNKNOWN';
+        result=tag;
+    }
+    return result||'UNKNOWN';
 }
 
 // Rebuild rows with relative time only. Drop absolute timestamps, marks,
 // quality metadata and filenames. Reject unknown columns and spreadsheet text.
-function recording(text,source) {
+function recording(text,source,note) {
     if(typeof text!=='string'||text.length>limit||!text.endsWith('\n'))throw Error('Size or incomplete file');
     const lines=text.slice(0,-1).split('\n'), header=lines.shift().split(',');
     if(source && header.shift()!=='t_iso')throw Error('Format');
@@ -62,22 +88,31 @@ function recording(text,source) {
         if(header.pop()!=='mark')throw Error('Format');
         tail++;
     }
-    if(!header.length||new Set(header).size!==header.length||header.some(k=>!columns.has(k)))throw Error('Channels');
+    if(!header.length||new Set(header).size!==header.length||header.some(k=>!columns.has(k)&&
+        !(k==='pedal_source'&&!source&&header[header.length-1]===k&&header.includes('pedal_pct'))))throw Error('Channels');
+    const annotated=!source&&header[header.length-1]==='pedal_source';
+    let identity=source?pedalIdentity(text,note===undefined?null:note):null;
     let previous=-1;
-    const out=['t_ms,'+header.join(',')];
+    const out=['t_ms,'+header.join(',')+(identity?',pedal_source':'')];
     for(const line of lines){
         const row=line.split(',');
         if(source){row.shift();row.splice(-tail);}
         if(row.length!==header.length+1||!/^\d{1,10}$/.test(row[0])||Number(row[0])<previous)throw Error('Time');
         previous=Number(row.shift());
         row.forEach((v,i)=>{
+            if(annotated&&i===header.length-1){
+                if(!pedalTags.includes(v)||(identity&&identity!==v))throw Error('Ambiguous pedal');
+                identity=v;return;
+            }
             if(v===''||/^-?\d{1,7}(\.\d{1,5})?$/.test(v))return;
             if(header[i]==='gear'&&/^[PRNDS]$/.test(v))return;
             throw Error('Invalid measurement');
         });
-        out.push(previous+','+row.join(','));
+        out.push(previous+','+row.join(',')+(source&&identity?','+identity:''));
     }
-    return out.join('\n')+'\n';
+    const result=out.join('\n')+'\n';
+    if(result.length>limit)throw Error('Export too large');
+    return result;
 }
 
 function validate(value) {

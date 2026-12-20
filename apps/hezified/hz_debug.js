@@ -618,15 +618,22 @@ function create(options) {
         if(path.resolve(fs.realpathSync(mount))!==path.resolve(mount))throw new Error('Indirect USB mount');
         return {mount,rw:status.rw===true};
     }
-    async function exportUsb(){
+    function exportUsb(){return writeUsb(null,()=>true);}
+    function exportRecording(csv,permit){
+        if(typeof permit!=='function'||typeof csv!=='string')return Promise.resolve(false);
+        return writeUsb(csv,permit);
+    }
+    async function writeUsb(csv,permit){
         if(isolated||!active()){note='USB unavailable in this session';return false;}
         if(busy||ended)return false;
         busy=true;note='Waiting for writable USB';
         try {
+            if(!permit())return false;
+            if(csv!==null && require('./hz_report_data').recording(csv,false)!==csv)return false;
             const initial=usbStatus();
             let ready=initial;
             for(let i=0;i<12&&!ready.rw;i++){
-                if(ended||!active())return false;
+                if(ended||!active()||!permit())return false;
                 const request=path.join(usbRoot,'request');
                 let exists=true;
                 try { const meta=fs.lstatSync(request);if(!meta.isFile()||meta.nlink!==1)throw new Error('USB request blocked'); }
@@ -639,14 +646,23 @@ function create(options) {
                 ready=usbStatus();
                 if(ready.mount!==initial.mount)throw new Error('USB mount changed');
             }
-            if(ended||!active())return false;
+            if(ended||!active()||!permit())return false;
             if(!ready.rw){event('timeout');throw new Error('USB read only');}
             const confirm=usbStatus();
             if(confirm.mount!==initial.mount||!confirm.rw)throw new Error('USB mount changed');
-            writeSet(path.join(initial.mount,'HEZIFIED_DEBUG'),true);
+            if(csv===null)writeSet(path.join(initial.mount,'HEZIFIED_DEBUG'),true);
+            else {
+                const folder=path.join(initial.mount,'HEZIFIED_SUPPORT');
+                directory(folder);
+                let file=path.join(folder,'recording.csv');
+                for(let n=1;n<100&&fs.existsSync(file);n++)file=path.join(folder,'recording-'+n+'.csv');
+                if(!permit())return false;
+                fs.writeFileSync(file,csv,{flag:'wx',mode:384});
+                if(fs.readFileSync(file,'utf8')!==csv)throw Error('Incomplete copy');
+            }
             const after=usbStatus();
             if(after.mount!==initial.mount||!after.rw)throw new Error('USB mount changed');
-            event('usb');note='Verified four files in HEZIFIED_DEBUG';return true;
+            event('usb');note=csv!==null?'Verified reviewed CSV':'Verified four files in HEZIFIED_DEBUG';return true;
         }catch(e){event('exportFailed',e);note='USB export failed · check mdev-usb and stick';return false;}
         finally{busy=false;}
     }
@@ -696,6 +712,6 @@ function create(options) {
         if(busy)return;
         sessionOffset=number(n,old.length);
     }
-    return {event,view,frame,display,attachCluster,mark,flush,checkpoint,files,info,select,toggle,clear,exportLocal,exportUsb,shutdown};
+    return {event,view,frame,display,attachCluster,mark,flush,checkpoint,files,info,select,toggle,clear,exportLocal,exportUsb,exportRecording,shutdown};
 }
 module.exports={create,sanitize,line,names,caught,quick,shortCluster,checksum,decodeSession:decode,clusterLines:Cluster.lines};

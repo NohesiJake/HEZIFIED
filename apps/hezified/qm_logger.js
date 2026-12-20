@@ -69,10 +69,31 @@ function readPedalNote(file) {
     const name=pedalFile(file);
     let st;
     try { st=fs.lstatSync(name); } catch(e) { if(e.code==='ENOENT')return null; throw e; }
-    if(!st.isFile() || st.size>64)throw Error('Invalid pedal identity');
+    if(!st.isFile() || st.nlink!==1 || st.size>64)throw Error('Invalid pedal identity');
     const note=fs.readFileSync(name,'utf8');
     if(!Object.keys(pedalNames).some(k=>pedalNote(k)===note))throw Error('Invalid pedal identity');
     return note;
+}
+// Equal length alone cannot prove that a previous export is this recording.
+// Compare in bounded asynchronous chunks so large logs do not block drawing.
+async function sameLog(src,dst,size,available) {
+    const read=(fd,buf,n,pos)=>new Promise((resolve,reject)=>
+        fs.read(fd,buf,0,n,pos,(e,count)=>e?reject(e):resolve(count)));
+    const a=Buffer.alloc(65536),b=Buffer.alloc(a.length);
+    const flags=fs.constants.O_RDONLY|(fs.constants.O_NOFOLLOW||0);
+    const first=fs.openSync(src,flags);
+    try{
+        const second=fs.openSync(dst,flags);
+        try{
+            for(let pos=0;pos<size;pos+=a.length){
+                if(!available())throw Error('Export paused');
+                const n=Math.min(a.length,size-pos);
+                if(await read(first,a,n,pos)!==n || await read(second,b,n,pos)!==n)throw Error('Incomplete read');
+                if(!a.slice(0,n).equals(b.slice(0,n)))return false;
+            }
+            return true;
+        }finally{fs.closeSync(second);}
+    }finally{fs.closeSync(first);}
 }
 function removeLog(file){
     try { fs.unlinkSync(file); } catch(e) { return; }
@@ -307,7 +328,7 @@ class Logger {
     prune() { this.list().slice(KEEP).forEach(f=>removeLog(path.join(this.dir,f.name))); this.files = null; }
 
     usbStatus() { if (this.usbDisabled) return null; try { return JSON.parse(fs.readFileSync(path.join(this.usbRoot, 'status'), 'utf8')); } catch (e) { return null; } }
-    /** Copy every finished log to <stick>/HEZIFIED_logs/ (same size there: skipped), the stick writable only meanwhile. */
+    /** Copy every finished log to <stick>/HEZIFIED_logs/ (never replace an existing pair), the stick writable only meanwhile. */
     async exportUsb() {
         if (!this.available()) { this.usb.note = 'Export paused'; return; }
         if (this.usbDisabled) { this.usb.note = 'USB unavailable'; return; }
@@ -325,34 +346,41 @@ class Logger {
             if (!st || !st.rw) throw new Error('the stick stayed read-only');
             const out = path.join(st.mount, 'HEZIFIED_logs');
             try { fs.mkdirSync(out); } catch (e) {}
-            const live = this.rec && path.basename(this.rec.file);
-            let n = 0;
+            if(!fs.lstatSync(out).isDirectory() || st.mount!==st0.mount)throw Error('Invalid destination');
+            let n=0,conflicts=0,already=0;
             for (const f of this.list()) {
                 if (!this.available()) throw new Error('Export paused');
-                if (f.name === live) continue;
-                const dst = path.join(out, f.name);
-                const note=readPedalNote(path.join(this.dir,f.name)), existing=readPedalNote(dst);
-                let prior;
+                if (this.rec && f.name===path.basename(this.rec.file)) continue;
+                const current=this.usbStatus();
+                if(!current || !current.rw || current.mount!==st.mount)throw Error('USB changed');
+                const src=path.join(this.dir,f.name),dst=path.join(out,f.name);
+                const info=fs.lstatSync(src);
+                if(!info.isFile() || info.nlink!==1){conflicts++;continue;}
+                let prior,note,existing;
+                try{note=readPedalNote(src);existing=readPedalNote(dst);}
+                catch(e){if(e.message!=='Invalid pedal identity')throw e;conflicts++;continue;}
                 try { prior=fs.lstatSync(dst); } catch(e) { if(e.code!=='ENOENT')throw e; }
                 // Do not attach a new provider to an older same-name CSV.
-                if((prior && !prior.isFile()) || ((existing || prior) && existing!==note)){
-                    this.usb={busy:false,note:'USB log conflict. Check the existing file.'};
-                    return;
+                if(prior || existing){
+                    if(prior && prior.isFile() && prior.nlink===1 && existing===note &&
+                        prior.size===info.size && await sameLog(src,dst,info.size,()=>this.available()))already++;
+                    else conflicts++;
+                    continue;
                 }
-                if(prior && prior.size===f.size)continue;
-                const added=note && !existing;
-                if(added)fs.writeFileSync(pedalFile(dst),note,{flag:'wx'});
+                let added=false;
                 try {
+                    if(note){fs.writeFileSync(pedalFile(dst),note,{flag:'wx'});added=true;}
                     // Keep large copies off the render thread.
                     await new Promise((res, rej) => fs.copyFile(path.join(this.dir, f.name), dst,
-                        prior?0:fs.constants.COPYFILE_EXCL,(e) => e ? rej(e) : res()));
+                        fs.constants.COPYFILE_EXCL,(e) => e ? rej(e) : res()));
                 } catch(e) {
-                    if(added && !fs.existsSync(dst))fs.unlinkSync(pedalFile(dst));
+                    if(added)fs.unlinkSync(pedalFile(dst));
+                    if(e.code==='EEXIST'){conflicts++;continue;}
                     throw e;
                 }
                 n++; this.usb.note = 'Copied ' + n + '...';
             }
-            this.usb = { busy: false, note: n ? n + ' log' + (n > 1 ? 's' : '') + ' copied to HEZIFIED_logs on ' + (st.label || 'the stick') : 'All logs already on the stick' };
+            this.usb = { busy: false, note: n+' copied / '+already+' already saved / '+conflicts+' conflicts' };
         } catch (e) {
             this.usb = { busy: false, note: this.available() ? 'USB export failed. Check the stick.' : 'Export paused' };
         } finally { clearInterval(keep); }
@@ -449,6 +477,8 @@ function drawLogger(cv, t, L, G, lay) {
     cv.circle(lx + 46, bot - 40, 7, auto ? U.blue : U.quiet);
     const offer=!rec && L.catalog && !on.includes('lambda') && all.some(c=>c[0]==='lambda');
     const message=lay.sample && lay.sample.mixturePaused ? Units.name()+' paused while logging' :
+        auto && Quality.driverPedal(lay.sample||{})===null ? 'Auto waiting for a fresh driver pedal' :
+        auto && lay.sample.freshness.throttle.source==='Engine pedal' ? 'Auto needs 90% absolute pedal and RPM limit' :
         auto ? 'Auto-record above ' + G.fmt(Number(L.settings.get('logAutoRpm')) || 4000, 0) + ' rpm at 90% pedal' : 'Auto-record off';
     cv.text(UI.trim(cv,message,16,lw-(offer?260:98)), lx + 66, bot - 34, 16, U.dim);
     if(offer)button(cv,lx+lw-178,bot-59,150,38,'+ LAMBDA',U.card,GOLD,()=>{

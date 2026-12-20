@@ -44,15 +44,24 @@ function post(host,value,done) {
 
 function readLog(logger,name) {
     if(!fileName.test(name)||logger.rec||!fs.lstatSync(logger.dir).isDirectory())throw Error('Unavailable');
-    const file=path.join(logger.dir,name),stat=fs.lstatSync(file);
-    if(!stat.isFile()||stat.size>Data.limit||stat.nlink!==1)throw Error('Unsupported file');
+    const file=path.join(logger.dir,name);
+    const raw=readRegular(file,Data.limit);
+    let note=null;
+    if(raw.split('\n',1)[0].split(',').includes('pedal_pct')){
+        try{note=readRegular(file+'.pedal.txt',64);}catch(e){if(e.code!=='ENOENT')note='';}
+    }
+    return Data.recording(raw,true,note);
+}
+function readRegular(file,max){
+    const stat=fs.lstatSync(file);
+    if(!stat.isFile()||stat.size>max||stat.nlink!==1)throw Error('Unsupported file');
     const fd=fs.openSync(file,fs.constants.O_RDONLY|(fs.constants.O_NOFOLLOW||0));
     try{
         const check=fs.fstatSync(fd);
-        if(!check.isFile()||check.ino!==stat.ino||check.dev!==stat.dev||check.size!==stat.size)throw Error('Changed');
+        if(!check.isFile()||check.nlink!==1||check.ino!==stat.ino||check.dev!==stat.dev||check.size!==stat.size)throw Error('Changed');
         const buffer=Buffer.alloc(stat.size);
         if(fs.readSync(fd,buffer,0,stat.size,0)!==stat.size)throw Error('Incomplete');
-        return Data.recording(buffer.toString('utf8'),true);
+        return buffer.toString('utf8');
     }finally{fs.closeSync(fd);}
 }
 
@@ -94,7 +103,7 @@ function create(options) {
     }
     function draft(feature) {
         const d=Data.draft(snapshot(),feature);
-        screen={page:'draft',d,qr:QR.encode(Buffer.from(d.url),{ecl:'M'})};
+        screen={page:'consent',d};
     }
     function review(name) {
         const value={publish:false,software:snapshot()};
@@ -166,7 +175,7 @@ function create(options) {
             if(s.index)button('previous','Previous',240,foot,170,()=>s.index--);
             if(s.index<last)button('next','Next',424,foot,160,()=>s.index++);
         }
-        text('HEZIFIED  /  '+({menu:'REPORT AN ISSUE',draft:'GITHUB DRAFT',files:'SELECT A RECORDING',
+        text('HEZIFIED  /  '+({menu:'REPORT A PROBLEM',consent:'REVIEW PUBLIC DRAFT',draft:'GITHUB DRAFT',files:'SELECT A RECORDING',
             history:'REPORT HISTORY',review:'REVIEW REPORT',details:'REPORT CONTENTS',sending:'SENDING',message:'REPORT STATUS'})[s.page],
             24,40,25,ink,full);
         cv.fillRect(x+24,y+54,full,2,'#234a70');
@@ -186,6 +195,13 @@ function create(options) {
             button('diagnostic','Diagnostic log',24,219,half,()=>review(null));
             button('recording','Saved datalog',36+half,219,half,recordings);
             button('history','Report history',240,foot,260,()=>{loadHistory();screen={page:'history',index:0};});
+        }else if(s.page==='consent'){
+            text('GitHub  /  NohesiJake/HEZIFIED  /  Public if you submit by phone. No recording attached.',24,82,18,amber,full);
+            [s.d.title].concat(s.d.lines).forEach((v,i)=>text(v,24,110+i*26,18,i?ink:blue,full));
+            button('consent','I understand this will be public  /  Show QR',240,foot,Math.min(540,full-216),()=>{
+                const d=s.d;
+                screen={page:'draft',d,qr:QR.encode(Buffer.from(d.url),{ecl:'M'})};
+            },true);
         }else if(s.page==='draft'){
             const q=s.qr, k=Math.floor(Math.min(400,h-76,full*.42)/(q.size+8)), side=k*(q.size+8);
             const left=Math.floor(x+w-24-side),top=Math.floor(y+65);
@@ -210,7 +226,8 @@ function create(options) {
             line(a.lines.join('   /   '),0,blue);
             line(v.software.timeline.length+' software events and frame timing. No identifiers or raw messages.',1);
             line(v.csv?s.name+'   /   '+s.samples+' samples including selected driving values.':'No driving data attached.',2);
-            line(v.csv?'Relative time only. No filename or clock time shared.':'Only the current session is included.',3,dim);
+            const pedal=v.csv&&v.csv.split('\n',1)[0].endsWith(',pedal_source');
+            line(v.csv?'Relative time only. '+(pedal?'Pedal source '+v.csv.split('\n',2)[1].split(',').pop():'No filename or clock time shared.'):'Only the current session is included.',3,dim);
             button('details',v.csv?'Channels and events':'View events',638,foot,260,()=>{screen={page:'details',review:s,index:0};});
             if(configured&&active()&&!logger.rec){
                 line(v.publish?'GitHub gets the blue summary only. Logs go to support by email.':'Private email to HEZIFIED via '+host,4,dim);
@@ -219,8 +236,19 @@ function create(options) {
                 button('send',v.publish?'Send email + public summary':'Send private email',240,foot,380,()=>send(s),true);
             }else{
                 line(configured?'Sending requires an active, stationary session and a stopped logger.':'Private sending unavailable. No data will leave the car.',4,amber);
+                if(v.csv&&active()&&!logger.rec&&debug.exportRecording){
+                    button('usb','Save reviewed CSV to USB',24,254,half,()=>{
+                        const valid=()=>screen===s&&active()&&allowed()&&!logger.rec;
+                        if(!valid()||s.busy)return;
+                        s.busy=true;
+                        debug.exportRecording(v.csv,valid).then(ok=>{
+                            if(screen===s)message(ok?'Reviewed CSV saved in HEZIFIED_SUPPORT':'USB copy unavailable or cancelled.');
+                        });
+                    });
+                    text('Contains driving values. Keep your copy private.',36+half,284,18,amber,half);
+                }
                 if(active())button('save','Save latest local copy',240,foot,280,()=>{
-                    if(!active())return;
+                    if(!active()||logger.rec||s.busy)return;
                     const name='support-latest'+(v.csv?'.csv':'.json');
                     const target=path.join(dir,name),tmp=target+'.new';
                     const fd=fs.openSync(tmp,'wx',384);
