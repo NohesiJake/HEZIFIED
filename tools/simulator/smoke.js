@@ -34,16 +34,26 @@ async function smoke(){
         assert.equal(unique.size,84,'all twelve layouts must be distinct on seven surfaces');
         assert.equal(Object.keys(schema.dmeFixtures).length,6);
         assert(schema.boostScales.some(v=>v[1]===80));
+        // Keep high-boost values while avoiding wall-clock redline flashing
+        // during the pixel comparisons. The redline scenario is tested below.
+        const dmeTelemetry={...schema.scenarios.highBoost,rpm:6500};
         for(const layout of schema.layouts){
             const images={};
             for(const dmeFixture of Object.keys(schema.dmeFixtures))
-                images[dmeFixture]=await frame({layout,surface:'dashboard',dmeFixture,boostScale:'80'},schema.scenarios.highBoost,null,null,true);
+                images[dmeFixture]=await frame({layout,surface:'dashboard',dmeFixture,boostScale:'80'},dmeTelemetry,null,null,true);
             assert(!images['dme-set'].equals(images['dme-clr']),layout);
-            assert(!images['dme-set'].equals(images['dme-positive']),layout);
+            // Mean knock retard was retired in DEV06. A fixture changing only
+            // that value must leave the retained dashboard readings unchanged.
+            assert(images['dme-set'].equals(images['dme-positive']),layout+' retired mean knock retard');
+            // The simulator selects measurement units through preferences.
+            const metricSet=await frame({layout,surface:'dashboard',dmeFixture:'dme-set',boostScale:'80',units:'metric'},dmeTelemetry,null,null,true);
+            const metricPositive=await frame({layout,surface:'dashboard',dmeFixture:'dme-positive',boostScale:'80',units:'metric'},dmeTelemetry,null,null,true);
+            assert(metricSet.equals(metricPositive),layout+' retired mean knock retard in metric');
+            assert(!images['dme-set'].equals(metricSet),layout+' metric unit rendering');
             for(const missing of ['dme-missing','dme-stale','dme-unqualified'])
                 assert(!images['dme-set'].equals(images[missing]),layout+' '+missing);
         }
-        console.log('72 synthetic DME dashboard exports passed on the 80 psi setting.');
+        console.log('96 synthetic DME dashboard exports passed on the 80 psi setting, including retired-signal invariance and metric rendering.');
         const p={layout:'trace',surface:'dashboard',theme:'day',units:'metric',accent:'ice',gauge:'ethanol',aux:'hpfp'};
         const one=await frame(p,schema.scenarios.reference);
         for(const status of ['missing','stale','disconnected'])assert(!(await frame({...p,status},schema.scenarios.reference)).equals(one));
