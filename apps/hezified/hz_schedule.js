@@ -62,11 +62,32 @@ function logRound(singles, pair, round){
     const start=first+3*(phase-1);
     return singles.slice(start,start+3);
 }
-// The existing dashboard timer waits this long *after* all replies. At
-// most one extra group may use a round. With 1 s expiry, even zero-latency
-// reads cannot revisit three groups in time. Never displace the existing
-// rotation, assume a skipped request will free capacity, or split the pair.
-const DASH_WAIT_MS=400;
+// Stabilize the completion time of the recorded mixture and the whole
+// pressure pair, even on rounds where the dashboard also wants the pair.
+// Only reorder existing keys. Keep any engine banks at the front.
+function recordedOrder(keys, banks){
+    if(!keys.includes('lambda'))return keys;
+    const rest=keys.filter(k=>k!=='lambda' && k!=='boostCtl');
+    if(keys.includes('boostCtl'))rest.splice(banks,0,'lambda','boostCtl');
+    else rest.splice(banks,0,'lambda');
+    return rest;
+}
+// Only active pages which paint a mixture readout can spend a spare
+// slot. The recorder and external renderer have independent demand.
+function centerMixture(page, now, surfaces){
+    const seen=surfaces[page];
+    return Number.isFinite(seen) && now>=seen && now-seen<1500;
+}
+// The existing dashboard timer waits 400 ms after all replies.
+const DASH_WAIT_MS=400, KICK_MS=600;
+// An optional display request must finish behind the selected log reads.
+// Once the next kick is already due there is no idle budget to borrow.
+function displayRoom(elapsed){
+    return Number.isFinite(elapsed) && elapsed>=0 && elapsed<=KICK_MS;
+}
+// At most one extra group may use a round. With 1 s expiry, even
+// zero-latency reads cannot revisit three groups in time. Never displace
+// the existing rotation, assume a skipped request is free or split a pair.
 function dashboardSlot(base,ctx,needs,actual){
     if(!ctx || !ctx.dashboard || !ctx.available || ctx.stopped || ctx.recording || ctx.shared || ctx.pulling ||
         !Array.isArray(base) || !Array.isArray(actual) || typeof ctx.allowed!=='function' ||
@@ -96,4 +117,4 @@ function dashboardSlot(base,ctx,needs,actual){
     // phase, null means the requested configuration has no safe assignment.
     return spare(actual)>=costOf(key)?key:null;
 }
-module.exports = { select, sensors, spare, logRound, dashboardSlot, DASH_WAIT_MS };
+module.exports = { select, sensors, spare, logRound, recordedOrder, centerMixture, displayRoom, dashboardSlot, DASH_WAIT_MS, KICK_MS };

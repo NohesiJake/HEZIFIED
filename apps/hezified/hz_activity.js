@@ -1,4 +1,5 @@
 'use strict';
+const {inputKind}=require('./hz_measurements');
 
 // Successfully created native subscriptions already observe availability.
 // Retry only failed setup. A late completion belongs to its original generation.
@@ -71,17 +72,29 @@ function create(signals, timers, log) {
 // Missing samples cannot prove a fault. A long gap breaks the evidence window.
 function sportGuard() {
     let start = null, last = null, failed = false;
-    return (d, now) => {
+    function check(d, now) {
         if (failed) return false;
-        if (!(Number.isFinite(d.speed) && d.speed >= 0 && d.speed < 1 &&
-            Number.isFinite(d.throttle) && d.throttle < 5 && Number.isFinite(d.torque) &&
-            Math.abs(d.torque) < 40 && Number.isFinite(d.powerPct) && d.powerPct >= 15)) {
+        const suspect=Number.isFinite(d.speed) && d.speed>=0 && d.speed<1 &&
+            Number.isFinite(d.torque) && Math.abs(d.torque)<40 &&
+            Number.isFinite(d.powerPct) && d.powerPct>=15;
+        // The <5% rest test is defined only for normalized vehicle travel.
+        // Decline an unverified input while the output looks inconsistent.
+        // It cannot prove a stuck display or latch a failure for this drive.
+        const meta=d.freshness && d.freshness.throttle;
+        if(suspect && (inputKind(d)!=='vehicle' || meta.status!=='VALID' ||
+            !Number.isFinite(meta.ageMs) || meta.ageMs<0 || meta.ageMs>=2000)){
+            start=last=null;
+            return false;
+        }
+        if (!suspect || !Number.isFinite(d.throttle) || d.throttle<0 || d.throttle>=5) {
             start = last = null; return true;
         }
         if (start === null || now < last || now - last > 1000) start = now;
         last = now;
         failed = now - start >= 3000;
         return !failed;
-    };
+    }
+    check.latched=()=>failed;
+    return check;
 }
 module.exports = {create, sportGuard};

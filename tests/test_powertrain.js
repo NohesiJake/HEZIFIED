@@ -71,6 +71,15 @@ assert.equal(P.decodedSource('hpfp',{did:'F459'},false),null);
 assert.equal(P.decodedSource('hpfp',{did:'F422'},true),null);
 assert.equal(P.decodedSource('throttle',{obd:'11'},true),'Throttle plate sensor');
 assert.equal(P.diagnosticId('throttle','Throttle plate sensor'),'platePct');
+for(const key of ['boost','boost2']){
+    for(const [candidate,label] of [[{did:'F470'},'DME F470 sensor A gauge / site ?'],
+        [{did:'F487'},'DME F487 manifold gauge'],[{did:'F40B'},'DME F40B manifold gauge'],
+        [{obd:'0B'},'OBD 0B manifold gauge']]){
+        assert.equal(P.decodedSource(key,candidate,true),label);
+        assert.match(P.decodedSource(key,candidate,false),/baro estimated/);
+    }
+    assert.equal(P.decodedSource(key,{did:'580B'},true),null);
+}
 for(const [id,wrong] of [['timing','Cylinder 2 advance'],['timing','Cylinder 1 correction'],
     ['lambda','Bank 2'],['lambda','Commanded mixture'],['hpfp','Rail absolute'],['hpfp','Rail target'],
     ['maf','Modelled airflow'],['boostActual','Pre-throttle RAM']])

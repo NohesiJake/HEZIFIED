@@ -112,10 +112,10 @@ try {
         for (let i=0;i<=30;i++){
             const d={rpm:2500+i*100,speed:70+i,throttle:100,gearMode:'M'};
             if(completeness==='complete')Object.assign(d,{boost:1.2,boostTarget:1.25,lambda:.83,iat:36,timing:12,hpfp:225,lpfp:5.2,oil:95,coolant:90,loadTarget:150,loadActual:150});
-            d.freshness=Object.fromEntries(Object.keys(d).map(key=>[key,{status:'VALID',ageMs:0,source:'Synthetic test fixture'}]));
+            d.freshness=Object.fromEntries(Object.keys(d).map(key=>[key,{status:'VALID',ageMs:0,source:key==='throttle'?'Accelerator pedal':'Synthetic test fixture'}]));
             coach.feed(d,3,base+i*100,{red:7000,cold:7000});
         }
-        coach.feed({rpm:4200,speed:101,throttle:100,gearMode:'M'},4,base+3100,{red:7000,cold:7000});
+        coach.feed({rpm:4200,speed:101,throttle:100,gearMode:'M',freshness:{throttle:{status:'VALID',ageMs:0,source:'Accelerator pedal'}}},4,base+3100,{red:7000,cold:7000});
         const report=coach.report();
         if(!report || (completeness==='partial'&&report.grade!=null))throw Error('Unexpected preview pull report');
         const r=Object.assign({},report,{peakP:report.peak==null?null:report.peak*14.5038,pUnit:'psi',tUnit:'°F',T:n=>n*9/5+32});

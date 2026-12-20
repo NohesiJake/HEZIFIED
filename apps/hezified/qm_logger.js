@@ -55,6 +55,29 @@ const observedPresets = {
 const pad = (n) => (n < 10 ? '0' : '') + n;
 const stamp = (d) => d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
 
+// Keep both existing CSV header shapes. With quality enabled, identify the
+// pinned pedal in sample_quality. For original-column logs, keep the same
+// identity beside the CSV and copy it with the selected USB export.
+const pedalNames={
+    'Accelerator pedal':'VEHICLE_NORMALIZED',
+    'Engine pedal':'ENGINE_ABSOLUTE'
+};
+const pedalFile=file=>file+'.pedal.txt';
+const pedalNote=source=>'pedal_pct='+pedalNames[source]+'\n';
+function readPedalNote(file) {
+    const name=pedalFile(file);
+    let st;
+    try { st=fs.lstatSync(name); } catch(e) { if(e.code==='ENOENT')return null; throw e; }
+    if(!st.isFile() || st.size>64)throw Error('Invalid pedal identity');
+    const note=fs.readFileSync(name,'utf8');
+    if(!Object.keys(pedalNames).some(k=>pedalNote(k)===note))throw Error('Invalid pedal identity');
+    return note;
+}
+function removeLog(file){
+    try { fs.unlinkSync(file); } catch(e) { return; }
+    try { if(readPedalNote(file))fs.unlinkSync(pedalFile(file)); } catch(e) {}
+}
+
 class Logger {
     constructor(o) {
         this.catalog=o.powertrain;
@@ -100,7 +123,18 @@ class Logger {
         if(this.rec && this.rec.ch.includes(k) && (k==='pedal'||k==='boostActual'||k==='boostTarget')){
             const meta=d.freshness[key];
             const provider=k==='pedal'?meta.source:meta.pressure.provider;
-            if(!this.rec.providers[k])this.rec.providers[k]=provider;
+            if(k==='pedal' && this.rec.pedalBlocked)return null;
+            if(!this.rec.providers[k]){
+                if(k==='pedal' && !this.rec.quality){
+                    try{fs.writeFileSync(pedalFile(this.rec.file),pedalNote(provider),{flag:'wx'});}
+                    catch(e){
+                        this.rec.pedalBlocked=true;
+                        this.usb.note='Pedal source could not be saved. Pedal left blank.';
+                        return null;
+                    }
+                }
+                this.rec.providers[k]=provider;
+            }
             if(this.rec.providers[k]!==provider)return null;
         }
         return v;
@@ -131,6 +165,11 @@ class Logger {
         const cols = ['t_iso', 't_ms'].concat(ch.map((k) => definitions.get(k)[2]), ['mark'], quality ? ['sample_quality','ethanol_source'] : []);
         try {
             for (let suffix = 0; suffix < 100; suffix++) {
+                // An orphan identity must not attach to a new recording.
+                if(fs.existsSync(pedalFile(file))){
+                    file=path.join(this.dir,stamp(at)+'-'+(suffix+1)+'.csv');
+                    continue;
+                }
                 try { fd = fs.openSync(file, 'wx'); break; }
                 catch (e) {
                     if (e.code !== 'EEXIST') throw e;
@@ -150,7 +189,7 @@ class Logger {
         this.rec = null;
         try { if (r.buf.length) fs.writeSync(r.fd, r.buf.join('')); } catch (e) { this.log.warn('logger: ' + e.message); this.usb.note='Recording write failed'; }
         finally { try { fs.closeSync(r.fd); } catch (e) { this.log.warn('logger: ' + e.message); } }
-        if (r.rows < 10) { try { fs.unlinkSync(r.file); } catch (e) {} }     // a tap by mistake: no file
+        if (r.rows < 10) removeLog(r.file);     // a tap by mistake: no file
         this.log.info('logger: stopped, ' + r.rows + ' rows');
         this.files = null; this.prune();
     }
@@ -161,19 +200,43 @@ class Logger {
     feed(d, gear, now) {
         const value = (k) => Quality.loggerValue(k, d[k], d.freshness);
         // auto record: above the rpm at (nearly) full throttle; stops a while after either drops
-        if (this.settings.get('logAuto') === true) {
+        if (this.settings.get('logAuto') === true || (this.rec && this.rec.auto)) {
             const lim = Number(this.settings.get('logAutoRpm')) || 4000;
-            const rpm = value('rpm'), throttle = value('throttle');
+            const rpm = value('rpm'), throttle = Quality.driverPedal(d);
+            // A normal pedal lift keeps the existing five-second tail. Loss
+            // of a qualified driver input cannot sustain automatic recording.
+            if (this.rec && this.rec.auto && (this.settings.get('logAuto')!==true ||
+                throttle===null || this.rec.autoSource!==d.freshness.throttle.source)) {
+                this.stop();
+                return;
+            }
             const over = typeof rpm === 'number' && rpm >= lim && typeof throttle === 'number' && throttle >= 90;
-            if (over) { this.overAt = now; if (!this.rec) this.start(true); }
+            if (over) {
+                this.overAt = now;
+                if (!this.rec) {
+                    this.start(true);
+                    if(this.rec)this.rec.autoSource=d.freshness.throttle.source;
+                }
+            }
             else if (this.rec && this.rec.auto && now - this.overAt > AUTO_STOP_MS) this.stop();
         }
         if(now<this.lastRow){this.hist=[];this.lastRow=0;if(this.rec){this.stop();this.usb.note='Clock changed · recording stopped';return;}}
         if (now - this.lastRow < ROW_MS) return;
         this.lastRow = now;
         const g = gear ? (gear.num != null ? gear.num : gear.letter) : null;
-        this.hist.push(this.catalog ? [now,...['rpm','boostActual','pedal'].map(k=>this.measured(k,d))] :
-            [now, value('rpm'), value('boost'), value('lambda')]);
+        if(this.catalog){
+            const pedal=this.measured('pedal',d);
+            if(pedal!==null){
+                const source=d.freshness.throttle.source;
+                // Never join two different percentages in the live trace,
+                // even while idle or when the pedal column is not selected.
+                if(this.graphPedal && source!==this.graphPedal){
+                    for(const row of this.hist)row[3]=null;
+                }
+                this.graphPedal=source;
+            }
+            this.hist.push([now,this.measured('rpm',d),this.measured('boostActual',d),pedal]);
+        }else this.hist.push([now,value('rpm'),value('boost'),value('lambda')]);
         while (this.hist.length>310) this.hist.shift();
         while (this.hist.length && this.hist[0][0] < now - GRAPH_S * 1000) this.hist.shift();
         const r = this.rec;
@@ -207,7 +270,8 @@ class Logger {
                     const state=this.measured(k,d)!==null?'VALID':
                         Quality.readingStatus(key,d[key],f)==='stale'?'STALE':
                         entry && ['STALE','INVALID','UNSUPPORTED'].includes(entry.status)?entry.status:'UNAVAILABLE';
-                    return k+'='+state;
+                    const tag=k==='pedal' && state==='VALID' ? '|pedalSource='+pedalNames[r.providers[k]] : '';
+                    return k+'='+state+tag;
                 }
                 const names = {g:['gLat','gLong'],tyreP:['pFL','pFR','pRL','pRR'],tyreT:['tFL','tFR','tRL','tRR'],
                     power:['powerCalc'],brake:['brakeOn'],gearbox:[value('gearbox')!=null?'gearbox':'egs']};
@@ -236,7 +300,7 @@ class Logger {
         this.files = { t: Date.now(), list };
         return list;
     }
-    prune() { this.list().slice(KEEP).forEach((f) => { try { fs.unlinkSync(path.join(this.dir, f.name)); } catch (e) {} }); this.files = null; }
+    prune() { this.list().slice(KEEP).forEach(f=>removeLog(path.join(this.dir,f.name))); this.files = null; }
 
     usbStatus() { if (this.usbDisabled) return null; try { return JSON.parse(fs.readFileSync(path.join(this.usbRoot, 'status'), 'utf8')); } catch (e) { return null; } }
     /** Copy every finished log to <stick>/HEZIFIED_logs/ (same size there: skipped), the stick writable only meanwhile. */
@@ -263,9 +327,25 @@ class Logger {
                 if (!this.available()) throw new Error('Export paused');
                 if (f.name === live) continue;
                 const dst = path.join(out, f.name);
-                try { if (fs.statSync(dst).size === f.size) continue; } catch (e) {}
-                // copied in the background (a big log to a slow stick would otherwise hold the app up)
-                await new Promise((res, rej) => fs.copyFile(path.join(this.dir, f.name), dst, (e) => (e ? rej(e) : res())));
+                const note=readPedalNote(path.join(this.dir,f.name)), existing=readPedalNote(dst);
+                let prior;
+                try { prior=fs.lstatSync(dst); } catch(e) { if(e.code!=='ENOENT')throw e; }
+                // Do not attach a new provider to an older same-name CSV.
+                if((prior && !prior.isFile()) || ((existing || prior) && existing!==note)){
+                    this.usb={busy:false,note:'USB log conflict. Check the existing file.'};
+                    return;
+                }
+                if(prior && prior.size===f.size)continue;
+                const added=note && !existing;
+                if(added)fs.writeFileSync(pedalFile(dst),note,{flag:'wx'});
+                try {
+                    // Keep large copies off the render thread.
+                    await new Promise((res, rej) => fs.copyFile(path.join(this.dir, f.name), dst,
+                        prior?0:fs.constants.COPYFILE_EXCL,(e) => e ? rej(e) : res()));
+                } catch(e) {
+                    if(added && !fs.existsSync(dst))fs.unlinkSync(pedalFile(dst));
+                    throw e;
+                }
                 n++; this.usb.note = 'Copied ' + n + '...';
             }
             this.usb = { busy: false, note: n ? n + ' log' + (n > 1 ? 's' : '') + ' copied to HEZIFIED_logs on ' + (st.label || 'the stick') : 'All logs already on the stick' };
@@ -363,7 +443,13 @@ function drawLogger(cv, t, L, G, lay) {
     const auto = L.settings.get('logAuto') === true;
     cv.roundRect(lx + 24, bot - 62, lw - 48, 44, 6, U.inset);
     cv.circle(lx + 46, bot - 40, 7, auto ? U.blue : U.quiet);
-    cv.text(auto ? 'Auto-record above ' + G.fmt(Number(L.settings.get('logAutoRpm')) || 4000, 0) + ' rpm at full throttle' : 'Auto-record off', lx + 66, bot - 34, 16, U.dim);
+    const offer=!rec && L.catalog && !on.includes('lambda') && all.some(c=>c[0]==='lambda');
+    const message=lay.sample && lay.sample.mixturePaused ? Units.name()+' paused while logging' :
+        auto ? 'Auto-record above ' + G.fmt(Number(L.settings.get('logAutoRpm')) || 4000, 0) + ' rpm at 90% pedal' : 'Auto-record off';
+    cv.text(UI.trim(cv,message,16,lw-(offer?260:98)), lx + 66, bot - 34, 16, U.dim);
+    if(offer)button(cv,lx+lw-178,bot-59,150,38,'+ LAMBDA',U.card,GOLD,()=>{
+        if(!L.rec && !L.saved().includes('lambda'))L.toggle('lambda');
+    },'log.addLambda',14);
 
     /* ---- right: recording ---- */
     const rx = lx + lw + 24, rw = W - 24 - rx, savH = 132, ry2 = bot - savH, rh = ry2 - 16 - top;
@@ -382,7 +468,7 @@ function drawLogger(cv, t, L, G, lay) {
     const scales = [['RPM', 'rpm', 0, 8000, U.red, 0], ['BOOST', pressure, -1, 2.5, '#e6f3ff', units.pDec == null ? 2 : units.pDec], [Units.name(), '', 0.6, 1.4, '#46caff', 2]];
     if(L.catalog){
         scales[1][0]='BOOST ACTUAL';
-        scales[2]=['PEDAL','%',0,100,'#46caff',1];
+        scales[2]=[L.graphPedal==='Engine pedal'?'ABS PED':'PEDAL','%',0,100,'#46caff',1];
     }
     const mw = (rw - 60) / 3;
     scales.forEach((s, i) => {

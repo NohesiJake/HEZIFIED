@@ -2,7 +2,7 @@
 /**
  * qm_pull.js - Queensland Motorsport "Pull Report + Ghost".
  *
- * Every full-throttle pull is caught by itself (throttle >= 90 % above PULL_RPM in a gear; it ends at a lift, a
+ * Every full-throttle pull requires a fresh, identified pedal (>= 90 % above PULL_RPM in a gear; it ends at a lift, a
  * shift or a gear change) and graded A-F the moment it ends, shown as a cluster popup:
  *   - lambda under boost (a lean pull costs most), the intake air's rise, boost holding to the top (fade),
  *     a sudden ignition timing drop (knock retard), each a penalty from 100;
@@ -104,17 +104,22 @@ class PullCoach {
     active() { return !!this.cur; }
 
     feed(d, gear, now, opt) {
-        const rpm = Quality.loggerValue('rpm', d.rpm, d.freshness), thr = Quality.loggerValue('throttle', d.throttle, d.freshness);
+        const rpm = Quality.loggerValue('rpm', d.rpm, d.freshness), thr = Quality.driverPedal(d);
+        const pedalSource=thr===null?null:d.freshness.throttle.source;
         this.opt = opt || this.opt || {};
         // an upshift waiting for its new gear (the gear can come a little after the rpm drop)
         const pd = this.pend;
         if (pd && !pd.done) {
-            if (now < pd.at || now - pd.at > SHIFT_WAIT_MS || !isNum(rpm) || !isNum(thr)) pd.done = true;
+            if (now < pd.at || now - pd.at > SHIFT_WAIT_MS || !isNum(rpm) || !isNum(thr) || pedalSource!==pd.pedalSource) pd.done = true;
             else if (gear != null && gear === pd.gear + 1) this._call(pd, gear);
             else if (gear != null && gear !== pd.gear) pd.done = true;
         }
         if (!isNum(rpm) || !isNum(thr)) { if (this.cur) this._end(now, 'no data', gear); return; }
         const c = this.cur;
+        if (c && pedalSource!==c.pedalSource) {
+            this.pend=null;
+            return this._end(now,'no data',gear);
+        }
         if (c && c.samples.length && (now <= c.samples[c.samples.length - 1][0] || now - c.samples[c.samples.length - 1][0] > Quality.GAP_MS)) {
             this.pend = null;
             this._end(now, 'interrupted', gear);
@@ -124,7 +129,7 @@ class PullCoach {
             if (pd && !pd.done && gear === pd.gear) return;  // delayed gearbox signal still names the old gear
             if (thr >= START_THR && rpm >= PULL_RPM && gear != null && !(isNum(d.speed) && d.speed < 5)) {
                 if (!(now - this.endAt <= RUN_GAP_MS && now >= this.endAt)) this.runCall = null;     // a new run
-                this.cur = { gear, t0: now, max: rpm, samples: [], iat0: d.iat, mode: d.gearMode || d.program || this.opt.mode || null };
+                this.cur = { gear, pedalSource, t0: now, max: rpm, samples: [], iat0: d.iat, mode: d.gearMode || d.program || this.opt.mode || null };
                 this.lowAt = 0;
             } else return;
         }
@@ -185,7 +190,7 @@ class PullCoach {
             const red = this.opt && this.opt.red;
             let dwell = 0;
             for (let i = 1; i < S.length; i++) if (isNum(red) && S[i][1] >= red - 80 && S[i - 1][1] >= red - 80) dwell += S[i][0] - S[i - 1][0];
-            this.pend = { gear: c.gear, top: c.max, dwell, at: now, mode: c.mode, opt: this.opt, pullId: S[0][0], done: false };
+            this.pend = { gear: c.gear, pedalSource:c.pedalSource, top: c.max, dwell, at: now, mode: c.mode, opt: this.opt, pullId: S[0][0], done: false };
             if (gear != null && gear === c.gear + 1) this._call(this.pend, gear);
         }
         if (S.length < 5) return;

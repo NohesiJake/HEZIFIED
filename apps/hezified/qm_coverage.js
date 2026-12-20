@@ -10,6 +10,7 @@
  * Unversioned rows can still yield observations, but cannot verify freshness.
  */
 const Pressure = require('./hz_pressure');
+const {inputKind} = require('./hz_measurements');
 const NUM = (v) => typeof v === 'number' && isFinite(v);
 const INDEX = { rpm: 1, boost: 2, lambda: 3, iat: 4, timing: 5, boostTarget: 6,
     hpfp: 7, lpfp: 8, throttle: 9, speed: 10, oil: 11, coolant: 12, loadTarget: 13, loadActual: 14 };
@@ -54,6 +55,7 @@ function validValue(key, value) {
     return !range || (value >= range[0] && value <= range[1]);
 }
 
+const FAST_SAMPLE_MS = 750;
 function readingStatus(key, value, freshness) {
     const entry = freshness && freshness[key];
     const status = entry && typeof entry === 'object' ? entry.status : null;
@@ -64,7 +66,7 @@ function readingStatus(key, value, freshness) {
     if (value === null || value === undefined) return 'missing';
     if (!validValue(key, value)) return 'invalid';
     if (status === 'SIMULATED') return 'simulated';
-    const maxAge = ['oil', 'coolant', 'iat', 'gearbox', 'ambient'].indexOf(key) >= 0 ? 2000 : 750;
+    const maxAge = ['oil', 'coolant', 'iat', 'gearbox', 'ambient'].indexOf(key) >= 0 ? 2000 : FAST_SAMPLE_MS;
     if (NUM(age)) return age >= 0 && age <= maxAge ? 'fresh' : 'stale';
     return 'unverified';
 }
@@ -74,6 +76,15 @@ function readingStatus(key, value, freshness) {
 function loggerValue(key, value, freshness) {
     const status = readingStatus(key, value, freshness);
     return status === 'fresh' || status === 'unverified' || status === 'simulated' ? value : null;
+}
+
+// Only an identified, fresh pedal can indicate driver demand. Never
+// normalize an absolute position or apply a guessed rest / travel range.
+function driverPedal(d) {
+    const kind=inputKind(d);
+    return (kind==='vehicle' || kind==='absolute') &&
+        readingStatus('throttle',d.throttle,d.freshness)==='fresh' &&
+        d.freshness.throttle.status==='VALID' ? d.throttle : null;
 }
 
 function sample(d, now) {
@@ -183,4 +194,4 @@ function verdict(coverage, findings) {
     return LABELS[coverage.status];
 }
 
-module.exports = { INDEX, FRESH, GAP_MS, validValue, readingStatus, loggerValue, sample, assess, verdict };
+module.exports = { INDEX, FRESH, GAP_MS, FAST_SAMPLE_MS, driverPedal, validValue, readingStatus, loggerValue, sample, assess, verdict };

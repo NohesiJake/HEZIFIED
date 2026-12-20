@@ -1,6 +1,6 @@
 'use strict';
 const Units=require('./hz_units');
-const {temperatureDelta}=require('./hz_measurements');
+const {temperatureDelta,inputLabel}=require('./hz_measurements');
 
 /**
  * qm_cluster.js - Queensland Motorsport on the instrument cluster and the head-up display (iDrive 8),
@@ -326,7 +326,8 @@ function drawDigitalW(cv, s, fx) {
     cells.forEach(([n, v, w2], i) => tempCell(cv, s, 30 + cw * i + cw / 2, H - 72, n, v, w2, 'center'));
     const lc = !isNum(lam) ? '#8c9097' : lam < 0.95 ? GOLD : lam > 1.05 ? '#ff5a4e' : '#3ddc84';
     cv.text(Units.compactMixture(), 30 + cw * 3.5, H - 72, 14, '#bdb9b0', { font: 'bold', spacing: 0.3, align: 'center' });
-    cv.text(Hold.txt('cluster.legacy.'+Units.name(), Units.ratio(lam), undefined, lc), 30 + cw * 3.5, H - 32, 34, lc, { font: 'num', align: 'center' });
+    const reading=Hold.txt('cluster.legacy.'+Units.name(),Units.ratio(lam,s),undefined,lc);
+    cv.text(reading,30+cw*3.5,H-32,fitSize(cv,reading,34,cw-8),lc,{font:'num',align:'center'});
 }
 /** Race: shift lights right across the top, the gear huge in the middle, boost and rpm left, temperatures right. */
 function drawRaceW(cv, s, fx) {
@@ -421,14 +422,18 @@ function drawWide(cv, s, fx) {
     [['OIL', s.oil, 120, true], ['COOLANT', s.coolant, 110, true], ['GEARBOX', s.gearbox, 115, true], ['INTAKE AIR', s.iat, 60, true], [Units.compactMixture(), lam, null, false]].forEach(([n, v, warn, temp], i) => {
         const x = 28 + i * ((W - 56) / 5);
         cv.text(n === 'INTAKE AIR' ? 'INTAKE' : n, x, 348, 14, '#bdb9b0', { font: 'bold', spacing: 0.25 });
-        if (!temp) { cv.text(Hold.txt('cluster.legacy.'+Units.name(), Units.ratio(v), undefined, lc), x, 398, 44, lc, { font: 'num' }); return; }
+        if (!temp) {
+            const reading=Hold.txt('cluster.legacy.'+Units.name(),Units.ratio(v,s),undefined,lc);
+            cv.text(reading,x,398,fitSize(cv,reading,44,W-x-28),lc,{font:'num'});
+            return;
+        }
         const w2 = cv.text(Hold.txt('cluster.legacy.temp.' + n, isNum(v) ? fmt(s.T(v), 0) : '--', undefined, isNum(v) && v >= warn), x, 398, 44, isNum(v) && v >= warn ? '#ff5a4e' : CREAM, { font: 'num' });
         cv.text(s.tUnit, x + w2 + 5, 398, 16, '#8c9097');
     });
     // throttle along the bottom
     cv.fillRect(30, H - 56, W - 60, 1, '#1e2126');
     const y = H - 36, n2 = 28, g2 = 4, x0 = 118, x1 = W - 96, sw2 = (x1 - x0 - g2 * (n2 - 1)) / n2, thr = s.throttle;
-    cv.text('THROTTLE', 32, y + 13, 14, '#bdb9b0', { font: 'bold', spacing: 0.3 });
+    cv.text(inputLabel(s), 32, y + 13, 14, '#bdb9b0', { font: 'bold', spacing: 0.3 });
     const lit = isNum(thr) ? Math.round(clamp(thr / 100, 0, 1) * n2) : 0;
     for (let i = 0; i < n2; i++) seg(cv, x0 + i * (sw2 + g2), y, sw2, 14, i < lit ? (i >= n2 - 5 ? ORANGE : GOLD) : '#22252a');
     cv.text('BRAKE', W - 26, y + 13, 14, s.brake ? RED : '#4a4e55', { align: 'right', font: 'bold', spacing: 0.2 });
@@ -437,14 +442,19 @@ function drawWide(cv, s, fx) {
 function bottomRow(cv, s, W, H) {
     cv.fillRect(30, H - 56, W - 60, 1, '#1e2126');
     const y = H - 36, N = 24, g = 4, x0 = 128, x1 = W - 222, sw = (x1 - x0 - g * (N - 1)) / N, thr = s.throttle;
-    cv.text('THROTTLE', 32, y + 13, 14, '#bdb9b0', { font: 'bold', spacing: 0.3 });
+    cv.text(inputLabel(s), 32, y + 13, 14, '#bdb9b0', { font: 'bold', spacing: 0.3 });
     const lit = isNum(thr) ? Math.round(clamp(thr / 100, 0, 1) * N) : 0;
     for (let i = 0; i < N; i++) seg(cv, x0 + i * (sw + g), y, sw, 14, i < lit ? (i >= N - 3 ? ORANGE : GOLD) : '#22252a');
     if (s.brake) seg(cv, x1 + 8, y, 18, 14, RED);
     if (s.widgetFields) s.widgetFields.add('lambda');
     const lam = s.lambda, lc = !isNum(lam) ? '#8c9097' : lam < 0.95 ? GOLD : lam > 1.05 ? '#ff5a4e' : '#3ddc84';
-    cv.text(Units.compactMixture(), W - 156, y + 13, 14, '#bdb9b0', { font: 'bold', spacing: 0.3 });
-    cv.text(Hold.txt('cluster.legacy.'+Units.name(), Units.ratio(lam), undefined, lc), W - 30, y + 16, 26, lc, { align: 'right', font: 'num' });
+    const label=Units.compactMixture(), options={font:'bold',spacing:.3};
+    const reading=Hold.txt('cluster.legacy.'+Units.name(),Units.ratio(lam,s),undefined,lc);
+    const labelWidth=cv.textWidth(label,14,options), right=W-30;
+    // Keep the brake indicator clear even with LAMBDA and PAUSED together.
+    const left=Math.max(x1+34,Math.min(W-156,right-labelWidth-8-cv.textWidth(reading,26,{font:'num'})));
+    cv.text(label,left,y+13,14,'#bdb9b0',options);
+    cv.text(reading,right,y+16,fitSize(cv,reading,26,right-left-labelWidth-8),lc,{align:'right',font:'num'});
 }
 const GRADE_COL = { A: '#3ddc84', B: GOLD, C: ORANGE, D: '#ff5a4e', F: RED };
 /**
@@ -721,7 +731,7 @@ function start(ctx, src) {
     let geoNow = geo();
     const trace = [];
     let widgetAt = 0;
-    const widgetFields = new Set();
+    const widgetFields = new Set(), hudFields = new Set();
     function paintWidget(cv,s,fx) {
         widgetFields.clear();
         drawWidget(cv, Object.assign({},s,{widgetFields}), fx);
@@ -1417,7 +1427,7 @@ function start(ctx, src) {
         one('revs', M.revs, (cv) => TH.drawMRevs(cv, s), isNum(s.rpm) ? String(Math.round(s.rpm / 50)) : '');
         one('speed', M.speed, (cv) => TH.drawMSpeed(cv, s), [isNum(s.speed) ? Math.round(s.speed) : '', s.vUnit].join('|'));
         one('boost', M.boost, (cv) => TH.drawMBoost(cv, s), [fmt(s.boost, 1), fmt(s.peak, 1), s.pUnit].join('|'), [[0, 200], [200, M.boost.h]]);
-        one('lambda', M.lambda, (cv) => TH.drawMLambda(cv, s), [Units.get('mixtureUnit')+Units.ratio(s.lambda), isNum(s.throttle) ? Math.round(s.throttle) : '', s.ghost && isNum(s.ghost.delta) ? Math.round(s.ghost.delta * 50) : ''].join('|'), [[0, 200], [200, M.lambda.h]]);
+        one('lambda', M.lambda, (cv) => TH.drawMLambda(cv, s), [Units.get('mixtureUnit')+Units.ratio(s.lambda,s), inputLabel(s), isNum(s.throttle) ? Math.round(s.throttle) : '', s.ghost && isNum(s.ghost.delta) ? Math.round(s.ghost.delta * 50) : ''].join('|'), [[0, 200], [200, M.lambda.h]]);
         one('left', M.left, (cv) => TH.drawSide(cv, s, 'left'), [fmt(s.oil, 0), fmt(s.coolant, 0), s.tUnit].join('|'), [[0, 220], [220, M.left.h]]);
         one('right', M.right, (cv) => TH.drawSide(cv, s, 'right'), [fmt(s.gearbox, 0), fmt(s.iat, 0), s.tUnit].join('|'), [[0, 220], [220, M.right.h]]);
         if (!th.face.layer) themeDrop();
@@ -1432,8 +1442,8 @@ function start(ctx, src) {
         push(th.bg, 'panel', TH.drawRaceBg, 'rbg', [[0, 360]], { x: 0, y: 0, w: TH.LAYOUT.W, h: TH.LAYOUT.H }, 'content', 0);
         one('face', R.face, (cv) => TH.drawRaceFace(cv, o), fk, null, 1);
         const rowBands = [0, 1, 2, 3, 4].map((i) => [R.rows[i] - 50 - R.left.y, R.rows[i] + 50 - R.left.y]);
-        one('left', R.left, (cv) => TH.drawRaceSide(cv, s, 'left'), [isNum(s.ambient) ? Math.round(s.ambient) : '', fmt(s.iat, 0), fmt(s.boost, 1), isNum(s.torque) ? Math.round(s.torque) : '', Units.get('mixtureUnit')+Units.ratio(s.lambda), s.tUnit, s.pUnit].join('|'), rowBands, 2);
-        one('right', R.right, (cv) => TH.drawRaceSide(cv, s, 'right'), [isNum(s.throttle) ? Math.round(s.throttle) : '', fmt(s.coolant, 0), fmt(s.oil, 0), fmt(s.gearbox, 0), fmt(s.peak, 1), s.tUnit, s.pUnit].join('|'), rowBands, 2);
+        one('left', R.left, (cv) => TH.drawRaceSide(cv, s, 'left'), [isNum(s.ambient) ? Math.round(s.ambient) : '', fmt(s.iat, 0), fmt(s.boost, 1), isNum(s.torque) ? Math.round(s.torque) : '', Units.get('mixtureUnit')+Units.ratio(s.lambda,s), s.tUnit, s.pUnit].join('|'), rowBands, 2);
+        one('right', R.right, (cv) => TH.drawRaceSide(cv, s, 'right'), [inputLabel(s), isNum(s.throttle) ? Math.round(s.throttle) : '', fmt(s.coolant, 0), fmt(s.oil, 0), fmt(s.gearbox, 0), fmt(s.peak, 1), s.tUnit, s.pUnit].join('|'), rowBands, 2);
         one('centre', R.centre, (cv) => TH.drawRaceCentre(cv, s, flash), [isNum(s.rpm) ? Math.round(s.rpm / 50) : '', isNum(s.speed) ? Math.round(s.speed) : '', s.gear, s.vUnit, shift ? flash : ''].join('|'), [[0, 70], [70, 200], [200, R.centre.h]], 3);
         // the needle: an effect layer the renderer turns, over everything
         const a = TH.raceAngle(s.rpm, o), N = R.needle, c = R.c;
@@ -1466,7 +1476,7 @@ function start(ctx, src) {
         Units.get('mixtureUnit'),
         proKey(s,s.playLayout), /^hez_/.test(s.design) && proKey(s,s.design.slice(4)),
         s.rpm, s.speed, s.gear, s.boost, s.boostTarget, s.boostMax, s.peak,
-        s.oil, s.coolant, s.gearbox, s.iat, s.brake, s.throttle, s.lambda,
+        s.oil, s.coolant, s.gearbox, s.iat, s.brake, s.throttle, inputLabel(s), s.lambda, s.mixturePaused,
         s.vUnit, s.pUnit, s.tUnit, (s.playLayout==='trace'||s.design==='hez_trace') && s.graph && s.graph.revision, s.ghost && s.ghost.delta, shiftKey(s), styleKey(s)
     ].join('|');
 
@@ -1487,8 +1497,8 @@ function start(ctx, src) {
         if(s.accentFor) s.appearanceAccent=s.accentFor(s.playLayout);
         const width = 480, height = 540, layerW = TH.LAYOUT.W / 3;
         const keys = {
-            left: [s.playLayout, s.speed, s.vUnit, s.throttle, s.brake, styleKey(s)],
-            centre: [s.playLayout, s.playLayout==='trace' && s.graph && s.graph.revision, s.gear, s.rpm, s.red, s.lambda, s.boost, s.boostMax, s.oil, s.coolant, s.gearbox, s.iat, s.ghost && s.ghost.delta, shiftKey(s), styleKey(s), isNum(s.rpm) && s.rpm >= s.red ? Math.floor(now / 120) % 2 : ''],
+            left: [s.playLayout, s.speed, s.vUnit, s.throttle, inputLabel(s), s.brake, styleKey(s)],
+            centre: [s.playLayout, s.playLayout==='trace' && s.graph && s.graph.revision, s.gear, s.rpm, s.red, s.lambda, s.mixturePaused, s.boost, s.boostMax, s.oil, s.coolant, s.gearbox, s.iat, s.ghost && s.ghost.delta, shiftKey(s), styleKey(s), isNum(s.rpm) && s.rpm >= s.red ? Math.floor(now / 120) % 2 : ''],
             right: [s.playLayout, s.boost, s.boostTarget, s.peak, s.boostMax, s.pUnit, s.oil, s.coolant, s.gearbox, s.iat, s.tUnit, styleKey(s)],
         };
         const parts = Object.keys(keys);
@@ -1541,7 +1551,7 @@ function start(ctx, src) {
         push(th.gear, 'panel', (cv) => TH.drawGear(cv, s, flash), [s.gear, isNum(s.rpm) ? Math.round(s.rpm / 50) : '', shift ? flash : ''].join('|'), [[0, hb / 2], [hb / 2, hb]], L.gearBox, 'content', 4);
         canv(th.centre, L.centre.w, L.centre.h);
         const lit = isNum(s.rpm) && s.rpm >= o.red * 0.6 ? Math.min(12, Math.ceil((s.rpm - o.red * 0.6) / (o.red * 0.4) * 12)) : 0;
-        const ck = [lit, shift ? flash : '', fmt(s.boost, 1), fmt(s.peak, 1), Units.get('mixtureUnit')+Units.ratio(s.lambda), isNum(s.throttle) ? Math.round(s.throttle) : '', s.ghost && isNum(s.ghost.delta) ? Math.round(s.ghost.delta * 50) : '', s.pUnit].join('|');
+        const ck = [lit, shift ? flash : '', fmt(s.boost, 1), fmt(s.peak, 1), Units.get('mixtureUnit')+Units.ratio(s.lambda,s), inputLabel(s), isNum(s.throttle) ? Math.round(s.throttle) : '', s.ghost && isNum(s.ghost.delta) ? Math.round(s.ghost.delta * 50) : '', s.pUnit].join('|');
         push(th.centre, 'panel', (cv) => TH.drawCentre(cv, s, flash), ck, [[0, 176], [176, 214], [214, 380], [380, 500], [500, L.centre.h]], L.centre, 'content', 2);
         canv(th.bottom, L.bottom.w, L.bottom.h);
         push(th.bottom, 'panel', (cv) => TH.drawBottom(cv, s), [fmt(s.oil, 0), fmt(s.coolant, 0), fmt(s.gearbox, 0), fmt(s.iat, 0), s.tUnit].join('|'), [[0, L.bottom.h]], L.bottom, 'content', 2);
@@ -1760,7 +1770,7 @@ function start(ctx, src) {
             s.design = settings.get('clusterDesign') || 'hezified';
             if (s.accentFor && /^hez_/.test(s.design)) s.appearanceAccent=s.accentFor(s.design.slice(4));
             o.holdPrefix = s.design === 'hezified' || /^hez_/.test(s.design) ? 'cluster.widget.' : 'cluster.legacy.';
-            const key = [telemetryKey(s), s.design, s.playLayout, s.design === 'race' || s.design === 'hezified' || /^hez_/.test(s.design) ? s.gear : '', s.ghost ? [isNum(s.ghost.delta) ? Math.round(s.ghost.delta * 50) : 'g', fmt(s.ghost.boost, 1)].join(',') : '', fmt(s.boost, 1), isNum(s.rpm) ? Math.round(s.rpm / 50) : '', fmt(s.peak, 1), isNum(s.throttle) ? Math.round(s.throttle / 4) : '', Units.get('mixtureUnit')+Units.ratio(s.lambda), !!s.brake, isNum(s.rpm) && s.rpm >= (s.red || 7000) ? Math.floor(now / 120) % 2 : '', fmt(s.oil, 0), fmt(s.coolant, 0), fmt(s.gearbox, 0), fmt(s.iat, 0), fmt(s.speed, 0), s.vUnit, rush > 0 ? Math.floor(now / FRAME_MS) : 0, Math.round(rush * 10), psst, s.pUnit, s.tUnit].join('|');
+            const key = [telemetryKey(s), s.design, s.playLayout, s.design === 'race' || s.design === 'hezified' || /^hez_/.test(s.design) ? s.gear : '', s.ghost ? [isNum(s.ghost.delta) ? Math.round(s.ghost.delta * 50) : 'g', fmt(s.ghost.boost, 1)].join(',') : '', fmt(s.boost, 1), isNum(s.rpm) ? Math.round(s.rpm / 50) : '', fmt(s.peak, 1), isNum(s.throttle) ? Math.round(s.throttle / 4) : '', Units.get('mixtureUnit')+Units.ratio(s.lambda,s), !!s.brake, isNum(s.rpm) && s.rpm >= (s.red || 7000) ? Math.floor(now / 120) % 2 : '', fmt(s.oil, 0), fmt(s.coolant, 0), fmt(s.gearbox, 0), fmt(s.iat, 0), fmt(s.speed, 0), s.vUnit, rush > 0 ? Math.floor(now / FRAME_MS) : 0, Math.round(rush * 10), psst, s.pUnit, s.tUnit].join('|');
             const wide = geoNow.w >= WIDE.w, big = false;
             const hh = geoNow.h, rows = [];
             for (let y = 0; y < hh; y += 48) rows.push([y, Math.min(hh, y + 48)]);      // (the other looks: even bands)
@@ -1788,7 +1798,10 @@ function start(ctx, src) {
             if (w.hud === 'test') push(o, 'hud', drawHudTest, 'test', [[0, sz.h]], hg.place);
             else {
                 const key = [telemetryKey(s), s.playLayout, s.ghost && isNum(s.ghost.delta) ? Math.round(s.ghost.delta * 50) : '', opts.logoSize, opts.splash, s.gear, isNum(s.speed) ? Math.round(s.speed) : '', isNum(s.rpm) ? Math.round(s.rpm / 10) : '', fmt(s.boost, 1), fmt(s.oil, 0), fmt(s.coolant, 0), fmt(s.gearbox, 0), isNum(s.rpm) && s.rpm >= s.red ? flash : '', JSON.stringify(opts)].join('|');
-                push(o, 'hud', (cv) => drawHud(cv, s, opts, flash), key, [[0, 30], [30, sz.h - 30], [sz.h - 30, sz.h]], hg.place);
+                push(o, 'hud', (cv) => {
+                    hudFields.clear();
+                    drawHud(cv, Object.assign({},s,{hudFields}), opts, flash);
+                }, key, [[0, 30], [30, sz.h - 30], [sz.h - 30, sz.h]], hg.place);
             }
             claim.hold(shown(o,'hud'));
         } else { Hold.reset('cluster.hud.'); drop(out.hud); claim.hold(false); }
@@ -1819,9 +1832,12 @@ function start(ctx, src) {
     settings.onChange(safe('settings', (k) => { if (/^hud|^cluster|^boostFx/.test(k)) { out.hud.key = out.widget.key = out.guide.key = ''; } }));
     return {
         needsLambda() {
-            return !ended && !held() && !stalled() && want().widget && targetNow===wTarget() &&
-                availableTarget(targetNow) && !subscriptionPending(targetNow) &&
-                shown(out.widget,targetNow) && widgetFields.has('lambda');
+            if (ended || held() || stalled()) return false;
+            const requested=want();
+            const visible=(part,name)=>availableTarget(name) && !subscriptionPending(name) && shown(part,name);
+            return (requested.widget && targetNow===wTarget() && widgetFields.has('lambda') && visible(out.widget,targetNow)) ||
+                (requested.hud==='on' && out.hud.mode==='on' && settings.get('hudBoost')!==false &&
+                    hudFields.has('lambda') && visible(out.hud,'hud'));
         },
         stop: () => { ended=true; clearInterval(timer); suspend(); },
         suspend,

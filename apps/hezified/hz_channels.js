@@ -17,9 +17,9 @@ for(const name of ['MHD','BM3'])fields[name]=P.candidates([name]);
 const related = new Set(['chargeAir','fuelLitres','maf','transOil','iat','timing','hpfp','lambda','boostTarget','pedal']);
 function create() {
     let platform = 'All', section = 'Live', group = 'All', index = 0;
-    let monitored=[];
+    let monitored=[],mixtureVisible=false;
     function choose(name, tab) {
-        monitored=[];
+        monitored=[];mixtureVisible=false;
         platform = name;
         section = tab;
         group = 'All';
@@ -90,6 +90,7 @@ function create() {
         fit(cv, (index + 1) + ' / ' + pages, 1413, y + 30, 19, t.text, 98, {align:'center'});
         if (index + 1 < pages) tab(1472, y, 104, 'next', 'Next', false, () => index++);
         const visible = rows.slice(index * size, (index + 1) * size);
+        mixtureVisible=live() && visible.some(r=>r.id==='lambda');
         // Discovery is possible only on unfiltered Live. Once observed,
         // refresh a channel only while its gauge is on this page.
         monitored=live() ? fields[platform].filter(r=>P.observations.has(r.id) &&
@@ -139,6 +140,6 @@ function create() {
         }
         fit(cv, hint, 28, G.BOTTOM - 6, 18, C.muted, 1540);
     }
-    return {draw, open, monitorKeys, live, reset:() => choose('All', 'Live')};
+    return {draw, open, monitorKeys, live, needsLambda:()=>mixtureVisible, reset:() => choose('All', 'Live')};
 }
 module.exports = { create };

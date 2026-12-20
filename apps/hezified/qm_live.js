@@ -308,7 +308,7 @@ function drawTurbo(cv, t, d, st, o, box, cols) {
         L('mouth', -200, -24, Measurements.chargeAir(d)?'CHARGE AIR':'INTAKE AIR', fmt(o.T(d.iat), 0) + o.tU, [34, 211, 238]);
         L('inlet', -300, 40, 'AIR IN', fmt(o.T(d.ambient), 0) + o.tU + (isNum(pr) ? '  ·  ' + pr.toFixed(2) + ' : 1' : ''), [147, 197, 253]);
         L('wg', 34, -40, 'WASTEGATE · EST', isNum(st.wg) ? Math.round(st.wg) + ' % open' : '--', [255, 122, 26]);
-        L('exhaust', 285, 52, 'EXHAUST · '+Units.name(), Units.ratio(d.lambda), [229, 23, 47]);
+        L('exhaust', 285, 52, 'EXHAUST · '+Units.name(), Units.ratio(d.lambda,d), [229, 23, 47]);
         L('shaft', 190, 96, 'SHAFT · CALC', isNum(N) ? Math.round(N / 1000) + 'k rpm' : '--', [238, 232, 220]);
     }
     // left: what goes in (boost and its target, pressure ratio, intake air, oil to the turbo)
@@ -328,7 +328,7 @@ function drawTurbo(cv, t, d, st, o, box, cols) {
         color: isNum(diff) && !onT ? ORANGE : CREAM, center: isNum(diff) ? diff / 0.5 : null, barColor: onT ? GREEN : ORANGE,
         sub: paused || (!isNum(diff) ? (isNum(d.boost) ? 'no target from this engine unit' : '') : onT ? 'on target' : diff > 0 ? 'over target' : 'under target') });
     const lam = d.lambda, lean = !paused && isNum(lam) && lam > 0.92 && isNum(d.boost) && d.boost > 0.6;
-    card(cv, c2.x, Y(3), c2.w, ch, { label: Units.name(), value: Units.ratio(lam), color: lean ? RED : CREAM, bar: isNum(lam) ? (1.2 - lam) / 0.5 : null, barColor: lean ? RED : GREEN, sub: !isNum(lam) ? '' : lean ? 'lean under boost' : lam < 0.95 ? 'rich · full power' : 'stoich' });
+    card(cv, c2.x, Y(3), c2.w, ch, { label: Units.name(), value: Units.ratio(lam,d), color: lean ? RED : CREAM, bar: isNum(lam) ? (1.2 - lam) / 0.5 : null, barColor: lean ? RED : GREEN, sub: !isNum(lam) ? '' : lean ? 'lean under boost' : lam < 0.95 ? 'rich · full power' : 'stoich' });
 }
 
 /* ---------------- PORT ---------------- */
@@ -487,7 +487,7 @@ function drawPort(cv, t, d, st, o, box, cols) {
         Secondary.fit(cv, 'ENGINE ETHANOL', c2.x + 20, c2.y + hk - 46, 16, DIM, c2.w - 40);
         Secondary.fit(cv, detail, c2.x + 20, c2.y + hk - 18, 18, reported ? CYAN : CREAM, c2.w - 40);
         const lam = d.lambda;
-        card(cv, c2.x, c2.y + hk + gap, c2.w, rh, { label: Units.name(), value: Units.ratio(lam), bar: isNum(lam) ? (1.2 - lam) / 0.5 : null, barColor: GREEN });
+        card(cv, c2.x, c2.y + hk + gap, c2.w, rh, { label: Units.name(), value: Units.ratio(lam,d), bar: isNum(lam) ? (1.2 - lam) / 0.5 : null, barColor: GREEN });
         card(cv, c2.x, c2.y + hk + rh + 2 * gap, c2.w, rh, { label: Measurements.chargeAir(d)?'CHARGE AIR COOLER':'INTAKE AIR (IAT)', value: fmt(o.T(d.iat), 0), unit: o.tU, bar: isNum(d.iat) ? (d.iat + 10) / 80 : null, barColor: CYAN });
         return;
     }

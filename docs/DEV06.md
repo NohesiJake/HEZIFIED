@@ -2,6 +2,23 @@
 
 Base `0e13270`. Source and synthetic head-unit evidence only. The manifest now identifies 0.5.4-DEV06. Dependencies, settings schema, diagnostic identifiers, limits and release channels are unchanged.
 
+## Recording-first scheduling
+
+This pass supersedes the earlier dashboard age policy below. A recording uses the selected columns fixed at start. To record mixture, choose **+ LAMBDA** before starting when a qualified source is available. There is no automatic selection. A ratio is stored as lambda. The AFR display uses a gasoline-equivalent scale of 14.7.
+
+- Acquisition remains on the serialized timer. A scheduled lambda reply serves the recorder, center, cluster and acknowledged HUD together. A selected lambda may use a free slot once it reaches the fast CSV age boundary of 750 ms. On the dashboard the banks stay together, followed by lambda and the scheduled pressure pair when present. The existing three-slot rotation and combined dashboard limit are unchanged.
+- When lambda is omitted, a visible readout may request it after the recording work and any reserved gearbox read. Never evict a scheduled key. Skip display-only work when the round has no room, when it has run beyond the existing 600 ms kick threshold, or while the current sample is less than 1.8 s old. No extra demand comes from a hidden, parked or unacknowledged display.
+- After three seconds the display drops the number. **PAUSED** indicates recording contention after a previously valid reading. An unavailable or unsupported source stays unavailable. A fresh reply restores the readout. At high latency a recording without lambda can keep the readout paused for the entire saturated interval. Selecting lambda can still leave CSV gaps. Never count populated rows as distinct acquisitions.
+- Sensor availability identifies the dashboard pressure source, including manifold fallbacks and an estimated atmospheric reference. The location of sensor A remains unknown. This does not establish a matching target site, a vendor channel or a physical sensor calibration. Field support rules still need independent specification confirmation.
+
+The Live View image recoloring shortcut applies only to solid integer RGB panels. Exhaust artwork skips geometric work outside the rim cleanup band. Both retain the original pixels. The simulated display tests include a stalled popup, menu selection, parked HUD, late grant, factory interruption, withdrawal and recovery. No change grants ownership or bypasses consent.
+
+### Offline checks and remaining vehicle work
+
+Use `tests/test_recording_schedule.js` for delayed replies, sharing, recording priority, pause and recovery. Use `tests/test_pedal_identity.js` for both CSV layouts, source loss, plate exclusion, automatic capture and export to a temporary directory. The display, telemetry, field and platform tests exercise both generations and the existing dashboard layouts. Run `python3 tools/validate.py --full-gallery` for the complete offline suite.
+
+Under separate owner authorization, check stationary session enablement, actual pressure sources and barometer status, pedal type and rest readings, recording with and without lambda, realistic data rates, visible pauses and recovery. Inspect saved columns and paired exports. Check menu selection after popup loss, HUD parking and late grants, warning and navigation priority, Stop All, sleep/wake and full BMW restoration on ID7 and ID8. Verify identification and field masks independently before claiming any fallback or vendor equivalence. Keep reporting uploads disabled.
+
 ## Follow-up to 23f6689
 
 Dashboard recordings reuse one mixture reading for the center fuel display and any acknowledged widget. The optional refresh waits until half the three-second lifetime has elapsed. No selected read is dropped. Compare both widget states with the same layout and settings, and separately compare against the former widget-off recording that could leave the dashboard mixture blank. Serial reply time can still reduce fresh CSV samples. The ordinary three-slot saturation limit below still applies.

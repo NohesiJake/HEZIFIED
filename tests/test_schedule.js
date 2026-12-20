@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('assert');
-const {select}=require('../apps/hezified/hz_schedule');
+const {select,centerMixture,displayRoom,spare,recordedOrder}=require('../apps/hezified/hz_schedule');
 const {Freshness,coherent,ethanolValue}=require('../apps/hezified/qm_freshness');
 const cases=['cold','direct','performance','custom','afterLive','afterFuel','logging','stopLogging','shared','noActual','noTarget','stale','recovery','sleep','unsupported','pull'];
 for (const name of cases) {
@@ -32,6 +32,30 @@ for (const name of cases) {
         }
     }
 }
+for(const banks of [[],['boost'],['boost','boost2']]){
+    for(const group of [[],['boostCtl']]){
+        const keys=[...banks,'timing','lambda','hpfp',...group];
+        const ordered=recordedOrder(Object.freeze(keys),banks.length);
+        assert.deepEqual(ordered,[...banks,'lambda',...group,'timing','hpfp']);
+        assert.equal(spare(ordered,true),spare(keys,true));
+        assert.deepEqual(recordedOrder(ordered,banks.length),ordered);
+        const noMixture=keys.filter(k=>k!=='lambda');
+        assert.equal(recordedOrder(noMixture,banks.length),noMixture);
+    }
+}
+for(const page of ['qm','fuel','live','thermal','sensors']){
+    const visible={[page]:100};
+    assert(centerMixture(page,1300,visible));
+    assert(!centerMixture(page,1600,visible));
+    assert(!centerMixture(page,90,visible));
+    assert(!centerMixture(page,300,{[page]:null}));
+    assert(!centerMixture('logger',300,visible));
+}
+for(const dt of [-1,601,Infinity,NaN])assert(!displayRoom(dt));
+for(const dt of [0,25,400,599,600])assert(displayRoom(dt));
+assert.equal(spare(['boost','boostCtl','iat']),0);
+assert.equal(spare(['boost','timing','hpfp','egs']),0);
+assert.equal(spare(['boost','boostCtl','iat'],true),5);
 for(const v of [undefined,null,NaN,Infinity,-1,0,.1,.5,.6,5,30,50,85,100,101]){
     const known=new Set(), good=v>0&&v<=100;
     assert.strictEqual(ethanolValue(v,'A',known),good?v:null);

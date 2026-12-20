@@ -1,5 +1,13 @@
 # Powertrain selection and evidence
 
+## Pedal and throttle plate
+
+The normalized vehicle signal, the engine's absolute position and the throttle plate are separate observations. Compact readouts say PEDAL, ABS PED or PLATE. INPUT means no identified provider. No rest offset or full-travel scaling is inferred. Only fresh driver pedal input qualifies for a pull, an automatic recording or lift confirmation. A valid lift still allows the normal recording tail. Missing, expired, plate-only or changed input ends automatic capture. The sport-display rest check requires normalized travel. A suspect display with unverified travel is declined without latching a fault.
+
+The first eligible provider pins `pedal_pct` for one recording. A provider change leaves that column blank until the original source returns. The throttle plate has its own `throttle_plate_pct` column. A manual recording continues if either reading is lost. Saved selections, marks, historical CSVs and both column layouts are preserved.
+
+With quality enabled, a filled sample identifies `pedalSource=VEHICLE_NORMALIZED` or `pedalSource=ENGINE_ABSOLUTE` inside `sample_quality`. With quality off, keep the matching `.csv.pedal.txt` file beside the CSV. The existing manual USB export copies both. A source note that cannot be saved causes the pedal column to stay blank. Conflicting destination metadata stops export. A detached original-column CSV, a filtered support attachment or an old recording alone cannot establish the pedal provider.
+
 ## Scope
 
 The two inventories contain 215 publisher-specific entries across configurations. They provide a lower bound. Of these, 31 have related vehicle measurement candidates and 184 lack a qualified mapping. Two punctuation variants of ambient pressure share one mapping. Nine measurements occur in both comparison sets, leaving 21 distinct candidates. All readings retains 23 native measurements, including engine boost actual and throttle plate percent. No channel was verified against a vehicle or an external publisher in this pass.

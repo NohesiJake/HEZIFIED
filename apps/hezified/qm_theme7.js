@@ -1,5 +1,7 @@
 'use strict';
+const {inputLabel}=require('./hz_measurements');
 const Units=require('./hz_units');
+const {fit}=require('./qm_secondary');
 
 /**
  * qm_theme7.js - the whole iDrive 7 cluster in Queensland Motorsport's design (setting clusterTheme7), drawn on
@@ -168,8 +170,8 @@ function drawCentre(cv, s, flash) {
         if (frac > 0) cv.roundRect(x, 486, Math.max(8, 200 * clamp(frac, 0, 1)), 8, 4, col);
     };
     const lam = s.lambda, lamCol = isNum(lam) ? (lam < 0.75 || lam > 1.15 ? ORANGE : CREAM) : CREAM;
-    cell(40, Units.compactMixture(), Units.ratio(lam), lamCol, isNum(lam) ? (lam - 0.6) / 0.6 : 0);
-    cell(Wc - 240, 'THROTTLE', isNum(s.throttle) ? Math.round(s.throttle) + '%' : '--', GOLD, isNum(s.throttle) ? s.throttle / 100 : 0);
+    cell(40, Units.compactMixture(), Units.ratio(lam,s), lamCol, isNum(lam) ? (lam - 0.6) / 0.6 : 0);
+    cell(Wc - 240, inputLabel(s), isNum(s.throttle) ? Math.round(s.throttle) + '%' : '--', GOLD, isNum(s.throttle) ? s.throttle / 100 : 0);
     // the ghost of the best pull, when one runs
     if (s.ghost && isNum(s.ghost.delta)) cv.text('GHOST ' + (s.ghost.delta <= 0 ? '-' : '+') + Math.abs(s.ghost.delta).toFixed(2) + ' S', cx, 540, 20, s.ghost.delta <= 0 ? GREEN : '#ff5a4e', { align: 'center', font: 'bold', spacing: 0.2 });
 }
@@ -298,7 +300,7 @@ function drawMFace(cv, o) {
     const tick = (a, col) => { const q0 = P(a, SIDEARC.r0 - 6), q1 = P(a, SIDEARC.r1 + 6); cv.line(q0[0], q0[1], q1[0], q1[1], 2, col); };
     tick(M.boostArc.a0, [255, 255, 255, 80]); tick(M.boostArc.a1, [229, 23, 47, 200]); tick(M.thrArc.a0, [255, 255, 255, 80]); tick(M.thrArc.a1, [245, 184, 20, 200]);
     const lab = (a, txt, al) => { const q = P(a, SIDEARC.r1 + 22); cv.text(txt, q[0], q[1] + 5, 13, DIM, { align: al, font: 'bold', spacing: 0.3 }); };
-    lab(M.boostArc.a1 - 4, 'BOOST', 'right'); lab(M.thrArc.a1 + 4, 'THROTTLE', 'left');
+    lab(M.boostArc.a1 - 4, 'BOOST', 'right'); lab(M.thrArc.a1 + 4, 'INPUT', 'left');
 }
 
 function drawLeds(cv, s, flash) {
@@ -337,8 +339,8 @@ function bigTile(cv, align, label, val, unit, col, detail) {
     seg(cv, R ? cv.w - 60 : 10, 40, 50, 4, GOLD);
     cv.text(label, x, 76, 16, DIM, { align: al, font: 'bold', spacing: 0.35 });
     // the unit after the number: on the right-aligned tile the unit takes the edge and the number sits left of it
-    const vw = cv.textWidth(val, 104, { font: 'num' }), uw = unit ? cv.textWidth(unit, 18, { font: 'bold', spacing: 0.2 }) + 8 : 0;
-    cv.text(val, R ? x - uw : x, 186, 104, col, { align: al, font: 'num' });
+    const uw=unit ? cv.textWidth(unit,18,{font:'bold',spacing:.2})+8 : 0;
+    const vw=fit(cv,val,R?x-uw:x,186,104,col,cv.w-20-uw,{align:al,font:'num'});
     if (unit) cv.text(unit, R ? x : x + vw + 8, 186, 18, GOLD, { align: al, font: 'bold', spacing: 0.2 });
     detail.forEach((d, i) => cv.text(d[0], x, 228 + i * 26, 16, d[1] || DIM, { align: al, font: 'bold', spacing: 0.15 }));
 }
@@ -348,7 +350,7 @@ function drawMBoost(cv, s) {
 }
 function drawMLambda(cv, s) {
     const l = s.lambda, off = isNum(l) && (l < 0.75 || l > 1.15);
-    bigTile(cv, 'left', Units.compactMixture(), Units.ratio(l), '', off ? ORANGE : CREAM, [['THROTTLE ' + (isNum(s.throttle) ? Math.round(s.throttle) + '%' : '--')], s.ghost && isNum(s.ghost.delta) ? ['GHOST ' + (s.ghost.delta <= 0 ? '-' : '+') + Math.abs(s.ghost.delta).toFixed(2) + ' S', s.ghost.delta <= 0 ? GREEN : '#ff5a4e'] : ['']]);
+    bigTile(cv, 'left', Units.compactMixture(), Units.ratio(l,s), '', off ? ORANGE : CREAM, [[inputLabel(s)+' ' + (isNum(s.throttle) ? Math.round(s.throttle) + '%' : '--')], s.ghost && isNum(s.ghost.delta) ? ['GHOST ' + (s.ghost.delta <= 0 ? '-' : '+') + Math.abs(s.ghost.delta).toFixed(2) + ' S', s.ghost.delta <= 0 ? GREEN : '#ff5a4e'] : ['']]);
 }
 /** a column of two temperature tiles, each: label, number, a thin bar with the hot end red */
 function drawSide(cv, s, side) {
@@ -480,8 +482,8 @@ function drawRaceSide(cv, s, side) {
             ['INTAKE', isNum(s.iat) ? String(Math.round(T(s.iat))) : '--', u, isNum(s.iat) && s.iat >= 60],
             ['BOOST', isNum(s.boost) ? s.boost.toFixed(1) : '--', (s.pUnit || 'psi').toUpperCase(), isNum(s.boost) && s.boost > max * 0.89],
             ['TORQUE', isNum(s.torque) ? String(Math.round(s.torque)) : '--', 'NM', false],
-            [Units.compactMixture(), Units.ratio(s.lambda), '', isNum(s.lambda) && (s.lambda < 0.75 || s.lambda > 1.15)]]
-        : [['THROTTLE', isNum(s.throttle) ? String(Math.round(s.throttle)) : '--', '%', false],
+            [Units.compactMixture(), Units.ratio(s.lambda,s), '', isNum(s.lambda) && (s.lambda < 0.75 || s.lambda > 1.15)]]
+        : [[inputLabel(s), isNum(s.throttle) ? String(Math.round(s.throttle)) : '--', '%', false],
             ['WATER', isNum(s.coolant) ? String(Math.round(T(s.coolant))) : '--', u, isNum(s.coolant) && s.coolant >= 113],
             ['OIL T', isNum(s.oil) ? String(Math.round(T(s.oil))) : '--', u, isNum(s.oil) && s.oil >= 125],
             ['GEARBOX', isNum(s.gearbox) ? String(Math.round(T(s.gearbox))) : '--', u, isNum(s.gearbox) && s.gearbox >= 120],

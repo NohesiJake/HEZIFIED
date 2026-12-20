@@ -32,10 +32,17 @@ function comparison(g) {
 function chargeAir(d) {
     return !!(d.freshness && d.freshness.iat && d.freshness.iat.source==='Charge air cooler');
 }
-function inputLabel(d) {
+// Provider identity matters even when two input percentages happen to agree.
+function inputKind(d) {
     const meta=d.freshness && d.freshness.throttle;
     const source=meta && meta.source;
-    return source==='Accelerator pedal'||source==='Engine pedal'?'PEDAL':
-        source==='Throttle plate sensor'?'PLATE':'THROTTLE';
+    if(source==='Accelerator pedal')return 'vehicle';
+    if(source==='Engine pedal')return 'absolute';
+    if(source==='Throttle plate sensor')return 'plate';
+    return null;
 }
-module.exports = { chargeAir, inputLabel, temperatureDelta, intakeCaption, enginePause, comparison };
+function inputLabel(d) {
+    const kind=inputKind(d);
+    return kind==='vehicle'?'PEDAL':kind==='absolute'?'ABS PED':kind==='plate'?'PLATE':'INPUT';
+}
+module.exports = { chargeAir, inputKind, inputLabel, temperatureDelta, intakeCaption, enginePause, comparison };

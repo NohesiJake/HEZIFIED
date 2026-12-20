@@ -73,7 +73,7 @@ function snapshot(input,o) {
     pressure('lpfp','LPFP',o.pDec);
     pressure('oilPressure','OIL PRESS',o.pDec);
     add('lambda',Units.compactMixture(),Units.mix(d.lambda),'',2,d.lambda>1.05 && d.boost>.5);
-    items.lambda.text=Units.ratio(d.lambda);
+    items.lambda.text=Units.ratio(d.lambda,d);
     add('ethanol','ETHANOL',d.ethanol,'%',1);
     add('throttle',Measurements.inputLabel(d),d.throttle,'%',0);
     const temp=(key,label,limit)=>add(key,label,finite(d[key])?o.T(d[key]):null,o.tU,0,d[key]>=(o[key+'Warn']||limit));

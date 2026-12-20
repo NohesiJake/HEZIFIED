@@ -68,6 +68,18 @@ function displays(theme,units) {
         assert(page('turbo').includes('CHARGE AIR COOLER'));
         assert(page('port').includes('MAP · CALCULATED'));
         assert(page('port').some(t=>t.includes('38.4%') && t.includes('Engine-reported')));
+        d.lambda=null;d.mixturePaused=true;
+        d.freshness.lambda={status:'STALE',ageMs:3001};
+        assert(page('turbo').includes('PAUSED') && page('port').includes('PAUSED'));
+        const table=i=>textOf(cv=>sensors.draw(cv,theme,G,d,{page:i},layout,units),width);
+        assert(table(1).includes('PAUSED'));
+        d.mixturePaused=false;
+        assert(!table(1).includes('PAUSED'));
+        for(const [source,title] of [['Engine pedal','Absolute pedal'],['Throttle plate sensor','Throttle plate'],
+            ['Accelerator pedal','Accelerator pedal']]){
+            d.freshness.throttle={status:'VALID',ageMs:0,source};d.throttle=12;
+            assert(table(0).some(str=>str.toLowerCase()===title.toLowerCase()));
+        }
     }
     assert.equal(units.P(null),null);
     clock.advance(1200);

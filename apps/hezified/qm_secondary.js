@@ -71,7 +71,8 @@ function digitBand(g) {
 function stat(cv, t, G, r, g) {
     const has = num(g.value) && (g.status == null || g.status === 'VALID');
     const { x, y, w, h } = r, pad = 18, state = stateFor(g, has);
-    const reading = has ? (g.text == null ? String(g.value) : g.text) : '--';
+    const reading = has ? (g.text == null ? String(g.value) : g.text) :
+        g.status==='STALE' && g.text==='PAUSED' ? 'PAUSED' : '--';
     panel(cv, x, y, w, h, state.color);
     const bw = Math.min(126, Math.round(w * .34));
     heading(cv, g.label, x + pad, y + 36, w - pad * 2 - bw - 10);

@@ -6,7 +6,7 @@ const Powertrain=require('./hz_powertrain');
 /** The availability page is a read-only consumer of the runtime telemetry snapshot. */
 const rows = [
     ['rpm', 'Engine RPM', 'rpm'], ['speed', 'Vehicle speed', 'speed'], ['gear', 'Reported gear', ''],
-    ['throttle', 'Throttle Position', '%'], ['torque', 'Engine torque', 'Nm'], ['powerCalc', 'Calculated power', 'kW', 'power'],
+    ['throttle', 'Pedal / throttle', '%'], ['torque', 'Engine torque', 'Nm'], ['powerCalc', 'Calculated power', 'kW', 'power'],
     ['powerPct', 'Sport-display power', '%'], ['boost', 'Boost', 'pressure'], ['boostTarget', 'Target pressure (gauge)', 'pressure'],
     ['boostActual', 'Actual pressure (gauge)', 'pressure'], ['lambda', 'Lambda', ''], ['lpfp', 'LPFP', 'pressure'],
     ['hpfp', 'HPFP Actual', 'pressure'], ['ethanol', 'Ethanol Content', '%'], ['timing', 'Ignition Timing', '°'],
@@ -74,7 +74,7 @@ function draw(cv, t, G, data, st, layout, o) {
     }
     Secondary.panel(cv, x, y, w, bottom - y - 12);
     const actual=reading(data,'lambda');
-    const title=visibleKeys(st.page).includes('lambdaCmd')?'Actual '+Units.name()+'   '+(actual.valid?Units.ratio(actual.value):'--'):'Sensor availability';
+    const title=visibleKeys(st.page).includes('lambdaCmd')?'Actual '+Units.name()+'   '+(Units.ratio(actual.value,data)):'Sensor availability';
     Secondary.heading(cv, title, x + 20, y + 36, w * .55);
     const allStates = rows.map(([key]) => reading(data, key)), valid = allStates.filter(s => s.valid).length;
     Secondary.fit(cv, valid + ' valid · ' + (rows.length - valid) + ' unavailable or expired', x + w - 20, y + 36, 20, C.muted, w * .47, { align: 'right' });
@@ -100,10 +100,11 @@ function draw(cv, t, G, data, st, layout, o) {
         const age = meta.ageMs == null ? '--' : meta.ageMs < 1000 ? meta.ageMs + ' ms' : (meta.ageMs / 1000).toFixed(1) + ' s';
         const channel = logKey || Powertrain.diagnosticId(key,meta.source);
         const log = Array.isArray(o.channels) && o.channels.includes(channel) ? 'Selected' : Array.isArray(o.loggingChannels) && o.loggingChannels.includes(channel) ? 'Not selected' : '--';
-        const name=channel==='pedal'?'Accelerator pedal':channel==='chargeAir'?'Charge air temperature':title;
+        const name=channel==='pedal'?(meta.source==='Engine pedal'?'Absolute pedal':'Accelerator pedal'):
+            channel==='platePct'?'Throttle plate':channel==='chargeAir'?'Charge air temperature':title;
         const status=meta.source==='Qualification disabled'?'UNQUALIFIED':meta.source==='No reader'?'NO READER':
             key==='ethanol' && meta.status==='UNSUPPORTED' && meta.source==='DME / OBD candidates'?'REFUSED':meta.status;
-        const values = [key==='lambda'?(Units.name()==='AFR'?'Lambda (AFR)':'Lambda'):key==='lambdaCmd'?'Commanded '+Units.name():name, mixture&&meta.valid?Units.ratio(value):text, meta.source || '--', status, age, log];
+        const values = [key==='lambda'?(Units.name()==='AFR'?'Lambda (AFR)':'Lambda'):key==='lambdaCmd'?'Commanded '+Units.name():name, mixture?Units.ratio(value,key==='lambda'?data:null):text, meta.source || '--', status, age, log];
         const col = meta.status === 'VALID' ? C.green : meta.status === 'ESTIMATED' ? C.sky : meta.status === 'INVALID' || meta.status === 'STALE' ? C.amber : C.muted;
         values.forEach((str, j) => {
             if (j === 3) { Secondary.badge(cv, str, columns[j], yy + (h - 24) / 2, widths[j] - 5, col); return; }

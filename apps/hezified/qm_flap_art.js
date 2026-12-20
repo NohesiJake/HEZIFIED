@@ -30,16 +30,24 @@ const TIPS = [[249.16, 289.17, 168.88, 224.84, 26.24], [386.16, 288.28, 157.64, 
 });
 const PANEL = [21, 23, 27];
 const lum = (d, o) => d[o] * 0.3 + d[o + 1] * 0.59 + d[o + 2] * 0.11;
-/** Where (x, y) lies against tip t: rho (1 on the rim), px distance outside, the outward normal and the rim point. */
-function place(t, x, y) {
+// Cleaning only uses a narrow band outside each rim. The radial
+// distance is (rho - 1) times a radius between the two semi-axes.
+// Reject interior and far pixels before computing angles or normals.
+const INSIDE = {dist: 0}, OUTSIDE = {dist: 30};
+function place(t, x, y, other = false) {
     const X = x - t.ex, Y = y - t.ey, u = X * t.ca + Y * t.sa, v = -X * t.sa + Y * t.ca;
     const rho = Math.sqrt((u / t.a) * (u / t.a) + (v / t.b) * (v / t.b));
+    if (rho <= 1) return INSIDE;
+    if ((rho - 1) * Math.min(t.a, t.b) > (other ? 3 : 30)) return OUTSIDE;
     const th = Math.atan2(v, u), rr = 1 / Math.sqrt(Math.pow(Math.cos(th) / t.a, 2) + Math.pow(Math.sin(th) / t.b, 2));
+    const dist = (rho - 1) * rr;
+    if (other) return dist < 3 ? INSIDE : OUTSIDE;
+    if (dist <= 1.5) return INSIDE;
+    if (dist >= 30) return OUTSIDE;
     const phi = Math.atan2(v / t.b, u / t.a);
     let nu = Math.cos(phi) / t.a, nv = Math.sin(phi) / t.b;
     const nn = Math.sqrt(nu * nu + nv * nv); nu /= nn; nv /= nn;
-    const bu = t.a * Math.cos(phi), bv = t.b * Math.sin(phi);
-    return { rho, phi, dist: (rho - 1) * rr, nx: nu * t.ca - nv * t.sa, ny: nu * t.sa + nv * t.ca, bx: t.ex + bu * t.ca - bv * t.sa, by: t.ey + bu * t.sa + bv * t.ca };
+    return { phi, dist, ny: nu * t.sa + nv * t.ca };
 }
 let SRC = null;          // the base as drawn: where the far side of the glow is read
 const NB = 720;          // angle buckets round a tip
@@ -82,7 +90,7 @@ function clean(img, ox, oy) {
             for (let px = x0; px <= x1; px++) {
                 const X = px + ox, Y = py + oy, q = place(t, X, Y);
                 if (q.dist <= 1.5 || q.dist >= 30 || q.ny <= 0) continue;          // the lower half only
-                if (place(other, X, Y).dist < 3) continue;                        // the other tip's chrome
+                if (place(other, X, Y, true).dist < 3) continue;                        // the other tip's chrome
                 const o = (py * w + px) * 4, L = lum(d, o);
                 const ground = Math.max(0, Math.min(1, (q.ny - 0.4) / 0.2));
                 const edge = Math.min(1, (q.dist - 1.5) / 2);

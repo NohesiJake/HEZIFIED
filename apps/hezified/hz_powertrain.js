@@ -57,6 +57,15 @@ function decodedSource(key,candidate,measuredBaro) {
     if(!candidate)return null;
     const {did,obd}=candidate;
     switch(key){
+    case 'boost':
+    case 'boost2': {
+        // Existing dashboard fallback, not the paired boostActual column.
+        const reference=measuredBaro?' gauge':' / baro estimated';
+        if(did==='F470')return 'DME F470 sensor A'+reference+' / site ?';
+        if(did==='F487'||did==='F40B')return 'DME '+did+' manifold'+reference;
+        if(obd==='0B')return 'OBD 0B manifold'+reference;
+        break;
+    }
     case 'throttle':
         if(did==='F449'||obd==='49')return 'Engine pedal';
         if(did==='F411'||obd==='11')return 'Throttle plate sensor';
@@ -119,7 +128,7 @@ function value(id,d) {
 }
 function display(r,d,u) {
     let n=value(r.id,d),unit=r.unit,precision=r.digits;
-    if(unit==='ratio')return {text:Units.ratio(n),unit:Units.name()};
+    if(unit==='ratio')return {text:Units.ratio(n,r.id==='lambda'?d:null),unit:Units.name()};
     if(unit==='g/s' || unit==='L'){
         const key=unit==='L'?'volumeUnit':'flowUnit';
         n=Units.convert(n,key);

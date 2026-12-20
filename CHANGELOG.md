@@ -2,6 +2,11 @@
 
 ## 0.5.4-DEV06 local engineering preview
 
+- Prioritized selected log columns. Shared a fresh lambda sample with visible readouts, offered an explicit pre-recording pick and added a paused indication for saturated recordings.
+- Blocked throttle plate input from pull detection, automatic recording and lift confirmation. Identified the pedal provider in new logs and separated input histories.
+- Identified the dashboard pressure fallback in Sensors. Kept the barometer estimate and unverified sensor locations separate from qualified gauge comparisons.
+- Reduced first-use image processing for Live View and Exhaust. Added checks for popup stalls, parked HUD grants, factory withdrawal and display recovery.
+
 - Kept normalized and absolute pedal samples separate during recording. Applied per-field support checks to the existing fallback decoders.
 - Shared one mixture refresh across the dashboard and cluster during recording. Clarified gasoline-equivalent AFR, tentative reference labels, pressure references and unavailable readers.
 

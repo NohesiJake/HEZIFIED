@@ -53,3 +53,20 @@ for(let n=0;n<240;n++){
     assert.deepEqual(canvas.d,expected,'different RGBA sample on iteration '+n);
 }
 console.log('240 independent clipped polygon, alpha, clear and fractional rectangle comparisons passed.');
+
+// Integer panel colours don't need a background mask. Compare the
+// original per-channel formula including both cutoffs and source alpha.
+const {rekey}=require(path.resolve(process.argv[2]||'dist/hezified','source/javascript/qm_mglass'));
+const panel=[21,23,27],src=new Uint8Array(256*4);
+for(let i=0;i<256;i++)src.set([i,23+Math.floor(i/16),Math.abs(27-(i%39)),i],i*4);
+const untouched=src.slice();
+for(const rgb of [[0,0,0],[255,255,255],[16,27,41],[6,10,15],[255,0,131]]){
+    const expected=src.slice();
+    for(let i=0;i<src.length;i+=4){
+        const d=Math.max(...panel.map((v,j)=>Math.abs(src[i+j]-v)));
+        const k=d<=4 ? 1 : d>=26 ? 0 : 1-(d-4)/22;
+        for(let j=0;j<3;j++)expected[i+j]=Math.min(255,Math.max(0,Math.round(src[i+j]+(rgb[j]-panel[j])*k)));
+    }
+    assert.deepEqual(rekey(src,16,16,0,16,{rgb,x:0,y:0,w:16,h:16}),expected);
+    assert.deepEqual(src,untouched);
+}

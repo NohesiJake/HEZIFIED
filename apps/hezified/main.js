@@ -32,6 +32,7 @@ const Instruments = require('./hz_instruments');
 const Pro = require('./hz_pro');
 const Timers = require('./hz_timers');
 const Schedule = require('./hz_schedule');
+const { FAST_SAMPLE_MS, driverPedal } = require('./qm_coverage');
 const Powertrain = require('./hz_powertrain');
 const Pressure = require('./hz_pressure');
 const DmeChannels = require('./hz_dme_channels');
@@ -427,7 +428,7 @@ async function startApplication(ctx,debug) {
             ['de.bmw.powertrain.AcceleratorPedal', {
                 AngleAcceleratorPedal: (v) => {
                     const r = v && v.actualValueAngleAcceleratorPedal;
-                    if (typeof r !== 'number' || r < 0 || r > 0xfff) { if (telemetry.state('throttle').source === 'Accelerator pedal') telemetry.fail('throttle', 'INVALID'); return; }
+                    if (!Number.isInteger(r) || r < 0 || r > 0xfff) { if (telemetry.state('throttle').source === 'Accelerator pedal') telemetry.fail('throttle', 'INVALID'); return; }
                     pedalAt = Date.now();
                     put('throttle', Math.max(0, Math.min(100, ((((r & 0xff) << 4) | (r >> 8)) / 40))), 'Accelerator pedal', { ttl: 2000 });
                 },
@@ -471,7 +472,7 @@ async function startApplication(ctx,debug) {
                     logRaw('FES g [lat, long]', [v.displayLateralAcceleration, v.displayLongitudinalAcceleration]);
                     // in the car's pressure unit: 0.01 bar (or 1 kPa) a step, 0.1 psi a step on a car set to psi (issue #186)
                     const b = sc('boost', v.displayBoostPressure);
-                    put('boostFes', G.isNum(b) && carUnits.press === 'PSI' ? b * 10 / 14.5038 : b);
+                    put('boostFes', G.isNum(b) && carUnits.press === 'PSI' ? b * 10 / 14.5038 : b,'Sport display');
                 },
                 // the HMI's sport display: power / torque in % of the car's maximum
                 statusVehicleDynamicEngine: (v) => { put('powerPct', sc('sportPct', v.displaySportEnginePower)); put('torquePct', sc('sportPct', v.displaySportEngineTorque)); },
@@ -578,6 +579,10 @@ async function startApplication(ctx,debug) {
         const data = () => {
             if (channels && channels.refresh() && !dmeReady()) channels.reset();
             const v = telemetry.snapshot(live, false, Object.keys(MOVE).filter((k) => !trusted(k)));
+            // Never turn a missing reader, refusal or signal failure into a
+            // capacity message. Expiry still masks the number in every view.
+            v.mixturePaused=!!(logger && logger.rec && logger.rec.mixtureLimited &&
+                v.freshness.lambda.status==='STALE' && dmeReady());
             const src = settings.get('boostSource');
             const k = src === 'fes' ? 'boostFes' : src === 'dme' ? 'boostDme' : v.boostFes != null ? 'boostFes' : v.boostDme != null ? 'boostDme' : null;
             v.boost = k ? v[k] : null;
@@ -971,26 +976,39 @@ async function startApplication(ctx,debug) {
                 fast = Schedule.select(dashBase,dashSchedule);
                 pollFuel.dashRound = (pollFuel.dashRound || 0) + 1;
             }
-            // Widget demand is independent of recorder columns and the center
-            // page. Share the current round and never displace a selected read.
-            // During recording the center fuel display is also a consumer.
-            // One refresh serves both displays, never two reads per round.
-            const centerMixture=()=>dashSchedule && dashSchedule.recording && logger.rec &&
-                !showSet && PAGES[page]==='qm' && Date.now()-qmSeen<1500;
-            const widgetReady = () => monitorReady() && allowed('lambda') &&
-                (centerMixture() || (clusterOut && clusterOut.needsLambda && clusterOut.needsLambda()));
-            const widgetLambda = !sharing && !pulling && (logging || (!qmKeys && !liveKeys && !onFuelPage)) &&
-                widgetReady();
+            // One mixture acquisition serves a frozen CSV column, the visible
+            // center display and acknowledged external readouts. Recheck the
+            // consumer and the session before spending a supplemental slot.
+            const recording=logger && logger.rec;
+            const recordedLambda=!!recording && singles.includes('lambda');
+            const centerMixture=()=>recording && recording===logger.rec && !showSet &&
+                Schedule.centerMixture(PAGES[page],Date.now(),{
+                    qm:qmSeen, fuel:fuelSeen,
+                    live:liveSt.tab!=='port' || settings.get('portInjection')!=='fitted' ? liveSeen:null,
+                    sensors:onSensors && Sensors.visibleKeys(sensorState.page).some(k=>k==='lambda' || k==='lambdaCmd') ? sensorSeen:null,
+                    thermal:channelsOpen && channelView.needsLambda() ? channelSeen:null
+                });
+            const mixtureReady = () => monitorReady() && allowed('lambda') &&
+                ((recordedLambda && recording===logger.rec) || centerMixture() ||
+                    (clusterOut && clusterOut.needsLambda && clusterOut.needsLambda()));
+            const mixtureDemand = !sharing && !pulling && (logging || (!qmKeys && !liveKeys && !onFuelPage)) &&
+                mixtureReady();
             const reserveEgs = want('egs') && ((pollFuel.n || 0)+1)%4===0 &&
                 !(telemetry.fresh('gearbox') && G.isNum(live.gearbox) && trusted('gearbox'));
-            let widgetAdded=false;
-            if(widgetLambda && (fast || now<backgroundDue) && !(fast || []).includes('lambda') &&
-                Schedule.spare(fast || [], !!(dashSchedule && dashSchedule.recording)) > (reserveEgs && !(fast || []).includes('egs') ? 1 : 0)){
-                // Other replies may consume most of the freshness window.
-                // Check age at the spare slot, after the scheduled reads.
-                fast=(fast || []).concat('lambda');
-                widgetAdded=true;
+            const dashRecording=!!(dashSchedule && dashSchedule.recording);
+            const displayOnly=recording && !recordedLambda;
+            let extraLambda=false;
+            if(recording && (!displayOnly || !mixtureDemand))recording.mixtureLimited=false;
+            if(mixtureDemand && (fast || now<backgroundDue) && !(fast || []).includes('lambda')){
+                if(Schedule.spare(fast || [],dashRecording) > (reserveEgs && !(fast || []).includes('egs') ? 1 : 0)){
+                    fast=(fast || []).concat('lambda');
+                    extraLambda=true;
+                }else if(displayOnly)recording.mixtureLimited=true;
             }
+            // Use the same position for scheduled and supplementary recorded
+            // samples. Keep the bank reads together and never move display-only
+            // work ahead of a selected column.
+            if(dashRecording && recordedLambda)fast=Schedule.recordedOrder(fast,engineKeys.length);
             if (!logging && monitorDue && (fast || now < backgroundDue) && Schedule.spare(fast || []))
                 fast=(fast || []).concat('monitor');
             if (!fast) backgroundDue = now + 5000;
@@ -1003,12 +1021,22 @@ async function startApplication(ctx,debug) {
             try {
                 if (link.available) {
                     const keys = (fast || FUEL.filter(want).concat(engineKeys, needOil ? ['oil'] : [], want('egs') ? ['egs'] : [])).concat(misNow ? ['misfire'] : [], egsNow ? ['egs'] : []);
+                    // A reserved gearbox read cannot be delayed by the display.
+                    if(displayOnly && extraLambda && egsNow){
+                        keys.splice(keys.indexOf('lambda'),1);
+                        keys.push('lambda');
+                    }
                     for (const k of keys) {
                         if (!currentRound()) break;
-                        if (widgetAdded && k === 'lambda') {
+                        if (extraLambda && k==='lambda') {
+                            if(recording!==(logger && logger.rec) || !mixtureReady())continue;
+                            if(displayOnly && !Schedule.displayRoom(Date.now()-now)){
+                                recording.mixtureLimited=true;
+                                continue;
+                            }
                             const sample=telemetry.state('lambda');
-                            const minAge=dashSchedule && dashSchedule.recording ? 1500 : 1000;
-                            if (!widgetReady() || (sample.status==='VALID' && sample.ageMs<minAge)) continue;
+                            const minAge=recordedLambda ? FAST_SAMPLE_MS : displayOnly ? 1800 : 1000;
+                            if(sample.status==='VALID' && sample.ageMs<minAge)continue;
                         }
                         if ((fuelFail[k] || 0) >= 3 && Date.now() - (fuelTry[k] || 0) < 30000) continue;
                         fuelTry[k] = Date.now();
@@ -1038,7 +1066,8 @@ async function startApplication(ctx,debug) {
                         let v = k === 'ethanol' ? await readReportedEthanol(rd, dme.ethanol, ethanolConfirmed,attempt) : k === 'boost' ? await readBoost(currentRound) : k === 'boost2' ? await readBoost2(currentRound) : k === 'misfire' ? await readMisfire() : PAIR[k] ? await readPair(k, currentRound) : await rd.value(k, dme[k]);
                         if (!currentRound()) { ethanolConfirmed.clear(); break; }
                         if (k === 'oil' && Date.now() - oilCarT < 15000 && telemetry.fresh('oil') && telemetry.state('oil').source === 'Vehicle signal') continue;      // the car's own value came meanwhile
-                        const selected = Array.isArray(dme[k]) ? dme[k][rd.pick[k] || 0] : null;
+                        const selected = k==='boost2' ? boost2List[rd.pick.boost || 0] :
+                            Array.isArray(dme[k]) ? dme[k][rd.pick[k] || 0] : null;
                         if (k==='hpfp' && v!==null && selected && selected.did==='F459'){
                             v=baroEstimated()?null:v-selected.offset-baro/100;
                             if(v!==null && v<0)v=null;
@@ -1060,6 +1089,7 @@ async function startApplication(ctx,debug) {
                             continue;
                         }
                         fuelT[k] = Date.now(); fuelFail[k] = 0;
+                        if(k==='lambda' && recording)recording.mixtureLimited=false;
                         if (k === 'misfire') { logRaw('misfires', v); live.misfire = v; telemetry.update('misfire', v, source); lastCar = Date.now(); remember(['misfire']); }
                         else if (k==='boostCtl') {
                             for(const role of ['target','actual']){
@@ -1086,10 +1116,10 @@ async function startApplication(ctx,debug) {
             } catch (e) { log.warn('engine unit poll: ' + e); }
             fuelBusy = false;
             if (!isActive()) return;
-            fuelTimer = timers.later(pollFuel, sharing ? (fast ? 900 : 5000) : pulls && pulls.active() ? 20 : fast || widgetLambda || monitorDue ? Schedule.DASH_WAIT_MS : 5000);     // during a pull: as fast as the link goes (sharing: gently)
+            fuelTimer = timers.later(pollFuel, sharing ? (fast ? 900 : 5000) : pulls && pulls.active() ? 20 : fast || mixtureDemand || monitorDue ? Schedule.DASH_WAIT_MS : 5000);     // during a pull: as fast as the link goes (sharing: gently)
         }
         /** Page opened: don't wait for the slow timer. */
-        const kickFuel = () => { if (isActive() && !fuelBusy && Date.now() - fuelLast > 600) { timers.clear(fuelTimer); fuelTimer = timers.later(pollFuel, 0); } };
+        const kickFuel = () => { if (isActive() && !fuelBusy && Date.now() - fuelLast > Schedule.KICK_MS) { timers.clear(fuelTimer); fuelTimer = timers.later(pollFuel, 0); } };
         /** Why a fuel value is missing, for its tile. */
         function readFailure(k) {
             const candidates = dme[PAIR[k] ? PAIR[k][0] : k];
@@ -1213,10 +1243,11 @@ async function startApplication(ctx,debug) {
         /** Power in kW: { kw, calc } (calc = estimated from torque x rpm, no sport-display data). */
         let sportOk = Activity.sportGuard(), unreliablePower = false;
         function power(d) {
-            if (!unreliablePower && !sportOk(d, telemetry.clock())) {
+            const trustedSport=sportOk(d,telemetry.clock());
+            if (!unreliablePower && sportOk.latched()) {
                 unreliablePower = true; delete peak.power; log.warn('Sport power inconsistent, using estimate');
             }
-            const useSport = !unreliablePower && settings.get('powerSource') !== 'calc' && G.isNum(d.powerPct);
+            const useSport = trustedSport && !unreliablePower && settings.get('powerSource') !== 'calc' && G.isNum(d.powerPct);
             if (useSport) return { kw: d.powerPct / 100 * settings.get('maxPower'), calc: false };
             return { kw: G.isNum(d.powerCalc) ? d.powerCalc : null, calc: true };
         }
@@ -1311,7 +1342,8 @@ async function startApplication(ctx,debug) {
             if (!trial) kickFuel();
             const pk = trial ? {} : peak;
             ["boost", "torque"].forEach((k) => raise(pk, k, d[k]));
-            raise(pk, 'power', power(d).kw);
+            const output=power(d);
+            raise(pk, 'power', output.kw);
             const pu = Units.get('pressUnit',settings), bm = BOOST_MAX[settings.get('boostMax')] || BOOST_MAX['2.55'];
             const dashData = Object.assign({}, d, { boostTarget: Pressure.overlay(d) });
             try { QM.drawQm(cv, t, Object.assign({},dashData,{misfire:misShown(d.misfire,true).counts}), Object.assign({}, visualState(d,false,selected), {
@@ -1320,11 +1352,11 @@ async function startApplication(ctx,debug) {
                 pro:Pro.settings(settings,selected), gearText, peakBoost: settings.get('peaks') && G.isNum(d.boost) ? pk.boost : null, xd: xdriveSplit(d),
                 shiftCall: pulls && settings.get('pullCoach') !== false ? pulls.call() : null,
                 displayProfile: settings.get('displayProfile'), gaugeChoice: settings.get('dashGauge' + String(selected).replace(/^./, (c) => c.toUpperCase())), shiftIndicator: settings.get('shiftIndicator'),
-                peakPower: settings.get('peaks') && G.isNum(power(d).kw) ? PW(pk.power) : null, peakTorque: settings.get('peaks') && G.isNum(d.torque) ? TQ(pk.torque) : null,
+                peakPower: settings.get('peaks') && G.isNum(output.kw) ? PW(pk.power) : null, peakTorque: settings.get('peaks') && G.isNum(d.torque) ? TQ(pk.torque) : null,
                 powerMax: PW(settings.get('maxPower')), torqueMax: tqScale().max,
                 playLayout: selected,
-                oilWarn: settings.get('oilWarn'), coldLimit: coldZone(d.oil, engine.redline()), powerEstimated: power(d).calc,
-                torque: TQ(d.torque), torqueU: tqU(), power: PW(power(d).kw), powerU: pwU(),
+                oilWarn: settings.get('oilWarn'), coldLimit: coldZone(d.oil, engine.redline()), powerEstimated: output.calc,
+                torque: TQ(d.torque), torqueU: tqU(), power: PW(output.kw), powerU: pwU(),
                 full: !trial && settings.get('dashFull') !== false, left: side ? side.w : 0, dy: QMMotion.dy(),
             })); } catch(e) { debug.event('layoutFailed',e);throw e; }
         }
@@ -1945,9 +1977,9 @@ async function startApplication(ctx,debug) {
                 shown('iat') && { label: Measurements.chargeAir(d)?'Charge air above outside':'Intake air above outside', status: d.freshness.iat.status === 'SIMULATED' ? 'SIMULATED' : undefined, value: dT(iatRise), unit: tU(), decimals: 0, history: hist.iatRise.map(dT),
                     zones: [{ from: dT(25), to: dT(40), color: 'warn' }, { from: dT(40), to: 999, color: 'crit' }],
                     sub: G.isNum(iatRise) ? mm(hist.iatRise, dT, 0, 'heat soak') : 'needs IAT + outside temperature' },
-                (isActive() || G.isNum(d.lambda) || hist.lambda.some(G.isNum)) && { label: Units.name(), status: d.freshness.lambda.status, value: Units.mix(d.lambda), text: Units.ratio(d.lambda),
+                (isActive() || G.isNum(d.lambda) || hist.lambda.some(G.isNum)) && { label: Units.name(), status: d.freshness.lambda.status, value: Units.mix(d.lambda), text: Units.ratio(d.lambda,d),
                     unit: '', decimals: 2, history: hist.lambda.map(Units.mix),
-                    sub: G.isNum(d.lambda) ? (Units.name()==='AFR'?'Gas equiv. 14.7 / ':'')+mm(hist.lambda, Units.mix, 2) : fuelWhy('lambda') },
+                    sub: G.isNum(d.lambda) ? (Units.name()==='AFR'?'Gas equiv. 14.7 / ':'')+mm(hist.lambda, Units.mix, 2) : d.mixturePaused ? 'Paused while logging' : fuelWhy('lambda') },
                 shown('timing') && { label: 'Ignition Timing (BTDC)', status: d.freshness.timing.status, value: val('timing'), unit: '°', decimals: 1, history: hist.timing,
                     sub: G.isNum(val('timing')) ? mm(hist.timing, (x) => x, 1) : fuelWhy('timing') },
                 shown('boostCtl') && { draw: (c, th, x, y, w, h) => pairTile(c, th, x, y, w, h, {
@@ -2248,18 +2280,18 @@ async function startApplication(ctx,debug) {
                 // boost from the engine unit is read fast only while the widget or the HUD shows (popups alone don't)
                 if (fast) { engineSeen = Date.now(); kickFuel(); }   // also keeps the gearbox (EGS) read going
                 const d = data(), pu = Units.get('pressUnit',settings), bm = BOOST_MAX[settings.get('boostMax')] || BOOST_MAX['2.55'];
-                const gr = gearText(d);
+                const gr = gearText(d), pedal=driverPedal(d), output=power(d);
                 return Object.assign({}, visualState(d,true), ClusterDiag.selector(d,gr), {
                     proFor:name=>Pro.settings(settings,name),
                     lpfp:d.lpfp,hpfp:d.hpfp,timing:d.timing,
-                    power:PW(power(d).kw),powerEstimated:power(d).calc,powerU:pwU(),powerMax:PW(settings.get('maxPower')),
+                    power:PW(output.kw),powerEstimated:output.calc,powerU:pwU(),powerMax:PW(settings.get('maxPower')),
                     proTorque:TQ(d.torque),torqueU:tqU(),torqueMax:tqScale().max,
                     accentFor:name=>Instruments.presentation(settings,name).appearanceAccent,
                     rpm: d.rpm, boostTarget: P(Pressure.overlay(d)), coldLimit: coldZone(d.oil, engine.redline()), stopped: !isActive() || stopAllOn, displayProfile: settings.get('displayProfile'), shiftIndicator: settings.get('shiftIndicator'), ethanol: d.ethanol, freshness: d.freshness, speed: V(d.speed), vUnit: Units.unit('speedUnit',settings), boost: P(d.boost), peak: settings.get('peaks') && G.isNum(d.boost) ? P((peak).boost) : null,
                     ghost: pulls && settings.get('pullGhost') !== false ? (function () { const g = pulls.ghost(); return g ? { delta: g.delta, boost: P(g.boost) } : null; })() : null,
                     // the report pops up once you're off the throttle (not mid-run when the gearbox shifts into the next gear)
-                    report: pulls && pulls.report() && !pulls.active() && !(G.isNum(d.throttle) && d.throttle > 40) ? Object.assign({}, pulls.report(), { peakP: P(pulls.report().peak), pUnit: pU(), tUnit: tU(), iatDelta: G.isNum(pulls.report().iatRise) ? (tU() === '°F' ? pulls.report().iatRise * 1.8 : pulls.report().iatRise) : null }) : null, boostMax: pu === 'psi' ? bm[1] : pu === 'kpa' ? bm[2] : bm[0], pUnit: pU(),
-                    oil: d.oil, coolant: d.coolant, egs:d.egs, gearbox: G.isNum(d.gearbox) ? d.gearbox : d.egs, T, tUnit: tU(), iat: d.iat, throttle: d.throttle, lambda: d.lambda, brake: d.brakeOn === true,
+                    report: pulls && pulls.report() && !pulls.active() && pedal!==null && pedal<=40 ? Object.assign({}, pulls.report(), { peakP: P(pulls.report().peak), pUnit: pU(), tUnit: tU(), iatDelta: G.isNum(pulls.report().iatRise) ? (tU() === '°F' ? pulls.report().iatRise * 1.8 : pulls.report().iatRise) : null }) : null, boostMax: pu === 'psi' ? bm[1] : pu === 'kpa' ? bm[2] : bm[0], pUnit: pU(),
+                    oil: d.oil, coolant: d.coolant, egs:d.egs, gearbox: G.isNum(d.gearbox) ? d.gearbox : d.egs, T, tUnit: tU(), iat: d.iat, throttle: d.throttle, lambda: d.lambda, mixturePaused:d.mixturePaused, brake: d.brakeOn === true,
                     shiftCall: pulls && settings.get('pullCoach') !== false ? pulls.call() : null,
                     red: engine.redline(), ambient: d.ambient, torque: d.torque, driveName: require('./auto').modeName(driveNow), playLayout: settings.get('playLayout'),
                 });
@@ -2322,7 +2354,7 @@ async function startApplication(ctx,debug) {
                 fesSub = null; driveNow = null;
                 if (clusterOut) clusterOut.suspend();
                 if (logger.rec) logger.stop();
-                logger.hist.length = 0; logger.lastRow = 0;     // no numbers or trace from before the pause
+                logger.hist.length = 0; logger.lastRow = 0; logger.graphPedal=null;     // no numbers or trace from before the pause
                 if (lights && (lights.running || lights.finding)) lights.stop();
                 if (cabin) cabin.hold('inactive',true);
                 for (const group of [live, peak, first, moved, bad, fuelT, fuelFail, fuelTry]) {

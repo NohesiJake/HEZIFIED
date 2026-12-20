@@ -95,7 +95,8 @@ async function failedSetup() {
 }
 
 function sport() {
-    const d = {speed:0,throttle:4.9,torque:-39.9,powerPct:15};
+    const d = {speed:0,throttle:4.9,torque:-39.9,powerPct:15,
+        freshness:{throttle:{status:'VALID',source:'Accelerator pedal',ageMs:0}}};
     const guard = Activity.sportGuard();
     for (const t of [0,1000,2000,2999]) assert(guard(d,t));
     assert(!guard(d,3000));

@@ -230,6 +230,22 @@ function openOf(src, w, h) {
  * behind it: the glass colour everywhere the drawing is background-dark, and the line pattern too where that is open
  * background, so the picture sits on the panel with no box and no lines run through the drawing. */
 function rekey(src, w, h, y, dh, r, x, dw) {
+    // Solid panels have the same RGB inside and outside the drawing.
+    // Their backdrop and glassAt() are identical, so the flood mask would
+    // multiply zero. Preserve every source pixel, including its alpha.
+    if (!r.pts && r.rgb && r.rgb.length === 3 && r.rgb.every(v=>Number.isInteger(v) && v>=0 && v<=255)) {
+        const out = new Uint8Array(src);
+        const dr = r.rgb[0] - BG[0], dg = r.rgb[1] - BG[1], db = r.rgb[2] - BG[2];
+        for (let i = 0; i < out.length; i += 4) {
+            const d = Math.max(Math.abs(src[i] - BG[0]), Math.abs(src[i + 1] - BG[1]), Math.abs(src[i + 2] - BG[2]));
+            if (d >= 26) continue;
+            const k = d <= 4 ? 1 : 1 - (d - 4) / 22;
+            out[i] = Math.max(0, Math.min(255, Math.round(src[i] + dr * k)));
+            out[i + 1] = Math.max(0, Math.min(255, Math.round(src[i + 1] + dg * k)));
+            out[i + 2] = Math.max(0, Math.min(255, Math.round(src[i + 2] + db * k)));
+        }
+        return out;
+    }
     const out = new Uint8Array(src.length);
     const pat = backdrop(w, h, x == null ? r.x : x, y, dw == null ? r.w : dw, dh, r), open = openOf(src, w, h);
     for (let row = 0; row < h; row++) {

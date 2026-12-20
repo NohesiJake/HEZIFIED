@@ -1,4 +1,5 @@
 'use strict';
+const {inputLabel}=require('./hz_measurements');
 const Units=require('./hz_units');
 
 // Presentation only. A marker is a percentage of a drawing scale, never a control threshold.
@@ -23,7 +24,7 @@ const presets={
     Turbo:['boost','boostTarget','iat','throttle']
 };
 const labels={oil:'OIL',gearbox:'GEARBOX',coolant:'COOLANT',iat:'INTAKE',boost:'BOOST',boostTarget:'TARGET',
-    lambda:'LAMBDA',ethanol:'ETHANOL',throttle:'THROTTLE',hpfp:'HPFP',lpfp:'LPFP'};
+    lambda:'LAMBDA',ethanol:'ETHANOL',throttle:'INPUT',hpfp:'HPFP',lpfp:'LPFP'};
 const pressure=['boost','boostTarget','lpfp','hpfp'];
 const thermal=['oil','gearbox','coolant','iat'];
 const suffix=id=>id[0].toUpperCase()+id.slice(1);
@@ -84,8 +85,8 @@ function reading(s,q,i){
     const trip=mark?Number(mark)/100:null;
     const shared=s.items && s.items[key];
     const text=shared && mode==='auto' ? shared.text :
-        key==='lambda'?Units.ratio(n):n===null?'--':numeric(display(n),digits);
-    return {key,maximum,label:shared?shared.label:key==='lambda'?Units.compactMixture():labels[key],text,unit,level,trip,
+        key==='lambda'?Units.ratio(n,s):n===null?'--':numeric(display(n),digits);
+    return {key,maximum,label:shared?shared.label:key==='lambda'?Units.compactMixture():key==='throttle'?inputLabel(s):labels[key],text,unit,level,trip,
         limit:trip===null?'Off':Units.fixed(display(hi*trip),digits)+unit,
         hot:shared?shared.hot:n!==null&&hot,marked:level!==null&&trip!==null&&level>=trip-1e-10};
 }

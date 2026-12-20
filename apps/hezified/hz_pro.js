@@ -1,4 +1,5 @@
 'use strict';
+const {inputLabel}=require('./hz_measurements');
 const Units=require('./hz_units');
 const {thermalMax}=require('./hz_telemetry');
 
@@ -103,11 +104,11 @@ function reading(s, c, key) {
     case 'peak': return item('PEAK BOOST',v,unit,v,c.boost,dec);
     case 'lambda': {
         const mixture=item(Units.compactMixture(),Units.mix(v),'',v,1.6,2);
-        if(!s.items || !s.items.lambda)mixture.text=Units.ratio(v);
+        if(!s.items || !s.items.lambda)mixture.text=Units.ratio(v,s);
         return mixture;
     }
     case 'ethanol': return item('ETHANOL',v,'%',v,100,0);
-    case 'throttle': return item('THROTTLE',v,'%',v,100,0);
+    case 'throttle': return item(inputLabel(s),v,'%',v,100,0);
     case 'lpfp': return item('LPFP',pressure(v),unit,v,10,unit==='bar'?1:0);
     case 'hpfp': return item('HPFP',pressure(v),unit,v,400,0);
     case 'oil': return thermal('OIL TEMP',thermalMax.oil,s.oilWarn||120);

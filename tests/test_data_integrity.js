@@ -19,7 +19,7 @@ function fixture(values) {
         loadTarget: 150, loadActual: 150, gearMode: 'M',
     }, values);
     data.freshness = Object.keys(Q.INDEX).reduce((m, key) => {
-        m[key] = { status: data[key] == null ? 'UNAVAILABLE' : 'VALID', ageMs: 0, source: 'fixture' };
+        m[key] = { status: data[key] == null ? 'UNAVAILABLE' : 'VALID', ageMs: 0, source: key==='throttle'?'Accelerator pedal':'fixture' };
         return m;
     }, {});
     // Matched, synthetic comparison site for the positive-control analyses.

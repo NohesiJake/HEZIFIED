@@ -169,7 +169,8 @@ function testMigration(dir) {
 }
 
 function testSport() {
-    const idle={speed:0,throttle:0,torque:0,powerPct:15};
+    const values={speed:0,throttle:0,torque:0,powerPct:15};
+    const idle={...values,freshness:{throttle:{status:'VALID',source:'Accelerator pedal',ageMs:0}}};
     const guard=Activity.sportGuard();
     for(const t of [0,500,1500,2500,2999])assert(guard(idle,t));
     assert(!guard(idle,3000),'15 percent sustained for three seconds must latch the fallback');
@@ -187,15 +188,15 @@ function testSport() {
     }
     let now=0;
     const freshness=new Freshness(()=>now), check=Activity.sportGuard();
-    for(const [k,v] of Object.entries(idle))freshness.update(k,v);
-    const sample=()=>freshness.snapshot(idle,false);
+    for(const [k,v] of Object.entries(values))freshness.update(k,v,k==='throttle'?'Accelerator pedal':'Vehicle signal');
+    const sample=()=>freshness.snapshot(values,false);
     for(now=0;now<=5000;now+=500) {
         const d=sample();
         if(now>=2000)assert.equal(d.freshness.powerPct.status,'STALE');
         assert(check(d,now),'expired samples cannot sustain the three-second window');
     }
     for(now=6000;now<=9000;now+=500) {
-        for(const [k,v] of Object.entries(idle))freshness.update(k,v);
+        for(const [k,v] of Object.entries(values))freshness.update(k,v,k==='throttle'?'Accelerator pedal':'Vehicle signal');
         assert.strictEqual(check(sample(),now),now<9000);
     }
     console.log('Sport power boundary, sustained samples, stale values, missing data, timing gaps and recovery passed');

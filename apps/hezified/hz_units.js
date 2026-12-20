@@ -60,7 +60,9 @@ function mix(v){return mixture(v);}
 function compactMixture(){return name()==='AFR'?'AFR EQ':'LAMBDA';}
 function name(){return get('mixtureUnit')==='lambda'?'LAMBDA':'AFR';}
 function fixed(v,n=2){return finite(v)?(Math.round((v+Math.sign(v)*Number.EPSILON*Math.max(1,Math.abs(v)))*Math.pow(10,n))/Math.pow(10,n)).toFixed(n):'--';}
-function ratio(v){return fixed(mix(v));}
+// A recording pause is presentation only. Never let it become a
+// number in history, calculations, warnings or the CSV.
+function ratio(v,state){return v==null && state && state.mixturePaused===true?'PAUSED':fixed(mix(v));}
 function pressure(v,dec){return fixed(convert(v,'pressUnit'),dec===undefined?(get('pressUnit')==='bar'?2:1):dec)+' '+unit('pressUnit');}
 function temperature(c,st){
     return finite(c)?fixed(convert(c,'tempUnit',st),0)+' '+unit('tempUnit',st):'--';

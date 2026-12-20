@@ -106,8 +106,10 @@ function extraGauge(d, o) {
     const status = freshness && freshness.status;
     const unavailable = ['STALE', 'UNSUPPORTED', 'INVALID'].includes(String(status || '').toUpperCase()) ? String(status).toUpperCase() : 'NO DATA';
     const shared=o.items && o.items[choice];
+    if(choice==='lambda' && d.mixturePaused && !isNum(raw))
+        return {name,value:'PAUSED',warn:false,available:false};
     if(shared)return {name,value:shared.valid?shared.text+' '+shared.unit:unavailable,warn:shared.hot,available:shared.valid};
-    const numericText = choice==='lambda'?Units.ratio(raw):held('extra.' + choice, value, decimals, warn);
+    const numericText = choice==='lambda'?Units.ratio(raw,d):held('extra.' + choice, value, decimals, name+'|'+warn);
     return { name, value: isNum(value) ? numericText + ' ' + (unit || '') : unavailable, warn, available: isNum(value) };
 }
 function headerInfo(cv, W, y, d, o) {
@@ -774,8 +776,8 @@ function widgetFooter(cv, s, x, W, H) {
     thermalCells(cv, s, x, H - 96, w, W >= 780 ? 35 : 29);
     cv.fillRect(x, H - 47, w, 1, P.line);
     const lean = isNum(s.lambda) && s.lambda > 1.05 && isNum(s.boost) && s.boost > (s.pUnit === 'psi' ? 7.25 : String(s.pUnit).toLowerCase() === 'kpa' ? 50 : .5);
-    fit(cv, Units.compactMixture()+' '+Units.ratio(s.lambda), x, H - 16, 14, w * .30, lean ? P.red : P.dim, font);
-    fit(cv, 'THR ' + held('throttle', s.throttle) + (isNum(s.throttle) ? '%' : ''), W / 2, H - 16, 14, w * .24, P.dim, { font: 'bold', align: 'center' });
+    fit(cv, Units.compactMixture()+' '+Units.ratio(s.lambda,s), x, H - 16, 14, w * .30, lean ? P.red : P.dim, font);
+    fit(cv, Measurements.inputLabel(s)+' ' + held('throttle', s.throttle, 0, Measurements.inputLabel(s)) + (isNum(s.throttle) ? '%' : ''), W / 2, H - 16, 14, w * .24, P.dim, { font: 'bold', align: 'center' });
     if (s.brake) text(cv, 'BRAKE', W - x, H - 16, 14, P.red, { font: 'bold', align: 'right' });
     else if (s.ghost && isNum(s.ghost.delta)) fit(cv, 'GHOST ' + fmt(s.ghost.delta, 2) + 's', W - x, H - 16, 14, w * .31, s.ghost.delta <= 0 ? P.green : P.amber, { font: 'bold', align: 'right' });
     else if (!isNum(s.rpm) || !isNum(s.speed) || !isNum(s.boost)) label(cv, 'NO DATA', W - x, H - 16, 'right');
@@ -815,7 +817,7 @@ function drawWidget(cv, s) {
         widgetGear(cv, s, x + (split - x) * .795, large ? 183 : 202, (split - x) * .27, wide ? 110 : 96);
         cv.fillRect(x+(split-x)*.63,96,2,147,P.line);
         if (large) {
-            label(cv, Measurements.inputLabel(s)+' INPUT', x + 14, bottom - 38);
+            label(cv, Measurements.inputLabel(s), x + 14, bottom - 38);
             meter(cv, x + 14, bottom - 29, split - x - 37, 8, s.throttle, 100, P.blue);
         }
         widgetRpm(cv, s, right, 79, W - pad - right, 23, true);
@@ -848,7 +850,7 @@ function drawWidget(cv, s) {
         shiftLights(cv, x, 154, W * .22,s);
         boostBox(cv, s, x, 200, W * .35, bottom - 203);
         const tx = W * .44;
-        label(cv, Measurements.inputLabel(s)+' INPUT', tx, 287);
+        label(cv, Measurements.inputLabel(s), tx, 287);
         meter(cv, tx, 300, W - pad - tx, 5, s.throttle, 100, P.blue);
     } else {
         if(layout==='drag'){
@@ -933,7 +935,7 @@ function drawPanel7(cv, s, part) {
             label(cv, 'SPEED', cx, layout === 'stealth' ? 199 : 153, 'center');
             widgetSpeed(cv, s, cx, 311, inner, layout === 'stealth' ? 162 : 136);
         }
-        pedal(cv, pad, H - 120, inner, Measurements.inputLabel(s), s.throttle, 100, held('throttle', s.throttle) + (isNum(s.throttle) ? '%' : ''), P.blue);
+        pedal(cv, pad, H - 120, inner, Measurements.inputLabel(s), s.throttle, 100, held('throttle', s.throttle, 0, Measurements.inputLabel(s)) + (isNum(s.throttle) ? '%' : ''), P.blue);
     } else if (part === 'centre') {
         if (isNum(s.coldLimit)) text(cv, 'COLD LIMIT ' + fmt(s.coldLimit), cx, 58, 15, P.amber, { font: 'bold', align: 'center' });
         if (layout === 'apex') {
@@ -976,7 +978,7 @@ function drawPanel7(cv, s, part) {
         }
         label(cv, Units.compactMixture(), pad, H - 54);
         const lambdaColor = isNum(s.lambda) && s.lambda > 1.05 && isNum(s.boost) && s.boost > (s.pUnit === 'psi' ? 7.25 : String(s.pUnit).toLowerCase() === 'kpa' ? 50 : .5) ? P.red : P.text;
-        text(cv, Units.ratio(s.lambda), W - pad, H - 54, 30, lambdaColor, { font: 'num', align: 'right' });
+        text(cv, Units.ratio(s.lambda,s), W - pad, H - 54, 30, lambdaColor, { font: 'num', align: 'right' });
     } else {
         if (layout === 'apex'||layout==='twin') {
             const cy = 183, r = 120;
@@ -1059,6 +1061,7 @@ function drawHud(cv, state, opts, flash) {
         // Keep the driver's HUD visibility setting and reserved lower band intact.
         const design=s.studioFor?s.studioFor(layout):s.studio;
         if(opts.boost&&design&&design.dashGauge==='lambda'){
+            if(s.hudFields)s.hudFields.add('lambda');
             const item=Studio.reading(s,design,0);
             hLabel(item.label,W*.831,halo?75:87);
             fit(cv,item.text,W*.831,halo?95:107,25,W*.272,item.marked?P.amber:P.ice,{font:'num',align:'center'});

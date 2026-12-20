@@ -7,7 +7,7 @@ const state={status:'VALID',ageMs:0};
 const sample={...d,oilPressure:4.75,knock:1,knockRetard:-1.5,misfire:[0,0,0,2,0,0],freshness:{...d.freshness,
     oilPressure:state,knock:state,knockRetard:state,misfire:state}};
 assert.equal(layouts.length,12);
-for(const [source,label] of [['Throttle plate sensor','PLATE'],['Accelerator pedal','PEDAL'],['Engine pedal','PEDAL']]){
+for(const [source,label] of [['Throttle plate sensor','PLATE'],['Accelerator pedal','PEDAL'],['Engine pedal','ABS PED']]){
     const view=T.snapshot({...sample,boost:1,boostTarget:1.25,freshness:{...sample.freshness,boost:state,boostTarget:state,
         throttle:{...state,source},iat:{...state,source:'Charge air cooler'}}},o);
     assert.equal(view.items.throttle.label,label);
@@ -71,6 +71,11 @@ for(const metric of [false,true]){
         const expired=run(stale,{graph:null,peakBoost:null,torque:null,power:null,peakTorque:null,peakPower:null}).labels;
         assert(!expired.some(t=>/SET|CLR|-1\.5|6500|42\.3|68\.9|4\.75|3002|12\.05/.test(t)),face);
         assert(expired.filter(t=>t.includes('--')).length>=12,face);
+        const paused=run({...sample,lambda:null,mixturePaused:true,
+            freshness:{...sample.freshness,lambda:{status:'STALE',ageMs:3001}}},{gaugeChoice:'lambda'}).labels;
+        assert(paused.some(t=>t.includes('PAUSED')),face+' / '+id+' missing recording pause');
+        assert(!paused.includes(items.lambda.text),'held an expired mixture');
+        assert(run(sample).labels.includes(items.lambda.text),'no automatic recovery');
         const missing=run(unreliable).labels;
         assert(missing.filter(t=>t.includes('--')).length>=3,face);
         const hot=run({...sample,gearbox:115,misfire:[500]},{gearboxWarn:115});

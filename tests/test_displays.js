@@ -543,6 +543,10 @@ function testPanelTraffic(){
         h.step();h.cr.target('panel','shown','us');h.step();h.step();
         assert.equal(h.cr.layers.size,3);
         const first=h.cr.bytes;
+        // This reference frame depicts the normalized accelerator pedal.
+        h.data.freshness=Object.fromEntries(Object.keys(h.data).map(k=>[k,{
+            status:'VALID',ageMs:0,source:k==='throttle'?'Accelerator pedal':'fixture'
+        }]));
         const digest=require('crypto').createHash('sha256');
         for(let i=0;i<50;i++){
             Object.assign(h.data,{speed:50+i,rpm:2000+75*i,boost:5+i/3,throttle:10+i});
@@ -550,10 +554,10 @@ function testPanelTraffic(){
             for(const layer of h.cr.wire.layers.values())digest.update(layer.image);
         }
         // SHA-256 over the native client's reconstructed RGBA layers after
-        // every tick, with the gasoline-equivalent AFR EQ label.
+        // every tick, with AFR EQ and the verified PEDAL label.
         const reference=layout==='twinpro'?
-            '83550956dc68bec2767e8567e3bfe4721fd3443bad25d130349c5c4fe9a43b68':
-            '6b026d37b9552765ea6745301576f88fd042b7a9a11ce9db32b3b70f4857218e';
+            '9ab075c8f0acf39a57fa5c143ff4199f62047541c08255494ee8dbf5a38357a7':
+            '6f8e604c9cdaf3834030d3b76d7a0fcafce960f3121e48ebee59f863490b35d2';
         assert.equal(digest.digest('hex'),reference);
         assert.equal(first,3*(480*540*4+19));
         const rate=(h.cr.bytes-first)/5;
@@ -652,12 +656,57 @@ function testPanelRecovery(){
         assert.equal(h.app.diagnostics().allocations,h.app.diagnostics().releases,'every layer allocated must be released');
     } finally {process.hrtime=real;}
 }
+function testHudMixture() {
+    for(const targets of ['map:1088x480 hud:353x203','widget:2240x896 popup:2240x896 hud:353x203']){
+        const h=harness({hud:'on',hudBoost:true},targets);
+        try {
+            h.data.playLayout='vector';
+            h.data.studio={dashGauge:'lambda'};
+            h.data.lambda=null;
+            h.acknowledge(false);
+            h.step();
+            const layer=()=>[...h.cr.layers].find(([,o])=>o.target==='hud');
+            const ref=layer()[0];
+            h.cr.target('hud','parked','none');h.step(5000);
+            assert(!h.app.needsLambda() && !claims.includes(true));
+            h.cr.target('hud','shown','us');h.step();
+            assert(!h.app.needsLambda(),'target without layer');
+            h.cr.event({ev:'layer',ref,state:'shown'});h.acknowledge(true);h.step();
+            assert(h.app.needsLambda(),'visible empty HUD mixture needs a fresh value');
+            const frames=h.cr.frames.length;
+            h.data.lambda=.98;h.step();
+            assert(h.cr.frames.length>frames,'HUD refresh');
+            h.data.playLayout='halo';h.step();assert(h.app.needsLambda());
+            h.cr.target('hud','parked','none');h.step(32000);
+            assert(!h.app.needsLambda() && !claims.at(-1));
+            assert.equal(layer()[0],ref,'parked offer must not churn');
+            h.cr.target('hud','shown','us');h.step();
+            assert(h.app.needsLambda() && claims.at(-1));
+            h.prefs.hudBoost=false;h.step();assert(!h.app.needsLambda());
+            h.prefs.hudBoost=true;h.data.studio.dashGauge='rpm';h.step();assert(!h.app.needsLambda());
+            h.data.studio.dashGauge='lambda';h.step();assert(h.app.needsLambda());
+            h.data.playLayout='twinpro';h.step();assert(!h.app.needsLambda());
+            h.data.playLayout='halo';h.step();assert(h.app.needsLambda());
+            h.cr.target('hud','suspended','factory');h.step();
+            assert(!h.app.needsLambda() && !claims.at(-1));
+            assert(!layer(),'withdraw under factory priority');
+            h.step(65000);assert(!layer());
+            h.cr.target('hud');h.step();assert(layer() && !h.app.needsLambda());
+            h.cr.target('hud','shown','us');h.step();assert(h.app.needsLambda());
+            h.prefs.hud='test';h.step();assert(!h.app.needsLambda());
+            h.prefs.hud='off';h.step();assert(!h.app.needsLambda());
+        } finally { h.stop(); }
+        assert.equal(h.app.diagnostics().allocations,h.app.diagnostics().releases);
+    }
+}
 function testPopupToMenu() {
     const h=harness({clusterWidget:'on',clusterMode:'always',clusterSize:'compact',clusterDesign:'hez_twinpro',hud:'on'});
     try {
         h.step();
         const layer=name=>[...h.cr.layers].find(([,o])=>o.target===name);
-        const ref=layer('popup')[0];
+        const ref=layer('popup')[0], parked=layer('hud')[0];
+        h.cr.target('hud','parked','none');h.step();
+        assert(!claims.includes(true));
         h.cr.event({ev:'layer',ref,state:'stalled'});
         assert(!layer('popup') && !h.app.needsLambda());
         assert.equal(h.app.diagnostics().phase,'failed');
@@ -669,6 +718,21 @@ function testPopupToMenu() {
         assert.notEqual(d.hudPhase,'shown');
         assert(h.app.needsLambda());
         h.step(16000);
+        assert.equal(layer('hud')[0],parked);
+        assert(!claims.includes(true));
+        // A renderer grant can arrive without a settings change. A factory
+        // interruption must release only the target it actually owns.
+        h.cr.target('hud','shown','us');h.step();
+        assert.equal(h.app.diagnostics().hudPhase,'shown');
+        assert(claims.at(-1));
+        h.cr.target('hud','suspended','factory');h.step();
+        assert(!layer('hud') && !claims.at(-1) && h.app.needsLambda());
+        h.cr.target('widget','suspended','factory');h.step();
+        assert(!h.app.needsLambda());
+        h.cr.target('hud');h.cr.target('widget');h.step();
+        assert(!claims.at(-1) && !h.app.needsLambda());
+        h.cr.target('widget','shown','us');h.cr.target('hud','shown','us');h.step();
+        assert(h.app.needsLambda() && claims.at(-1));
         assert(!layer('popup'));
         assert.equal(h.app.diagnostics().layerRetries,0,'inactive popup consumed a retry');
         h.cr.target('popup','suspended','factory');
@@ -685,7 +749,7 @@ function testRecoveryBounds() {
     const real=process.hrtime;
     try {
         process.hrtime=()=>[Math.floor(time/1000),(time%1000)*1000000];
-        testPanelTraffic();testRestoreOpacity();testPopupToMenu();
+        testPanelTraffic();testRestoreOpacity();testPopupToMenu();testHudMixture();
         const late=harness({hud:'on'});
         try {
             silent=true;late.step();late.step(45000);assert(late.cr.closed);
@@ -1097,6 +1161,44 @@ function testSurfaceExtremes() {
     }
     console.log(n+' additional cluster/HUD numeric boundary and absence frames passed');
 }
+function testMixtureBounds(){
+    const units=load('hz_units'),theme=load('qm_theme7');
+    const fx={t:0,rush:0,psst:false};
+    let frames=0;
+    function verify(name,w,h,paint,reading){
+        const cv=new Canvas(w,h), native=cv.text, boxes=[];
+        cv.text=function(str,x,y,size,color,opts={}){
+            const width=cv.textWidth(String(str),size,opts);
+            const left=x-(opts.align==='right'?width:opts.align==='center'?width/2:0);
+            boxes.push({text:String(str),left,right:left+width,top:y-.8*size,y});
+            return native.apply(this,arguments);
+        };
+        Hold.reset();paint(cv);frames++;
+        const value=boxes.find(q=>q.text===reading);
+        assert(value && value.left>=0 && value.right<=w,name+' clipped '+reading);
+        for(const b of boxes){
+            if(!b.text || b===value || b.top>=value.y || b.y<=value.top)continue;
+            assert(value.left>=b.right || value.right<=b.left,name+' overlaps '+b.text);
+        }
+    }
+    for(const unit of ['afr','lambda']){
+        units.bind({get:k=>k==='mixtureUnit'?unit:null});
+        for(const lambda of [null,1.6]){
+            const s={...sample,lambda,mixturePaused:lambda===null,brake:true};
+            const reading=lambda===null?'PAUSED':units.ratio(lambda);
+            for(const design of ['classic','race','digital']){
+                for(const w of [600,780,840,1140]){
+                    verify(design+w,w,w===600?470:480,
+                        cv=>cluster.drawWidget(cv,{...s,design},fx),reading);
+                }
+            }
+            const g=theme.MODERN.lambda;
+            verify('modern',g.w,g.h,cv=>theme.drawMLambda(cv,s),reading);
+        }
+    }
+    units.bind(null);
+    console.log(frames+' legacy mixture positions passed clip and overlap checks');
+}
 function testVisuals() {
     const hud = { shift: true, boost: true, temps: true, logo: true, logoSize: 15 };
     const fx = { rush: 0, psst: false, t: 0 };
@@ -1106,7 +1208,7 @@ function testVisuals() {
             picture('id8-' + playLayout + '-' + w, w, h, (cv) => cluster.drawWidget(cv, s, fx), ['123', '4', 'BOOST', 'AFR', 'SPOT ON']);
             picture('id8-no-data-' + playLayout + '-' + w, w, h, (cv) => cluster.drawWidget(cv, { playLayout, design: 'hezified', pUnit: 'psi' }, fx), ['--', 'NO DATA']);
         }
-        picture('id7-' + playLayout + '-left', 480, 540, (cv) => HZ.drawPanel7(cv, s, 'left'), ['123', 'THROTTLE']);
+        picture('id7-' + playLayout + '-left', 480, 540, (cv) => HZ.drawPanel7(cv, s, 'left'), ['123', 'INPUT']);
         picture('id7-' + playLayout + '-centre', 480, 540, (cv) => HZ.drawPanel7(cv, s, 'centre'), ['5800', 'AFR', 'SPOT ON']);
         picture('id7-' + playLayout + '-right', 480, 540, (cv) => HZ.drawPanel7(cv, s, 'right'), ['BOOST', 'OIL', 'GEARBOX']);
         picture('hud-' + playLayout, 352, 203, (cv) => cluster.drawHud(cv, s, hud, false), ['123', 'BOOST', 'OIL', 'SPOT ON', 'HEZIFIED']);
@@ -1115,6 +1217,19 @@ function testVisuals() {
         picture('hud-warning-' + playLayout, 352, 203, (cv) => cluster.drawHud(cv, danger, hud, false), ['123', '7300'], ['SPOT ON']);
         picture('id8-warning-' + playLayout, 600, 470, (cv) => cluster.drawWidget(cv, danger, fx), ['123', '7300'], ['SPOT ON']);
     }
+    const paused={...sample,lambda:null,mixturePaused:true};
+    for(const playLayout of ['vector','halo']){
+        const s={...paused,playLayout,studio:{dashGauge:'lambda'},hudFields:new Set()};
+        picture('paused-hud-'+playLayout,352,203,cv=>cluster.drawHud(cv,s,hud,false),['PAUSED']);
+        assert(s.hudFields.has('lambda'));
+        picture('paused-widget-'+playLayout,600,470,cv=>cluster.drawWidget(cv,s,fx),['PAUSED']);
+    }
+    for(const [source,label] of [['Accelerator pedal','PEDAL'],['Engine pedal','ABS PED'],['Throttle plate sensor','PLATE']]){
+        const s={...paused,freshness:{throttle:{source}}};
+        picture('input-'+label.replace(' ','-'),480,540,cv=>HZ.drawPanel7(cv,s,'left'),[label]);
+    }
+    picture('paused-panel',480,540,cv=>HZ.drawPanel7(cv,paused,'centre'),['PAUSED']);
+    picture('paused-widget',600,470,cv=>cluster.drawWidget(cv,paused,fx),['PAUSED']);
     picture('partial-report', 600, 470, (cv) => cluster.drawPopup(cv, { kind: 'pull', r: report() }), ['INSUFFICIENT DATA', 'CHECK DATA COVERAGE', 'SPOT ON'], ['CLEAN PULL']);
 }
 // The endurance worker has its own clock, module cache and mock wire. The
@@ -1124,7 +1239,7 @@ if(!worker.isMainThread && worker.workerData && worker.workerData.offlineRecover
     module.exports={harness,active:()=>activeCallbacks.filter(t=>t.active).length};
 } else try {
     testID8FirstPixels(); testPanelRecovery();
-    testRendererGuard(); testMissingRenderer(); testProtocol0911(); testDeliveryEvidence(); testRecoveryBounds(); testSupport(); testObservedTransitions(); testSubscriptionEvidence(); testLifecycle(); testDefault(); testDisabled(); testOwnershipAndRecovery(); testPopupsAndSurfaces(); testDashboards(); testVisuals(); testSurfaceExtremes();
+    testRendererGuard(); testMissingRenderer(); testProtocol0911(); testDeliveryEvidence(); testRecoveryBounds(); testSupport(); testObservedTransitions(); testSubscriptionEvidence(); testLifecycle(); testDefault(); testDisabled(); testOwnershipAndRecovery(); testPopupsAndSurfaces(); testDashboards(); testVisuals(); testSurfaceExtremes(); testMixtureBounds();
     console.log('Cluster delivery, ownership, restart, popup priorities and extended display bounds checks passed');
 } finally {
     Date.now = original.now;
