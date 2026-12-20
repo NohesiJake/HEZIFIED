@@ -294,21 +294,21 @@ function drawFaults(cv, t, G, F, lay, state) {
         cv.fillRect(tx + Math.max(0, f * tw - 90), ty, Math.min(90, f * tw, tw - Math.max(0, f * tw - 90)), 5, U.blue);
         if (F.phase === 'scanning') cv.text(sec + ' s · a full scan takes about 10 s', lx + 26, top + 226, 14, DIM);
     } else if (S) {
-        const color = n ? U.red : replied ? U.green : U.amber;
+        const color = n ? U.red : U.amber;
         const value = n || replied ? String(n) : '—';
         const displaySize = UI.fit(cv, value, 78, lw - 142, { font: 'bold' }, 32);
         cv.text(value, lx + 26, top + 132, displaySize, color, { font: 'bold' });
-        cv.text(n === 1 ? 'FAULT' : 'FAULTS', lx + lw - 24, top + 132, 19, color, { font: 'bold', align: 'right' });
-        cv.text(S.ecus.length + (S.ecus.length === 1 ? ' unit answered' : ' units answered') + ' · ' + replied + ' readable · ' + ago(S.at), lx + 26, top + 159, 14, U.dim);
+        cv.text(n === 1 ? 'CODE FOUND' : 'CODES FOUND', lx + lw - 24, top + 132, 19, color, { font: 'bold', align: 'right' });
+        cv.text(S.ecus.length + (S.ecus.length === 1 ? ' unit answered' : ' units answered') + ' · ' + refused + ' refused · ' + ago(S.at), lx + 26, top + 159, 14, U.dim);
         // what kind: active now, stored, OBD (engine) codes
         if (n) {
             let act = 0, sto = 0;
             S.ecus.forEach((e) => e.dtcs.forEach((d) => { if (statusInfo(d.status).label === 'ACTIVE') act++; else sto++; }));
-            const obd = (S.pcodes || []).length, parts = [[act, 'ACTIVE', U.red], [sto, 'STORED', U.amber], [obd, 'OBD', U.blue]];
+            const obd = (S.pcodes || []).length, parts = [[act, 'ACTIVE', U.red], [sto, 'STORED', U.amber], [obd || '--', 'OBD', U.blue]];
             const mw = (lw - 64) / 3;
             parts.forEach((part, i) => UI.metric(cv, lx + 22 + i * (mw + 10), top + 174, mw, 55, part[1], part[0], '', part[2]));
         } else {
-            cv.text(replied ? (refused ? refused + ' control units refused/unsupported' : 'No codes reported by readable units') : 'Scan data unavailable', lx + 26, top + 203, 17, color);
+            cv.text(replied ? (refused ? refused + ' control units refused/unsupported' : 'Only received results are shown') : 'Scan data unavailable', lx + 26, top + 203, 17, color);
         }
     } else cv.text('Not scanned yet', lx + 26, top + 140, 26, DIM, { font: 'bold' });
     const paused = !!(F.paused && F.paused());
@@ -320,6 +320,11 @@ function drawFaults(cv, t, G, F, lay, state) {
     button(cv, lx + 26, bot - 80, bw, 58, armed ? 'TAP AGAIN TO CLEAR' : 'CLEAR ALL', armed ? RED : '#1e2126', armed ? '#ffffff' : n && !paused && !blocked ? CREAM : '#4a4e55', F.busy || paused || blocked || !n ? null : () => F.clearAll(), 'flt.clear');
     if (blocked && n && !paused && !F.busy) {
         cv.text(blocked, lx + 26, top + 248, 15, ORANGE);
+    } else if (S && !F.busy && F.phase!=='error' && !(S.pcodes||[]).length &&
+        (!F.msg||F.msg==='No faults stored')) {
+        // The unchanged scanner stores no distinction between a successful
+        // zero-code OBD reply and a timeout. Never infer complete coverage.
+        cv.text('Engine OBD coverage unconfirmed',lx+26,top+248,15,ORANGE);
     } else if (F.msg) {
         const lines = [], words = F.msg.split(' ');
         let cur = '';
@@ -342,12 +347,11 @@ function drawFaults(cv, t, G, F, lay, state) {
     if (!rows.length) {
         if (S) {
             const cx = rx + rw / 2, cy = top + (bot - top) / 2 - 24;
-            const color = replied ? U.green : U.amber;
+            const color = U.amber;
             cv.circle(cx, cy, 44, U.inset);
-            if (replied) cv.polyline([[cx - 22, cy + 2], [cx - 6, cy + 18], [cx + 24, cy - 16]], 7, color);
-            else cv.text('—', cx, cy + 14, 42, color, { align: 'center', font: 'bold' });
-            cv.text(replied ? 'NO FAULTS REPORTED' : 'NO READABLE SCAN DATA', cx, cy + 82, 25, color, { align: 'center', font: 'bold', spacing: 0.2 });
-            cv.text(replied + ' readable units · ' + refused + ' refused · ' + ago(S.at), cx, cy + 112, 16, U.dim, { align: 'center' });
+            cv.text('i',cx,cy+13,40,color,{align:'center',font:'bold'});
+            cv.text(replied ? 'NO CODES IN RECEIVED DATA' : 'NO READABLE SCAN DATA', cx, cy + 82, 25, color, { align: 'center', font: 'bold', spacing: 0.2 });
+            cv.text('Silent or refused units are unknown  /  Engine OBD coverage unconfirmed', cx, cy + 112, 16, U.dim, { align: 'center' });
             return;
         }
         infoTiles(cv, rx, top, rw, bot - top, 'EVERY CONTROL UNIT', [

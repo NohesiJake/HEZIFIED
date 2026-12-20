@@ -19,7 +19,7 @@ All 215 publisher labels and 25 hardware or transmission capabilities remain in 
 
 - The original setting keys, old choice values and option order remain readable. The 41 gauge and trace menus only offer eligible choices. New and reset settings use EGS oil or qualified actual pressure in the 13 affected defaults. A saved retired slot asks for a new choice. Pick one explicitly. No old signal is relabeled as a different sensor.
 - Loading a group, profile or rollback preserves held IDs. An active recording freezes its available subset. A selection containing only retired or unsupported IDs cannot start a manual or automatic recording. Deselecting the last pick leaves an explicit empty selection. The optional **+ LAMBDA** button never edits an active recording.
-- Historical CSV headers and the report parser's 41-field allowlist retain their original meanings. No recording is rewritten. Keep any [pedal identity note](DEV06-POWERTRAIN.md#pedal-and-throttle-plate) beside its CSV. New pull histories preserve old array offsets, leave the retired load pair empty and separate reported-gear bests from historical bests.
+- Historical CSV headers and the 41 accepted measurement fields keep their original meanings. For a pedal column without verifiable identity the reviewed report adds `pedal_source=UNKNOWN`. The original CSV is never rewritten. Keep any [pedal identity note](DEV06-POWERTRAIN.md#pedal-and-throttle-plate) beside its CSV. New pull histories preserve old array offsets, leave the retired load pair empty and separate reported-gear bests from historical bests.
 
 ## Retired outputs and shared dependencies
 

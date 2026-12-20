@@ -2,15 +2,15 @@
 
 ## Pedal and throttle plate
 
-The normalized vehicle signal, the engine's absolute position and the throttle plate are separate observations. Compact readouts say PEDAL, ABS PED or PLATE. INPUT means no identified provider. No rest offset or full-travel scaling is inferred. Only fresh driver pedal input qualifies for a pull, an automatic recording or lift confirmation. A valid lift still allows the normal recording tail. Missing, expired, plate-only or changed input ends automatic capture. The historical sport-power guard accepted only normalized travel. That display and its acquisition have since been retired.
+The normalized vehicle signal, the engine's absolute position and the throttle plate are separate observations. Compact readouts say PEDAL, ABS PED or PLATE. INPUT means no identified provider. No rest offset or full-travel scaling is inferred. Only fresh driver pedal input qualifies for a pull, an automatic recording or lift confirmation. A valid lift still allows the normal recording tail. A timing gap on an otherwise valid, unchanged pedal provider may keep the file open for less than two seconds from acquisition. Expired samples stay blank and cannot renew the trigger, qualify a guard or sustain a pull. Disabled auto, malformed data, lost identity, plate-only input or a different provider ends automatic capture immediately. The historical sport-power guard accepted only normalized travel. That display and its acquisition have since been retired.
 
 The first eligible provider pins `pedal_pct` for one recording. A provider change leaves that column blank until the original source returns. The throttle plate has its own `throttle_plate_pct` column. A manual recording continues if either reading is lost. Saved selections, marks, historical CSVs and both column layouts are preserved.
 
-With quality enabled, a filled sample identifies `pedalSource=VEHICLE_NORMALIZED` or `pedalSource=ENGINE_ABSOLUTE` inside `sample_quality`. With quality off, keep the matching `.csv.pedal.txt` file beside the CSV. The existing manual USB export copies both. A source note that cannot be saved causes the pedal column to stay blank. Conflicting destination metadata stops export. A detached original-column CSV, a filtered support attachment or an old recording alone cannot establish the pedal provider.
+With quality enabled, a filled sample identifies `pedalSource=VEHICLE_NORMALIZED` or `pedalSource=ENGINE_ABSOLUTE` inside `sample_quality`. With quality off, keep the matching `.csv.pedal.txt` file beside the CSV. The existing manual USB export copies both. A source note that cannot be saved causes the pedal column to stay blank. A conflicting USB pair is skipped without replacement and the remaining files continue. A reviewed support export adds only the allowlisted provider or UNKNOWN. Keep the original alongside its note.
 
 ## Scope
 
-The unchanged inventories contain 215 publisher-specific entries across configurations. They are a lower bound. After the [channel cleanup](DEV06-CHANNELS.md), 27 labels have a related native candidate and 188 do not. Eight measurements occur in both comparison sets, leaving 19 distinct candidates. All readings includes 21 native measurements, adding engine boost actual and throttle plate percent. No channel was verified against a vehicle or an external publisher in this pass.
+The unchanged inventories contain 215 publisher-specific entries across configurations. They are a lower bound. After the [channel cleanup](DEV06-CHANNELS.md), 27 labels have a related native candidate and 188 do not. Eight measurements occur in both comparison sets, leaving 19 distinct candidates. HEZIFIED readings includes 21 native measurements, adding engine boost actual and throttle plate percent. No channel was verified against a vehicle or an external publisher in this pass.
 
 | Reference group | Entries | Candidate labels | Still open |
 | --- | ---: | ---: | ---: |
@@ -28,17 +28,16 @@ The source registry describes quantities already available from existing subscri
 
 ## Using the catalog
 
-Open **Thermals → Powertrain channels**. Choose **MHD**, **bootmod3** or **All readings**. HEZIFIED remembers the tab within the session. The choice filters the display without changing your tune, connecting to another app or editing your log.
+Open **Live → Channels**. Choose **MHD** or **BM3** and browse by family or function. Each list remembers its own position during the session. **HEZIFIED readings** opens the independent native monitor. The choice filters the display without changing your tune, connecting to another app or editing your log.
 
 | Tab | What you can browse | Live measurement candidates |
 | --- | --- | ---: |
 | MHD | Standard, MHD+, PI+ and ReFlex | 16 |
 | bootmod3 | Standard, RAM and Flex & maps | 11 |
-| REV2 | 15 hardware capabilities | 0 |
-| ReFlex+ | 6 hardware capabilities | 0 |
-| 8HP | 4 transmission capabilities | 0 |
 
-**Live** shows up to six gauges per page and counts fresh readings among observed channels. The source is printed below each fresh value. Use the category button to narrow the list. With no observed readings the platform opens its reference list first. Choose **Live** to monitor for data. Unfiltered Live can discover previously unseen observation channels. Once observed, these refresh only on their visible page or under a separate logger or Sensors request. Log picks and category filters do not start discovery. Reference names retain their original units. Gauges use your display units. **Related only** flags uncertain matches such as tank volume, charge temperature, mass flow and transmission oil. **Vehicle only** indicates a fresh HEZIFIED measurement for comparison. It does not confirm a direct feed from a vendor. Throttle plate position is available only as a percentage.
+Engineering records retain 15 REV2, six ReFlex+ and four 8HP capabilities separately. None has a verified binding.
+
+**Live** shows up to six gauges per page and counts fresh readings among observed channels. The source is printed below each fresh value. Use the category button to narrow the list. Both platforms always open the reference list. Choose **Related** to compare observed native readings. Unfiltered Live can discover previously unseen observation channels. Once observed, these refresh only on their visible page or under a separate logger or Sensors request. Log picks and category filters do not start discovery. Reference names retain their original units. Gauges use your display units. **Related only** flags uncertain matches such as tank volume, charge temperature, mass flow and transmission oil. **Vehicle only** indicates a fresh HEZIFIED measurement for comparison. It does not confirm a direct feed from a vendor. Throttle plate position is available only as a percentage.
 
 While stationary in a vehicle session, tap a fresh gauge to toggle it in the shared Datalogger selection. **Log picks** shows selected readings for the current tab. Recording locks the selection. A shared reading such as RPM has one log column across both platforms. Unmapped labels and hardware references are read-only. An MHD flex fuel tune with a bootmod3 sensor still needs a verified ethanol source.
 
@@ -83,6 +82,6 @@ For applicable 8HP configurations, clutch state by clutch, solenoid current by c
 
 ## Offline checks
 
-Run `node tests/test_platform_pages.js dist/hezified preview/tests/test_platform_pages` after building the preview. This walks all 215 reference labels and 25 capability rows, checks candidate sets, verifies tap bounds and rejects delayed or locked selection changes. The PNGs use simulated data. The head-unit fixture also navigates the platform tabs and checks session retention on return from Thermals.
+Run `node tests/test_platform_pages.js dist/hezified preview/tests/test_platform_pages` after building the preview. This walks all 215 reference labels and checks the 25 internal capability records, checks candidate sets, verifies tap bounds and rejects delayed or locked selection changes. The PNGs use simulated data. The head-unit fixture also navigates the platform tabs and checks session retention on return from Thermals.
 
 After `python3 kit/tools/build.py --preview-only hezified`, run `node tests/test_powertrain.js`, `node tests/test_field_readouts.js`, `node tests/test_paused_actions.js` and `python3 tools/validate.py`. These passed offline. The powertrain fixture covers 128 scheduling combinations, four mixed configurations, all 21 active CSV columns, freshness, display, unsupported and stale states, zeroes, restart, mixed-source rejection and held preferences. The channel policy regression also checks all 41 historical CSV fields, 41 gauge and trace choices, and held-only selections. The head-unit replay checks gauge navigation, the logger target list, pressure pair selection and continued AFR recovery. These tests do not qualify a vehicle or release.
