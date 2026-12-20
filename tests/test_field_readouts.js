@@ -134,8 +134,9 @@ async function replay() {
     let sensorDraws=0;
     const draw=sensors.draw;
     sensors.draw=function(cv,t,g,d,...rest){sensorDraws++;snapshot=d;return draw(cv,t,g,d,...rest);};
+    let recorder;
     const drawLog=log.drawLogger;
-    log.drawLogger=function(cv,t,L,g,layout){units=layout.units;return drawLog(cv,t,L,g,layout);};
+    log.drawLogger=function(cv,t,L,g,layout){recorder=L;units=layout.units;return drawLog(cv,t,L,g,layout);};
     const app = headUnit(stage,{dataDir:dir,fresh:true,image(){},sets:{demo:'off',playLayout:'twinpro',
         tempUnit:'f',pressUnit:'psi',speedUnit:'mph',torqueUnit:'lbft',powerUnit:'hp',portInjection:'none'}});
     let panic;
@@ -280,7 +281,24 @@ async function replay() {
         const run=await thermal(8000);
         assert(run.reads>0 && run.blanks===0,'widget on page '+page+' '+JSON.stringify(run));
     }
+    // The center fuel strip and widget share a single refresh. Keep the
+    // same frozen selection during both halves of the recording.
     visibleWidget=false;
+    await app.ctx.display.onTab(5);
+    await app.loopFn();
+    recorder.start(false);
+    assert.deepEqual(recorder.rec.ch,['boostActual','boostTarget']);
+    await app.ctx.display.onTab(0);
+    await thermal(3000);
+    const center=await thermal(12000);
+    visibleWidget=true;
+    const both=await thermal(12000);
+    assert(!center.blanks && !both.blanks && center.reads>0);
+    assert(Math.abs(center.reads-both.reads)<=1 && both.reads<=9,'duplicate mixture refresh');
+    assert.deepEqual(recorder.rec.ch,['boostActual','boostTarget']);
+    recorder.stop();
+    visibleWidget=false;
+    await app.ctx.display.onTab(8);
     app.settings.set('logChannels',savedChannels);
     const next=async()=>app.display.pageTargets.find(t=>t.key==='sensors.next').run();
     await next();
@@ -293,7 +311,7 @@ async function replay() {
     }
     assert.equal(snapshot.ethanol,40);
     assert.equal(snapshot.freshness.ethanol.source,'Engine-reported (DME)');
-    assert.equal(snapshot.freshness.portDuty.status,'UNSUPPORTED');
+    assert.equal(snapshot.freshness.portDuty.status,'UNAVAILABLE');
     ethanol=null;
     for(let i=0;i<10;i++){await round();await app.loopFn();}
     assert.equal(snapshot.ethanol,null);

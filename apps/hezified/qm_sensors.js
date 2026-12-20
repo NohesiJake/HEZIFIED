@@ -7,8 +7,8 @@ const Powertrain=require('./hz_powertrain');
 const rows = [
     ['rpm', 'Engine RPM', 'rpm'], ['speed', 'Vehicle speed', 'speed'], ['gear', 'Reported gear', ''],
     ['throttle', 'Throttle Position', '%'], ['torque', 'Engine torque', 'Nm'], ['powerCalc', 'Calculated power', 'kW', 'power'],
-    ['powerPct', 'Sport-display power', '%'], ['boost', 'Boost', 'pressure'], ['boostTarget', 'Boost Target', 'pressure'],
-    ['boostActual', 'Boost actual', 'pressure'], ['lambda', 'Lambda', ''], ['lpfp', 'LPFP', 'pressure'],
+    ['powerPct', 'Sport-display power', '%'], ['boost', 'Boost', 'pressure'], ['boostTarget', 'Target pressure (gauge)', 'pressure'],
+    ['boostActual', 'Actual pressure (gauge)', 'pressure'], ['lambda', 'Lambda', ''], ['lpfp', 'LPFP', 'pressure'],
     ['hpfp', 'HPFP Actual', 'pressure'], ['ethanol', 'Ethanol Content', '%'], ['timing', 'Ignition Timing', '°'],
     ['loadTarget', 'Air charge requested', '%'], ['loadActual', 'Air charge actual', '%'], ['oil', 'Engine oil temperature', 'temp'],
     ['coolant', 'Coolant temperature', 'temp'], ['iat', 'Intake Air Temp (IAT)', 'temp'], ['gearbox', 'Transmission Temperature', 'temp'],
@@ -101,8 +101,8 @@ function draw(cv, t, G, data, st, layout, o) {
         const channel = logKey || Powertrain.diagnosticId(key,meta.source);
         const log = Array.isArray(o.channels) && o.channels.includes(channel) ? 'Selected' : Array.isArray(o.loggingChannels) && o.loggingChannels.includes(channel) ? 'Not selected' : '--';
         const name=channel==='pedal'?'Accelerator pedal':channel==='chargeAir'?'Charge air temperature':title;
-        const status=meta.status!=='UNSUPPORTED'?meta.status:Dme.fields.includes(key)?'UNQUALIFIED':
-            meta.source==='No reader'?'NO READER':key==='ethanol' && meta.source==='DME / OBD candidates'?'REFUSED':meta.status;
+        const status=meta.source==='Qualification disabled'?'UNQUALIFIED':meta.source==='No reader'?'NO READER':
+            key==='ethanol' && meta.status==='UNSUPPORTED' && meta.source==='DME / OBD candidates'?'REFUSED':meta.status;
         const values = [key==='lambda'?(Units.name()==='AFR'?'Lambda (AFR)':'Lambda'):key==='lambdaCmd'?'Commanded '+Units.name():name, mixture&&meta.valid?Units.ratio(value):text, meta.source || '--', status, age, log];
         const col = meta.status === 'VALID' ? C.green : meta.status === 'ESTIMATED' ? C.sky : meta.status === 'INVALID' || meta.status === 'STALE' ? C.amber : C.muted;
         values.forEach((str, j) => {

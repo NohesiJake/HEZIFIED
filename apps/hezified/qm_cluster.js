@@ -325,7 +325,7 @@ function drawDigitalW(cv, s, fx) {
     const cw = (W - 60) / 4;
     cells.forEach(([n, v, w2], i) => tempCell(cv, s, 30 + cw * i + cw / 2, H - 72, n, v, w2, 'center'));
     const lc = !isNum(lam) ? '#8c9097' : lam < 0.95 ? GOLD : lam > 1.05 ? '#ff5a4e' : '#3ddc84';
-    cv.text(Units.name(), 30 + cw * 3.5, H - 72, 14, '#bdb9b0', { font: 'bold', spacing: 0.3, align: 'center' });
+    cv.text(Units.compactMixture(), 30 + cw * 3.5, H - 72, 14, '#bdb9b0', { font: 'bold', spacing: 0.3, align: 'center' });
     cv.text(Hold.txt('cluster.legacy.'+Units.name(), Units.ratio(lam), undefined, lc), 30 + cw * 3.5, H - 32, 34, lc, { font: 'num', align: 'center' });
 }
 /** Race: shift lights right across the top, the gear huge in the middle, boost and rpm left, temperatures right. */
@@ -418,7 +418,7 @@ function drawWide(cv, s, fx) {
     cv.fillRect(30, 318, W - 60, 2, '#26292f');
     if (s.widgetFields) s.widgetFields.add('lambda');
     const lam = s.lambda, lc = !isNum(lam) ? CREAM : lam < 0.95 ? GOLD : lam > 1.05 ? '#ff5a4e' : '#3ddc84';
-    [['OIL', s.oil, 120, true], ['COOLANT', s.coolant, 110, true], ['GEARBOX', s.gearbox, 115, true], ['INTAKE AIR', s.iat, 60, true], [Units.name(), lam, null, false]].forEach(([n, v, warn, temp], i) => {
+    [['OIL', s.oil, 120, true], ['COOLANT', s.coolant, 110, true], ['GEARBOX', s.gearbox, 115, true], ['INTAKE AIR', s.iat, 60, true], [Units.compactMixture(), lam, null, false]].forEach(([n, v, warn, temp], i) => {
         const x = 28 + i * ((W - 56) / 5);
         cv.text(n === 'INTAKE AIR' ? 'INTAKE' : n, x, 348, 14, '#bdb9b0', { font: 'bold', spacing: 0.25 });
         if (!temp) { cv.text(Hold.txt('cluster.legacy.'+Units.name(), Units.ratio(v), undefined, lc), x, 398, 44, lc, { font: 'num' }); return; }
@@ -443,7 +443,7 @@ function bottomRow(cv, s, W, H) {
     if (s.brake) seg(cv, x1 + 8, y, 18, 14, RED);
     if (s.widgetFields) s.widgetFields.add('lambda');
     const lam = s.lambda, lc = !isNum(lam) ? '#8c9097' : lam < 0.95 ? GOLD : lam > 1.05 ? '#ff5a4e' : '#3ddc84';
-    cv.text(Units.name(), W - 156, y + 13, 14, '#bdb9b0', { font: 'bold', spacing: 0.3 });
+    cv.text(Units.compactMixture(), W - 156, y + 13, 14, '#bdb9b0', { font: 'bold', spacing: 0.3 });
     cv.text(Hold.txt('cluster.legacy.'+Units.name(), Units.ratio(lam), undefined, lc), W - 30, y + 16, 26, lc, { align: 'right', font: 'num' });
 }
 const GRADE_COL = { A: '#3ddc84', B: GOLD, C: ORANGE, D: '#ff5a4e', F: RED };
@@ -476,7 +476,7 @@ function drawPullReport(cv, r) {
     // the numbers
     const rows = [
         ['PEAK BOOST', isNum(r.peakP) ? r.peakP.toFixed(1) + ' ' + (r.pUnit || 'psi') : '--', CREAM],
-        [Units.name(), isNum(r.lamMin) ? Units.ratio(r.lamMin) + (isNum(r.lamMax) && r.lamMax - r.lamMin > 0.02 ? '–' + Units.ratio(r.lamMax) : '') : '--', isNum(r.lamMax) && r.lamMax > 0.92 ? '#ff5a4e' : CREAM],
+        [Units.compactMixture(), isNum(r.lamMin) ? Units.ratio(r.lamMin) + (isNum(r.lamMax) && r.lamMax - r.lamMin > 0.02 ? '–' + Units.ratio(r.lamMax) : '') : '--', isNum(r.lamMax) && r.lamMax > 0.92 ? '#ff5a4e' : CREAM],
         ['IAT RISE', isNum(r.iatRise) ? (r.iatRise >= 0 ? '+' : '') + Math.round(rise) + ' ' + tempUnit : '--', isNum(r.iatRise) && r.iatRise > 15 ? ORANGE : CREAM],
         ['BOOST HOLD', isNum(r.fade) ? Math.round((1 - r.fade) * 100) + ' %' : '--', isNum(r.fade) && r.fade > 0.2 ? ORANGE : CREAM],
     ];
@@ -490,7 +490,7 @@ function drawPullReport(cv, r) {
     // Reformat the two numeric flags from the original samples at display
     // time. Never reinterpret the rounded note text or change the score.
     const flag = note => {
-        if (/^LEAN /.test(note) && isNum(r.lamMax)) return 'LEAN '+Units.name()+' '+Units.ratio(r.lamMax);
+        if (/^LEAN /.test(note) && isNum(r.lamMax)) return 'LEAN '+Units.compactMixture()+' '+Units.ratio(r.lamMax);
         if (/^IAT /.test(note) && isNum(rise)) return 'IAT +'+Math.round(rise)+' '+tempUnit;
         return note;
     };

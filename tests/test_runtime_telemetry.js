@@ -47,7 +47,11 @@ const cfg = require('../apps/hezified/app.json').config.dme;
     f.update('lpfp', 4.2); assert.equal(f.snapshot(sample).lpfp, 4.2);
     f.fail('ethanol', 'UNSUPPORTED'); assert.equal(f.snapshot(sample).ethanol, null);
     assert.deepStrictEqual(f.snapshot(sample, true), f.snapshot(sample, false), 'legacy switch cannot generate data');
-    assert.equal(f.snapshot(sample).freshness.oilPressure.status, 'UNSUPPORTED');
+    for(const k of ['oilPressure','knock','knockRetard','batteryVoltage','portDuty','cylinderCorrections']){
+        const meta=f.snapshot(sample).freshness[k];
+        assert.equal(meta.status,'UNAVAILABLE');
+        assert.equal(meta.source,['oilPressure','knock','knockRetard'].includes(k)?'Qualification disabled':'No reader');
+    }
     now = 0; assert.equal(f.snapshot(sample).freshness.lpfp.status, 'STALE');
     const confirmed = new Set(); assert.equal(ethanolValue(0, 'UDS', confirmed), null); assert.equal(ethanolValue(55, 'UDS', confirmed), 55);
     assert.equal(ethanolValue(0, 'UDS', confirmed), 0); assert.equal(ethanolValue(0, 'OBD', confirmed), null); assert.equal(ethanolValue(101, 'OBD', confirmed), null);

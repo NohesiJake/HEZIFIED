@@ -95,10 +95,11 @@ class Logger {
         const key=Powertrain.byId.get(k).key;
         const v=Powertrain.value(k,d);
         if(Quality.readingStatus(key,v,d.freshness)!=='fresh')return null;
-        // A fallback may be observed live, but cannot silently replace a
-        // pressure provider in a frozen CSV column.
-        if(this.rec && this.rec.ch.includes(k) && (k==='boostActual'||k==='boostTarget')){
-            const provider=d.freshness[key].pressure.provider;
+        // Qualify the first fresh sample independently for each frozen
+        // column. Absolute pedal D and normalized vehicle input differ.
+        if(this.rec && this.rec.ch.includes(k) && (k==='pedal'||k==='boostActual'||k==='boostTarget')){
+            const meta=d.freshness[key];
+            const provider=k==='pedal'?meta.source:meta.pressure.provider;
             if(!this.rec.providers[k])this.rec.providers[k]=provider;
             if(this.rec.providers[k]!==provider)return null;
         }

@@ -85,7 +85,7 @@ function reading(s,q,i){
     const shared=s.items && s.items[key];
     const text=shared && mode==='auto' ? shared.text :
         key==='lambda'?Units.ratio(n):n===null?'--':numeric(display(n),digits);
-    return {key,maximum,label:shared?shared.label:key==='lambda'?Units.name():labels[key],text,unit,level,trip,
+    return {key,maximum,label:shared?shared.label:key==='lambda'?Units.compactMixture():labels[key],text,unit,level,trip,
         limit:trip===null?'Off':Units.fixed(display(hi*trip),digits)+unit,
         hot:shared?shared.hot:n!==null&&hot,marked:level!==null&&trip!==null&&level>=trip-1e-10};
 }

@@ -1,5 +1,7 @@
 # HEZIFIED DEV06 local engineering
 
+The follow-up to 23f6689 pins pedal sources, validates multi-field fallback support and shares the dashboard mixture refresh. See [follow-up checks](docs/DEV06.md#follow-up-to-23f6689).
+
 Continue offline on `local/054-dev06-integration` from the preserved platform pages at `36014fa`. Keep the original DEV06 at `2ad8e93a` and the platform branch frozen. See [integration checks and limits](docs/DEV06.md#platform-integration). [Platform pages](docs/DEV06-POWERTRAIN.md) are under Thermals → Powertrain channels. The channel lists and log selection have simulator coverage. Direct vendor feeds and hardware measurements remain unverified. The original DEV06 candidate is unchanged.
 
 The [support menu and optional relay](docs/DEV06-SUPPORT.md) include GitHub QR drafts, private report review, local saving and receipt history. Keep the relay disabled until deployment and verification. Offline tests use simulated providers.

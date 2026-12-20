@@ -36,6 +36,19 @@ async function check(key,c){
         assert(rd.raws[rd.key(c)].ok);
         exact++;
     }
+    if(['70','77','87'].includes(id)){
+        const mask=id==='70' && key!=='boostTarget'?2:1;
+        for(let flags=0;flags<=255;flags++){
+            reply=data.slice();reply[header.length]=flags;
+            const v=await rd.read(c);
+            if(flags & mask)assert.equal(v,key==='boostTarget'?100:expected);
+            else {
+                assert.equal(v,null);
+                assert.equal(rd.raws[rd.key(c)].why,'field not supported');
+                assert.equal(rd.raws[rd.key(c)].value,null);
+            }
+        }
+    }
     const sid=c.obd?1:34;
     const negatives=[[],null,{},new Uint16Array(data),data.concat(0),data.concat(data),data.concat(Array(8192).fill(0)),
         [127,sid,49],[127,sid,49,0],[127,sid^1,49],[127,sid],[127,sid,256],
@@ -98,6 +111,16 @@ async function monitors(){
     const fallback=new DidReader({physical:async(_,sid,b)=>b[0]===0x58?[98,...b,0x80,0,0]:[98,...b,...Buffer.from(vectors['70'][0],'hex')]});
     assert.equal(await fallback.value('boostActual',cfg.dme.boostActual),128);
     assert.equal(fallback.pick.boostActual,1);
+    // An absent actual field at the preferred DID must permit the
+    // independently supported service 01 fallback. A valid zero on an
+    // unrelated field does not confer support.
+    const switcher=new DidReader({physical:async(_,sid,b)=>sid===1?
+        [65,...b,2,12,128,16,0,0,0,0,0,0]:
+        [98,...b,1,12,128,16,0,0,0,0,0,0]});
+    assert.equal(await switcher.value('boostActual',cfg.dme.boostActual.slice(1)),128);
+    assert.equal(switcher.pick.boostActual,1);
+    assert.equal(await switcher.value('boostTarget',cfg.dme.boostTarget.slice(1)),100);
+    assert.equal(switcher.pick.boostTarget,0);
     await monitors();
     console.log(legacy+' legacy candidates, '+supplemental.length+' other definitions, '+exact+' exact decodes and '+
         rejected+' negative replies passed. Both monitor formats, bounds, bitmaps and fallback passed.');

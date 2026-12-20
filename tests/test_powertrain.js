@@ -37,13 +37,13 @@ const sample=(r,v,source)=>{
         source:source || (pressure?pressure.source:Array.isArray(r.source)?r.source[0]:r.source),ageMs:0}}};
 };
 // Source selection uses the existing reader result, never identity hints.
-for(const config of [
+for(const tune of ['off','MHD','BM3'])for(const config of [
     {family:'S58',tune:'MHD',sensor:'BM3',flex:true},
     {family:'B58',tune:'BM3',controller:'ReFlex',sharedCAN:false},
     {family:'B58',tune:'BM3',controller:'REV2',sharedCAN:true},
     {family:'S58',tune:'MHD+',controller:'ReFlex+',pi:true}
 ]){
-    const c=P.create(), identity={present:true,...config};
+    const c=P.create(), identity={present:true,...config,tune};
     const d=sample(P.byId.get('rpm'),900);
     for(const key of ['ethanol','ethanolMain','ethanolCAN','ethanolActive','piDuty','auxPressure','rev2Ethanol','reflexEthanol']){
         d[key]=35;d.freshness[key]={source:'Engine-reported (DME)',status:'VALID',ageMs:0};
@@ -188,5 +188,25 @@ try{
         assert.deepEqual(values,P.rows.map((r,j)=>i===j?Math.max(0,r.min).toFixed(r.digits):''));
     }
     assert.equal(lines.length,ids.length+1);
+    settings.set('logChannels','pedal,gearbox');
+    const pedal=P.byId.get('pedal');
+    const vehicle=sample(pedal,0,'Accelerator pedal'), engine=sample(pedal,15.7,'Engine pedal');
+    for(const [first,other] of [[vehicle,engine],[engine,vehicle]]){
+        catalog.observe(first);
+        logger.start();
+        const current=logger.rec;
+        assert.deepEqual(current.ch,['pedal']);
+        const stale=sample(pedal,other.throttle,other.freshness.throttle.source);
+        stale.freshness.throttle.status='STALE';
+        const start=Math.max(current.t0,logger.lastRow+100);
+        [stale,first,other,first,...Array(8).fill(first)].forEach((d,i)=>logger.feed(d,null,start+i*100));
+        logger.stop();
+        const csv=fs.readFileSync(current.file,'utf8').trim().split('\n').map(s=>s.split(','));
+        assert.equal(csv[0][2],'pedal_pct');
+        const expected=first.throttle.toFixed(1);
+        assert.deepEqual(csv.slice(1,5).map(row=>row[2]),['',expected,'',expected]);
+        assert(csv[3].includes('pedal=UNAVAILABLE'));
+        assert.equal(new Settings(hu.spec.settings).get('logChannels'),'pedal,gearbox');
+    }
 }finally{fs.rmSync(dir,{recursive:true,force:true});}
 console.log('Powertrain mixed configurations, source separation, freshness, persisted selections and 23 CSV columns passed.');

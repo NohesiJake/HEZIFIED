@@ -102,7 +102,7 @@ function reading(s, c, key) {
     case 'boostTarget': return item('TARGET',v,unit,v,c.boost,dec);
     case 'peak': return item('PEAK BOOST',v,unit,v,c.boost,dec);
     case 'lambda': {
-        const mixture=item(Units.name(),Units.mix(v),'',v,1.6,2);
+        const mixture=item(Units.compactMixture(),Units.mix(v),'',v,1.6,2);
         if(!s.items || !s.items.lambda)mixture.text=Units.ratio(v);
         return mixture;
     }

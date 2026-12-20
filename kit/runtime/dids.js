@@ -108,6 +108,17 @@ class DidReader {
         if (!accept(uds)) { r.why = 'wrong reply'; return null; }
         r.bytes = Array.from(uds, x => hex(x)).join(' ');
         if (negative) { r.why = 'NRC ' + hex(uds[2]) + (NRC[uds[2]] ? ' ' + NRC[uds[2]] : ''); return null; }
+        // The first payload byte advertises individual fields. Check the
+        // requested field, not just support for this multi-field PID.
+        const pid = isObd ? obd : (did >> 8) === 0xF4 ? did & 255 : null;
+        if (pid === 0x70 || pid === 0x77 || pid === 0x87) {
+            // 70 B-C commanded A, D-E actual A. 77 B cooler B1S1.
+            // 87 B-C manifold A. Only configured fields are eligible.
+            const mask = offset === 1 && n === (pid === 0x77 ? 1 : 2) ? 1 :
+                pid === 0x70 && offset === 3 && n === 2 ? 2 : 0;
+            if (!mask || c.bit != null) { r.why = 'invalid field'; return null; }
+            if (!(uds[header] & mask)) { r.why = 'field not supported'; return null; }
+        }
         let raw = 0;
         for (let i = 0; i < n; i++) raw = raw * 256 + uds[at + i];
         if (c.signed && raw >= Math.pow(2, 8 * n - 1)) raw -= Math.pow(2, 8 * n);      // two's complement

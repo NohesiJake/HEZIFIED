@@ -77,7 +77,7 @@ async function gates(){
 }
 async function readings(){
     const e=rig();
-    for(const key of D.fields)assert.equal(e.sample().freshness[key].status,'UNSUPPORTED');
+    for(const key of D.fields)assert.equal(e.sample().freshness[key].status,'UNAVAILABLE');
     await e.step();await e.step();await e.step();
     assert.deepEqual(e.calls,['4436','4201','4A36','554C'].map(k=>[k,18,34,250]));
     assert.equal(e.sample().oilPressure,4);
@@ -189,6 +189,7 @@ async function malformed(){
         [{did:'F487',at:1,bytes:2},[98,244,135],5],[{did:'DB32',bytes:2},[98,219,50],8]
     ]){
         const full=header.concat(Array(n).fill(1));
+        if(spec.did==='F470')full[header.length]=3;
         reply=full;
         assert.equal(await rd.read(spec),spec.bytes===2?257:1);
         for(const bad of [null,[],{...full,length:full.length},full.slice(0,-1),full.concat(0),full.concat(Array(4096).fill(0)),

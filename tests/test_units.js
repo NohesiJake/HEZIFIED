@@ -122,10 +122,11 @@ function frame(surface,layout,telemetry,p={}){
  words=[];sim.render({preferences:{surface,layout,...p},telemetry,reset:true});
  return words.join(' ');
 }
+assert.equal(U.compactMixture(),'AFR EQ');
 const report={gear:3,rpm0:2000,rpm1:5000,secs:3,iatRise:13.4,lamMin:.85,lamMax:.95,notes:['LEAN 0.95','IAT +13°']};
-for(const [tUnit,mixtureUnit,delta,flag] of [['°F','afr',24,'AFR 13.97'],['°C','lambda',13,'LAMBDA 0.95']]){
+for(const [tUnit,mixtureUnit,delta,flag] of [['°F','afr',24,'AFR EQ 13.97'],['°C','lambda',13,'LAMBDA 0.95']]){
  const source={get:k=>k==='mixtureUnit'?mixtureUnit:undefined};
- U.bind(source);words=[];
+ U.bind(source);assert.equal(U.compactMixture(),mixtureUnit==='afr'?'AFR EQ':'LAMBDA');words=[];
  load('qm_cluster').drawPopup(new (load('kit/canvas').Canvas)(600,470),{kind:'pull',r:{...report,tUnit}});
  assert(words.includes('LEAN '+flag+' · IAT +'+delta+' '+tUnit),words.join(' '));
  U.unbind(source);

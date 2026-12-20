@@ -89,7 +89,7 @@ function extraGauge(d, o) {
         oil: ['OIL', d.oil, o.T, o.tU, 0, o.oilWarn || 120],
         coolant: ['COOLANT', d.coolant, o.T, o.tU, 0, o.coolantWarn || 110],
         iat: [Measurements.chargeAir(d)?'CHARGE':'INTAKE', d.iat, o.T, o.tU, 0, o.iatWarn || 60],
-        lambda: [Units.name(), d.lambda, Units.mix, '', 2],
+        lambda: [Units.compactMixture(), d.lambda, Units.mix, '', 2],
         ethanol: ['ETHANOL', d.ethanol, (v) => v, '%', 1],
         boostTarget: ['BOOST TARGET', d.boostTarget, o.P, o.pU, o.pDec],
         lpfp: ['LP FUEL',d.lpfp,o.P,o.pU,o.pDec],
@@ -774,7 +774,7 @@ function widgetFooter(cv, s, x, W, H) {
     thermalCells(cv, s, x, H - 96, w, W >= 780 ? 35 : 29);
     cv.fillRect(x, H - 47, w, 1, P.line);
     const lean = isNum(s.lambda) && s.lambda > 1.05 && isNum(s.boost) && s.boost > (s.pUnit === 'psi' ? 7.25 : String(s.pUnit).toLowerCase() === 'kpa' ? 50 : .5);
-    fit(cv, Units.name()+' '+Units.ratio(s.lambda), x, H - 16, 14, w * .30, lean ? P.red : P.dim, font);
+    fit(cv, Units.compactMixture()+' '+Units.ratio(s.lambda), x, H - 16, 14, w * .30, lean ? P.red : P.dim, font);
     fit(cv, 'THR ' + held('throttle', s.throttle) + (isNum(s.throttle) ? '%' : ''), W / 2, H - 16, 14, w * .24, P.dim, { font: 'bold', align: 'center' });
     if (s.brake) text(cv, 'BRAKE', W - x, H - 16, 14, P.red, { font: 'bold', align: 'right' });
     else if (s.ghost && isNum(s.ghost.delta)) fit(cv, 'GHOST ' + fmt(s.ghost.delta, 2) + 's', W - x, H - 16, 14, w * .31, s.ghost.delta <= 0 ? P.green : P.amber, { font: 'bold', align: 'right' });
@@ -974,7 +974,7 @@ function drawPanel7(cv, s, part) {
         if (!shiftNotice(cv, s, cx, 447, 19, inner) && s.ghost && isNum(s.ghost.delta)) {
             label(cv, 'GHOST ' + fmt(s.ghost.delta, 2) + 's', cx, 447, 'center');
         }
-        label(cv, Units.name(), pad, H - 54);
+        label(cv, Units.compactMixture(), pad, H - 54);
         const lambdaColor = isNum(s.lambda) && s.lambda > 1.05 && isNum(s.boost) && s.boost > (s.pUnit === 'psi' ? 7.25 : String(s.pUnit).toLowerCase() === 'kpa' ? 50 : .5) ? P.red : P.text;
         text(cv, Units.ratio(s.lambda), W - pad, H - 54, 30, lambdaColor, { font: 'num', align: 'right' });
     } else {

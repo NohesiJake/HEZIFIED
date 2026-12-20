@@ -34,7 +34,7 @@ class Freshness {
     }
     state(k, now = this.clock()) {
         const e = this.entries[k], ttl = e && e.ttl || TTL[k] || DIAGNOSTIC;
-        if (!e) return { status: FUTURE.includes(k) ? 'UNSUPPORTED' : 'UNAVAILABLE', ageMs: null,
+        if (!e) return { status: 'UNAVAILABLE', ageMs: null,
             source:DME_FIELDS.includes(k)?'Qualification disabled':FUTURE.includes(k)?'No reader':null };
         const age = e.at == null ? null : now - e.at;
         const status = e.status === 'VALID' && (!Number.isFinite(age) || age < 0 || age >= ttl) ? 'STALE' : e.status;

@@ -57,6 +57,7 @@ function mixture(value,mode=get('mixtureUnit'),kind='lambda'){
     return mode==='lambda'?value:value*14.7;
 }
 function mix(v){return mixture(v);}
+function compactMixture(){return name()==='AFR'?'AFR EQ':'LAMBDA';}
 function name(){return get('mixtureUnit')==='lambda'?'LAMBDA':'AFR';}
 function fixed(v,n=2){return finite(v)?(Math.round((v+Math.sign(v)*Number.EPSILON*Math.max(1,Math.abs(v)))*Math.pow(10,n))/Math.pow(10,n)).toFixed(n):'--';}
 function ratio(v){return fixed(mix(v));}
@@ -95,4 +96,4 @@ function graph(g){
     const label=k?title.split(' · ')[0]+' · '+unit(k).toUpperCase():name();
     return Object.assign({},g,{range:[label,fn(g.range[1]),fn(g.range[2])],samples:g.samples.map(p=>[p[0],fn(p[1])])});
 }
-module.exports={BOOST_MAX,temperature,lightNote,bind,unbind,get,keys,usa,metric,preset,changes,unit,convert,mixture,mix,name,ratio,text,pressure,graph,fixed,PSI,HP,GAL};
+module.exports={BOOST_MAX,temperature,lightNote,bind,unbind,get,keys,usa,metric,preset,changes,unit,convert,mixture,mix,name,compactMixture,ratio,text,pressure,graph,fixed,PSI,HP,GAL};

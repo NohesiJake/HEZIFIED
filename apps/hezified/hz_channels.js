@@ -13,6 +13,8 @@ const fields = { All: P.rows };
 for(const name of ['MHD','BM3'])fields[name]=P.candidates([name]);
 // Reference names and units belong only to the reference lists. Live cards
 // describe the application's actual source, including for tentative matches.
+// Similar export names do not establish sensor position or calibration.
+const related = new Set(['chargeAir','fuelLitres','maf','transOil','iat','timing','hpfp','lambda','boostTarget','pedal']);
 function create() {
     let platform = 'All', section = 'Live', group = 'All', index = 0;
     let monitored=[];
@@ -127,10 +129,10 @@ function create() {
                 const x = 24 + Math.floor(i / 5) * 782, h = space / 5 - 5, yy = body + i % 5 * (h + 5);
                 const seen = id && catalog.allows(id), valid = seen && P.value(id, d) !== null;
                 const status = hardware ? 'Reference only' : !id ? 'Unmapped' : valid ?
-                    'Vehicle only' : seen ? 'No fresh data' : 'Awaiting data';
-                const color = valid ? C.green : id ? C.amber : C.muted;
+                    (related.has(id) ? 'Related only' : 'Vehicle only') : seen ? 'No fresh data' : 'Awaiting data';
+                const color = valid && !related.has(id) ? C.green : id ? C.amber : C.muted;
                 cv.roundRect(x, yy, 770, h, 6, i % 2 ? C.surface : C.raised);
-                cv.roundRect(x + 10, yy + 13, 4, h - 26, 2, valid ? C.green : id ? C.amber : C.edge);
+                cv.roundRect(x + 10, yy + 13, 4, h - 26, 2, id ? color : C.edge);
                 fit(cv, label, x + 28, yy + h / 2 + 7, 21, t.text, 548, {literal:true});
                 fit(cv, status, x + 750, yy + h / 2 + 7, 18, color, 160, {align:'right', font:'bold'});
             });

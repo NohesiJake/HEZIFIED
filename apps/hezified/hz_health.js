@@ -55,7 +55,7 @@ const fieldMap=[
     ['coolant','Coolant','statusEngineTemperature'],['gearbox','Transmission oil','basicDataSet'],
     ['iat','Intake air'],['ambient','Outside air','ExteriorTemperature'],
     ['boost','Selected boost'],['boostFes','Sport display boost','statusSwitchDriveDynamicSport2'],
-    ['boostDme','Engine boost'],['boostTarget','Boost target'],['boostActual','Actual boost'],
+    ['boostDme','Engine boost'],['boostTarget','Target pressure (gauge)'],['boostActual','Actual pressure (gauge)'],
     ['boost2','Second boost sensor'],['lambda','Lambda / AFR'],['ethanol','Ethanol'],
     ['mapAbs','Manifold absolute'],['atmosphere','Barometric pressure'],['boostDelta','Boost deviation'],
     ['maf','Mass air flow'],['stft1','Short trim bank 1'],['stft2','Short trim bank 2'],
@@ -97,9 +97,9 @@ function signals(m) {
         // A missing approval is not a renderer fault or a slow provider.
         if(key==='ethanol' && status==='Unsupported' && meta.source==='DME / OBD candidates')
             return {label,support:'Engine only',status:'Refused',age:'--',subscription:'Tuner unknown',poll:'--',tone:'limited'};
-        if(meta.source==='No reader' && status==='Unsupported')
+        if(meta.source==='No reader' && status==='Unavailable')
             return {label,support:'No reader',status:'Unavailable',age:'--',subscription:'Not implemented',poll:'Off',tone:'limited'};
-        if(Dme.fields.includes(key) && status==='Unsupported')
+        if(Dme.fields.includes(key) && (status==='Unsupported' || (status==='Unavailable' && meta.source==='Qualification disabled')))
             return {label,support:'Unqualified',status,age:'--',subscription:'DME checks off',poll:'Off',tone:'limited',gated:true};
         if(Dme.fields.includes(key) && status==='Unavailable' && meta.source==='DME capacity')
             return {label,support:'Limited',status,age:'--',subscription:'No spare time',poll:'Off',tone:'limited',capacity:true};
@@ -218,7 +218,7 @@ const help=[
         '0.0° cannot rule out retard on one cylinder.'],
     ['Units and alerts','Choose USA, Metric or custom units in Quick settings > Measurements.',
         'Unit changes keep the same physical warning thresholds.'],
-    ['Air and fuel','AFR is the gasoline-equivalent ratio, lambda × 14.7.',
+    ['Air and fuel','AFR EQ is gasoline-equivalent AFR, lambda × 14.7.',
         'ETHANOL is the engine reading. External sensors are separate.'],
 ];
 function draw(cv,state,lay,model,render,close) {

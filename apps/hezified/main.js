@@ -593,7 +593,7 @@ async function startApplication(ctx,debug) {
                 v.atmosphere=baro/100;
                 v.freshness.atmosphere={status:'VALID',ageMs:Math.round(telemetry.clock()-baroValidAt),source:'Barometer'};
             }
-            if (!(dme.ethanol || []).length) { v.ethanol = null; v.freshness.ethanol = {status:'UNSUPPORTED',source:'No reader',ageMs:null}; }
+            if (!(dme.ethanol || []).length) { v.ethanol = null; v.freshness.ethanol = {status:'UNAVAILABLE',source:'No reader',ageMs:null}; }
             const tankAge = fuelSample && telemetry.clock()-fuelSample.at;
             if (fuelSample && tankAge>=0 && tankAge<120000 && fuelSample.value<=Number(settings.get('tankSize') || 60)+5) {
                 v.fuelLitres=fuelSample.value;
@@ -973,8 +973,12 @@ async function startApplication(ctx,debug) {
             }
             // Widget demand is independent of recorder columns and the center
             // page. Share the current round and never displace a selected read.
-            const widgetReady = () => monitorReady() && clusterOut && clusterOut.needsLambda &&
-                clusterOut.needsLambda() && allowed('lambda');
+            // During recording the center fuel display is also a consumer.
+            // One refresh serves both displays, never two reads per round.
+            const centerMixture=()=>dashSchedule && dashSchedule.recording && logger.rec &&
+                !showSet && PAGES[page]==='qm' && Date.now()-qmSeen<1500;
+            const widgetReady = () => monitorReady() && allowed('lambda') &&
+                (centerMixture() || (clusterOut && clusterOut.needsLambda && clusterOut.needsLambda()));
             const widgetLambda = !sharing && !pulling && (logging || (!qmKeys && !liveKeys && !onFuelPage)) &&
                 widgetReady();
             const reserveEgs = want('egs') && ((pollFuel.n || 0)+1)%4===0 &&
@@ -1003,7 +1007,8 @@ async function startApplication(ctx,debug) {
                         if (!currentRound()) break;
                         if (widgetAdded && k === 'lambda') {
                             const sample=telemetry.state('lambda');
-                            if (!widgetReady() || (sample.status==='VALID' && sample.ageMs<1000)) continue;
+                            const minAge=dashSchedule && dashSchedule.recording ? 1500 : 1000;
+                            if (!widgetReady() || (sample.status==='VALID' && sample.ageMs<minAge)) continue;
                         }
                         if ((fuelFail[k] || 0) >= 3 && Date.now() - (fuelTry[k] || 0) < 30000) continue;
                         fuelTry[k] = Date.now();

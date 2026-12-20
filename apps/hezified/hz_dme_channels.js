@@ -46,7 +46,7 @@ function create(reader,clock,record,identify,profiles=qualified){
     const retry={};
     function clear(){
         generation++;
-        if(profile)for(const key of fields)record(key,null,'UNSUPPORTED',source);
+        if(profile)for(const key of fields)record(key,null,'UNAVAILABLE','Qualification disabled');
         profile=identity=null;
         cursor=0;
         for(const key of fields)delete retry[key];

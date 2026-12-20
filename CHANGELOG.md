@@ -2,6 +2,9 @@
 
 ## 0.5.4-DEV06 local engineering preview
 
+- Kept normalized and absolute pedal samples separate during recording. Applied per-field support checks to the existing fallback decoders.
+- Shared one mixture refresh across the dashboard and cluster during recording. Clarified gasoline-equivalent AFR, tentative reference labels, pressure references and unavailable readers.
+
 - Integrated the platform pages with separate reference and vehicle labels. Withheld generic boost and throttle-angle associations and honored the volume and airflow units on gauges.
 - Used spare serialized reads for visible AFR on Sensors and during logging. Kept the three-second expiry and the recording selection.
 - Separated engine pressure providers and suppressed unverified comparisons, including in historical analysis. Removed relative rail pressure from low-side selection and restricted gearbox diagnostics to the existing qualified path.

@@ -550,10 +550,10 @@ function testPanelTraffic(){
             for(const layer of h.cr.wire.layers.values())digest.update(layer.image);
         }
         // SHA-256 over the native client's reconstructed RGBA layers after
-        // every tick of the original nine-band implementation.
+        // every tick, with the gasoline-equivalent AFR EQ label.
         const reference=layout==='twinpro'?
-            '2869dcb37bb637f84d2283ac12a243cc6405edfa74e6c505fa72dca7802789b0':
-            '0004b37abae0e44196d19c57723f08ae94c07db5e1f5420f8b312cbf6fe74190';
+            '83550956dc68bec2767e8567e3bfe4721fd3443bad25d130349c5c4fe9a43b68':
+            '6b026d37b9552765ea6745301576f88fd042b7a9a11ce9db32b3b70f4857218e';
         assert.equal(digest.digest('hex'),reference);
         assert.equal(first,3*(480*540*4+19));
         const rate=(h.cr.bytes-first)/5;
